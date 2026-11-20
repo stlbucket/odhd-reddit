@@ -14,6 +14,12 @@ Template:
 - Work item: <wrk_...> (optional)
 ```
 
+## 2026-11-20: No swearing in this version of the game
+- Context: the prototype's shepherd swore at the dog on mess-ups and muttered on smaller slips (Shepherd.MessUp.*), with a button to switch it off. Kevin: this version of the game is not going for that style of humour.
+- Decision: the whole set is out. The shepherd only speaks commands; a mess-up or a slip is heard as the dog's whine, with the same timing as before. Removed: the lines and their rules in src/game/audio/, the swearing button and its saved setting, the Shepherd.MessUp slot, lines and files in public/audio/ (weld-audio.json and weld-dialogue.json edited by hand). The build no longer serves or copies the prototype's shepherd/MessUp.* files (vite.config.ts).
+- Alternatives: swearing off by default behind the setting (the lines would still ship); clean replacement lines (none are written or recorded).
+- Consequences: the prototype under web/sheep/ still has its swearing and its files. A Weld audio import from the Sheep project would bring the Shepherd.MessUp slot back into public/audio/: drop it again. docs/vision/ snapshots still describe the swearing.
+
 ## 2026-11-19: What Bark, Shove and Lean do
 - Context: Pete put Bark, Shove and Lean in the game (GDD refinement); they needed behaviour.
 - Decision (Pete): Bark = a one-shot startle burst at range (a short threat spike on every sheep in

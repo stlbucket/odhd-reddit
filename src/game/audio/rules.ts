@@ -11,11 +11,10 @@ import type { Rng } from '../../core/rng';
  *   and stings are not positioned.
  *
  *   1 The shepherd speaks every command given (v_bya97): the pad's own words → a line.
- *   2 When the dog is really messing up (a strike, or bolting far out from the flock) the
- *     shepherd swears at him (Shepherd.MessUp.*); a "swearing" button turns that off, saved
- *     in this browser. The dog whines after each mess-up the shepherd notices, swearing or not.
- *     Smaller slips (the flock splitting, a sheep straying, a sheep pushed hard, a bonus goal
- *     lost) get a short mutter now and then, and the dog a whine now and then (Jason 2026-11-19).
+ *   2 When the dog is really messing up (a strike, or bolting far out from the flock) the dog
+ *     whines. Smaller slips (the flock splitting, a sheep straying, a sheep pushed hard, a bonus
+ *     goal lost) get a whine now and then. The shepherd says nothing: the prototype's swearing
+ *     (Shepherd.MessUp.*) is not in this version of the game (docs/decisions.md, 2026-11-20).
  *   3 The flock and the dog (from the Sheep Sound Board; files in web/sheep/audio/sfx): bleats
  *     follow how worked up the flock is; per-sheep pitch; distance makes a bleat quieter,
  *     duller and more reverberant; far sheep use the far-field bleats; a sheep the dog rushes
@@ -76,12 +75,6 @@ export const FILES: Record<string, string[]> = {
   'Shepherd.Command.Bark': ['shepherd/Command.Bark.mp3'],
   'Shepherd.Command.Lean': ['shepherd/Command.Lean.mp3'],
   'Shepherd.Command.HumpAway': ['shepherd/Command.HumpAway.mp3'],
-  'Shepherd.MessUp.FuckingMutt': ['shepherd/MessUp.FuckingMutt.mp3'],
-  'Shepherd.MessUp.WhereIsHeGoing': ['shepherd/MessUp.WhereIsHeGoing.mp3', 'shepherd/MessUp.WhereIsHeGoing-2.mp3'],
-  'Shepherd.MessUp.MyCat': ['shepherd/MessUp.MyCat.mp3'],
-  'Shepherd.MessUp.WhatsWrong': ['shepherd/MessUp.WhatsWrong.mp3'],
-  'Shepherd.MessUp.FuckingDog': ['shepherd/MessUp.FuckingDog.mp3'],
-  'Shepherd.MessUp.GetOverHere': ['shepherd/MessUp.GetOverHere.mp3'],
 };
 
 /** World sound effects: key → how many takes (sfx/<key>-<n>.mp3), each already leveled to its target. */
@@ -119,10 +112,6 @@ export function commandKey(label: string): string | null {
   const line = COMMAND_LINES[label];
   return line ? `Shepherd.Command.${line}` : null;
 }
-
-export const MESS_UP = ['FuckingMutt', 'WhereIsHeGoing', 'MyCat', 'WhatsWrong', 'FuckingDog', 'GetOverHere'].map((k) => `Shepherd.MessUp.${k}`);
-/** The smaller slips get the short mutters, not the big rants. */
-export const SLIP = ['WhatsWrong', 'WhereIsHeGoing', 'FuckingMutt', 'FuckingDog'].map((k) => `Shepherd.MessUp.${k}`);
 
 // ---- the numbers (the prototype's SheepAudio.tune) ------------------------------------------------
 
@@ -169,9 +158,7 @@ export const TUNE = {
   pantSlow: 0.75, // the panting's playback speed (pitch kept) with the dog at a walk ...
   pantFast: 1.6, // ... and flat out
   // slips: not a strike, just not perfect (Jason 2026-11-19)
-  slipChance: 0.4, // each slip's chance of a muttered swear ...
-  slipGapSecs: 25, // ... at most one per this long ...
-  slipFromSecs: 8, // ... none in a run's first seconds
+  slipFromSecs: 8, // no slip is heard in a run's first seconds
   slipStress: 0.6, // a sheep this stressed (not panicking) is "pushed hard"
   slipWhineChance: 0.5, // each slip's chance of a whine from the dog ...
   slipWhineGapSecs: 15, // ... at most one per this long
@@ -185,7 +172,6 @@ export const TUNE = {
   bedDb: 0,
   whineDelay: 1.6, // s after a mess-up
   barkDelay: 0.35, // s after the shepherd's "Bark!": the dog answers his call (Dog.Bark)
-  swearDelay: 0.35, // s: a beat after the mistake, and never over a command
 };
 export type Tune = typeof TUNE;
 
@@ -501,59 +487,17 @@ export class DogWatch {
 /** A strike the shepherd blames on the dog: all of them but a mortar hit in Assault mode. */
 export const strikeIsDogsFault = (reason: string, counted: boolean): boolean => counted && reason !== 'mortar';
 
-/** Where swearing on / off is kept (localStorage in the browser). */
-export interface PrefStore {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
-export const SWEAR_PREF = 'sheep.swearing';
-
-/** The swearing setting: on unless this browser saved "off". */
-export class SwearSetting {
-  on = true;
-  constructor(private readonly store: PrefStore | null) {
-    try {
-      this.on = store?.getItem(SWEAR_PREF) !== 'off';
-    } catch {
-      /* private mode: default on */
-    }
-  }
-  toggle(): boolean {
-    this.on = !this.on;
-    try {
-      this.store?.setItem(SWEAR_PREF, this.on ? 'on' : 'off');
-    } catch {
-      /* not saved */
-    }
-    return this.on;
-  }
-  get label(): string {
-    return this.on ? 'swearing: on' : 'swearing: off';
-  }
-}
-
-/** What a mess-up makes heard: always a whine; a swear line unless swearing is off; nothing inside the cooldown. */
+/** What a mess-up makes heard: a whine from the dog; nothing inside the cooldown. The shepherd says nothing. */
 export class MessUps {
   private quietUntil = 0;
-  private lastMess: string | null = null;
 
-  constructor(
-    private readonly rng: Rng,
-    private readonly swearing: SwearSetting,
-    private readonly tune: Tune = TUNE,
-  ) {}
+  constructor(private readonly tune: Tune = TUNE) {}
 
-  /** A mess-up at run time `t`: null inside the cooldown. */
-  messUp(t: number): { whine: true; swear: string | null } | null {
-    if (t < this.quietUntil) return null;
+  /** A mess-up at run time `t`: true when the dog whines, false inside the cooldown. */
+  messUp(t: number): boolean {
+    if (t < this.quietUntil) return false;
     this.quietUntil = t + this.tune.cooldownSecs;
-    if (!this.swearing.on) return { whine: true, swear: null };
-    let pick: string;
-    do pick = this.rng.pick(MESS_UP);
-    while (pick === this.lastMess && MESS_UP.length > 1);
-    this.lastMess = pick;
-    return { whine: true, swear: pick };
+    return true;
   }
 }
 
@@ -616,38 +560,22 @@ export class SlipWatch {
   }
 }
 
-/** What a slip makes heard: maybe a short mutter (swearing on, outside its gap and the mess-ups' cooldown), maybe a whine. */
+/** What a slip makes heard: now and then a whine from the dog (outside its gap and the mess-ups' cooldown). */
 export class Slips {
-  private swearUntil = 0;
   private whineUntil = 0;
-  private last: string | null = null;
   constructor(
     private readonly rng: Rng,
-    private readonly swearing: SwearSetting,
     private readonly tune: Tune = TUNE,
   ) {}
-  /** A big mess-up just happened at `t`: no slip mutter right after it. */
+  /** A big mess-up just happened at `t`: no slip whine right after it. */
   heldOff(t: number): void {
-    this.swearUntil = Math.max(this.swearUntil, t + this.tune.slipGapSecs);
     this.whineUntil = Math.max(this.whineUntil, t + this.tune.slipWhineGapSecs);
   }
-  slip(t: number, speaking: boolean): { swear: string | null; whine: boolean } {
+  /** A slip at run time `t`: true when the dog whines. */
+  slip(t: number): boolean {
     const tune = this.tune;
-    let whine = false;
-    let swear: string | null = null;
-    if (t < tune.slipFromSecs) return { swear, whine };
-    if (t >= this.whineUntil && this.rng.next() < tune.slipWhineChance) {
-      whine = true;
-      this.whineUntil = t + tune.slipWhineGapSecs;
-    }
-    if (this.swearing.on && !speaking && t >= this.swearUntil && this.rng.next() < tune.slipChance) {
-      let pick: string;
-      do pick = this.rng.pick(SLIP);
-      while (pick === this.last && SLIP.length > 1);
-      this.last = pick;
-      swear = pick;
-      this.swearUntil = t + tune.slipGapSecs;
-    }
-    return { swear, whine };
+    if (t < tune.slipFromSecs || t < this.whineUntil || this.rng.next() >= tune.slipWhineChance) return false;
+    this.whineUntil = t + tune.slipWhineGapSecs;
+    return true;
   }
 }

@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { weldAudition } from './src/weld/audio/vite-audition';
@@ -40,8 +40,10 @@ function decoders(): Plugin {
  * dev server serves them from web/sheep/audio/, the build copies them (licence file included)
  * into dist/audio-proto/. src/game/audio/backend.ts plays them for every key Weld's audio runtime
  * has no sound for yet; this goes away once the takes are imported through the Weld audio slots.
+ * The prototype's swearing (shepherd/MessUp.*) is not in this version of the game: never served or copied.
  */
 const PROTO_AUDIO = join(root, 'web', 'sheep', 'audio');
+const protoFileIsInGame = (file: string): boolean => !/^MessUp\./.test(basename(file));
 const PROTO_TYPES: Record<string, string> = { '.mp3': 'audio/mpeg', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 const PROTO_CREDITS = `Sheep: where the sounds in this folder come from
 - sfx/: library recordings from Pixabay under the Pixabay Content License (sources, authors and edits in sfx/SOURCES.md).
@@ -59,7 +61,7 @@ export function protoAudio(): Plugin {
       server.middlewares.use('/audio-proto', (req, res, next) => {
         const rel = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!)).replace(/^([/\\])+/, '');
         const file = join(PROTO_AUDIO, rel);
-        if (!file.startsWith(PROTO_AUDIO + sep) || !existsSync(file) || !statSync(file).isFile()) return next();
+        if (!file.startsWith(PROTO_AUDIO + sep) || !existsSync(file) || !statSync(file).isFile() || !protoFileIsInGame(file)) return next();
         res.setHeader('Content-Type', PROTO_TYPES[extname(file)] ?? 'application/octet-stream');
         res.setHeader('Content-Length', String(statSync(file).size));
         createReadStream(file).pipe(res);
@@ -67,7 +69,7 @@ export function protoAudio(): Plugin {
     },
     writeBundle() {
       const dest = join(resolve(root, outDir), 'audio-proto');
-      cpSync(PROTO_AUDIO, dest, { recursive: true });
+      cpSync(PROTO_AUDIO, dest, { recursive: true, filter: protoFileIsInGame });
       writeFileSync(join(dest, 'CREDITS.txt'), PROTO_CREDITS);
     },
   };

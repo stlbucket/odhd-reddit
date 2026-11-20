@@ -146,7 +146,7 @@ replay test); the prototype's tuning page (`web/sheep/2d.html`) still holds the 
   Gate, Approach, Clutter, Strictness (`v_6ny99`, `v_r78fx`).
 
 ### 5.5 Sound
-- Rules: spoken commands, swearing on mess-ups (setting to turn it off), bleats by flock state,
+- Rules: spoken commands, a whine from the dog on mess-ups (no swearing), bleats by flock state,
   chewing rustle, panting, whines, field background; world sounds mono and panned to the screen
   (`vdc_01a1f608748f7166bd30bf161cd9770f`). Code: `src/game/audio/`.
 
@@ -173,7 +173,7 @@ replay test); the prototype's tuning page (`web/sheep/2d.html`) still holds the 
 
 ### Story
 **decided: light flavour, no campaign and no cutscenes.** The Dude's trial season, told only in
-short lines: the shepherd's commands and swearing, end-card and rank text, maybe a commentator or
+short lines: the shepherd's commands, end-card and rank text, maybe a commentator or
 rivals. (proposed: who speaks besides the Dude, and where the lines appear.) (`v_nze9j`)
 
 ## 7. Art direction
@@ -204,8 +204,8 @@ differ.
 ## 8. Audio
 
 - **The shepherd speaks** (decided, `v_bya97` / `vdc_01a1f604d22c737e80830bf6efc6efcc`): each command
-  has its own spoken line (ElevenLabs voice, AI-generated, credited as such); he swears when the
-  dog really messes up; swearing can be switched off. In game.
+  has its own spoken line (ElevenLabs voice, AI-generated, credited as such). He does not swear: the
+  prototype's mess-up lines are out of this version (docs/decisions.md, 2026-11-20). In game.
 - **World sounds are mono and pan with the screen** (decided, `vdc_01a1f608748f7166bd30bf161cd9770f`).
 - **Flock, dog and field** (in game): bleats by flock state with distance falloff, chewing rustle,
   panting, whines, the field background (Pixabay library recordings).

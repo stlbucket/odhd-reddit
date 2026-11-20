@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { AudioSim } from '../game/audio/rules';
-import { addSwearButton, SheepAudio } from '../game/audio/sheep-audio';
+import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
 import { displayCommand, type Session } from '../game/session';
@@ -92,7 +92,6 @@ export class App {
       sim: () => session.sim as unknown as AudioSim, // read only
       screenSide: (x, y) => pv.set(x, 10, y).project(camera).x,
       cameraDistance: (x, y) => camera.position.distanceTo(pv.set(x, 10, y)),
-      store: kv,
       seed: session.seed,
       weld: sound,
     });
@@ -119,7 +118,6 @@ export class App {
     // ---- centre stack + drawer --------------------------------------------------------------------
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
-    addSwearButton(doc, this.sound.swearing);
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
     for (const b of this.camButtons)
       b.addEventListener('click', () => {

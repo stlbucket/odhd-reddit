@@ -96,7 +96,7 @@ describe('Session', () => {
     expect(said.map(commandKey)).toEqual(['Shepherd.Command.WalkOn', 'Shepherd.Command.Bark', 'Shepherd.Command.Shove', 'Shepherd.Command.Lean']);
   });
 
-  it('tells strike listeners about every strike (the sound swears on them) without changing what counts', () => {
+  it('tells strike listeners about every strike (the dog whines on them) without changing what counts', () => {
     const s = new Session('pasture', 7);
     const seen: [string, boolean][] = [];
     s.onStrike((_sim, reason, counted) => seen.push([reason, counted]));

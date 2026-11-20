@@ -19,11 +19,9 @@ import {
   Slips,
   StartleWatch,
   strikeIsDogsFault,
-  SwearSetting,
   TUNE,
   type AudioSheep,
   type AudioSim,
-  type PrefStore,
   type Pt,
 } from './rules';
 
@@ -49,8 +47,6 @@ export interface SheepAudioOpts {
   screenSide: (x: number, y: number) => number;
   /** A field point's distance from the camera (sim units), or null (then: from the dog). */
   cameraDistance: (x: number, y: number) => number | null;
-  /** Where the swearing setting is kept (localStorage), or null. */
-  store: PrefStore | null;
   /** Seeds the audio's own jitter (bleat gaps, takes, pitches): never the sim's. */
   seed: number;
   /** Weld's audio runtime (src/game/sound.ts): its slot files win over the prototype files (played here). */
@@ -61,13 +57,12 @@ const TICK = 0.1;
 
 export class SheepAudio {
   readonly backend: SoundBackend;
-  readonly swearing: SwearSetting;
   readonly tune = TUNE;
   private readonly rng: Rng;
   private readonly bleats: BleatScheduler;
   private readonly pant = new PantEnvelope();
   private readonly dogWatch = new DogWatch();
-  private readonly messUps: MessUps;
+  private readonly messUps = new MessUps();
   private readonly slipWatch = new SlipWatch();
   private readonly slips: Slips;
   private readonly startles = new StartleWatch();
@@ -87,9 +82,7 @@ export class SheepAudio {
     this.rng = new Rng(o.seed ^ 0x5eed);
     this.backend = new SoundBackend(this.rng, o.weld);
     this.bleats = new BleatScheduler(this.rng);
-    this.swearing = new SwearSetting(o.store);
-    this.messUps = new MessUps(this.rng, this.swearing);
-    this.slips = new Slips(this.rng, this.swearing);
+    this.slips = new Slips(this.rng);
   }
 
   unlockOn(target: Window): void {
@@ -159,7 +152,7 @@ export class SheepAudio {
 
   // ---- 2 mess-ups ----
 
-  /** A strike the sim counted (or refused): the dog's own mistakes make the shepherd swear. */
+  /** A strike the sim counted (or refused): the dog's own mistakes make him whine. */
   strike(reason: string, counted: boolean): void {
     if (strikeIsDogsFault(reason, counted)) this.messUp();
   }
@@ -167,16 +160,9 @@ export class SheepAudio {
   messUp(): void {
     const sim = this.o.sim();
     if (!sim.run) return;
-    const heard = this.messUps.messUp(sim.run.t);
-    if (!heard) return;
-    this.slips.heldOff(sim.run.t); // no slip mutter or whine right after a mess-up
-    this.whine(); // the dog knows: a whine a moment later, swearing or not
-    const pick = heard.swear;
-    if (!pick) return;
-    // a beat after the mistake, and never over a command
-    setTimeout(() => {
-      if (!this.speaking) this.speaking = this.line(pick);
-    }, this.tune.swearDelay * 1000);
+    if (!this.messUps.messUp(sim.run.t)) return;
+    this.slips.heldOff(sim.run.t); // no slip whine right after a mess-up
+    this.whine(); // the dog knows: a whine a moment later
   }
 
   private whine(): void {
@@ -186,19 +172,15 @@ export class SheepAudio {
     }, this.tune.whineDelay * 1000);
   }
 
-  /** Not a mess-up, just not perfect: now and then a short mutter, now and then a whine. */
+  /** Not a mess-up, just not perfect: now and then a whine. */
   private slip(why: string): void {
     const sim = this.o.sim();
     if (!sim.run) return;
-    const heard = this.slips.slip(sim.run.t, !!this.speaking);
+    const whine = this.slips.slip(sim.run.t);
     this.lastSlip = why;
-    if (this.backend.log && (heard.swear || heard.whine)) console.debug('[sound] slip', why, heard.swear ?? '', heard.whine ? 'whine' : '');
-    if (heard.whine) this.whine();
-    const pick = heard.swear;
-    if (pick)
-      setTimeout(() => {
-        if (!this.speaking) this.speaking = this.line(pick);
-      }, 500);
+    if (!whine) return;
+    if (this.backend.log) console.debug('[sound] slip', why, 'whine');
+    this.whine();
   }
 
   // ---- 3 the flock and the dog ----
@@ -301,7 +283,6 @@ export class SheepAudio {
     const sim = this.o.sim();
     return {
       running: this.backend.running,
-      swearing: this.swearing.on,
       bleating: this.bleats.bleating,
       bleats: this.bleats.bleats,
       mood: this.bleats.flockMood,
@@ -314,23 +295,4 @@ export class SheepAudio {
       dist: (sim.sheep || []).map((s) => +this.distOf(s.pos).toFixed(2)),
     };
   }
-}
-
-/** The swearing on / off button, next to the settings button (prototype: #swear-btn). */
-export function addSwearButton(doc: Document, swearing: SwearSetting): HTMLButtonElement {
-  const b = doc.createElement('button');
-  b.type = 'button';
-  b.id = 'swear-btn';
-  b.title = 'whether the shepherd swears at the dog when it messes up';
-  const paint = () => (b.textContent = swearing.label);
-  paint();
-  b.addEventListener('click', () => {
-    swearing.toggle();
-    paint();
-    b.blur();
-  });
-  const settings = doc.getElementById('drawer-btn');
-  if (settings?.parentNode) settings.parentNode.insertBefore(b, settings.nextSibling);
-  else doc.body.appendChild(b);
-  return b;
 }

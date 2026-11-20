@@ -14,25 +14,20 @@ import {
   DogWatch,
   FILES,
   flockMoodOf,
-  MESS_UP,
   MessUps,
   moodOf,
   PantEnvelope,
   panOf,
   placement,
   rustlePlan,
-  SLIP,
   Slips,
   SlipWatch,
   StartleWatch,
   strikeIsDogsFault,
-  SWEAR_PREF,
-  SwearSetting,
   TakePicker,
   TUNE,
   type AudioSheep,
   type AudioSim,
-  type PrefStore,
 } from './rules';
 
 const sheep = (o: Partial<AudioSheep> & { speed?: number; x?: number } = {}): AudioSheep => ({
@@ -41,16 +36,6 @@ const sheep = (o: Partial<AudioSheep> & { speed?: number; x?: number } = {}): Au
   stress: o.stress ?? 0,
   panic: o.panic,
   down: o.down,
-});
-
-const memStore = (init: Record<string, string> = {}): PrefStore & { data: Record<string, string> } => ({
-  data: { ...init },
-  getItem(k) {
-    return this.data[k] ?? null;
-  },
-  setItem(k, v) {
-    this.data[k] = v;
-  },
 });
 
 const simWith = (o: Partial<AudioSim> = {}): AudioSim => ({
@@ -66,15 +51,11 @@ const simWith = (o: Partial<AudioSim> = {}): AudioSim => ({
 describe('files and lines', () => {
   it('names every file by its Weld key, as the prototype does', () => {
     expect(FILES['Shepherd.Command.ComeBy']).toEqual(['shepherd/Command.ComeBy.mp3']);
-    expect(FILES['Shepherd.MessUp.WhereIsHeGoing']).toHaveLength(2);
     expect(FILES['Sheep.BleatFar']).toHaveLength(11);
     expect(FILES['Sheep.BleatCalm-1']).toBeUndefined();
     expect(FILES['Sheep.BleatCalm']![0]).toBe('sfx/Sheep.BleatCalm-1.mp3');
     expect(FILES['Pasture.Bed']).toEqual(['sfx/Pasture.Bed-1.mp3']);
-    expect(MESS_UP).toHaveLength(6);
-    expect(MESS_UP.every((k) => FILES[k])).toBe(true);
-    expect(FILES['Shepherd.MessUp.KillThatDog']).toBeUndefined(); // the old voice's lines are gone
-    expect(SLIP.every((k) => FILES[k])).toBe(true);
+    expect(Object.keys(FILES).some((k) => k.startsWith('Shepherd.MessUp'))).toBe(false); // no swearing in this version
   });
 
   it('maps the pad words to the shepherd line, and nothing for words he has no line for', () => {
@@ -354,63 +335,24 @@ describe('slips', () => {
     expect(w.tick(sim({ t: 10.6, split: 0.2, sheep: [a], lost: 1 }))).toEqual([]);
   });
 
-  it('mutters now and then (not early, not while he speaks, at most one per gap), whines now and then', () => {
-    const store = new Map<string, string>();
-    const sw = new SwearSetting({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v) });
-    const s = new Slips(new Rng(3), sw);
-    expect(s.slip(2, false)).toEqual({ swear: null, whine: false }); // the run just started
-    let swears = 0;
+  it('whines now and then (not early, at most one per gap, none right after a mess-up)', () => {
+    const s = new Slips(new Rng(3));
+    expect(s.slip(2)).toBe(false); // the run just started
     let whines = 0;
-    for (let t = 10; t < 210; t += 1) {
-      const h = s.slip(t, false);
-      if (h.swear) swears++;
-      if (h.whine) whines++;
-    }
-    expect(swears).toBeGreaterThan(2);
-    expect(swears).toBeLessThanOrEqual(200 / TUNE.slipGapSecs + 1);
+    for (let t = 10; t < 210; t += 1) if (s.slip(t)) whines++;
     expect(whines).toBeGreaterThan(4);
     expect(whines).toBeLessThanOrEqual(200 / TUNE.slipWhineGapSecs + 1);
     s.heldOff(300);
-    for (let t = 300; t < 300 + TUNE.slipWhineGapSecs; t += 1) expect(s.slip(t, false)).toEqual({ swear: null, whine: false });
-    sw.toggle(); // off: whines only
-    for (let t = 400; t < 600; t += 1) expect(s.slip(t, false).swear).toBeNull();
+    for (let t = 300; t < 300 + TUNE.slipWhineGapSecs; t += 1) expect(s.slip(t)).toBe(false);
   });
 });
 
-describe('mess-ups and swearing', () => {
-  it('saves the swearing toggle in the browser; on by default', () => {
-    const store = memStore();
-    const s = new SwearSetting(store);
-    expect(s.on).toBe(true);
-    expect(s.label).toBe('swearing: on');
-    s.toggle();
-    expect(store.data[SWEAR_PREF]).toBe('off');
-    expect(new SwearSetting(store).on).toBe(false);
-    expect(new SwearSetting(null).on).toBe(true);
-    const broken: PrefStore = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('blocked');
-      },
-    };
-    const b = new SwearSetting(broken);
-    expect(b.on).toBe(true);
-    expect(b.toggle()).toBe(false);
-  });
-
-  it('swears (never the same line twice running) and whines, then keeps quiet for the cooldown; off: whine only', () => {
-    const sw = new SwearSetting(memStore());
-    const m = new MessUps(new Rng(2), sw);
-    const a = m.messUp(5)!;
-    expect(a.whine).toBe(true);
-    expect(MESS_UP).toContain(a.swear);
-    expect(m.messUp(5 + TUNE.cooldownSecs - 0.1)).toBeNull();
-    const b = m.messUp(5 + TUNE.cooldownSecs)!;
-    expect(b.swear).not.toBe(a.swear);
-    sw.toggle();
-    expect(m.messUp(100)).toEqual({ whine: true, swear: null });
+describe('mess-ups', () => {
+  it('whines, then keeps quiet for the cooldown', () => {
+    const m = new MessUps();
+    expect(m.messUp(5)).toBe(true);
+    expect(m.messUp(5 + TUNE.cooldownSecs - 0.1)).toBe(false);
+    expect(m.messUp(5 + TUNE.cooldownSecs)).toBe(true);
   });
 
   it('blames the dog for counted strikes but not for a mortar hit', () => {

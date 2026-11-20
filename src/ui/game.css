@@ -19,7 +19,6 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #center-stack button:hover { background: rgba(44, 53, 61, 0.85); }
 #center-stack button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #center-stack .game-menu-button { position: static; }
-#center-stack #swear-btn { width: auto; flex: 0 0 auto; padding: 0 10px; } /* the swearing on / off button (src/game/audio): its label is longer than the row's fixed width */
 #center-stack .game-menu-button[hidden] { visibility: hidden; display: inline-block; }
 #stress { position: absolute; top: 8px; right: 8px; width: 200px; z-index: 5; font-size: 11px; color: #e8eef3; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none; }
 #stress .bar { height: 10px; background: rgba(0, 0, 0, 0.45); border: 1px solid #4a5560; }
