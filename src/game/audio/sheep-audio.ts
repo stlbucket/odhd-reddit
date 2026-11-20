@@ -1,5 +1,5 @@
 import { Rng } from '../../core/rng';
-import type { WeldAudio } from '../../weld/audio';
+import type { GameAudio } from '../../audio-engine';
 import { SoundBackend, type Place, type Voice } from './backend';
 import { grainVoice } from './grain';
 import {
@@ -49,8 +49,8 @@ export interface SheepAudioOpts {
   cameraDistance: (x: number, y: number) => number | null;
   /** Seeds the audio's own jitter (bleat gaps, takes, pitches): never the sim's. */
   seed: number;
-  /** Weld's audio runtime (src/game/sound.ts): its slot files win over the prototype files (played here). */
-  weld: () => WeldAudio | null;
+  /** The audio runtime (src/game/sound.ts): its slot files win over the prototype files (played here). */
+  gameAudio: () => GameAudio | null;
 }
 
 const TICK = 0.1;
@@ -80,7 +80,7 @@ export class SheepAudio {
 
   constructor(private readonly o: SheepAudioOpts) {
     this.rng = new Rng(o.seed ^ 0x5eed);
-    this.backend = new SoundBackend(this.rng, o.weld);
+    this.backend = new SoundBackend(this.rng, o.gameAudio);
     this.bleats = new BleatScheduler(this.rng);
     this.slips = new Slips(this.rng);
   }

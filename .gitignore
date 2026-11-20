@@ -1,16 +1,14 @@
-# Weld's local output and caches
-.weld/out/
-.weld/cache/
+# Local tool output
+.out/
 
 # OS / editors
 .DS_Store
 Thumbs.db
 *.swp
 
-# Added by `weld game scaffold` (threejs-vite template)
+# Build and tooling
 node_modules/
 dist/
-dist-smoke/
 coverage/
 *.tsbuildinfo
 public/decoders/

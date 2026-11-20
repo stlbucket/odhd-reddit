@@ -1,11 +1,7 @@
 /**
- * Weld's audio runtime for three.js games (Web Audio). Weld vendors it into the game at
- * `src/weld/audio/`, so the game's commit pins its version. Source: Weld's `runtime/audio/web/`;
- * don't edit the vendored copy (Weld replaces it when the runtime updates).
- *
- * The dev-only audition hook (`window.__weldAudio`) is `./audition`, imported on its own.
+ * The game's audio runtime for three.js (Web Audio).
  */
-export const WELD_AUDIO_RUNTIME_VERSION = '0.5.0';
+export const GAME_AUDIO_RUNTIME_VERSION = '0.5.0';
 
 export * from './data';
 export { selectEntry, newSelectionState, entryWeight } from './select';
@@ -26,7 +22,7 @@ export { beatsPerBar, nextGridPoint, musicPosition, loopRegionFor } from './musi
 export type { Quantize, LoopRegion } from './music';
 export { DialogueQueue } from './dialogue';
 export type { DialogueAction, SayResult } from './dialogue';
-export { WeldAudio, pickExtension, fileUrl } from './engine';
+export { GameAudio, pickExtension, fileUrl } from './engine';
 export type {
   AudioHandle,
   ListenerLike,
@@ -34,6 +30,6 @@ export type {
   PlayedEntry,
   SubtitleEvent,
   Vec3,
-  WeldAudioOptions,
+  GameAudioOptions,
 } from './engine';
 export { mulberry32 } from './rng';

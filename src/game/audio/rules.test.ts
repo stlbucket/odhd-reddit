@@ -49,7 +49,7 @@ const simWith = (o: Partial<AudioSim> = {}): AudioSim => ({
 });
 
 describe('files and lines', () => {
-  it('names every file by its Weld key, as the prototype does', () => {
+  it('names every file by its audio key, as the prototype does', () => {
     expect(FILES['Shepherd.Command.ComeBy']).toEqual(['shepherd/Command.ComeBy.mp3']);
     expect(FILES['Sheep.BleatFar']).toHaveLength(11);
     expect(FILES['Sheep.BleatCalm-1']).toBeUndefined();
@@ -390,7 +390,7 @@ describe('mess-ups', () => {
   });
 });
 
-describe('inBuild: only Weld audio files the build contains', () => {
+describe('inBuild: only audio files the build contains', () => {
   it('filters by the build list, and passes everything when the list is unknown', async () => {
     const { inBuild } = await import('./backend');
     const built = new Set(['audio/Dog/Bark/00']);

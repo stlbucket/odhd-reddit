@@ -3,6 +3,12 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-20: Weld is out of this repository
+- Context: this checkout (odhd-reddit) is Kevin's own fork with no Weld hub behind it; the Weld gate, bridge, bug-report dialog and agent setup no longer did anything here.
+- Decision: removed the Report bug dialog and the Esc pause menu that hosted it, the `window.__weld` bridge and `?smoke=1` runs, `scripts/t1.sh` and the budgets script, the Weld agents and the `weld-game-debug` skill. The audio runtime stays and moved from `src/weld/audio/` to `src/audio-engine/`. `pnpm check` replaces T1. Asset provenance (`public/assets/*/.weld.json`, `Art/`, `Audio/`) is kept. Entries below are history and still describe the Weld workflow as it was.
+- Alternatives: keeping the vendored code unused (dead weight in the bundle and the docs).
+- Consequences: no in-game bug reports, no automated performance budgets; audio and assets are placed by hand.
+
 Template:
 
 ```

@@ -1,5 +1,5 @@
 import type { Rng } from '../../core/rng';
-import { fileUrl, pickExtension, type WeldAudio } from '../../weld/audio';
+import { fileUrl, pickExtension, type GameAudio } from '../../audio-engine';
 import { FILES, placement, TakePicker, type Pt } from './rules';
 
 /**
@@ -8,11 +8,11 @@ import { FILES, placement, TakePicker, type Pt } from './rules';
  * room (far sounds get more of it), loops, and the chewing rustle's grain player (grain.ts).
  *
  * Where a key's files come from:
- *   1 Weld's audio data (src/game/sound.ts, public/audio/weld-audio.json) when that key has a
+ *   1 the game's audio data (src/game/sound.ts, public/audio/game-audio.json) when that key has a
  *     sound there (a slot with entries, or a dialogue line with a file): its files, played here
  *     through this chain at this game's own levels (Jason 2026-11-19: the rules here decide how
- *     the flock, the dog and the shepherd sound; Weld holds the files, their sources and review).
- *     Weld's runtime itself never plays these keys, and its gain table doesn't set their level;
+ *     the flock, the dog and the shepherd sound).
+ *     The audio runtime itself never plays these keys, and its gain table doesn't set their level;
  *   2 otherwise the prototype's file, served at `audio-proto/<path>` (vite.config.ts serves
  *     web/sheep/audio/ in dev and copies it into the build, so the files are not duplicated in git).
  */
@@ -25,7 +25,7 @@ export interface PlayedSound {
   /** audio clock, s. */
   t: number;
   key: string;
-  /** the file played (a Weld slot file or the prototype's). */
+  /** the file played (a slot file from public/audio/ or the prototype's). */
   via: string;
 }
 
@@ -72,7 +72,7 @@ export class SoundBackend {
 
   constructor(
     private readonly rng: Rng,
-    private readonly weld: () => WeldAudio | null,
+    private readonly gameAudio: () => GameAudio | null,
     private readonly base = PROTO_BASE,
   ) {}
 
@@ -84,7 +84,7 @@ export class SoundBackend {
     if (!this.ctx) {
       if (typeof window === 'undefined') return;
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      const shared = this.weld()?.context ?? null; // one context with Weld's runtime when it is up
+      const shared = this.gameAudio()?.context ?? null; // one context with the audio runtime when it is up
       if (!shared && !AC) return;
       const ctx = shared ?? new AC!();
       this.ctx = ctx;
@@ -142,9 +142,9 @@ export class SoundBackend {
     return this.ctx?.currentTime ?? 0;
   }
 
-  /** Weld's audio data has files for `key` (a slot's entries, or a dialogue line's file), or none. */
-  weldFiles(key: string): string[] {
-    const w = this.weld();
+  /** The game's audio data has files for `key` (a slot's entries, or a dialogue line's file), or none. */
+  gameFiles(key: string): string[] {
+    const w = this.gameAudio();
     if (!w) return [];
     this.ext ??= pickExtension();
     const ext = this.ext;
@@ -152,15 +152,14 @@ export class SoundBackend {
     const files = slot?.entries.map((e) => e.file).filter(Boolean) ?? [];
     const line = files.length ? undefined : w.data.lines.find((l) => l.key === key && !!l.file);
     if (line?.file) files.push(line.file);
-    // Only files the build contains: Weld's sound list can name files whose import never committed
-    // them; those would 404 (and fail the smoke), so such a key falls back to the prototype's file.
+    // Only files the build contains: the sound list can name files that are not in the repo; those would 404 so such a key falls back to the prototype's file.
     return files.filter((f) => inBuild(f)).map((f) => fileUrl('', f, ext));
   }
 
-  /** Every take of `key`, as URLs: Weld's files when it has them, else the prototype's. */
+  /** Every take of `key`, as URLs: the public/audio/ files when it has them, else the prototype's. */
   takes(key: string): string[] {
-    const weld = this.weldFiles(key);
-    if (weld.length) return weld;
+    const own = this.gameFiles(key);
+    if (own.length) return own;
     return (FILES[key] ?? []).map((u) => this.base + u);
   }
 
@@ -354,9 +353,9 @@ export class SoundBackend {
   }
 }
 
-/** The build contains the Weld audio file `stem` (vite.config.ts `weldAudioFiles`); unknown → true. */
+/** The build contains the audio file `stem` (vite.config.ts `gameAudioFiles`); unknown → true. */
 const BUILT_AUDIO: ReadonlySet<string> | null =
-  typeof __WELD_AUDIO_FILES__ === 'undefined' ? null : new Set(__WELD_AUDIO_FILES__);
+  typeof __GAME_AUDIO_FILES__ === 'undefined' ? null : new Set(__GAME_AUDIO_FILES__);
 export function inBuild(stem: string, built: ReadonlySet<string> | null = BUILT_AUDIO): boolean {
   return built === null || built.has(stem.replace(/\.(webm|m4a)$/, ''));
 }

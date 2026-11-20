@@ -6,10 +6,9 @@
 //   node scripts/gen-manifest.mjs --check   # exit 1 if the manifest is out of date (T1 runs this)
 //
 // Keys are the path under public/assets/ (posix slashes). Dotfiles and README.md are skipped.
-// Sizes are not recorded: Git LFS pointers (an un-pulled checkout) would make them wrong;
-// scripts/budgets.mjs measures the built files instead.
+// Sizes are not recorded: Git LFS pointers (an un-pulled checkout) would make them wrong.
 //
-// Provenance: a folder Weld's asset import wrote (public/assets/<Slot>/) holds a `.weld.json`
+// Provenance: an asset folder (public/assets/<Slot>/) can hold a `.game.json`
 // sidecar saying where its files came from and whether an AI model made them. Its files get a
 // `provenance` entry (slot, aiGenerated, provider, model, label, source), so credits screens
 // and tooltips can say so. Never present an AI-made asset as hand-made.
@@ -19,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The provenance sidecar Weld's asset import writes in each slot folder. */
-export const SIDECAR = '.weld.json';
+/** The provenance sidecar in each slot folder. */
+export const SIDECAR = '.game.json';
 
 /** Asset kind by file extension (unknown extensions are `other`). */
 export const KINDS = {
@@ -62,7 +61,7 @@ export function listAssets(dir) {
 }
 
 /**
- * Provenance by asset path, from the `.weld.json` sidecars under `dir`. A sidecar covers the
+ * Provenance by asset path, from the `.game.json` sidecars under `dir`. A sidecar covers the
  * files it lists in its folder (all of them when it lists none). Unreadable sidecars are skipped
  * with a warning on stderr: the asset stays in the manifest, without provenance.
  */
@@ -109,7 +108,7 @@ export function renderManifest(paths, provenance = {}) {
     '',
     "export type AssetKind = 'model' | 'texture' | 'image' | 'audio' | 'data' | 'splat' | 'other';",
     '',
-    '/** Where an asset Weld imported came from (public/assets/<Slot>/.weld.json). */',
+    '/** Where an asset came from (public/assets/<Slot>/.game.json). */',
     'export interface AssetProvenance {',
     '  readonly slot: string;',
     '  /** An AI model made it (or the image it was made from): say so, never present it as hand-made. */',

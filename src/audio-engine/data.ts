@@ -1,11 +1,11 @@
 /**
- * `AudioRuntimeData` v1: the one file the runtime reads (`public/audio/weld-audio.json`).
- * Normative: Weld's `docs/contracts/audio.md` §11 and `weld_spec::audio_runtime`. Readers refuse
- * `schema > 1` and ignore fields they don't know; enum values from a newer Weld read as `other`.
+ * `AudioRuntimeData` v1: the one file the runtime reads (`public/audio/game-audio.json`).
+ * Readers refuse `schema > 1` and ignore fields they don't know; unknown enum values read as
+ * `other`.
  */
 
 export const AUDIO_RUNTIME_SCHEMA = 1;
-export const AUDIO_RUNTIME_FILE = 'weld-audio.json';
+export const AUDIO_RUNTIME_FILE = 'game-audio.json';
 /** The sample rate of every derived master (loop points and cues are in these samples). */
 export const MASTER_SAMPLE_RATE = 48_000;
 
@@ -359,17 +359,17 @@ export function parseSlotJson(v: unknown): RuntimeSlot {
 }
 
 /**
- * Read a `weld-audio.json` document. Throws [`RuntimeDataError`] for a newer schema or a
+ * Read a `game-audio.json` document. Throws [`RuntimeDataError`] for a newer schema or a
  * document that isn't runtime data at all; everything else is defaulted and ignored per the
  * contract (unknown fields, unknown enum values read as `other`).
  */
 export function parseRuntimeData(json: unknown): AudioRuntimeData {
   const o = obj(json);
   const schema = num(o.schema, NaN);
-  if (!Number.isFinite(schema)) throw new RuntimeDataError('not Weld audio runtime data: no `schema`');
+  if (!Number.isFinite(schema)) throw new RuntimeDataError('not game audio runtime data: no `schema`');
   if (schema > AUDIO_RUNTIME_SCHEMA) {
     throw new RuntimeDataError(
-      `weld-audio.json is schema ${schema}; this runtime reads ${AUDIO_RUNTIME_SCHEMA}: update Weld's audio runtime in this game`,
+      `game-audio.json is schema ${schema}; this runtime reads ${AUDIO_RUNTIME_SCHEMA}: update the audio runtime (src/audio-engine/)`,
     );
   }
   const duck = obj(o.ducking);
@@ -411,7 +411,7 @@ export function parseRuntimeData(json: unknown): AudioRuntimeData {
   };
 }
 
-/** An empty data set: every key is silent (no `weld-audio.json` yet). */
+/** An empty data set: every key is silent (no `game-audio.json` yet). */
 export function emptyRuntimeData(): AudioRuntimeData {
   return parseRuntimeData({
     schema: AUDIO_RUNTIME_SCHEMA,
@@ -425,7 +425,7 @@ export function keysEqual(a: string, b: string): boolean {
   return a.length === b.length && a.toLowerCase() === b.toLowerCase();
 }
 
-/** `weld_spec::audio_key_problem`. */
+/** What is wrong with an audio key, or null. */
 export function keyProblem(key: string): string | null {
   if (key === '') return 'a key is `Group.Name`';
   const segs = key.split('.');

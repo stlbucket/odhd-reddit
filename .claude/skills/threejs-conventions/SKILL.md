@@ -13,9 +13,9 @@ description: three.js r187 + Rapier + Vite + TypeScript conventions for this pro
 - **Fixed timestep.** Gameplay advances only in `FixedStepLoop` ticks (1/60 s). Never scale
   movement by the frame's delta in sim code. Rendering interpolates if it needs to.
 - **Seeded randomness.** Take an `Rng` (src/core/rng.ts) from the sim; `Math.random()` is a lint
-  error. Same seed + same inputs = same game, which `goTo` and smoke runs rely on.
-- Name every object you add (`mesh.name = 'door_left'`) and tag it in `userData` (`kind`): the
-  agent bridge's scene dump is how agents and tests find it.
+  error. Same seed + same inputs = same game, which replays and tests rely on.
+- Name every object you add (`mesh.name = 'door_left'`) and tag it in `userData` (`kind`): that
+  is how tests and debugging find it.
 
 ## three.js r187 specifics
 - Imports: `import * as THREE from 'three'`; add-ons from `three/addons/...` (with `.js`).
@@ -31,9 +31,8 @@ description: three.js r187 + Rapier + Vite + TypeScript conventions for this pro
 - One `createLoaders(renderer)` for the whole game (decoders spin up workers).
 - Models: `.glb`, geometry compressed with Meshopt (preferred) or Draco. Textures: `.ktx2`
   (UASTC for normals, ETC1S for color) so GPUs keep them compressed: a 2048² PNG is 16 MB of
-  GPU memory, the KTX2 about 4 MB. Max 2048² on mobile. Weld's import makes both with glTF
-  Transform; `[assets] web_optimizer = "blender"` in `.weld/project.toml` uses Blender 5.3+'s
-  own exporter instead (faster, no `ktx` needed, but bigger geometry and KTX2 without mipmaps).
+  GPU memory, the KTX2 about 4 MB. Max 2048² on mobile. glTF Transform
+  (a devDependency) makes both.
 - Audio: `.ogg` and `.m4a` per sound (Safari/iOS); start audio from a user gesture.
 
 ## Memory
@@ -41,9 +40,9 @@ description: three.js r187 + Rapier + Vite + TypeScript conventions for this pro
 - three.js GPU resources are not garbage collected: `geometry.dispose()`, `material.dispose()`,
   `texture.dispose()` when removing content for good. Share geometry and materials between
   meshes instead of cloning.
-- Watch `renderer.info.memory` (or `window.__weld.rendererInfo()`) for leaks across levels.
+- Watch `renderer.info.memory` for leaks across levels.
 
-## Mobile performance (budgets in .weld/budgets.json)
+## Mobile performance (sized for mid-range phones)
 - Draw calls are the first limit (mobile budget 150): merge static meshes, use `InstancedMesh`
   for repeats, share materials.
 - Pixel ratio is capped at 2 (`MAX_PIXEL_RATIO` in main.ts); fill rate is the second limit, so
@@ -55,4 +54,4 @@ description: three.js r187 + Rapier + Vite + TypeScript conventions for this pro
 ## Tests
 - Vitest, Node environment, `*.test.ts` next to the code. Call `await initPhysics()` in
   `beforeAll` before creating a `Sim`. Assert on sim state, not pixels.
-- `scripts/t1.sh` must pass before merging; it also checks the manifest and budgets.
+- `pnpm check` must pass before merging; it also checks the manifest.

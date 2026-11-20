@@ -24,8 +24,7 @@ export function entryWeight(slot: RuntimeSlot, e: RuntimeEntry): number {
 }
 
 /**
- * Pick the entry a play of `slot` uses: Weld's contract `docs/contracts/audio.md` §11.3, the
- * same algorithm as `weld_spec::audio_runtime::select_entry` (the test vectors pin it).
+ * Pick the entry a play of `slot` uses (the test vectors pin the algorithm).
  * `draw` is one uniform number in [0, 1); pitch and volume spread draw after it.
  */
 export function selectEntry(

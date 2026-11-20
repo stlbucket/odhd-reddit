@@ -3,7 +3,7 @@
 
 export type AssetKind = 'model' | 'texture' | 'image' | 'audio' | 'data' | 'splat' | 'other';
 
-/** Where an asset Weld imported came from (public/assets/<Slot>/.weld.json). */
+/** Where an asset came from (public/assets/<Slot>/.game.json). */
 export interface AssetProvenance {
   readonly slot: string;
   /** An AI model made it (or the image it was made from): say so, never present it as hand-made. */

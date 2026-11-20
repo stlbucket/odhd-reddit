@@ -1,7 +1,7 @@
 /**
  * Seeded pseudo-random numbers (mulberry32). Game code takes randomness from an `Rng`, never
- * from `Math.random()` (eslint forbids it), so a seed replays the same game: smoke runs,
- * `window.__weld.goTo({ seed })` and tests depend on that.
+ * from `Math.random()` (eslint forbids it), so a seed replays the same game: replays and tests
+ * depend on that.
  */
 export class Rng {
   private state: number;

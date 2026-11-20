@@ -3,8 +3,8 @@ import { assets, type AssetKey } from './manifest';
 
 /**
  * Gaussian splats (a scanned room, a captured statue) through Spark (`@sparkjsdev/spark`, MIT,
- * pinned in package.json), the splat renderer for three.js. Weld's asset import puts a splat
- * asset's file (`.spz` preferred, `.ply`, `.splat`) in public/assets/<Asset>/, and the manifest
+ * pinned in package.json), the splat renderer for three.js. A splat
+ * asset's file (`.spz` preferred, `.ply`, `.splat`) goes in public/assets/<Asset>/, and the manifest
  * lists it with kind `splat`.
  *
  *   const yard = await loadSplat('Yard/yard.spz');
@@ -14,8 +14,7 @@ import { assets, type AssetKey } from './manifest';
  *
  * Spark is imported on first use, so a game without splats never ships it. Splats have NO
  * collision: pair each one with a simple collision proxy (a hidden box or convex-hull mesh asset)
- * in the physics world. Splats are heavy: keep them inside the splat budget (budgets.json
- * `bundle.splatFileKB`; Weld checks the point count when the asset is added).
+ * in the physics world. Splats are heavy: keep their files small.
  */
 export function splatUrl(key: AssetKey): string {
   const entry: { url: string; kind: string } = assets[key];

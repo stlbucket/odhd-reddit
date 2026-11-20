@@ -7,13 +7,13 @@
 //   <out>/<Asset>/<Asset>.png                   (ground textures)
 //   <out>/manifest.json                         (name, kind, note, triangles, size, files)
 //
-//   node tools/export-assets.cjs [out-dir]       default out-dir: .weld/out/asset-export (git-ignored)
+//   node tools/export-assets.cjs [out-dir]       default out-dir: .out/asset-export (git-ignored)
 //   CHROME=/path/to/chrome node tools/export-assets.cjs
 // Needs node 22+ (global WebSocket / fetch), Google Chrome and network access (three.js loads from a CDN).
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), os = require('os'), url = require('url')
 
 const ROOT = path.join(__dirname, '..'), PAGE_DIR = path.join(ROOT, 'web', 'sheep')
-const OUT = path.resolve(process.argv[2] || path.join(ROOT, '.weld', 'out', 'asset-export'))
+const OUT = path.resolve(process.argv[2] || path.join(ROOT, '.out', 'asset-export'))
 const TMP_PAGE = path.join(PAGE_DIR, '__asset-export.html') // beside the real page, so its relative script paths resolve
 const MARK = 'window.__sheep3dBooted = true', PORT = 9351
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

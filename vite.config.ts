@@ -3,7 +3,6 @@ import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync,
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { weldAudition } from './src/weld/audio/vite-audition';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -31,15 +30,15 @@ export function copyDecoders(dest = join(root, 'public', 'decoders')): void {
 }
 
 function decoders(): Plugin {
-  return { name: 'weld-decoders', buildStart: () => copyDecoders() };
+  return { name: 'sheep-decoders', buildStart: () => copyDecoders() };
 }
 
 /**
  * The prototype's sound files (Jason's, web/sheep/audio/: the shepherd's lines and the Pixabay
  * sound effects, with sfx/SOURCES.md) served at `audio-proto/` without a second copy in git: the
  * dev server serves them from web/sheep/audio/, the build copies them (licence file included)
- * into dist/audio-proto/. src/game/audio/backend.ts plays them for every key Weld's audio runtime
- * has no sound for yet; this goes away once the takes are imported through the Weld audio slots.
+ * into dist/audio-proto/. src/game/audio/backend.ts plays them for every key public/audio/
+ * has no sound for yet; this goes away once every key has its files there.
  * The prototype's swearing (shepherd/MessUp.*) is not in this version of the game: never served or copied.
  */
 const PROTO_AUDIO = join(root, 'web', 'sheep', 'audio');
@@ -76,13 +75,12 @@ export function protoAudio(): Plugin {
 }
 
 /**
- * The Weld audio files this build contains, as the stems `weld-audio.json` names them
- * (`audio/Dog/Bark/00`, no extension). src/game/audio/backend.ts plays a Weld file only when it
- * is listed here: Weld's sound list can name files that never reached the repo (an import whose
- * commit failed), and fetching those 404s and fails the smoke. Listed once at config time; a dev
+ * The audio files this build contains, as the stems `game-audio.json` names them
+ * (`audio/Dog/Bark/00`, no extension). src/game/audio/backend.ts plays a slot file only when it
+ * is listed here: the sound list can name files that are not in the repo, and fetching those 404s. Listed once at config time; a dev
  * server picks up newly imported files on restart.
  */
-export function weldAudioFiles(dir = join(root, 'public', 'audio')): string[] {
+export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
   const out = new Set<string>();
   const walk = (d: string): void => {
     if (!existsSync(d)) return;
@@ -96,23 +94,18 @@ export function weldAudioFiles(dir = join(root, 'public', 'audio')): string[] {
   return [...out].sort();
 }
 
-export default defineConfig(({ command, mode }) => {
-  // The dev-only window.__weld bridge (src/weld/bridge.ts) is compiled in for `vite` (dev
-  // server) and `vite build --mode smoke`; a plain `vite build` (what ships) strips it.
-  const bridge = command === 'serve' || mode === 'smoke';
+export default defineConfig(() => {
   return {
     // Relative URLs: the build runs from any sub-path (itch.io iframes, Pages previews, file
     // servers) without a rebuild.
     base: './',
-    define: { __WELD_BRIDGE__: JSON.stringify(bridge), __WELD_AUDIO_FILES__: JSON.stringify(weldAudioFiles()) },
-    // weldAudition(): `weld audio audition` plays a version in this dev server (dev only).
+    define: { __GAME_AUDIO_FILES__: JSON.stringify(gameAudioFiles()) },
     // protoAudio(): the prototype's sound files at audio-proto/ (dev: served; build: copied).
-    plugins: [decoders(), weldAudition(), protoAudio()],
+    plugins: [decoders(), protoAudio()],
     build: {
       target: 'es2022',
       // Bundled JS/CSS go to dist/bundle/, so they never mix with public/assets/ (dist/assets/).
       assetsDir: 'bundle',
-      sourcemap: mode === 'smoke',
       // Rapier's wasm is inlined as base64 (rapier3d-compat): its chunk is big by design.
       chunkSizeWarningLimit: 5120,
       rolldownOptions: {

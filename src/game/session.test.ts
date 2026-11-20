@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { commandLabel } from '../ui/format';
-import { fingerprint } from '../weld/stats';
 import { commandKey } from './audio/rules';
 import { modeParams, parseMode } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
 import { homePose } from './view/camera';
 import { outlinePoints } from './view/overlays';
+
+/** FNV-1a hash of a string as 8 hex digits: a cheap fingerprint of the game state. */
+function fingerprint(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
 
 const hash = (s: Session) => fingerprint(JSON.stringify(s.bodies()));
 
@@ -25,7 +31,7 @@ describe('modes', () => {
 });
 
 describe('Session', () => {
-  it('is deterministic for a seed, and reset() replays it exactly (window.__weld.goTo)', () => {
+  it('is deterministic for a seed, and reset() replays it exactly', () => {
     const a = new Session('pasture', 42);
     const b = new Session('pasture', 42);
     a.issue('away');

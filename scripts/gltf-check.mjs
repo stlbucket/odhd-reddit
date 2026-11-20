@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// Validate and inspect a glTF binary (.glb) for the asset import: the Khronos glTF validator's
-// report and glTF Transform's inspect stats, as one JSON object on stdout. Weld's asset import
-// (`weld assets import`, the engine_import stage) runs it on every optimized model and checks
-// the stats against .weld/budgets.json `assets`; you can run it on any model yourself.
+// Validate and inspect a glTF binary (.glb): the Khronos glTF validator's report and glTF
+// Transform's inspect stats, as one JSON object on stdout. Run it on any model.
 //
 //   node scripts/gltf-check.mjs public/assets/Lantern/SM_Lantern.glb
 //

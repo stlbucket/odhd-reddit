@@ -1,4 +1,4 @@
-# One Dude and His Dog (Sheep) asset manifest (Weld assets v2, contract §2).
+# One Dude and His Dog (Sheep) asset manifest.
 # Slots here are the generator-built library assets (assets v3 builds the assets.toml slot of the
 # library asset's name). Sizes are metres (x, y, z); the game's models are in units of 0.1 m.
 # Kit conventions: +Z up, -Y is the front (glTF +Z). The Handler faces +X (the game yaws it so).

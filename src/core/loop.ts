@@ -3,8 +3,8 @@
  * ticks, so physics and gameplay behave the same at 30, 60 or 144 Hz displays; rendering happens
  * once per animation frame with `alpha` (0..1) to interpolate between the last two ticks.
  *
- * Pure logic, no DOM: `advance()` is driven by `requestAnimationFrame` in `main.ts`, by the
- * smoke runner (one tick per frame, deterministic) and by tests.
+ * Pure logic, no DOM: `advance()` is driven by `requestAnimationFrame` in `main.ts`, and by
+ * tests (one tick at a time, deterministic).
  */
 export interface LoopOptions {
   /** Seconds per simulation tick (default 1/60). */
@@ -54,7 +54,7 @@ export class FixedStepLoop {
     return this.acc / this.step;
   }
 
-  /** Run exactly `n` ticks (smoke mode, `goTo`, tests): no real time involved. */
+  /** Run exactly `n` ticks (replays, tests): no real time involved. */
   runTicks(n: number, update: (dt: number, tick: number) => void): void {
     for (let i = 0; i < n; i++) {
       update(this.step, this.tick);

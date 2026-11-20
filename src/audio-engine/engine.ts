@@ -35,7 +35,7 @@ export interface ListenerLike {
 /** A world position in scene units (three.js: metres; the data's cm are units × 100). */
 export type Vec3 = readonly [number, number, number] | { x: number; y: number; z: number };
 
-/** One line of the played log (the `weld-audio` console channel). */
+/** One line of the played log (the `game-audio` console channel). */
 export interface PlayedEntry {
   /** ms since the runtime started. */
   t: number;
@@ -65,7 +65,7 @@ export interface SubtitleEvent {
   noAudio: boolean;
 }
 
-export interface WeldAudioOptions {
+export interface GameAudioOptions {
   /** The AudioContext (default: a new one; needed outside a browser). */
   context?: AudioContext;
   /** Prefix for entry files (default `''`: relative to the page, Vite's `public/`). */
@@ -74,7 +74,7 @@ export interface WeldAudioOptions {
   random?: () => number;
   /** ms clock for cooldowns and dialogue (default `performance.now`). */
   now?: () => number;
-  /** The played log: false (off), true (console, `weld-audio` channel; default), or a sink. */
+  /** The played log: false (off), true (console, `game-audio` channel; default), or a sink. */
   log?: boolean | ((e: PlayedEntry) => void);
   /** `fetch` for files and the data (default: the global). */
   fetch?: typeof fetch;
@@ -112,7 +112,7 @@ export interface AudioHandle {
   readonly ended: Promise<void>;
 }
 
-const LOG_CHANNEL = '[weld-audio]';
+const LOG_CHANNEL = '[game-audio]';
 const MAX_LOG = 256;
 const DEFAULT_FADE_S = 0.03;
 
@@ -178,7 +178,7 @@ class Handle implements AudioHandle {
   private finished = false;
 
   constructor(
-    private owner: WeldAudio,
+    private owner: GameAudio,
     readonly key: string,
     public entry: number | null,
     public silent: string | null,
@@ -221,11 +221,11 @@ class Handle implements AudioHandle {
 }
 
 /**
- * Weld's audio runtime for three.js games (design `docs/design/audio.md` §10, contract §11):
+ * The game's audio runtime for three.js:
  * plays the game's sounds by key from `AudioRuntimeData` with Web Audio.
  *
  * ```ts
- * const audio = await WeldAudio.load();             // public/audio/weld-audio.json
+ * const audio = await GameAudio.load();             // public/audio/game-audio.json
  * audio.attachUnlock();                             // resume on the first tap or key
  * audio.play('Door.Slam', { params: { distance: 800 } });
  * audio.playAt('Torch.Crackle', mesh.position);
@@ -236,7 +236,7 @@ class Handle implements AudioHandle {
  *
  * A missing, empty or retired key is silent (logged once), never an error.
  */
-export class WeldAudio {
+export class GameAudio {
   /** The runtime data playing (`replaceData` swaps it, for dev auditions). */
   get data(): AudioRuntimeData {
     return this.current;
@@ -279,10 +279,10 @@ export class WeldAudio {
   private listenerCm: [number, number, number] = [0, 0, 0];
   private dialogueTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(data?: AudioRuntimeData | null, opts: WeldAudioOptions = {}) {
+  constructor(data?: AudioRuntimeData | null, opts: GameAudioOptions = {}) {
     this.current = data ?? emptyRuntimeData();
     const ctx = opts.context ?? (typeof AudioContext !== 'undefined' ? new AudioContext({ latencyHint: 'interactive' }) : null);
-    if (!ctx) throw new Error('WeldAudio needs an AudioContext (pass options.context outside a browser)');
+    if (!ctx) throw new Error('GameAudio needs an AudioContext (pass options.context outside a browser)');
     this.context = ctx;
     this.base = opts.baseUrl ?? '';
     this.ext = opts.extension ?? pickExtension();
@@ -332,18 +332,18 @@ export class WeldAudio {
   }
 
   /**
-   * Load `weld-audio.json` (default `audio/weld-audio.json`, Vite's `public/audio/`) and preload
+   * Load `game-audio.json` (default `audio/game-audio.json`, Vite's `public/audio/`) and preload
    * the `eager` slots. No file yet, or one this runtime can't read: every key is silent and the
    * reason is logged; the game keeps running.
    */
-  static async load(url = 'audio/weld-audio.json', opts: WeldAudioOptions = {}): Promise<WeldAudio> {
-    const data = await WeldAudio.fetchData(url, opts.fetch);
-    const audio = new WeldAudio(data, opts);
+  static async load(url = 'audio/game-audio.json', opts: GameAudioOptions = {}): Promise<GameAudio> {
+    const data = await GameAudio.fetchData(url, opts.fetch);
+    const audio = new GameAudio(data, opts);
     await audio.preload();
     return audio;
   }
 
-  /** Read a `weld-audio.json`; null (logged) when there is none or this runtime can't read it. */
+  /** Read a `game-audio.json`; null (logged) when there is none or this runtime can't read it. */
   static async fetchData(url: string, fetcher?: typeof fetch): Promise<AudioRuntimeData | null> {
     const f = fetcher ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
     try {
@@ -357,7 +357,7 @@ export class WeldAudio {
   }
 
   /**
-   * Swap in other runtime data while the game runs (`weld audio audition` in dev builds):
+   * Swap in other runtime data while the game runs (auditioning other sounds):
    * every voice and line stops, decoded files and selection history are dropped, the bus
    * sliders stay where the player set them; then the `eager` slots decode again.
    */

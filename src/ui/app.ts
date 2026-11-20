@@ -93,7 +93,7 @@ export class App {
       screenSide: (x, y) => pv.set(x, 10, y).project(camera).x,
       cameraDistance: (x, y) => camera.position.distanceTo(pv.set(x, 10, y)),
       seed: session.seed,
-      weld: sound,
+      gameAudio: sound,
     });
     this.sound.unlockOn(window);
     session.onStrike((_sim, reason, counted) => this.sound.strike(reason, counted));
@@ -260,6 +260,7 @@ export class App {
   }
 
   toggleDrawer(): void {
+    if (!this.doc.body.classList.contains('dev-mode')) return; // the drawer is dev-only (?dev-mode=1)
     const closed = this.doc.body.classList.toggle('drawer-closed');
     const b = $(this.doc, 'drawer-btn');
     b.textContent = closed ? 'settings' : 'close';
@@ -296,7 +297,7 @@ export class App {
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
-    if (this.startOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome, .weld-feedback')) return;
+    if (this.startOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome')) return;
     if (this.demo.key(ev)) ev.preventDefault();
   }
 

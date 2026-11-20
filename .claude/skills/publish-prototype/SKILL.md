@@ -23,7 +23,7 @@ GitHub Pages serves the `main` branch of `stlbucket/sheep` from the repo root (l
 
 1. **Make the change** (skip when no change was asked for). Work in this repo as usual: follow `AGENTS.md`, put gameplay logic in the sim, add or update tests next to the code.
 2. **Check it.** Run `pnpm typecheck`, `pnpm lint` and `pnpm test` in this repo. Fix what the change broke. If something still fails, stop and report: never publish a build that fails its checks.
-3. **Build.** Run `pnpm build` in this repo. It writes `dist/`. A plain build is the one that ships (the `__weld` bridge is stripped); never copy `dist-smoke/`.
+3. **Build.** Run `pnpm build` in this repo. It writes `dist/`.
 4. **Bring the site repo up to date.** In `sheep-prototype`, run `git pull --ff-only`. If it is not on `main`, or the pull fails, stop and report.
 5. **Copy.** In `sheep-prototype`, run `npm run sheep:copy`. It rsyncs `../odhd-reddit/dist/` over `web/sheep/` with `--delete`, so `web/sheep/` is never edited by hand: anything put there directly is lost on the next copy.
 6. **Commit and push.** In `sheep-prototype`, stage only the build: `git add web/sheep`, then commit and `git push origin main`. Leave any other uncommitted file in that repo alone. The message is a short lowercase phrase saying what changed for a player, in the style of that repo's log (`no swearing`, `pasture bed`). If `git status` shows nothing to commit, the build is identical to what is live: say so and skip to the report.
@@ -42,5 +42,5 @@ Kevin reads this on a phone. Keep it short:
 ## What this skill does not do
 
 - It does not commit or push this repo. The source change stays in the working tree here unless Kevin asks for a commit; say in the report that it is uncommitted, because the live site is then ahead of this repo's history.
-- It does not run the full T1 gate or the Weld merge queue. This is a preview for one person, not a release. When he asks for the change to be landed properly, that is the normal Work item and `weld game t1` path.
+- It does not run the full `pnpm check` gate. This is a preview for one person, not a release.
 - It does not touch anything in `sheep-prototype` outside `web/sheep/` (the homepage, the music page, `CNAME`).

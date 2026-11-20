@@ -6,7 +6,7 @@ import type { Models } from './view/models';
 
 /**
  * Ties the session (sim + fixed-step loop, src/game/session.ts) and the view together. `main.ts`
- * drives it from the animation loop; the smoke runner and `window.__weld.goTo` drive it tick by
+ * drives it from the animation loop; tests drive it tick by
  * tick with `runTicks` (a seeded replay: same seed + ticks = same state).
  */
 export class Game {

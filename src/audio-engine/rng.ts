@@ -1,7 +1,7 @@
 /**
  * The runtime's own random numbers (variation picks, pitch and volume spread). Audio never feeds
  * the simulation, so it doesn't use the game's seeded RNG; it is seedable for tests.
- * (mulberry32; `Math.random` is off limits in Weld game code.)
+ * (mulberry32; `Math.random` is off limits in game code.)
  */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

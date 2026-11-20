@@ -114,7 +114,7 @@ export class Session {
     this.strikeListeners.push(fn);
   }
 
-  /** A new FlockSim replaced the old one (mode change, `goTo`, smoke). */
+  /** A new FlockSim replaced the old one (mode change, replay). */
   onSim(fn: (sim: FlockSim) => void): void {
     this.simListeners.push(fn);
   }
@@ -151,7 +151,7 @@ export class Session {
     this.replaceSim();
   }
 
-  /** A fresh sim on `seed` at tick 0, same mode and settings: deterministic (`goTo`, smoke). */
+  /** A fresh sim on `seed` at tick 0, same mode and settings: deterministic (replays). */
   reset(seed = this.seed): void {
     this.params.seed = seed >>> 0;
     this.replaceSim();
@@ -231,13 +231,13 @@ export class Session {
     this.clock += elapsed;
   }
 
-  /** Exactly `n` ticks (smoke, `goTo`, tests). */
+  /** Exactly `n` ticks (replays, tests). */
   runTicks(n: number): void {
     this.loop.runTicks(n, (dt) => this.step(dt));
     this.clock += n * this.loop.step;
   }
 
-  /** Sheep and dog positions in world units (sim x → x, sim y → z): the smoke fingerprint. */
+  /** Sheep and dog positions in world units (sim x → x, sim y → z): the state fingerprint. */
   bodies(): Body[] {
     const out: Body[] = this.sim.sheep.map((s: { pos: { x: number; y: number } }, i: number) => ({
       name: `sheep_${i}`,

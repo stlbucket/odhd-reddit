@@ -4,14 +4,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // web/, tools/, test/ and reddit/ hold the original prototype (classic scripts) and its node tools: the reference until the port matches.
-  { ignores: ['dist', 'dist-smoke', 'node_modules', 'public/decoders', 'coverage', 'web', 'tools', 'test', 'reddit'] },
+  { ignores: ['dist', 'node_modules', 'public/decoders', 'coverage', 'web', 'tools', 'test', 'reddit'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.ts'],
     languageOptions: { ecmaVersion: 2022, globals: { ...globals.browser } },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      // Game code must be deterministic in smoke mode: use the seeded RNG (src/core/rng.ts).
+      // Game code must be deterministic: use the seeded RNG (src/core/rng.ts).
       'no-restricted-properties': [
         'error',
         { object: 'Math', property: 'random', message: 'Use the seeded RNG from src/core/rng.ts.' },

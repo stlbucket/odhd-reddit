@@ -2,7 +2,7 @@
 // ============================================================================
 // lib/sheep-audio.js - the game's sound, shared by every page.
 //
-//   Sounds are played by their Weld audio key (Shepherd.Command.ComeBy, ...);
+//   Sounds are played by their audio key (Shepherd.Command.ComeBy, ...);
 //   the files live in web/sheep/audio/ named by key. A key with no file is
 //   silent, never an error.
 //

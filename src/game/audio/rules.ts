@@ -22,9 +22,9 @@ import type { Rng } from '../../core/rng';
  *     per moving sheep (up to ten); panting follows how hard he has been working and plays faster the faster he runs;
  *     the field background loops under everything.
  *
- *   Where the files come from (Jason 2026-11-19): Weld's audio slots and script lines hold them
- *   (source, licence, review); these rules and backend.ts decide how they play. A slot's file is
- *   played through this game's own chain, never handed to Weld's runtime.
+ *   Where the files come from (Jason 2026-11-19): the audio slots and script lines in public/audio/
+ *   hold them; these rules and backend.ts decide how they play. A slot's file is
+ *   played through this game's own chain, never handed to the audio runtime.
  */
 
 export interface Pt {

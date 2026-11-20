@@ -8,11 +8,11 @@
 | Title | One Dude and His Dog (codename `Sheep`) |
 | Engine | three.js r187, WebGL, Vite + TypeScript (Rapier is installed by the template but unused) |
 | Art style | Low-poly toy diorama: `docs/vision/art-direction.md` (final look) |
-| Targets | Desktop and mobile browsers only (sheep.weld.games, itch.io), installable to the home screen |
+| Targets | Desktop and mobile browsers only (function-bucket.com, itch.io), installable to the home screen |
 | Controls | Touch command pad and keyboard |
 | Created | 2026-11-19 · refined with Pete 2026-11-19 |
 
-> Seeded from the Vision board at kickoff ([canvas](https://hub.weldhq.dev/vision?project=prj_01a1f568b09a77878ff64646b60ae091)),
+> Seeded from the Vision board at kickoff (snapshots in `docs/vision/`),
 > then refined with Pete. Ids like `v_7f3k2` are cards and `vdc_…` are decisions. Labels:
 > **decided** (Pete, 2026-11-19, in `docs/decisions.md`), **in game** (built and playing on main),
 > **(proposed)** (not decided yet).
@@ -168,8 +168,7 @@ replay test); the prototype's tuning page (`web/sheep/2d.html`) still holds the 
 - **Bulls** (`v_bqem6`, in game): wandering obstacles the sheep go round.
 - **Wolves** (`v_3wvws`, in game, side mode): mortar teams in Assault.
 - **The neighbour** (`v_bsuz6`, side mode, not built).
-- Models: the 16 asset-library models in `public/assets/` (placed by hand until Weld's web import
-  works; see `docs/decisions.md`).
+- Models: the 16 asset-library models in `public/assets/` (placed by hand; see `docs/decisions.md`).
 
 ### Story
 **decided: light flavour, no campaign and no cutscenes.** The Dude's trial season, told only in
@@ -209,12 +208,12 @@ differ.
 - **World sounds are mono and pan with the screen** (decided, `vdc_01a1f608748f7166bd30bf161cd9770f`).
 - **Flock, dog and field** (in game): bleats by flock state with distance falloff, chewing rustle,
   panting, whines, the field background (Pixabay library recordings).
-- **Music** (decided): Jason makes the music through the Weld audio slots (`Music.*`, stings
+- **Music** (decided): Jason makes the music for the audio slots (`Music.*`, stings
   `Sting.Chain`, `Sting.Frenzy`, `Sting.Jackpot`). (proposed: where music plays: menus and end card
   only, or also under runs.)
 - **Whistles** (proposed): `Whistle.*` slots exist; whether whistles join or replace the spoken
   commands is open.
-- All sounds move into the Weld audio slots (Jason); until then the game plays the prototype's
+- All sounds move into the audio slots in `public/audio/` (Jason); until then the game plays the prototype's
   files as a fallback.
 
 ## 9. UI and UX
@@ -223,15 +222,14 @@ All in game (`src/ui/`):
 - **Start menu:** Pasture, Competition, Assault.
 - **In-run HUD** (`v_y95zw`): score, chain multiplier, strike boxes, flock value, par clock, side
   objectives; settings, reseed, daily, waves, demo, cameras; the command pad (the active command
-  lights up, each command flashes); the flock-stress bar; the ☰ pause menu with Report bug.
+  lights up, each command flashes); the flock-stress bar; the pause menu (Esc) with Report bug.
 - **End card** (`v_gy3mt`): rank, % of a textbook run, count-up, line items, run multiplier, four
   grades, awards, side objectives; history, collection, replay, play again.
 - **Phone:** landscape layout, rotate prompt, notch handling, home-screen install.
 
 ## 10. Scope and milestones
 
-_Phases also live in `.weld/roadmap.toml` (the game home shows them); change both together. Dates
-only when the team sets them._
+_Dates only when the team sets them._
 
 ### Prototype (done 2026-11-19)
 Goal: the core loop playable. Done: the prototype ported to the three.js project, with the
@@ -243,14 +241,14 @@ playing well on a phone.
 
 Exit criteria:
 - A Competition run (gates in order, then the pen) plays start to finish on a mid-range phone
-  within `.weld/budgets.json` (mobile).
-- Models and textures come through Weld's asset import (no hand-placed files), and follow
+  within the mobile budgets (`.claude/skills/threejs-conventions`).
+- Models and textures follow
   `docs/vision/art-direction.md`.
-- Every Competition sound comes from the Weld audio slots (no prototype fallback), including
+- Every Competition sound comes from the audio slots in `public/audio/` (no prototype fallback), including
   Jason's music and stings.
 - Start menu, HUD, command pad and end card at final quality.
 - Bark, Shove and Lean are designed and playable.
-- The public build is live at sheep.weld.games.
+- The public build is live at function-bucket.com.
 
 ### Content complete
 Goal: every mode and feature in the game.
@@ -279,15 +277,11 @@ Exit criteria:
 - **Whistles vs voice:** whether the `Whistle.*` slots get used.
 - **Story lines:** who besides the Dude speaks (a commentator? rivals?), and where.
 - **References:** suggested at kickoff, not reviewed.
-- **Weld blockers:** the web asset import and the public build publish are waiting on Weld fixes
-  (see `docs/decisions.md`); the assets are hand-placed copies of the library versions until then.
 - **Assault demo:** the demo handler ignores the mortars and busts; fine for a side mode, but the
   demo should not look broken.
 - **Real-phone performance:** measured only on a desktop GPU so far.
 
 ## 12. Verification
-_How agents prove a feature works: Vitest tests next to the code (`scripts/t1.sh`), the golden replay
+_How agents prove a feature works: Vitest tests next to the code (`pnpm check`), the golden replay
 (`src/game/sim/replay.test.ts`) for any sim change, seeded replays with
-`window.__weld.goTo({ seed, tick, mode })`, `window.__weld.state()` (seed, tick, mode, score,
-penned, command, demo), dev builds' `window.__sheepSound.played()` for sound, and `?smoke=1` runs
-checked against `.weld/budgets.json`._
+`?seed=N`, and the dev server's `window.__sheepSound.played()` for sound._
