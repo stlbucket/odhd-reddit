@@ -9,7 +9,7 @@ Thumbs.db
 
 # Added by `weld game scaffold` (threejs-vite template)
 node_modules/
-# dist/
+dist/
 dist-smoke/
 coverage/
 *.tsbuildinfo
