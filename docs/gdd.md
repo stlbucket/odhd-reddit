@@ -97,14 +97,14 @@ par. What keeps players coming back:
 | Come by | flank clockwise round the flock | ← | pad |
 | Away | flank anticlockwise | → | pad |
 | Walk on | drive the flock forward | ↑ | pad |
-| Come easy / Easy / Away easy | gentler flank or drive | pad modifiers | pad |
-| Lie down / Left down / Right down | stop (and which side) | ↓ | pad |
+| Easy (Come easy / Away easy) | gentler drive; on a come by or away, the gentler flank | ⇧↑ (⇧← / ⇧→ direct) | one long pad button |
+| Lie down (Left down / Right down) | stop; off a come by or away he drops turned to that side | ↓ (⌥← / ⌥→ direct) | one pad button |
 | That'll do | call off, back to the handler | ⏎ | pad |
 | Heel nip | dive, nip one sheep, back to work | — | in game |
 | Battle stations | Assault only: man the fence guns | B | pad (Assault) |
-| **Bark** | new, decided: a one-shot startle burst. Every sheep within a wide radius (bigger than the flee radius) feels a sharp spike of threat for about a second, eye cone or not. It unsticks a standing ram or a refusing group from a distance, but stresses everyone nearby and can tip them into panic | W | pad |
-| **Shove** | new, decided: for about 2 s the dog walks straight in on the group in front of him, ignoring his trail gap, then drops back to his last command. Forces a group stuck at a gate or the pen mouth; high stress, risk of rushed pens | S | pad |
-| **Lean** | new, decided: the dog holds his spot but leans in: his eye cone reaches further and presses harder, so the sheep in front ease away slowly. The calm alternative to walk on (slow, low stress, good at the pen) | L | pad |
+| **Bark** | new, decided: a one-shot startle burst. Every sheep within a wide radius (bigger than the flee radius) feels a sharp spike of threat for about a second, eye cone or not. It unsticks a standing ram or a refusing group from a distance, but stresses everyone nearby and can tip them into panic | W | keys only (button removed 2026-11-20) |
+| **Shove** | new, decided: for about 2 s the dog walks straight in on the group in front of him, ignoring his trail gap, then drops back to his last command. Forces a group stuck at a gate or the pen mouth; high stress, risk of rushed pens | S | keys only (button removed 2026-11-20) |
+| **Stand** (was Lean, renamed 2026-11-20) | new, decided: the dog holds his spot on his feet: his eye cone reaches further and presses harder, so the sheep in front ease away slowly. The calm alternative to walk on (slow, low stress, good at the pen) | L | pad |
 | **Hump Away** | new, decided: neighbour event only, chase the neighbour off | — | pad (event) |
 
 Cameras: orbit, top, over the handler's shoulder, down the dog's eye (C / 1–4). The shepherd

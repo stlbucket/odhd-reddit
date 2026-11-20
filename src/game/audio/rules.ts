@@ -73,7 +73,6 @@ export const FILES: Record<string, string[]> = {
   'Shepherd.Command.ThatllDo': ['shepherd/Command.ThatllDo.mp3'],
   'Shepherd.Command.Shove': ['shepherd/Command.Shove.mp3'],
   'Shepherd.Command.Bark': ['shepherd/Command.Bark.mp3'],
-  'Shepherd.Command.Lean': ['shepherd/Command.Lean.mp3'],
   'Shepherd.Command.HumpAway': ['shepherd/Command.HumpAway.mp3'],
 };
 
@@ -103,7 +102,7 @@ export const COMMAND_LINES: Record<string, string> = {
   "THAT'LL DO": 'ThatllDo',
   SHOVE: 'Shove',
   BARK: 'Bark',
-  LEAN: 'Lean',
+  STAND: 'Stand', // was Lean (renamed 2026-11-20): no line recorded yet, so it is silent
   'HUMP AWAY': 'HumpAway',
 };
 

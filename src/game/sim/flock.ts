@@ -6,10 +6,14 @@ import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } fro
 // these; anything else is treated as a recall. POC-v10: the C11/D4 variants
 // are NOT new verbs — they ride setCommand's opts ({easy} on a flank,
 // {side} on lie_down) into the dog-state fields flankEasy / lieSide.
-// Owner 2026-11-19: `lean` is a held verb like lie_down; `bark` and `shove` are
+// Owner 2026-11-19: `stand` (was `lean`) is a held verb like lie_down; `bark` and `shove` are
 // one-shots that ride on top of the live command (setCommand handles them first
 // and never changes d.command) — they are verbs, not the E3 impulse flavours.
-export const COMMANDS = new Set(['come_by', 'away', 'walk_on', 'easy', 'lie_down', 'that_ll_do', 'lean', 'bark', 'shove'])
+// Owner 2026-11-20 (the shepherd pad, docs/commands-analysis.md): the traditional verbs the game
+// lacked — `get_back`, `get_out`, `steady` and `look_back` modify what the dog is doing,
+// `stay_there` is a held verb (a neutral stop on his feet).
+export const COMMANDS = new Set(['come_by', 'away', 'walk_on', 'easy', 'lie_down', 'that_ll_do', 'stand', 'bark', 'shove',
+  'get_back', 'get_out', 'steady', 'look_back', 'stay_there'])
 
 // FlockSim — owns all sheep state + integration. Pure: receives `params` as data,
 // exposes `sheep`, `ticks`, `step(dt)`. No DOM, no rendering.
@@ -39,6 +43,10 @@ export class FlockSim {
       flankEasy: false, lieSide: 0, // POC-v10 variants: C11 gentle flank / D4 offset down
       avoidSide: 0,                 // which way round the obstacle he is currently skirting (0 = clear)
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
+      back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
+      flankWide: false,             //   get out: this flank rides a wider ring
+      steady: false,                //   steady: slowed and given ground (lights the pad)
+      work: null,                   //   look back: the Set of sheep he is working instead of the whole flock (null = all)
     }
     this.faceFlock()      // F1: never spawn staring at a fence
     this.crush = 0        // live crush at the gate mouth (density × forward pressure)
@@ -260,10 +268,12 @@ export class FlockSim {
   // and down sheep: since P6 the pen is OUTSIDE the field, and a centroid that
   // counted penned sheep dragged the dog to the gate once most were through —
   // he circled the pen instead of fetching the last stragglers (measured).
-  computeGCM() {
+  computeGCM(whole?: any) {
+    const w = whole ? null : this.dog && this.dog.work // look back: only the group he was sent for
     let cx = 0, cy = 0, n = 0
     for (const s of this.sheep) {
       if (s.through || s.down) continue
+      if (w && !w.has(s)) continue
       cx += s.pos.x; cy += s.pos.y; n++
     }
     if (n === 0) return { x: this.p.canvasW / 2, y: this.p.canvasH / 2 }
@@ -275,7 +285,8 @@ export class FlockSim {
   // from the GCM leaves the offset hull exactly once.
   computeHull() {
     const pts = []
-    for (const s of this.sheep) if (!s.through && !s.down) pts.push(s.pos)
+    const w = this.dog && this.dog.work
+    for (const s of this.sheep) if (!s.through && !s.down && (!w || w.has(s))) pts.push(s.pos)
     this.hull = convexHull(pts)
   }
 
@@ -418,7 +429,65 @@ export class FlockSim {
     // group in front of him, ignoring the drive trail gap (stepDog), then drops
     // back to the command he is on — which a shove never changes.
     if (cmd === 'shove') {
-      d.shove = { t: 0 }; d.nip = null
+      d.shove = { t: 0 }; d.nip = null; d.back = null
+      this.countCommand(cmd)
+      return
+    }
+    const flanking = d.command === 'come_by' || d.command === 'away'
+    const driving = d.command === 'walk_on' || d.command === 'easy'
+    let steadied = false
+    // GET BACK (owner 2026-11-20): the mirror of a shove — for backTime the dog
+    // backs straight off the sheep (stepDog), then goes on with his command from
+    // there. On a drive his standoff grows by the same step and the governor
+    // may not close it again for backHold. Nothing to back off from at heel.
+    if (cmd === 'get_back') {
+      if (d.command === 'that_ll_do') return false
+      d.back = { t: 0 }; d.shove = null; d.nip = null
+      if (driving) this.giveGround(1)
+      this.countCommand(cmd)
+      return
+    }
+    // GET OUT (owner 2026-11-20): the flank he is on swings out to a wider ring
+    // (perimeterMargin × flankWideMult) until it ends. Only a flank can go wider.
+    if (cmd === 'get_out') {
+      if (!flanking) return false
+      if (!d.flankWide) this.countCommand(cmd)
+      d.flankWide = true
+      return
+    }
+    // STEADY (owner 2026-11-20): slower AND further off. A flank turns gentle
+    // and wide; a drive drops to easy and gives half a get-back of ground.
+    if (cmd === 'steady') {
+      if (flanking) {
+        if (!d.steady) this.countCommand(cmd)
+        d.flankEasy = true; d.flankWide = true; d.steady = true
+        return
+      }
+      if (!driving) return false
+      if (d.steady) return
+      cmd = 'easy'; steadied = true // falls through: an easy like any other, then the ground is given below
+    }
+    // LOOK BACK (owner 2026-11-20): the dog leaves the group he has and takes
+    // the largest group left behind as his flock — the centre and perimeter his
+    // flanks and drives are computed round (step) — until it rejoins the rest
+    // or he is told to look back again. False: nobody is left behind.
+    if (cmd === 'look_back') {
+      if (d.work) d.work = null
+      else {
+        const idx: any[] = []
+        this.sheep.forEach((s: any, i: any) => { if (!s.through && !s.down && !s.lost) idx.push(i) })
+        const { labels, sizes, mainLabel } = this.clusterLabels(idx)
+        let pick = -1, pickN = 0
+        for (const [k, v] of sizes) if (k !== mainLabel && v > pickN) { pick = k; pickN = v }
+        if (pick < 0) return false
+        d.work = new Set(idx.filter((i: any) => labels.get(i) === pick).map((i: any) => this.sheep[i]))
+      }
+      this.gcm = this.computeGCM(); this.computeHull()
+      const ng = this.gcm
+      d.flankAngle = Math.atan2(d.pos.y - ng.y, d.pos.x - ng.x) // a live flank picks the new flock up from where he stands
+      d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.flankWaypoint = false; d.parkT = 0; d.handoff = null
+      d.driveDist = p.R_drive; d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
+      d.back = null; d.shove = null; d.nip = null
       this.countCommand(cmd)
       return
     }
@@ -437,6 +506,8 @@ export class FlockSim {
     const was = d.command + '|' + d.flankEasy + '|' + d.lieSide
     d.impulse = null; d.nip = null // a new command calls the dive off
     if (d.shove) d.shove = null    // …and a shove (a bark burst rides on: it is a sound, not a move)
+    d.back = null; d.steady = false //  …and a get-back; steady lasts until the next command
+    d.flankWide = (cmd === 'come_by' || cmd === 'away') && (opts.wide === undefined ? cmd === d.command && d.flankWide : !!opts.wide) // get out: the same flank given again stays wide
     // POC-v10 (owner 2026-08-24): the C11/D4 variants ride the entry opts —
     // never new verbs. Every other command clears them.
     d.flankEasy = (cmd === 'come_by' || cmd === 'away') && !!opts.easy
@@ -475,11 +546,20 @@ export class FlockSim {
     d.stallT = 0; d.driveT = 0 // fresh command → fresh stall watch + spool-up (E2)
     d.fwdEMA = this.p.stallSpeed * 3 // seeded optimistic so spool-up can't false-trip
     d.command = cmd
+    if (steadied) { d.steady = true; this.giveGround(0.5) }
     if (was !== cmd + '|' + d.flankEasy + '|' + d.lieSide) { // SC19 Quiet Hand — repeats of the live command are free
       this.countCommand(cmd)
       if (cmd === 'lie_down') { this.run.lieDowns++; this.setObjective('on_feet', 'lost') }                 // Never Sat
       if ((cmd === 'come_by' || cmd === 'away') && !d.flankEasy) this.run.fullFlanks++                       // Steady Away
     }
+  }
+
+  // Get back / steady on a drive: `k` get-back steps more standoff, held for backHold.
+  giveGround(k: any) {
+    const p = this.p, d = this.dog
+    const step = Math.min(p.walkSpeed, p.vMax) * p.backSpeedFrac * p.backTime * k
+    d.driveDist = Math.min(p.R_drive * p.backMaxFrac, d.driveDist + step)
+    d.backHold = p.backHold
   }
 
   // HEEL NIP (owner 2026-11-18): not a command — the dog dives at the heels of
@@ -1675,7 +1755,8 @@ export class FlockSim {
         // NEVER moved against the flank direction (C1/C5: a come-by only
         // ever runs clockwise, an away counter-clockwise).
         d.flankT += dt
-        const line = this.gateLineBearing(sign, p.perimeterMargin)
+        const margin = d.flankWide ? p.perimeterMargin * p.flankWideMult : p.perimeterMargin // get out: a wider ring
+        const line = this.gateLineBearing(sign, margin)
         const station = line + sign * p.flankOvershootDeg * Math.PI / 180
         const ptProg = sign * angleDiff(d.flankAngle, station)
         // Owner 2026-08-22: the park test ARMS only once the point has been
@@ -1694,7 +1775,7 @@ export class FlockSim {
         // flank bearing, so the track follows the flock's shape (replaces
         // v3's sector-max circle). Owner touch-up 2026-08-22: the dog tracks
         // the CURRENT boundary, not a 140 px (flankStandoff) offset of it.
-        const rr = this.perimeterRadius(d.flankAngle, p.perimeterMargin)
+        const rr = this.perimeterRadius(d.flankAngle, margin)
         // No radius smoothing since the 2026-08-22 touch-up: v3's sector-max
         // circle stepped between sectors, so the ring radius was eased over
         // ~1/3 s — but the offset hull is continuous in θ, and on a 36 px
@@ -1759,6 +1840,7 @@ export class FlockSim {
           d.handoff = { x: d.pos.x, y: d.pos.y }
           d.command = 'easy'                      // C9: strip follows (state-driven)
           d.flankEasy = false                     // C11: the gentle flank ends like any flank
+          d.flankWide = false; d.steady = false   //   …and so do a wide one and a steady one
           d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
           d.facing = faceGCM
           break
@@ -1804,8 +1886,9 @@ export class FlockSim {
         // and at the old fixed 25 px/s easy and walk-on closed at the same
         // speed from the gate line (tune pass, Family 1).
         const pace = easy ? p.easySpeedFrac / p.walkOnSpeedFrac : 1 // easy : walk-on speed ratio
-        if (nearest > p.driveTrailGap + 15) d.driveDist = Math.max(p.R_driveMin, d.driveDist - p.driveCloseRate * pace * dt)
-        else if (nearest < p.driveTrailGap) d.driveDist = Math.min(p.R_drive, d.driveDist + p.driveBackoffRate * pace * dt)
+        if (d.backHold > 0) d.backHold -= dt     // get back / steady: the ground he gave is held for a while
+        else if (nearest > p.driveTrailGap + 15) d.driveDist = Math.max(p.R_driveMin, d.driveDist - p.driveCloseRate * pace * dt)
+        else if (nearest < p.driveTrailGap) d.driveDist = Math.min(Math.max(p.R_drive, d.driveDist), d.driveDist + p.driveBackoffRate * pace * dt)
         const away = vec2.norm(vec2.sub(g, goal)) // GCM-side away from goal
         d.target = { x: g.x + away.x * d.driveDist, y: g.y + away.y * d.driveDist }
         if (nearest < p.driveTrailGap) d.target = { x: d.pos.x, y: d.pos.y } // hard hold at the gap
@@ -1841,7 +1924,12 @@ export class FlockSim {
         }
         break
       }
-      case 'lean': {                             // LEAN (owner 2026-11-19): hold the spot, lean in —
+      case 'stay_there': {                       // STAY THERE (owner 2026-11-20): hold the spot on his feet,
+        d.target = { x: d.pos.x, y: d.pos.y }     // a plain eye — no longer cone, no extra press (cf. stand)
+        d.facing = faceGCM
+        break
+      }
+      case 'stand': {                             // STAND (owner 2026-11-19 as Lean; renamed 2026-11-20): hold the spot, on his feet —
         d.target = { x: d.pos.x, y: d.pos.y }     // flee() gives him a longer, stronger eye cone
         d.facing = faceGCM
         break
@@ -1898,6 +1986,28 @@ export class FlockSim {
       }
     }
 
+    // Get back: for backTime he backs straight off the nearest sheep he is
+    // working (else the flock's centre), eye still on them; then the command
+    // goes on from where he ends up. A shove wins over it.
+    let backing = false
+    if (d.back) {
+      d.back.t += dt
+      if (d.back.t > p.backTime) d.back = null
+      else if (!shoving) {
+        let from: any = g, bestD = Infinity
+        for (const s of this.sheep) {
+          if (s.down || s.through || s.lost || (d.work && !d.work.has(s))) continue
+          const dd = Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y)
+          if (dd < bestD) { bestD = dd; from = s.pos }
+        }
+        const dx = d.pos.x - from.x, dy = d.pos.y - from.y, dd = Math.hypot(dx, dy)
+        if (dd > 1e-6) d.target = { x: d.pos.x + dx / dd * 80, y: d.pos.y + dy / dd * 80 }
+        d.facing = faceGCM
+        d.atHeel = false
+        backing = true
+      }
+    }
+
     // Heel nip: the dive overrides the command's target until he bites (or the
     // sheep is gone / he cannot reach it in 1.5 s); the command itself is untouched.
     let nipping = false
@@ -1929,6 +2039,7 @@ export class FlockSim {
     const walk = Math.min(p.walkSpeed, p.vMax) // the sheep's walk — he drives at their pace (POC-v13)
     const vmax = nipping ? p.dogVMax * 1.5 // the dive
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
+               : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? walk * p.easySpeedFrac
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac // C11 (POC-v10)
@@ -1984,14 +2095,14 @@ export class FlockSim {
     // keeps R_flee in every mode.
     // Shove (owner 2026-11-19): while he shoves he presses with the WALK-ON eye
     // (whatever his command), scaled by shovePress through impulseFactor.
-    // Lean: a held dog whose eye cone reaches leanConeExt further, pressing harder.
+    // Stand: a held dog whose eye cone reaches standConeExt further, pressing harder.
     const shoving = !!d.shove
     const easy = d.command === 'easy' && !shoving
     const driving = d.command === 'walk_on' || easy || shoving
     const lying = d.command === 'lie_down' && !shoving
-    const leaning = d.command === 'lean' && !shoving
+    const standing = d.command === 'stand' && !shoving
     const Rf = p.R_flee * (a.kind === 'yearling' ? p.yearlingFlightScale : 1) // FO10: she moves off from much further away
-    const Rc = Rf * (driving ? 1 + (easy ? p.easyConeExt : p.driveConeExt) : leaning ? 1 + p.leanConeExt : 1)
+    const Rc = Rf * (driving ? 1 + (easy ? p.easyConeExt : p.driveConeExt) : standing ? 1 + p.standConeExt : 1)
     // D3 (POC-v9): lie-down's block BEAM reaches lieConeExt beyond the normal
     // eye (+15 %) at lieConeDeg width (40°); the ambient FLANKS keep the short
     // postureRange reach, so off-beam gate relief survives.
@@ -2058,7 +2169,7 @@ export class FlockSim {
       const gC = smoothstep(Rc, 0, dist)                      // eye cone: 1 at contact → 0 at the (extended) reach
       const kEye = easy ? coneKFromDeg(p.easyConeDeg) : p.coneK // E6: easy's tight cone
       let eye = p.ambient * gA + (1 - p.ambient) * gC * Math.pow(cosT, kEye) // = g·eye of v6 when Rc = R_flee
-      if (leaning) eye = p.ambient * gA + (1 - p.ambient) * gC * Math.pow(cosT, kEye) * p.leanPress // Lean: the cone presses harder
+      if (standing) eye = p.ambient * gA + (1 - p.ambient) * gC * Math.pow(cosT, kEye) * p.standPress // Stand: the cone presses harder
       T = eye * d.intensity * (d.impulseFactor || 1)          // E3 from easy scales the drive eye (POC-v6 Q32)
     }
     // Cover: a stand / rock between the dog and this sheep hides it from him —
@@ -2646,6 +2757,23 @@ export class FlockSim {
     return { labels, sizes, mainLabel }
   }
 
+  // Look back ends by itself: the worked group is gone (penned / down / lost),
+  // nobody else is left, or one of its sheep is back within clusterDist of the rest.
+  pruneWork() {
+    const d = this.dog, w = d.work, d2 = this.p.clusterDist * this.p.clusterDist
+    const mine: any[] = [], rest: any[] = []
+    for (const s of this.sheep) {
+      if (s.through || s.down || s.lost) { w.delete(s); continue }
+      if (w.has(s)) mine.push(s); else rest.push(s)
+    }
+    let done = !mine.length || !rest.length
+    for (let a = 0; a < mine.length && !done; a++) for (const o of rest) {
+      const dx = mine[a].pos.x - o.pos.x, dy = mine[a].pos.y - o.pos.y
+      if (dx * dx + dy * dy <= d2) { done = true; break }
+    }
+    if (done) d.work = null
+  }
+
   distToPath(pt: any) {
     let best = Infinity
     for (let i = 0; i < this.idealPath.length - 1; i++)
@@ -2661,7 +2789,7 @@ export class FlockSim {
     const p = this.p, run = this.run
     if (run.finished) return
     run.t += dt
-    const dev = this.distToPath(this.gcm)
+    const dev = this.distToPath(this.dog.work ? this.computeGCM(true) : this.gcm) // the line is judged on the whole flock, look back or not
     run.lineDev += Math.min(dev / p.lineNorm, 1) * dt        // line: 0..1/s off-path (a statistic now)
     if (dev <= p.lineOnDist) run.onLine += dt                // SC10 Straight as a Die
 
@@ -2905,6 +3033,7 @@ export class FlockSim {
   }
 
   step(dt: any) {
+    if (this.dog.work) this.pruneWork() // look back: the group he was sent for may have rejoined the rest
     this.gcm = this.computeGCM()       // flock centroid → dog steering
     this.computeHull()                 // herd perimeter (same set) → flank track (C8)
     if (this.compPath) this.updateAim() // CC6: the dog's current objective (next gate / pen)

@@ -3,12 +3,13 @@ import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
-import { displayCommand, type Session } from '../game/session';
+import type { Session } from '../game/session';
 import { SETTINGS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
+import { litFor, REFUSED } from './controls';
 import { DemoUI } from './demo';
-import { commandLabel, esc, flavorOf, hotkey, stressBar } from './format';
+import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
@@ -41,7 +42,6 @@ export class App {
   readonly demo: DemoUI;
   /** The game's sound (src/game/audio/): Jason's prototype rules. */
   readonly sound: SheepAudio;
-  private readonly cmdButtons: HTMLButtonElement[];
   private readonly camButtons: HTMLButtonElement[];
   private readonly s: Session;
   private fps = 0;
@@ -49,6 +49,8 @@ export class App {
   private fpsFrames = 0;
   private startOpen = false;
   private welcomed = false;
+  /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
+  private sayAs: string | null = null;
 
   constructor(
     private readonly doc: Document,
@@ -56,15 +58,17 @@ export class App {
   ) {
     const session = game.session;
     this.s = session;
-    this.cmdButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-bar button[data-cam]'));
     const stage = $(doc, 'stage');
     const kv = browserStorage();
 
+    // the pad UI first: its command flash goes in the centre stack above the score banners
+    this.pad = new PadUI(doc, kv, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault' });
     this.score = new ScoreUI(
       {
         stage,
         card: $(doc, 'card'),
+        banners: $(doc, 'center-stack'),
         aux: doc.querySelector('#center-stack .aux'),
         project: (x, y) => game.view.project(x, y, stage.clientWidth, stage.clientHeight),
         sim: () => session.sim,
@@ -82,7 +86,6 @@ export class App {
       PAGE_KEY[session.mode],
     );
     game.view.flash = (s) => this.score.flash(s);
-    this.pad = new PadUI(doc, { home: () => this.openStart(), reopenScore: () => this.score.reopen() });
     // every command reaches the dog through sim.setCommand — the player's and the demo handler's alike
     // world sounds pan with their screen side and get quieter, duller and more reverberant with
     // distance from the camera (the prototype's setProjector / setDistance, at 10 above the ground)
@@ -100,14 +103,19 @@ export class App {
     session.onCommand((sim, cmd, opts) => {
       const quiet = cmd === 'that_ll_do' && sim.run.t < 0.05; // the recall a new course starts with is nobody's command
       if (quiet) return;
-      const said = commandLabel(sim.dog.command, cmd, opts);
+      const said = this.sayAs ?? commandLabel(sim.dog.command, cmd, opts);
       this.pad.flash(said);
       this.sound.command(said); // the shepherd says it
     });
     this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() });
+    this.pad.addControlsButton(); // after `demo`, in the same row
 
     // ---- the pad -----------------------------------------------------------------------------------
-    for (const b of this.cmdButtons) b.addEventListener('click', (ev) => this.issue(b.dataset.cmd!, flavorOf(ev)));
+    // one listener for whichever pad is laid out (pad.ts rebuilds the grid when the player switches)
+    $(doc, 'controls').addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-cmd]');
+      if (b) this.issue(b.dataset.cmd!, flavorOf(ev));
+    });
     const nip = $(doc, 'nip-btn');
     nip.addEventListener('click', () => {
       this.heelNip();
@@ -229,7 +237,12 @@ export class App {
   }
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
-    const ok = this.s.issue(cmd, flavor);
+    // the shepherd pad's Easy and Lie Down follow the flank he is on; the arcade pad's are what they say
+    const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
+    this.sayAs = sent === cmd ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    const ok = this.s.issue(sent, flavor);
+    this.sayAs = null;
+    if (!ok && REFUSED[cmd]) this.pad.flash(REFUSED[cmd]);
     if (cmd === 'battle_stations' && !ok) this.game.view.assault.flashNote('battle stations — no wolves in any gun’s sights');
     this.updateStrip();
   }
@@ -254,7 +267,7 @@ export class App {
   togglePause(): void {
     this.s.paused = !this.s.paused;
     const b = $(this.doc, 'pause-btn');
-    b.textContent = this.s.paused ? 'resume' : 'pause';
+    b.setAttribute('aria-label', this.s.paused ? 'resume' : 'pause');
     b.classList.toggle('active', this.s.paused);
     this.sound.setHeld('pause', this.s.paused); // pause holds every sound too
   }
@@ -292,17 +305,17 @@ export class App {
   }
 
   private updateStrip(): void {
-    const cmd = displayCommand(this.s.sim.dog, this.s.battle);
-    for (const b of this.cmdButtons) b.classList.toggle('active', b.dataset.cmd === cmd);
+    const lit = litFor(this.pad.id, this.s.sim.dog, this.s.battle);
+    for (const b of this.pad.buttons) b.classList.toggle('active', lit.includes(b.dataset.cmd!));
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
-    if (this.startOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome')) return;
+    if (this.startOpen || this.pad.controlsOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome')) return;
     if (this.demo.key(ev)) ev.preventDefault();
   }
 
   private onKey(ev: KeyboardEvent): void {
-    if (ev.defaultPrevented || this.startOpen) return;
+    if (ev.defaultPrevented || this.startOpen || this.pad.controlsOpen) return;
     const t = ev.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     const k = ev.key.toLowerCase();
@@ -322,7 +335,13 @@ export class App {
         n: () => this.heelNip(),
         w: () => this.issue('bark'), // W: woof (owner 2026-11-19: Bark, Shove, Lean — docs/gdd.md §4)
         s: () => this.issue('shove'),
-        l: () => this.issue('lean'),
+        l: () => this.issue('stand'), // L: stand (was lean, renamed 2026-11-20)
+        // the traditional verbs of the shepherd pad (owner 2026-11-20); the keys work on either pad
+        k: () => this.issue('get_back'),
+        u: () => this.issue('get_out'),
+        y: () => this.issue('steady'),
+        j: () => this.issue('look_back'),
+        t: () => this.issue('stay_there'),
         o: () => this.toggleOverlays(),
         c: () => rig.next(),
       };

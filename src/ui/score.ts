@@ -16,6 +16,8 @@ import { bandOf, browserStorage, isTuned, Records, snapshotDefaults, type Record
 export interface ScoreHost {
   stage: HTMLElement;
   card: HTMLElement;
+  /** Where banners show: the centre stack, under the icon row (never over the middle of the field). */
+  banners: HTMLElement;
   /** Row the daily / waves buttons go in. */
   aux: HTMLElement | null;
   /** Sim px → stage px, or null when off-view. */
@@ -140,7 +142,8 @@ export class ScoreUI {
     this.bannerEl.id = 'score-banner';
     this.panelEl = doc.createElement('div');
     this.panelEl.id = 'score-panel';
-    host.stage.append(this.popLayer, this.hudEl, this.bannerEl, this.panelEl);
+    host.stage.append(this.popLayer, this.hudEl, this.panelEl);
+    host.banners.appendChild(this.bannerEl);
     const q = (sel: string) => this.hudEl.querySelector<HTMLElement>(sel)!;
     this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
     host.card.classList.add('score-card');
@@ -154,10 +157,7 @@ export class ScoreUI {
       } else if (what === 'replay') host.restart();
       else if (what === 'history') this.showHistory();
       else if (what === 'collection') this.showCollection();
-      else {
-        host.card.style.display = 'none'; // dismiss: look at the field (the `scoring` button brings it back)
-        this.closed(true);
-      }
+      else this.dismiss();
     });
     this.panelEl.addEventListener('click', (ev) => {
       if ((ev.target as HTMLElement).closest('button[data-panel="close"]')) this.closePanel();
@@ -167,6 +167,11 @@ export class ScoreUI {
       (ev) => {
         if (ev.key === 'Escape' && this.panelEl.style.display === 'block') {
           this.closePanel();
+          ev.stopImmediatePropagation();
+          return;
+        }
+        if (ev.key === 'Escape' && this.cardOpen) {
+          this.dismiss();
           ev.stopImmediatePropagation();
           return;
         }
@@ -380,7 +385,7 @@ export class ScoreUI {
       return;
     }
     el.style.opacity = String(u < 0.08 ? u / 0.08 : u > 0.8 ? (1 - u) / 0.2 : 1);
-    el.style.transform = `translate(${el.classList.contains('start') ? '0' : '-50%'}, -50%) scale(${(u < 0.1 ? 1.25 - u * 2.5 : 1).toFixed(3)})`;
+    el.style.transform = `scale(${(u < 0.1 ? 1.25 - u * 2.5 : 1).toFixed(3)})`;
   }
 
   // ---- records -----------------------------------------------------------------------------------
@@ -564,6 +569,13 @@ export class ScoreUI {
   /** The card was dismissed with the run still finished: the page shows a `scoring` button. */
   private closed(on: boolean): void {
     document.body.classList.toggle('score-closed', on);
+  }
+
+  /** Close the card and look at the field (dismiss button, Escape); the `scoring` button brings it back. */
+  dismiss(): void {
+    this.skip();
+    this.host.card.style.display = 'none';
+    this.closed(true);
   }
 
   reopen(): void {

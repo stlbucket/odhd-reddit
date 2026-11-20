@@ -127,7 +127,7 @@ export class Overlays {
       const shoving = !!d.shove; // a shove presses with the walk-on eye, whatever the command (sim flee())
       const easy = d.command === 'easy' && !shoving;
       const lying = d.command === 'lie_down' && !shoving;
-      const Rc = lying ? p.R_flee * (1 + p.lieConeExt) : d.command === 'walk_on' || shoving ? p.R_flee * (1 + p.driveConeExt) : easy ? p.R_flee * (1 + p.easyConeExt) : d.command === 'lean' ? p.R_flee * (1 + p.leanConeExt) : p.R_flee;
+      const Rc = lying ? p.R_flee * (1 + p.lieConeExt) : d.command === 'walk_on' || shoving ? p.R_flee * (1 + p.driveConeExt) : easy ? p.R_flee * (1 + p.easyConeExt) : d.command === 'stand' ? p.R_flee * (1 + p.standConeExt) : p.R_flee;
       const Ra = lying ? p.R_flee * p.postureRange : p.R_flee;
       const half = easy ? ((p.easyConeDeg / 2) * Math.PI) / 180 : lying ? ((p.lieConeDeg / 2) * Math.PI) / 180 : Math.acos(Math.pow(0.5, 1 / Math.max(p.coneK, 0.01)));
       const mid = d.facing + ((d.lieSide || 0) * p.downConeOffsetDeg * Math.PI) / 180;

@@ -33,16 +33,38 @@ export interface FlashOpts {
 /** The pad's own words for a command just given (verb + opts); `current` is the dog's command before it. */
 export function commandLabel(current: string, cmd: string, opts: FlashOpts = {}): string {
   if (cmd === 'battle_stations') return 'BATTLE STATIONS';
-  if (cmd === 'bark' || cmd === 'shove' || cmd === 'lean') return cmd.toUpperCase(); // the verbs of their own (owner 2026-11-19); the shepherd's COMMAND_LINES keys
+  if (cmd === 'bark' || cmd === 'shove' || cmd === 'stand') return cmd.toUpperCase(); // the verbs of their own (owner 2026-11-19); the shepherd's COMMAND_LINES keys
   if (cmd === 'walk_on' && current === 'easy') return ({ bark: 'BARK', lean: 'LEAN' } as Record<string, string>)[opts.impulse ?? ''] ?? 'SHOVE'; // E3: walk-on from easy is an impulse
   if (cmd === 'come_by') return opts.easy ? 'COME EASY' : 'COME BY';
   if (cmd === 'away') return opts.easy ? 'AWAY EASY' : 'AWAY';
   if (cmd === 'lie_down') return (opts.side ?? 0) < 0 ? 'LEFT DOWN' : (opts.side ?? 0) > 0 ? 'RIGHT DOWN' : 'LIE DOWN';
-  return ({ walk_on: 'WALK ON', easy: 'EASY', that_ll_do: "THAT'LL DO" } as Record<string, string>)[cmd] ?? "THAT'LL DO"; // an unknown verb is a recall in the sim
+  return ({ walk_on: 'WALK ON', easy: 'EASY', that_ll_do: "THAT'LL DO", get_back: 'GET BACK', get_out: 'GET OUT', steady: 'STEADY', look_back: 'LOOK BACK', stay_there: 'STAY THERE' } as Record<string, string>)[cmd] ?? "THAT'LL DO"; // an unknown verb is a recall in the sim
+}
+
+/**
+ * What the SHEPHERD pad's Easy and Lie Down buttons (and their keys) send, given the dog's live command (owner 2026-11-20):
+ * Easy on a come by / away keeps the flank and makes it gentle; Lie Down off a flank drops him turned
+ * to that side (come by = left), and a repeat while he is down keeps the side he has.
+ */
+export function padCommand(cmd: string, dog: { command: string; lieSide?: number }): string {
+  const flank = dog.command === 'come_by' || dog.command === 'away';
+  if (cmd === 'easy' && flank) return `${dog.command}_easy`;
+  if (cmd === 'lie_down') {
+    const side = flank ? (dog.command === 'come_by' ? -1 : 1) : dog.command === 'lie_down' ? (dog.lieSide ?? 0) : 0;
+    if (side) return side < 0 ? 'lie_down_left' : 'lie_down_right';
+  }
+  return cmd;
+}
+
+/** The pad buttons lit for what `displayCommand` reports: a variant lights its long button and its flank. */
+export function litButtons(shown: string): string[] {
+  return (
+    ({ come_by_easy: ['come_by', 'easy'], away_easy: ['away', 'easy'], lie_down_left: ['come_by', 'lie_down'], lie_down_right: ['away', 'lie_down'] } as Record<string, string[]>)[shown] ?? [shown]
+  );
 }
 
 /** The demo line's name for the dog's live command. */
-export const COMMAND_NAMES: Record<string, string> = { come_by: 'COME BY', away: 'AWAY', walk_on: 'WALK ON', easy: 'EASY', lie_down: 'LIE DOWN', that_ll_do: "THAT'LL DO", lean: 'LEAN' };
+export const COMMAND_NAMES: Record<string, string> = { come_by: 'COME BY', away: 'AWAY', walk_on: 'WALK ON', easy: 'EASY', lie_down: 'LIE DOWN', that_ll_do: "THAT'LL DO", stand: 'STAND', stay_there: 'STAY THERE' };
 
 type Pick = string | [string, 'bark' | 'lean'];
 const HOTKEYS: Record<string, { plain: Pick; shift?: Pick; alt?: Pick; altShift?: Pick }> = {

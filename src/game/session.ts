@@ -121,7 +121,7 @@ export class Session {
 
   private makeSim(): FlockSim {
     const sim = new FlockSim(this.params);
-    const set0 = sim.setCommand.bind(sim) as (cmd: string, opts?: CommandOpts) => unknown;
+    const set0 = sim.setCommand.bind(sim) as (cmd: string, opts?: CommandOpts) => false | undefined;
     sim.setCommand = (cmd: string, opts: CommandOpts = {}) => {
       for (const fn of this.commandListeners) fn(sim, cmd, opts);
       return set0(cmd, opts);
@@ -177,8 +177,8 @@ export class Session {
 
   /**
    * A pad command (3d.html issue(), plus 3d-assault.html's battle stations). False: nothing happened.
-   * `bark`, `shove` and `lean` are sim verbs of their own (owner 2026-11-19): bark and shove ride on
-   * the live command for a moment, lean is held like lie down. They never take an impulse flavour.
+   * `bark`, `shove` and `stand` (was `lean`) are sim verbs of their own (owner 2026-11-19): bark and shove ride on
+   * the live command for a moment, stand is held like lie down. They never take an impulse flavour.
    */
   issue(cmd: string, flavor?: Flavor): boolean {
     if (cmd === 'battle_stations') {
@@ -188,9 +188,8 @@ export class Session {
     }
     if (this.mode === 'assault') assaultStandDown();
     const [verb, vopts] = VARIANTS[cmd] ?? [cmd, {}];
-    const own = verb === 'bark' || verb === 'shove' || verb === 'lean';
-    this.sim.setCommand(verb, flavor && !own ? { ...vopts, impulse: flavor } : vopts);
-    return true;
+    const own = verb !== 'walk_on'; // only walk on (from easy) is an impulse; every other verb ignores a flavour
+    return this.sim.setCommand(verb, flavor && !own ? { ...vopts, impulse: flavor } : vopts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
   }
 
   /** Heel nip: not a command; the dog dives at the sheep standing him off. */

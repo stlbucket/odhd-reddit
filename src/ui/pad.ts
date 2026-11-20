@@ -1,47 +1,194 @@
+import { COMMON, isPad, PADS, type Control, type PadId } from './controls';
+import { esc } from './format';
+import { drawPreview, Preview } from './preview';
+import type { KV } from './records';
+
+const PAD_KEY = 'sheep.pad.v1';
+
 /**
  * The dog pad's look (web/sheep/lib/sheep-pad-ui.js):
  *  1 the button for the command the dog is ON is filled solid green (CSS; `.active` is toggled per frame)
  *  2 every command GIVEN — pad, key or demo — flashes its name under the camera row
- *  3 a `home` button back to the start menu, and a `scoring` button that brings back a dismissed
- *    end card, stacked with the pause button beside the pad (drawer closed) or by the centre stack
+ *  3 a row of icon buttons under the camera row: home (the start menu), pause, and scoring, which
+ *    brings back a dismissed end card and only shows while there is one
  *  4 the heel-nip button is only up while a nip can happen
+ * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
+ * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
+ * and plays a small animation of what the dog does (preview.ts).
  */
 export class PadUI {
   private readonly flashEl: HTMLElement;
+  private readonly padEl: HTMLElement;
   readonly menuBtn: HTMLButtonElement;
   readonly scoreBtn: HTMLButtonElement;
+  /** The pad in use. */
+  id: PadId = 'arcade';
+  /** Every command button now on the page (the grid's and the static ones under it). */
+  buttons: HTMLButtonElement[] = [];
+  private pop: HTMLElement | null = null;
 
   constructor(
     private readonly doc: Document,
-    opts: { home(): void; reopenScore(): void },
+    private readonly kv: KV | null,
+    private readonly opts: { home(): void; reopenScore(): void; isPaused(): boolean; togglePause(): void; assault(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
     this.flashEl.id = 'cmd-flash';
     doc.getElementById('center-stack')?.appendChild(this.flashEl);
-    const stage = doc.getElementById('stage')!;
-    this.menuBtn = doc.createElement('button');
-    this.menuBtn.id = 'menu-btn';
-    this.menuBtn.type = 'button';
-    this.menuBtn.textContent = 'home';
-    this.menuBtn.title = 'back to the start menu — pick a mode';
+    this.menuBtn = doc.getElementById('menu-btn') as HTMLButtonElement;
     this.menuBtn.addEventListener('click', () => {
       this.menuBtn.blur();
       opts.home();
     });
-    this.scoreBtn = doc.createElement('button');
-    this.scoreBtn.id = 'score-btn';
-    this.scoreBtn.type = 'button';
-    this.scoreBtn.textContent = 'scoring';
-    this.scoreBtn.title = 'show the scoring for the run you just finished';
+    this.scoreBtn = doc.getElementById('score-btn') as HTMLButtonElement;
     this.scoreBtn.addEventListener('click', () => opts.reopenScore());
-    stage.append(this.menuBtn, this.scoreBtn);
-    const place = () => this.place();
-    place();
-    requestAnimationFrame(place);
-    setTimeout(place, 400); // again once the score block and the mode buttons have laid out
-    new ResizeObserver(place).observe(stage);
-    window.addEventListener('resize', place);
-    new MutationObserver(place).observe(doc.body, { attributes: true, attributeFilter: ['class'] }); // the drawer opening / closing moves pause
+    this.padEl = doc.querySelector('#controls .pad') as HTMLElement;
+    let saved: string | null;
+    try {
+      saved = kv?.getItem(PAD_KEY) ?? null;
+    } catch {
+      saved = null;
+    }
+    this.setPad(isPad(saved) ? saved : 'arcade', false);
+  }
+
+  /** Lay the grid out for a pad (and remember the choice). */
+  setPad(id: PadId, save = true): void {
+    this.id = id;
+    const pad = PADS[id];
+    this.doc.body.dataset.pad = id;
+    this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
+    this.padEl.innerHTML = pad.controls
+      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" style="grid-area: c${i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
+      .join('');
+    this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
+    if (!save) return;
+    try {
+      this.kv?.setItem(PAD_KEY, id);
+    } catch {
+      /* storage refused: the choice lasts for this visit */
+    }
+    console.info(`[ui] pad ${id}`);
+  }
+
+  /** The `controls` button, at the end of the reseed / daily / waves / demo row. */
+  addControlsButton(): void {
+    const aux = this.doc.querySelector('#center-stack .aux');
+    if (!aux) return;
+    const btn = this.doc.createElement('button');
+    btn.id = 'controls-btn';
+    btn.type = 'button';
+    btn.textContent = 'controls';
+    btn.title = 'choose the dog pad (arcade or shepherd) and see what every command does';
+    btn.addEventListener('click', () => {
+      btn.blur();
+      this.openControls();
+    });
+    aux.appendChild(btn);
+  }
+
+  get controlsOpen(): boolean {
+    return !!this.pop;
+  }
+
+  /** The popup: pick a pad; every control with its keys, its description and a live animation. */
+  openControls(): void {
+    if (this.pop) return;
+    const doc = this.doc;
+    const held = !this.opts.isPaused(); // the course holds still while the popup is up
+    if (held) this.opts.togglePause();
+    const pop = doc.createElement('div');
+    pop.id = 'controls-pop';
+    pop.innerHTML =
+      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Controls</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="sets"></div><div class="body"><div class="list"></div>` +
+      `<div class="detail"><canvas></canvas><div class="none">no animation: this one only exists in Assault</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
+    doc.body.appendChild(pop);
+    this.pop = pop;
+    const q = <T extends HTMLElement>(sel: string) => pop.querySelector(sel) as T;
+    const sets = q('.sets');
+    const list = q('.list');
+    const canvas = q<HTMLCanvasElement>('canvas');
+    const g = canvas.getContext('2d');
+    let shown: PadId = this.id;
+    let controls: Control[] = [];
+    let preview: Preview | null = null;
+
+    const pick = (i: number) => {
+      const c = controls[i];
+      if (!c) return;
+      for (const b of list.querySelectorAll('button')) b.classList.toggle('on', b.dataset.ctl === String(i));
+      q('h3').innerHTML = `${esc(c.name)} <kbd>${esc(c.keys)}</kbd>`;
+      q('.what').textContent = c.what;
+      q('.text').textContent = c.text;
+      preview = c.scene ? new Preview(c.scene) : null;
+      canvas.style.display = preview ? 'block' : 'none';
+      q('.none').style.display = preview ? 'none' : 'block';
+    };
+    const show = (id: PadId) => {
+      shown = id;
+      sets.innerHTML = (Object.keys(PADS) as PadId[])
+        .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
+        .join('');
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => c.cmd !== 'battle_stations' || this.opts.assault())];
+      list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
+      list.scrollTop = 0;
+      pick(0);
+    };
+
+    let last = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = (now - last) / 1000;
+      last = now;
+      if (!preview || !g) return;
+      preview.advance(dt);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPreview(g, preview, w, h);
+    };
+    const close = () => {
+      if (!this.pop) return;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', key, true);
+      pop.remove();
+      this.pop = null;
+      if (held && this.opts.isPaused()) this.opts.togglePause();
+    };
+    const key = (ev: KeyboardEvent) => {
+      // the popup owns the keyboard while it is up: no command reaches the dog behind it
+      ev.stopImmediatePropagation();
+      if (ev.key === 'Escape') return close();
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      const on = list.querySelector<HTMLElement>('button.on');
+      const i = Math.max(0, Math.min(controls.length - 1, Number(on?.dataset.ctl ?? 0) + (ev.key === 'ArrowDown' ? 1 : -1)));
+      pick(i);
+      list.querySelector<HTMLElement>(`button[data-ctl="${i}"]`)?.scrollIntoView({ block: 'nearest' });
+    };
+    window.addEventListener('keydown', key, true);
+    pop.addEventListener('click', (ev) => {
+      const t = ev.target as HTMLElement;
+      if (t === pop || t.closest('[data-x]')) return close();
+      const set = t.closest<HTMLElement>('button[data-pad]');
+      if (set && isPad(set.dataset.pad)) {
+        if (set.dataset.pad !== this.id) this.setPad(set.dataset.pad);
+        if (set.dataset.pad !== shown || !set.classList.contains('on')) show(set.dataset.pad);
+        return;
+      }
+      const ctl = t.closest<HTMLElement>('button[data-ctl]');
+      if (ctl) pick(Number(ctl.dataset.ctl));
+    });
+    show(this.id);
+    raf = requestAnimationFrame(frame);
   }
 
   flash(text: string): void {
@@ -50,55 +197,5 @@ export class PadUI {
     el.classList.remove('go');
     void el.offsetWidth;
     el.classList.add('go'); // restart the animation
-  }
-
-  /** Beside the pad's pause button (drawer closed): home above it, scoring below; else by the centre stack. */
-  place(): void {
-    const doc = this.doc;
-    const stage = doc.getElementById('stage');
-    const row = doc.querySelector<HTMLElement>('#center-stack .aux');
-    const wide = doc.getElementById('cam-bar') ?? row;
-    if (!stage || !row || !wide) return;
-    const pause = doc.getElementById('pause-btn');
-    const pr = pause && doc.body.classList.contains('drawer-closed') ? pause.getBoundingClientRect() : null;
-    const both = [this.menuBtn, this.scoreBtn];
-    if (pause && pr && pr.width > 0) {
-      const sb = stage.getBoundingClientRect();
-      const px = sb.left + stage.clientLeft;
-      const py = sb.top + stage.clientTop;
-      const pcs = getComputedStyle(pause);
-      const gap = parseFloat(getComputedStyle(pause.parentElement!).getPropertyValue('--pad-g')) || 6;
-      for (const b of both) {
-        b.classList.add('by-pause');
-        b.style.left = `${(pr.left - px).toFixed(1)}px`;
-        b.style.width = `${pr.width.toFixed(1)}px`;
-        b.style.height = `${pr.height.toFixed(1)}px`;
-        b.style.fontSize = pcs.fontSize;
-        b.style.borderRadius = pcs.borderRadius;
-      }
-      this.menuBtn.style.top = `${(pr.top - py - pr.height - gap).toFixed(1)}px`;
-      this.scoreBtn.style.top = `${(pr.bottom - py + gap).toFixed(1)}px`;
-      return;
-    }
-    for (const b of both) {
-      b.classList.remove('by-pause');
-      b.style.width = b.style.height = b.style.fontSize = b.style.borderRadius = '';
-    }
-    const s = stage.getBoundingClientRect();
-    const r = row.getBoundingClientRect();
-    const w = wide.getBoundingClientRect();
-    const ox = s.left + stage.clientLeft;
-    const oy = s.top + stage.clientTop;
-    let edge = 8;
-    const hud = doc.getElementById('score-hud');
-    if (hud) {
-      const cs = getComputedStyle(hud);
-      const min = hud.offsetLeft + (parseFloat(cs.minWidth) || 0) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      edge = Math.max(min, Math.min(hud.getBoundingClientRect().right - ox, min + 40));
-    }
-    this.menuBtn.style.left = `${((edge + (w.left - ox)) / 2).toFixed(1)}px`;
-    this.menuBtn.style.top = `${(r.top - oy).toFixed(1)}px`;
-    this.scoreBtn.style.left = this.menuBtn.style.left;
-    this.scoreBtn.style.top = `${(r.top - oy + (this.menuBtn.offsetHeight || 24) + 4).toFixed(1)}px`;
   }
 }

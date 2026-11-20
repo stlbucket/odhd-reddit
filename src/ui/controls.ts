@@ -1,0 +1,240 @@
+import { displayCommand } from '../game/session';
+import { litButtons } from './format';
+
+/**
+ * The two dog pads (owner 2026-11-20) and what the controls popup says about every button.
+ *   arcade    the three rows of three the game always had: each button is one fixed command
+ *   shepherd  the full traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank
+ *             the dog is on, plus steady, stand, stay there, get out, get back, look back, bark and shove
+ * DOM-free: the pad (pad.ts) lays the buttons out from this, the preview (preview.ts) plays each `scene`.
+ */
+export type PadId = 'arcade' | 'shepherd';
+
+/** A little scripted run that shows a command: where the dog starts and what he is told, when. */
+export interface Scene {
+  /** `split`: a small group has been left behind the main flock (look back). */
+  flock?: 'split';
+  /** The dog starts at the handler's feet, or behind the flock ready to drive. */
+  dog: 'home' | 'behind';
+  /** [seconds in, pad command, caption shown (default: the command's own name)]. */
+  steps: [number, string, string?][];
+  secs: number;
+}
+
+export interface Control {
+  /** What a press sends (the pad's vocabulary: session.issue). */
+  cmd: string;
+  /** The button's face. */
+  html: string;
+  /** Its name in the popup. */
+  name: string;
+  keys: string;
+  /** One line. */
+  what: string;
+  /** The full description. */
+  text: string;
+  scene?: Scene;
+}
+
+export interface Pad {
+  id: PadId;
+  title: string;
+  blurb: string;
+  /** grid-template-areas rows; a control's area is `c<its index>`. */
+  areas: string[];
+  controls: Control[];
+}
+
+const FLANK_END = ' He stops by himself once he is behind the flock, in line with the gate, and eases into a slow drive.';
+
+const comeBy: Control = {
+  cmd: 'come_by', html: 'come <span class="w2">by</span>', name: 'Come by', keys: '←',
+  what: 'flank clockwise round the flock',
+  text: 'The dog runs round the outside of the flock, clockwise as seen from above (C for come by, C for clockwise). He keeps to the dotted line round the herd and slips between the sheep and a fence when one is close.' + FLANK_END,
+  scene: { dog: 'home', steps: [[0.4, 'come_by']], secs: 9 },
+};
+const away: Control = {
+  cmd: 'away', html: 'away', name: 'Away', keys: '→',
+  what: 'flank anticlockwise round the flock',
+  text: 'The other way round: anticlockwise as seen from above (A for away, A for anticlockwise). Everything else is the same as come by.' + FLANK_END,
+  scene: { dog: 'home', steps: [[0.4, 'away']], secs: 9 },
+};
+const walkOn: Control = {
+  cmd: 'walk_on', html: 'walk <span class="w2">on</span>', name: 'Walk on', keys: '↑',
+  what: 'drive: walk in on the flock from behind',
+  text: 'Traditionally also "walk up". The dog walks straight at the flock from the side away from the pen (or the next gate) and pushes it along at the sheep\'s own pace. He keeps a gap, so he presses without catching them, and if the flock stalls in front of him he drops to easy by himself.',
+  scene: { dog: 'behind', steps: [[0.4, 'walk_on']], secs: 8 },
+};
+const thatllDo: Control = {
+  cmd: 'that_ll_do', html: 'that\'ll <span class="w2">do</span>', name: 'That\'ll do', keys: '⏎',
+  what: 'recall: leave the sheep, back to the handler',
+  text: 'The dog stops what he is doing, takes his eye off the sheep and comes straight back to the handler by the gate. The flock relaxes as he goes. Use it to start again from a clean position.',
+  scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'that_ll_do']], secs: 8 },
+};
+const heelNip: Control = {
+  cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'N',
+  what: 'dive at a sheep that is standing him off',
+  text: 'Only offered while a sheep (usually a stubborn ram) has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button is hidden when there is nothing to nip.',
+  scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
+};
+const battle: Control = {
+  cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
+  what: 'Assault only: man a fence gun',
+  text: 'Assault mode only. The dog runs to the nearest fence gun that bears on a wolf, rears up and shoots. Any other command stands him down.',
+};
+
+/** Under the grid on both pads (static buttons in index.html). */
+export const COMMON: Control[] = [thatllDo, heelNip, battle];
+
+const ARCADE: Pad = {
+  id: 'arcade',
+  title: 'Arcade',
+  blurb: 'Nine buttons. Each one is a fixed command: flank, drive or stop, with a gentle version and a side for the stop.',
+  areas: ['c0 c1 c2', 'c3 c4 c5', 'c6 c7 c8'],
+  controls: [
+    comeBy,
+    walkOn,
+    away,
+    {
+      cmd: 'come_by_easy', html: 'come <span class="w2">easy</span>', name: 'Come easy', keys: '⇧←',
+      what: 'a gentle clockwise flank',
+      text: 'The same clockwise flank as come by, at a walk instead of a run. It takes longer to get round but the sheep hardly notice him, so use it close to a nervous flock or near the pen.',
+      scene: { dog: 'home', steps: [[0.4, 'come_by_easy']], secs: 11 },
+    },
+    {
+      cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
+      what: 'the slow drive',
+      text: 'Walk on at about half pace. The dog still pushes the flock toward the pen, but slowly, which keeps stress down and stops a rush at the gate. Tap walk on while he is on easy for a short push without leaving easy.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'easy']], secs: 9 },
+    },
+    {
+      cmd: 'away_easy', html: 'away <span class="w2">easy</span>', name: 'Away easy', keys: '⇧→',
+      what: 'a gentle anticlockwise flank',
+      text: 'The same anticlockwise flank as away, at a walk instead of a run. Slow, quiet and safe close to the sheep.',
+      scene: { dog: 'home', steps: [[0.4, 'away_easy']], secs: 11 },
+    },
+    {
+      cmd: 'lie_down_left', html: 'left <span class="w2">down</span>', name: 'Left down', keys: '⌥←',
+      what: 'stop, eye turned to his left',
+      text: 'The dog drops where he is with his eye turned to his left. He stops pushing, and the wall his stare makes covers that side: use it to shut the door on sheep trying to slip past on his left.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'lie_down_left']], secs: 7 },
+    },
+    {
+      cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',
+      what: 'stop and drop',
+      text: 'The dog drops where he is. The pressure comes off and the sheep settle, but his stare still blocks the ones straight in front of him. The basic stop: use it whenever things are going too fast.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'lie_down']], secs: 7 },
+    },
+    {
+      cmd: 'lie_down_right', html: 'right <span class="w2">down</span>', name: 'Right down', keys: '⌥→',
+      what: 'stop, eye turned to his right',
+      text: 'The dog drops where he is with his eye turned to his right, shutting the door on that side.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'lie_down_right']], secs: 7 },
+    },
+  ],
+};
+
+const SHEPHERD: Pad = {
+  id: 'shepherd',
+  title: 'Shepherd',
+  blurb: 'The full traditional set. Easy and Lie Down follow the flank the dog is on, and you get steady, stand, stay there, get out, get back, look back, bark and shove.',
+  areas: ['c0 c1 c2', 'c3 c3 c4', 'c5 c6 c7', 'c8 c9 c10', 'c11 c12 .'],
+  controls: [
+    comeBy,
+    walkOn,
+    away,
+    {
+      cmd: 'easy', html: 'Easy', name: 'Easy', keys: '⇧↑',
+      what: 'slower: a gentle flank or the slow drive',
+      text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk (both buttons stay lit). Otherwise it is the slow drive: walk on at about half pace. Tap walk on while he is on easy for a short push.',
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
+    },
+    {
+      cmd: 'steady', html: 'steady', name: 'Steady', keys: 'Y',
+      what: 'slower and further off',
+      text: 'Traditionally also "take time". Slower like easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. Nothing happens if he is stopped or at heel.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'steady']], secs: 9 },
+    },
+    {
+      cmd: 'stand', html: 'stand', name: 'Stand', keys: 'L',
+      what: 'stop on his feet and lean on them',
+      text: 'The dog stops on his feet and holds his spot with a longer, harder stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.)',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
+    },
+    {
+      cmd: 'lie_down', html: 'Lie <span class="w2">Down</span>', name: 'Lie down', keys: '↓',
+      what: 'stop and drop; off a flank, turned to that side',
+      text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by he drops with his eye turned left, on an away turned right (that flank\'s button stays lit with it), so he blocks the side he was heading for. Given again while he is down, he keeps the side he has.',
+      scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },
+    },
+    {
+      cmd: 'stay_there', html: 'stay <span class="w2">there</span>', name: 'Stay there', keys: 'T',
+      what: 'hold that spot, on his feet, plain eye',
+      text: 'The dog stops on his feet exactly where he is and waits, watching the flock. No extra pressure (that is stand) and no drop (that is lie down): he simply holds the ground, ready to move off at once.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stay_there']], secs: 7 },
+    },
+    {
+      cmd: 'get_out', html: 'get <span class="w2">out</span>', name: 'Get out', keys: 'U',
+      what: 'swing the flank out wide',
+      text: 'Traditionally also "out". Only on a come by or an away: the dog swings out and finishes the flank on a much bigger ring, just outside the distance at which the sheep react to him. He gets behind them without disturbing them. The next flank you give is a normal one again.',
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [1.6, 'get_out']], secs: 12 },
+    },
+    {
+      cmd: 'get_back', html: 'get <span class="w2">back</span>', name: 'Get back', keys: 'K',
+      what: 'back off the sheep, same job',
+      text: 'Traditionally also "go back". The opposite of shove: the dog backs straight off the sheep for a moment, still facing them, then carries on with what he was doing from further away. On a drive he keeps the bigger gap for a few seconds before creeping in again. Use it when he is too close at the pen or a gate.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3.5, 'get_back']], secs: 9 },
+    },
+    {
+      cmd: 'look_back', html: 'look <span class="w2">back</span>', name: 'Look back', keys: 'J',
+      what: 'go for the sheep left behind',
+      text: 'When the flock has split, the dog leaves the group he has and takes the biggest group left behind as his flock: every flank and drive you give is now worked round them (their outline is the one drawn). It ends by itself when they rejoin the others, or press it again to send him back to the whole flock. Nothing happens if nobody is left behind.',
+      scene: { flock: 'split', dog: 'behind', steps: [[0.3, 'walk_on'], [2.2, 'look_back'], [3.4, 'come_by']], secs: 14 },
+    },
+    {
+      cmd: 'bark', html: 'bark', name: 'Bark', keys: 'W',
+      what: 'a startle: everyone nearby jumps',
+      text: 'One sharp bark. Every sheep in a wide ring round the dog gets a jolt for about a second, whether he is looking at it or not. It unsticks a ram that is standing him off or a group that will not move, but it stresses them all and can tip a pressed flock into panic. He carries on with his command.',
+      scene: { dog: 'behind', steps: [[0.3, 'lie_down'], [1.8, 'bark']], secs: 5 },
+    },
+    {
+      cmd: 'shove', html: 'shove', name: 'Shove', keys: 'S',
+      what: 'walk straight in for two seconds',
+      text: 'For about two seconds the dog walks straight in on the sheep in front of him, ignoring the gap he normally keeps, then drops back to the command he was on. It forces a group stuck in a gate or the pen mouth. High stress, and a rushed pen scores less.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'shove']], secs: 8 },
+    },
+  ],
+};
+
+export const PADS: Record<PadId, Pad> = { arcade: ARCADE, shepherd: SHEPHERD };
+export const isPad = (v: unknown): v is PadId => v === 'arcade' || v === 'shepherd';
+
+interface DogLike {
+  command: string;
+  flankEasy?: boolean;
+  lieSide?: number;
+  flankWide?: boolean;
+  steady?: boolean;
+  work?: unknown;
+  back?: unknown;
+  bark?: unknown;
+  shove?: unknown;
+}
+
+/** The `data-cmd` buttons lit for the dog's state on a pad. */
+export function litFor(pad: PadId, dog: DogLike, battle = false): string[] {
+  // a bark or a shove rides on the live command: the command itself stays lit
+  const shown = displayCommand({ command: dog.command, flankEasy: dog.flankEasy, lieSide: dog.lieSide }, battle);
+  if (pad === 'arcade' || battle) return [shown];
+  let lit = litButtons(shown);
+  if (dog.steady) lit = lit.filter((c) => c !== 'easy').concat('steady');
+  else if (dog.flankWide) lit.push('get_out');
+  if (dog.work) lit.push('look_back');
+  if (dog.back) lit.push('get_back');
+  if (dog.bark) lit.push('bark');
+  if (dog.shove) lit.push('shove');
+  return lit;
+}
+
+/** What the pad flashes when the sim refuses a command (nothing changed). */
+export const REFUSED: Record<string, string> = { look_back: 'NOBODY BEHIND', get_out: 'NOT FLANKING', steady: 'NOT WORKING', get_back: 'AT HEEL' };

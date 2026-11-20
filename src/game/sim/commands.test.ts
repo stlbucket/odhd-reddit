@@ -188,7 +188,7 @@ describe('Shove', () => {
   });
 });
 
-describe('Lean', () => {
+describe('Stand (was Lean)', () => {
   it('holds his spot while the sheep in front ease away, at less stress than walk on', () => {
     const run = (cmd: string) => {
       const s = mkc({ seed: 90210, sheepCount: 20 });
@@ -205,8 +205,8 @@ describe('Lean', () => {
       });
       return { moved: dist(s.dog.pos, d0), ahead0, ahead: nearestAhead(s), flockAway: dist(s.computeGCM(), d0) - dist(g0, d0), stress: stress / k, cmd: s.dog.command, counted: s.run.commands - n0 };
     };
-    const lean = run('lean'), walk = run('walk_on');
-    expect(lean.cmd).toBe('lean'); // held until the next command
+    const lean = run('stand'), walk = run('walk_on');
+    expect(lean.cmd).toBe('stand'); // held until the next command
     expect(lean.counted).toBe(1);
     expect(lean.moved).toBeLessThan(5);
     expect(lean.flockAway).toBeGreaterThan(10); // the sheep in front ease away
@@ -217,7 +217,7 @@ describe('Lean', () => {
 });
 
 describe('command counting', () => {
-  it('Bark, Shove and Lean each count as one command (Quiet Hand / Few words); a held lean repeated is free', () => {
+  it('Bark, Shove and Stand each count as one command (Quiet Hand / Few words); a held stand repeated is free', () => {
     const s = mkc({ seed: 7, sheepCount: 10, sideObjectiveCount: 0 });
     s.step(DT);
     const n0 = s.run.commands;
@@ -225,9 +225,9 @@ describe('command counting', () => {
     expect(s.run.commands).toBe(n0 + 1);
     s.setCommand('shove');
     expect(s.run.commands).toBe(n0 + 2);
-    s.setCommand('lean');
+    s.setCommand('stand');
     expect(s.run.commands).toBe(n0 + 3);
-    s.setCommand('lean');
+    s.setCommand('stand');
     expect(s.run.commands).toBe(n0 + 3);
     // past the allowance, Few words is lost as for any command
     const allow = s.quietAllowance();
@@ -235,5 +235,165 @@ describe('command counting', () => {
     for (let k = 0; s.run.commands <= allow && k < 500; k++) s.setCommand(k % 2 ? 'bark' : 'shove');
     expect(s.run.commands).toBeGreaterThan(allow);
     expect(s.sideObjectives[0].state).toBe('lost');
+  });
+});
+
+// The shepherd pad's traditional verbs (owner 2026-11-20, docs/commands-analysis.md).
+describe('Get back', () => {
+  it('backs the dog off the sheep, keeps his command, and holds the wider gap on a drive', () => {
+    const run = (back: boolean) => {
+      const s = mkc({ seed: 1337, sheepCount: 20 });
+      s.step(DT);
+      herd(s, 200);
+      s.setCommand('walk_on');
+      steps(s, 6);
+      const n0 = s.run.commands, dist0 = s.dog.driveDist;
+      if (back) expect(s.setCommand('get_back')).not.toBe(false);
+      const live = !!s.dog.back;
+      steps(s, s.p.backTime + 0.3);
+      return { ahead: nearestAhead(s), live, after: s.dog.back, cmd: s.dog.command, counted: s.run.commands - n0, grew: s.dog.driveDist - dist0 };
+    };
+    const plain = run(false), backed = run(true);
+    expect(backed.live).toBe(true);
+    expect(backed.after).toBeNull();
+    expect(backed.cmd).toBe('walk_on');
+    expect(backed.counted).toBe(1);
+    expect(backed.grew).toBeGreaterThan(40);
+    expect(backed.ahead).toBeGreaterThan(plain.ahead + 25);
+  });
+
+  it('moves a lying dog back and leaves him lying; at heel there is nothing to back off from', () => {
+    const s = mkc({ seed: 3, sheepCount: 12 });
+    s.step(DT);
+    herd(s, 110);
+    s.setCommand('lie_down');
+    steps(s, 0.5);
+    const d0 = { ...s.dog.pos }, g = s.computeGCM();
+    s.setCommand('get_back');
+    steps(s, s.p.backTime + 0.5);
+    expect(s.dog.command).toBe('lie_down');
+    expect(dist(s.dog.pos, g)).toBeGreaterThan(dist(d0, g) + 30);
+    s.setCommand('that_ll_do');
+    const n = s.run.commands;
+    expect(s.setCommand('get_back')).toBe(false);
+    expect(s.run.commands).toBe(n);
+  });
+});
+
+describe('Get out and Steady', () => {
+  it('get out swings a flank onto a wider ring; off a flank it is refused', () => {
+    const run = (out: boolean) => {
+      const s = mkc({ seed: 90210, sheepCount: 20 });
+      s.step(DT);
+      herd(s, 260);
+      s.setCommand('come_by');
+      steps(s, 0.5);
+      if (out) expect(s.setCommand('get_out')).not.toBe(false);
+      let sum = 0, k = 0;
+      steps(s, 3, () => {
+        if (s.dog.command === 'come_by') {
+          sum += s.distToHull(s.dog.pos);
+          k++;
+        }
+      });
+      return { mean: sum / Math.max(1, k), wide: s.dog.flankWide };
+    };
+    const tight = run(false), wide = run(true);
+    expect(wide.mean).toBeGreaterThan(tight.mean + 20);
+    const s = mkc({ seed: 3, sheepCount: 10 });
+    s.setCommand('walk_on');
+    expect(s.setCommand('get_out')).toBe(false);
+    expect(s.dog.flankWide).toBe(false);
+    s.setCommand('away');
+    s.setCommand('get_out');
+    expect(s.dog.flankWide).toBe(true);
+    s.setCommand('away', { easy: true }); // the same flank given again stays wide
+    expect(s.dog.flankWide).toBe(true);
+    s.setCommand('come_by'); // a new flank is a normal one
+    expect(s.dog.flankWide).toBe(false);
+  });
+
+  it('steady makes a flank gentle and wide, and a drive easy with more room', () => {
+    const s = mkc({ seed: 3, sheepCount: 10 });
+    s.step(DT);
+    s.setCommand('away');
+    s.setCommand('steady');
+    expect([s.dog.command, s.dog.flankEasy, s.dog.flankWide, s.dog.steady]).toEqual(['away', true, true, true]);
+    s.setCommand('walk_on');
+    expect(s.dog.steady).toBe(false);
+    const dist0 = s.dog.driveDist;
+    s.setCommand('steady');
+    expect(s.dog.command).toBe('easy');
+    expect(s.dog.steady).toBe(true);
+    expect(s.dog.driveDist).toBeGreaterThan(dist0 + 20);
+    s.setCommand('lie_down');
+    expect(s.setCommand('steady')).toBe(false);
+    expect(s.dog.command).toBe('lie_down');
+  });
+});
+
+describe('Stay there', () => {
+  it('holds the spot on his feet without the stand\'s extra pressure', () => {
+    const run = (cmd: string) => {
+      const s = mkc({ seed: 90210, sheepCount: 20 });
+      s.step(DT);
+      herd(s, 170);
+      const d0 = { ...s.dog.pos }, g0 = s.computeGCM();
+      s.setCommand(cmd);
+      steps(s, 6);
+      return { moved: dist(s.dog.pos, d0), flockAway: dist(s.computeGCM(), d0) - dist(g0, d0), cmd: s.dog.command };
+    };
+    const stay = run('stay_there'), stand = run('stand');
+    expect(stay.cmd).toBe('stay_there');
+    expect(stay.moved).toBeLessThan(5);
+    expect(stay.flockAway).toBeLessThan(stand.flockAway);
+  });
+});
+
+describe('Look back', () => {
+  const split = () => {
+    const s = mkc({ seed: 7, sheepCount: 12 });
+    s.step(DT);
+    const r = s.playRect(), cy = (r.y0 + r.y1) / 2;
+    s.sheep.forEach((q: { pos: V; vel: V }, j: number) => {
+      const left = j >= 8, k = left ? j - 8 : j;
+      q.pos = { x: (left ? r.x0 + 150 : r.x1 - 250) + (k % 4) * 18, y: cy + Math.floor(k / 4) * 18 };
+      q.vel = { x: 0, y: 0 };
+    });
+    Object.assign(s.dog, { pos: { x: (r.x0 + r.x1) / 2, y: cy + 150 }, vel: { x: 0, y: 0 } });
+    s.step(DT);
+    return s;
+  };
+
+  it('takes the group left behind as his flock, and gives it back on a second look back', () => {
+    const s = split();
+    const whole = s.computeGCM(true);
+    const n = s.run.commands;
+    expect(s.setCommand('look_back')).not.toBe(false);
+    expect(s.dog.work.size).toBe(4);
+    expect(s.run.commands).toBe(n + 1);
+    s.step(DT);
+    const left = s.sheep.slice(8).reduce((a: number, q: { pos: V }) => a + q.pos.x / 4, 0);
+    expect(Math.abs(s.gcm.x - left)).toBeLessThan(5); // his centre is theirs
+    expect(s.hull.length).toBeLessThanOrEqual(4);
+    expect(dist(s.computeGCM(true), whole)).toBeLessThan(5); // the whole flock is still judged as one
+    s.setCommand('look_back');
+    expect(s.dog.work).toBeNull();
+  });
+
+  it('is refused when nobody is left behind, and ends when the group rejoins', () => {
+    const one = mkc({ seed: 7, sheepCount: 12 });
+    one.step(DT);
+    herd(one, 150);
+    one.step(DT);
+    const n = one.run.commands;
+    expect(one.setCommand('look_back')).toBe(false);
+    expect(one.run.commands).toBe(n);
+    const s = split();
+    s.setCommand('look_back');
+    const main = s.sheep[0].pos;
+    s.sheep.slice(8).forEach((q: { pos: V }, k: number) => (q.pos = { x: main.x - 20 - k * 10, y: main.y }));
+    s.step(DT);
+    expect(s.dog.work).toBeNull();
   });
 });

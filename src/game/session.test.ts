@@ -76,7 +76,7 @@ describe('Session', () => {
     expect(s.issue('battle_stations')).toBe(false); // not on a pasture
   });
 
-  it('takes Bark, Shove and Lean off the pad to the sim, with the labels the shepherd speaks', () => {
+  it('takes Bark, Shove and Stand (was Lean) to the sim, with the labels the shepherd speaks', () => {
     const s = new Session('competition', 11);
     s.runTicks(10);
     const said: string[] = [];
@@ -94,12 +94,12 @@ describe('Session', () => {
     expect(s.state().command).toBe('shove');
     s.runTicks(150);
     expect(s.sim.dog.shove).toBeNull();
-    s.issue('lean');
-    expect(s.sim.dog.command).toBe('lean');
-    expect(s.state().command).toBe('lean');
+    s.issue('stand');
+    expect(s.sim.dog.command).toBe('stand');
+    expect(s.state().command).toBe('stand');
     expect(s.sim.run.commands - n0).toBe(3);
-    expect(said).toEqual(['WALK ON', 'BARK', 'SHOVE', 'LEAN']);
-    expect(said.map(commandKey)).toEqual(['Shepherd.Command.WalkOn', 'Shepherd.Command.Bark', 'Shepherd.Command.Shove', 'Shepherd.Command.Lean']);
+    expect(said).toEqual(['WALK ON', 'BARK', 'SHOVE', 'STAND']);
+    expect(said.map(commandKey)).toEqual(['Shepherd.Command.WalkOn', 'Shepherd.Command.Bark', 'Shepherd.Command.Shove', 'Shepherd.Command.Stand']);
   });
 
   it('tells strike listeners about every strike (the dog whines on them) without changing what counts', () => {
