@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce09ab7002ae8a7fb18f572bda"
+name = "Ram"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "The stubborn ram: a stocky sheep with thick curled horns, dark face and legs, cream wool, slightly bigger than a ewe: about 15 long, 12 tall, 7 wide (a ewe is 13.4 x 10.7 x 6.1), feet on the ground at the origin, facing +Z. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

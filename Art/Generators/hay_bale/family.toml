@@ -1,0 +1,7 @@
+display_name = "Round hay bale"
+description = "A round hay bale lying on its curved side, straw-gold, with a raised spiral wrap on both flat ends. Low-poly, flat-shaded toy style."
+tags = ["hay", "bale", "farm", "straw", "prop", "pasture", "lowpoly"]
+kinds = ["round"]
+default_size_class = "small"
+default_size_m = [1.0, 1.2, 1.2]
+sockets = []

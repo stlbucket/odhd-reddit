@@ -1,0 +1,12 @@
+schema = 1
+id = "lib_01a1f5e8f22a77fba75f78904cf78dcb"
+name = "Mortar"
+kind = "static_mesh"
+status = "final"
+in_game = 2
+default_producer = "import"
+
+[producer_reason]
+kind = "person"
+by = "usr_01a1f57185577758ad40e87056d496ca"
+at = "2026-11-19T22:24:06.698079237Z"

@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce2242746592c2b2643bce5d7c"
+name = "JudgesHut"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "The sheepdog-trial judges' hut at the edge of the field: a small open-fronted wooden shed with a sloped roof and a little bench, a red trial flag on the roof. About 30 wide, 26 tall, 20 deep, base on the ground at the origin, open side facing +Z. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

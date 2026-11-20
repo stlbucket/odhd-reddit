@@ -1,0 +1,684 @@
+schema = 1
+id = "lv_01a1f6dd2dd977bfb9b4e482a58cd4a5"
+asset = "lib_01a1f6ce1ac47623b3b326adac4d7781"
+number = 1
+status = "approved"
+
+[envelope]
+producer = "generator"
+
+[envelope.recipe]
+type = "generator"
+family = "water_trough"
+family_hash = "sha256:d1b6bcef00864128ea5e8fe714e5e61e15e2155c86ec0595fe626badf5af3a2e"
+kit = "0.2.0"
+seed = 1
+
+[envelope.recipe.knobs]
+
+[envelope.recipe.source]
+repo = "Sheep"
+commit = "36641f066ca99a8c16ab1bb7438afd68df557f31"
+branch = "new-library-assets"
+
+[envelope.checks.qa]
+ok = true
+failed = []
+
+[[envelope.checks.qa.checks]]
+id = "scene_units"
+ok = true
+severity = "error"
+value = [
+    "METRIC",
+    1.0,
+]
+limit = [
+    "METRIC",
+    1.0,
+]
+msg = "metres, scale 1.0"
+
+[[envelope.checks.qa.checks]]
+id = "transforms_applied"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "LODs and collision have identity transforms"
+
+[[envelope.checks.qa.checks]]
+id = "pivot"
+ok = true
+severity = "error"
+value = 0.0
+limit = 0.001
+msg = "origin 0.0 m from the bottom_center point"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_sane"
+ok = true
+severity = "error"
+value = [
+    1.791962,
+    0.591962,
+    0.5,
+]
+limit = [
+    0.005,
+    50.0,
+]
+msg = "every dimension within 5 mm .. 50 m"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_expected"
+ok = true
+severity = "info"
+value = [
+    1.791962,
+    0.591962,
+    0.5,
+]
+msg = "the expected size is the slot's size_m: size_slot checks it"
+
+[[envelope.checks.qa.checks]]
+id = "size_slot"
+ok = true
+severity = "error"
+value = [
+    1.791962,
+    0.591962,
+    0.5,
+]
+limit = [
+    1.8,
+    0.6,
+    0.5,
+]
+msg = "bbox within ±10% of the slot's size_m (worst 1.3%)"
+
+[[envelope.checks.qa.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 240
+limit = 3000
+msg = "LOD0 tris ≤ small max"
+
+[[envelope.checks.qa.checks]]
+id = "tris_min"
+ok = true
+severity = "warn"
+value = 240
+limit = 50
+msg = "LOD0 tris ≥ small min (may look plain)"
+
+[[envelope.checks.qa.checks]]
+id = "lod_count"
+ok = true
+severity = "warn"
+value = 3
+limit = 3
+msg = "LODs shipped vs tier"
+
+[[envelope.checks.qa.checks]]
+id = "lod_monotonic"
+ok = true
+severity = "error"
+value = [
+    240,
+    152,
+    52,
+]
+limit = "strictly decreasing"
+msg = "LOD tris strictly decrease"
+
+[[envelope.checks.qa.checks]]
+id = "lod_ratios"
+ok = true
+severity = "warn"
+value = [
+    1.0,
+    0.633,
+    0.217,
+]
+limit = [
+    1.0,
+    0.5,
+    0.25,
+]
+msg = "LOD ratios near the tier's"
+
+[[envelope.checks.qa.checks]]
+id = "non_manifold"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "non-manifold edges over all LODs"
+
+[[envelope.checks.qa.checks]]
+id = "loose_geometry"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "loose verts/edges"
+
+[[envelope.checks.qa.checks]]
+id = "zero_area_faces"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces under 1e-10 m²"
+
+[[envelope.checks.qa.checks]]
+id = "duplicate_verts"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "coincident unwelded verts inside one shell (LOD0)"
+
+[[envelope.checks.qa.checks]]
+id = "ngons"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with more than 4 verts"
+
+[[envelope.checks.qa.checks]]
+id = "normals_outward"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "closed shells with inward normals"
+
+[[envelope.checks.qa.checks]]
+id = "uv_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every LOD has UVMap"
+
+[[envelope.checks.qa.checks]]
+id = "uv_in_range"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with UVs outside 0..1"
+
+[[envelope.checks.qa.checks]]
+id = "uv_palette_cells"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces whose UVs leave their palette colour's cell"
+
+[[envelope.checks.qa.checks]]
+id = "uv_degenerate"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "faces with zero UV area"
+
+[[envelope.checks.qa.checks]]
+id = "texel_density"
+ok = true
+severity = "info"
+msg = "no faces on a texture of the asset's own"
+
+[[envelope.checks.qa.checks]]
+id = "atlas_stretch"
+ok = true
+severity = "warn"
+value = 13.39
+limit = 6.0
+msg = "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)"
+
+[[envelope.checks.qa.checks]]
+id = "lightmap_uv"
+ok = true
+severity = "info"
+msg = "tier has no lightmap UVs (Unreal generates them on import)"
+
+[[envelope.checks.qa.checks]]
+id = "material_count"
+ok = true
+severity = "error"
+value = 1
+limit = 3
+msg = "materials on LOD0"
+
+[[envelope.checks.qa.checks]]
+id = "material_roles"
+ok = true
+severity = "error"
+value = ["M_WaterTrough_body"]
+limit = ["M_WaterTrough_body"]
+msg = "one material per role present"
+
+[[envelope.checks.qa.checks]]
+id = "texture_files"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "exported BC and ORM PNGs (and the asset's own maps)"
+
+[[envelope.checks.qa.checks]]
+id = "texture_pot"
+ok = true
+severity = "error"
+limit = "power of two"
+msg = "texture sides are powers of two"
+
+[envelope.checks.qa.checks.value]
+BC = [
+    256,
+    256,
+]
+ORM = [
+    256,
+    256,
+]
+
+[[envelope.checks.qa.checks]]
+id = "texture_size"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture side"
+
+[[envelope.checks.qa.checks]]
+id = "texture_colorspace"
+ok = true
+severity = "error"
+msg = "BC sRGB, ORM and N Non-Color"
+
+[envelope.checks.qa.checks.value]
+T_WaterTrough_BC = "sRGB"
+T_WaterTrough_ORM = "Non-Color"
+
+[envelope.checks.qa.checks.limit]
+BC = "sRGB"
+N = "Non-Color"
+ORM = "Non-Color"
+
+[[envelope.checks.qa.checks]]
+id = "texture_budget"
+ok = true
+severity = "info"
+value = 0
+msg = "no textures of its own (the palette atlas only)"
+
+[[envelope.checks.qa.checks]]
+id = "alpha_cards"
+ok = true
+severity = "info"
+value = 0
+msg = "no alpha cards"
+
+[[envelope.checks.qa.checks]]
+id = "naming"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions"
+
+[[envelope.checks.qa.checks]]
+id = "path_length"
+ok = true
+severity = "error"
+value = 212
+limit = 240
+msg = "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/WaterTrough/M_WaterTrough_body.uasset"
+
+[[envelope.checks.qa.checks]]
+id = "collision_present"
+ok = true
+severity = "error"
+value = ["UBX_SM_WaterTrough_00"]
+limit = "≥ 1"
+msg = "UCX_/UBX_ collision objects"
+
+[[envelope.checks.qa.checks]]
+id = "collision_convex"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every hull is convex"
+
+[[envelope.checks.qa.checks]]
+id = "collision_closed"
+ok = true
+severity = "error"
+value = []
+limit = 96
+msg = "hulls closed, ≤ 96 tris each"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "info"
+msg = "every collision part is decomposed or authored"
+
+[[envelope.checks.qa.checks]]
+id = "sockets_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "required sockets"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "feet is the root part"
+part = "feet"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "body touches feet"
+part = "body"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "rim touches body"
+part = "rim"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "water touches body"
+part = "water"
+
+[[envelope.checks.qa.checks]]
+id = "part_min_thickness"
+ok = true
+severity = "error"
+value = 0.039999
+limit = 0.02
+msg = "thinnest section of body"
+part = "body"
+
+[[envelope.checks.qa.checks]]
+id = "palette_value"
+ok = true
+severity = "warn"
+value = []
+limit = 0.18
+msg = "colours below value 0.18 read black in engine"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_fbx"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported FBX matches (LODs, tris, bbox, names)"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_glb"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported GLB matches (tris, bbox, socket nodes)"
+
+[envelope.checks.judge]
+score = 6.2
+fixes = [
+    "LOD2: keep the water plane (it is dropped, so the trough reads empty) by collapsing it to 2 tris instead of removing it",
+    "rim lip: replace the flat flange with a rolled lip about 0.03-0.04 m round so it reads as pressed galvanised sheet",
+    "stiffener ribs: stand them out from the wall at 0.01 m -> >= 0.02 m and make them truly vertical so they catch light from the iso camera",
+    "ribs and rim: use roof_slate (metal_dark) instead of galvanised so the panel breakup shows on the single grey mass",
+    "skids: make the fence_post skids run the full 0.6 m depth and stand 0.04-0.05 m tall so they read from above as a base",
+    "front view: fix the small step or notch at the right end of the rim so the lip is even all round",
+]
+summary = "This is clearly a tapered galvanised trough with a blue water surface. It has a rim flange, three stiffener ribs on each long side and wooden skids. The bbox matches the contract and the parts look attached. The in-game shot shows only the title menu, not the asset, so readability at game distance is judged from the contact sheet. At iso distance the ribs and rim blend into one flat blue-grey box, because everything except the water uses the same galvanised colour and the ribs are shallow. The flat flange looks more like a planter than a rolled-lip stock trough. LOD2 drops the water, so from far away the trough looks empty. This is fine for the game as it is, with small polish issues."
+
+[envelope.checks.judge.defects]
+buried_detail = false
+floating_parts = false
+missing_parts = false
+unreadable = false
+wrong_scale = false
+z_fighting = false
+
+[envelope.checks.judge.rubric]
+construction = 6.0
+proportions = 7.0
+readability = 6.0
+silhouette = 6.0
+style = 6.0
+
+[envelope.checks.import]
+ok = true
+failed = []
+
+[[envelope.checks.import.checks]]
+id = "gltf_valid"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "glTF validator: 0 error(s), 4 warning(s)"
+
+[[envelope.checks.import.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 240
+limit = 30000
+msg = "240 triangles (mobile limit 30000)"
+
+[[envelope.checks.import.checks]]
+id = "file_budget"
+ok = true
+severity = "error"
+value = 15
+limit = 3072
+msg = "15 KB (mobile limit 3072 KB)"
+
+[[envelope.checks.import.checks]]
+id = "texture_px_budget"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture 256 px (mobile limit 1024 px)"
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.813"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+job = "job_01a1f6db5f237247bb21e53fef635432"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:46.653724Z"
+ai_generated = false
+digital_source_type = "algorithmicMedia"
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "report"
+path = "engine/import.json"
+sha256 = "da70e8204c4a0f8ab2810afc98e30311de87ecdb2a2b729658cd5678da004fcf"
+size = 1966
+artifact = "art_01a1f6dc59c6708f9c52fe0a5bb4393c"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_WaterTrough.fbx"
+sha256 = "e9adecb5eb8a0ca0ca93668f6817cb28023c5594b477636dcdb9300ffa78eb48"
+size = 35212
+artifact = "art_01a1f6db971a75da9ca84134a5031d5b"
+engine = "unreal"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_WaterTrough.glb"
+sha256 = "58ef5ff6a3ba9be6956847c61951601609078d887f6912818c9a2afdfd077140"
+size = 24200
+artifact = "art_01a1f6db9951727baa35061dba676e93"
+
+[[variants.outputs]]
+role = "other"
+path = "export/collision.json"
+sha256 = "01c0d8a05db26a93a44f98ca719fcce47114579919477674f508d924586c84b3"
+size = 464
+artifact = "art_01a1f6dba01e726ba2e0a98f0a6cd002"
+
+[[variants.outputs]]
+role = "other"
+path = "export/materials.json"
+sha256 = "2b0889b629bc1c3131038ddbef15a60280a8132797215787fa2344633171193e"
+size = 950
+artifact = "art_01a1f6db9d967408b63b3a8dbea32e87"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_WaterTrough_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+artifact = "art_01a1f6db9b7b72c28d01970b3be6dbf6"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_WaterTrough_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267
+artifact = "art_01a1f6db9c89726ab83c72abd926ce43"
+
+[[variants.outputs]]
+role = "source"
+path = "generate/parts.json"
+sha256 = "c0ebd512e52dcfe4ccf64ce5e16aa7395a7fd58d18424d4f9eedb625d2f45296"
+size = 1364
+artifact = "art_01a1f6db7b5175249ac2e0550e050b70"
+
+[[variants.outputs]]
+role = "report"
+path = "judge/verdict.json"
+sha256 = "88f32ae323bc8b9bebc6355d57bc9263f3544073e5221617c624bc07ada6fb99"
+size = 1802
+artifact = "art_01a1f6dcff7b77599dcaad9795847864"
+
+[[variants.outputs]]
+role = "source"
+path = "optimize/optimized.blend"
+sha256 = "091e36ea273fb0fe0ee26d67b067e5ae0c457b94a226d4740c3192737b69a76b"
+size = 579960
+artifact = "art_01a1f6db879c75f9a7890d4086da126e"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/contact.png"
+sha256 = "b8e3cab4e799c238bde6101eb3770d9d9122b2de3e9dbf4c0a33f39239099260"
+size = 1816677
+artifact = "art_01a1f6dc459d72c0a2393157829df050"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/hero.png"
+sha256 = "cabbe585cc7a860b93035c019b9746422c347c5d58c544bf5c5722be2286e645"
+size = 820358
+artifact = "art_01a1f6dc42fb75bb911eeaa3b37bb92f"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/thumb.png"
+sha256 = "f92bb39256a04f7a6afe1822be0ff4e333947f9f7a453695b787f8fbfd8c37ac"
+size = 199104
+artifact = "art_01a1f6dc4058723da43b83214b5453ad"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/wire.png"
+sha256 = "45fbee8a90b4e5763b900dbede7496d01a9109eeed4c89b9934aae2b912f17bd"
+size = 134102
+artifact = "art_01a1f6dc483370a09e04513ce3219341"
+
+[[variants.outputs]]
+role = "preview"
+path = "ue/game_shot.png"
+sha256 = "01218745b71b332dc30f58fa6f24ebaaf5631dd85c9f4854e20d889cf2c18b7a"
+size = 117160
+artifact = "art_01a1f6dc5c7d74eb89364241aa9fd640"
+
+[[variants.outputs]]
+role = "report"
+path = "validate/qa.json"
+sha256 = "c9154bea7d43f7e965353dd4f45a85c13a1703e951f6e83c9a5b694984639dba"
+size = 9704
+artifact = "art_01a1f6dba9d37571975492414dbd4ed3"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:52.791283135Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "default"
+detail = "the game's default (generator)"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T02:52:41.336229Z"
+
+[[imports.variants]]
+index = 0
+hashes = [
+    "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb",
+    "58ef5ff6a3ba9be6956847c61951601609078d887f6912818c9a2afdfd077140",
+    "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376",
+]
+engine_paths = [
+    "public/assets/WaterTrough/SM_WaterTrough.glb",
+    "public/assets/WaterTrough/T_WaterTrough_BC.png",
+    "public/assets/WaterTrough/T_WaterTrough_ORM.png",
+]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/WaterTrough/SM_WaterTrough.glb"
+sha256 = "58ef5ff6a3ba9be6956847c61951601609078d887f6912818c9a2afdfd077140"
+size = 24200
+
+[[imports.variants.files]]
+path = "public/assets/WaterTrough/T_WaterTrough_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+
+[[imports.variants.files]]
+path = "public/assets/WaterTrough/T_WaterTrough_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267

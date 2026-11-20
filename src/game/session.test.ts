@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import { commandLabel } from '../ui/format';
+import { fingerprint } from '../weld/stats';
+import { commandKey } from './audio/rules';
+import { modeParams, parseMode } from './modes';
+import { displayCommand, Session } from './session';
+import { assault } from './sim';
+import { homePose } from './view/camera';
+import { outlinePoints } from './view/overlays';
+
+const hash = (s: Session) => fingerprint(JSON.stringify(s.bodies()));
+
+describe('modes', () => {
+  it('parses ?mode= and lays each mode out as its prototype page did', () => {
+    expect(parseMode('assault')).toBe('assault');
+    expect(parseMode('nope')).toBeNull();
+    expect(parseMode(null)).toBeNull();
+    expect(modeParams('pasture', 7).driveGateMax).toBe(0);
+    const c = modeParams('competition', 7);
+    expect([c.course, c.sheepCount, c.seed]).toEqual(['competition', 8, 7]);
+    expect(modeParams('assault', 7).driveGateMax).toBe(modeParams('assault', 8).driveGateMax);
+    // fresh objects: the sim writes into params (goal), modes must not share them
+    expect(modeParams('pasture', 1)).not.toBe(modeParams('pasture', 1));
+  });
+});
+
+describe('Session', () => {
+  it('is deterministic for a seed, and reset() replays it exactly (window.__weld.goTo)', () => {
+    const a = new Session('pasture', 42);
+    const b = new Session('pasture', 42);
+    a.issue('away');
+    b.issue('away');
+    a.runTicks(240);
+    b.runTicks(240);
+    expect(hash(a)).toBe(hash(b));
+    const first = hash(a);
+    a.runTicks(60);
+    a.reset(42);
+    expect(a.tick).toBe(0);
+    a.issue('away');
+    a.runTicks(240);
+    expect(hash(a)).toBe(first);
+    expect(hash(new Session('pasture', 43))).not.toBe(hash(new Session('pasture', 42)));
+  });
+
+  it('advances in whole fixed ticks of real time, none while paused', () => {
+    const s = new Session('pasture', 1);
+    s.advance(0.1);
+    expect(s.tick).toBe(6);
+    s.paused = true;
+    s.advance(1);
+    expect(s.tick).toBe(6);
+    s.paused = false;
+    s.advance(0.25); // a clamped long frame: every tick it covers runs (the prototype dropped none)
+    expect(s.tick).toBe(21);
+  });
+
+  it('maps the pad variants onto sim verbs and shows them lit', () => {
+    const s = new Session('pasture', 5);
+    const seen: string[] = [];
+    s.onCommand((_sim, cmd, opts) => seen.push(`${cmd}${opts.easy ? '+easy' : ''}${opts.side ? `@${opts.side}` : ''}${opts.impulse ? `!${opts.impulse}` : ''}`));
+    s.issue('come_by_easy');
+    expect(s.sim.dog.flankEasy).toBe(true);
+    expect(displayCommand(s.sim.dog)).toBe('come_by_easy');
+    s.issue('lie_down_left');
+    expect(displayCommand(s.sim.dog)).toBe('lie_down_left');
+    s.issue('walk_on', 'bark');
+    expect(s.sim.dog.command).toBe('walk_on');
+    expect(seen).toEqual(['come_by+easy', 'lie_down@-1', 'walk_on!bark']);
+    expect(s.issue('battle_stations')).toBe(false); // not on a pasture
+  });
+
+  it('takes Bark, Shove and Lean off the pad to the sim, with the labels the shepherd speaks', () => {
+    const s = new Session('competition', 11);
+    s.runTicks(10);
+    const said: string[] = [];
+    s.onCommand((sim, cmd, opts) => said.push(commandLabel(sim.dog.command, cmd, opts)));
+    s.issue('walk_on');
+    const n0 = s.sim.run.commands;
+    s.issue('bark', 'lean'); // a Shift / Alt click carries no impulse into the verbs of their own
+    expect(s.sim.dog.bark).not.toBeNull();
+    expect(s.sim.dog.impulse).toBeNull();
+    expect(s.sim.dog.command).toBe('walk_on');
+    expect(s.state().command).toBe('bark');
+    s.runTicks(90);
+    expect(s.state().command).toBe('walk_on');
+    s.issue('shove');
+    expect(s.state().command).toBe('shove');
+    s.runTicks(150);
+    expect(s.sim.dog.shove).toBeNull();
+    s.issue('lean');
+    expect(s.sim.dog.command).toBe('lean');
+    expect(s.state().command).toBe('lean');
+    expect(s.sim.run.commands - n0).toBe(3);
+    expect(said).toEqual(['WALK ON', 'BARK', 'SHOVE', 'LEAN']);
+    expect(said.map(commandKey)).toEqual(['Shepherd.Command.WalkOn', 'Shepherd.Command.Bark', 'Shepherd.Command.Shove', 'Shepherd.Command.Lean']);
+  });
+
+  it('tells strike listeners about every strike (the sound swears on them) without changing what counts', () => {
+    const s = new Session('pasture', 7);
+    const seen: [string, boolean][] = [];
+    s.onStrike((_sim, reason, counted) => seen.push([reason, counted]));
+    s.runTicks(60);
+    expect(s.sim.strike('injury', 0, 0)).toBe(true);
+    expect(s.sim.strike('slam', 0, 0)).toBe(false); // inside strikeCooldown
+    expect(seen).toEqual([
+      ['injury', true],
+      ['slam', false],
+    ]);
+    expect(s.sim.run.strikes).toBe(1);
+    s.setMode('assault', 7); // a new sim is wrapped too
+    s.runTicks(60);
+    s.sim.strike('mortar', 0, 0);
+    expect(seen.at(-1)).toEqual(['mortar', true]);
+  });
+
+  it('the demo handler drives the dog (before each sim step) and pens a competition flock', () => {
+    const s = new Session('competition', 7);
+    const cmds: string[] = [];
+    s.onCommand((_sim, cmd) => cmds.push(cmd));
+    s.setDemo(true);
+    let ticks = 0;
+    while (!s.sim.run.finished && ticks < 60 * 600) {
+      s.runTicks(60);
+      ticks += 60;
+    }
+    const st = s.state();
+    expect(st.finished).toBe(true);
+    expect(st.won).toBe(true);
+    expect(st.penned).toBe(st.sheep);
+    expect(st.sheep).toBe(8);
+    expect(cmds.length).toBeGreaterThan(3);
+    expect(s.demoRun).toBe(s.sim.run); // a demo run is never saved as a best
+  }, 120_000);
+
+  it('assault: the wolves arrive after the delay; battle stations needs a wolf in a gun’s sights', () => {
+    const s = new Session('assault', 11);
+    expect(assault.run).toBe(s.sim.run);
+    expect(assault.guns.length).toBeGreaterThan(0);
+    expect(s.issue('battle_stations')).toBe(false);
+    s.runTicks(60 * 40);
+    expect(s.state().assault?.teams).toBeGreaterThan(0);
+    // a mode switch leaves the assault behind
+    s.setMode('pasture', 11);
+    expect(s.state().assault).toBeUndefined();
+  }, 60_000);
+});
+
+describe('view maths', () => {
+  it('frames the field from the south, wider screens closer', () => {
+    const wide = homePose(1120, 720, 45, 16 / 9);
+    const narrow = homePose(1120, 720, 45, 4 / 3);
+    expect(wide.target[0]).toBe(560);
+    expect(wide.pos[2]).toBeGreaterThan(wide.target[2]);
+    expect(narrow.pos[1]).toBeGreaterThan(wide.pos[1]);
+  });
+
+  it('rounds the herd perimeter: a closed loop at the margin from the hull', () => {
+    const pts = outlinePoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], 10);
+    expect(pts[0]).toEqual(pts[pts.length - 1]);
+    for (const p of pts) {
+      const dx = Math.max(0 - p.x, 0, p.x - 100);
+      const dy = Math.max(0 - p.y, 0, p.y - 100);
+      expect(Math.hypot(dx, dy)).toBeCloseTo(10, 5);
+    }
+    expect(outlinePoints([{ x: 5, y: 5 }], 3)).toHaveLength(33);
+  });
+});

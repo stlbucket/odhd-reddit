@@ -1,0 +1,27 @@
+{
+  "colliders": [
+    {
+      "center": [
+        -0.000612,
+        0.051813,
+        0.978
+      ],
+      "height": 2.016,
+      "name": "UCP_SM_Neighbour_00",
+      "part": null,
+      "radius": 0.3,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "capsule",
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_Neighbour",
+  "slot": "Neighbour"
+}

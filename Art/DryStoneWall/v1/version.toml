@@ -1,0 +1,525 @@
+schema = 1
+id = "lv_01a1f6dbca6e77c18c317e0c35d2eee9"
+asset = "lib_01a1f6ce11707046afb0566cc9927bf5"
+number = 1
+status = "needs_review"
+
+[envelope]
+producer = "generator"
+
+[envelope.recipe]
+type = "generator"
+family = "dry_stone_wall"
+family_hash = "sha256:a39ce50ca322fa555b9bdffa30b2cf86de7aa885d2278b30cf5e6ea088e2a66c"
+kit = "0.2.0"
+seed = 1
+
+[envelope.recipe.knobs]
+
+[envelope.recipe.source]
+repo = "Sheep"
+commit = "36641f066ca99a8c16ab1bb7438afd68df557f31"
+branch = "new-library-assets"
+
+[envelope.checks.qa]
+ok = false
+failed = ["part_attached"]
+
+[[envelope.checks.qa.checks]]
+id = "scene_units"
+ok = true
+severity = "error"
+value = [
+    "METRIC",
+    1.0,
+]
+limit = [
+    "METRIC",
+    1.0,
+]
+msg = "metres, scale 1.0"
+
+[[envelope.checks.qa.checks]]
+id = "transforms_applied"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "LODs and collision have identity transforms"
+
+[[envelope.checks.qa.checks]]
+id = "pivot"
+ok = true
+severity = "error"
+value = 0.0
+limit = 0.001
+msg = "origin 0.0 m from the bottom_center point"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_sane"
+ok = true
+severity = "error"
+value = [
+    3.203157,
+    0.407,
+    0.910682,
+]
+limit = [
+    0.005,
+    50.0,
+]
+msg = "every dimension within 5 mm .. 50 m"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_expected"
+ok = true
+severity = "info"
+value = [
+    3.203157,
+    0.407,
+    0.910682,
+]
+msg = "the expected size is the slot's size_m: size_slot checks it"
+
+[[envelope.checks.qa.checks]]
+id = "size_slot"
+ok = true
+severity = "error"
+value = [
+    3.203157,
+    0.407,
+    0.910682,
+]
+limit = [
+    3.2,
+    0.4,
+    0.9,
+]
+msg = "bbox within ±10% of the slot's size_m (worst 1.8%)"
+
+[[envelope.checks.qa.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 1320
+limit = 6000
+msg = "LOD0 tris ≤ medium max"
+
+[[envelope.checks.qa.checks]]
+id = "tris_min"
+ok = true
+severity = "warn"
+value = 1320
+limit = 300
+msg = "LOD0 tris ≥ medium min (may look plain)"
+
+[[envelope.checks.qa.checks]]
+id = "lod_count"
+ok = true
+severity = "warn"
+value = 3
+limit = 3
+msg = "LODs shipped vs tier"
+
+[[envelope.checks.qa.checks]]
+id = "lod_monotonic"
+ok = true
+severity = "error"
+value = [
+    1320,
+    744,
+    372,
+]
+limit = "strictly decreasing"
+msg = "LOD tris strictly decrease"
+
+[[envelope.checks.qa.checks]]
+id = "lod_ratios"
+ok = true
+severity = "warn"
+value = [
+    1.0,
+    0.564,
+    0.282,
+]
+limit = [
+    1.0,
+    0.5,
+    0.25,
+]
+msg = "LOD ratios near the tier's"
+
+[[envelope.checks.qa.checks]]
+id = "non_manifold"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "non-manifold edges over all LODs"
+
+[[envelope.checks.qa.checks]]
+id = "loose_geometry"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "loose verts/edges"
+
+[[envelope.checks.qa.checks]]
+id = "zero_area_faces"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces under 1e-10 m²"
+
+[[envelope.checks.qa.checks]]
+id = "duplicate_verts"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "coincident unwelded verts inside one shell (LOD0)"
+
+[[envelope.checks.qa.checks]]
+id = "ngons"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with more than 4 verts"
+
+[[envelope.checks.qa.checks]]
+id = "normals_outward"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "closed shells with inward normals"
+
+[[envelope.checks.qa.checks]]
+id = "uv_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every LOD has UVMap"
+
+[[envelope.checks.qa.checks]]
+id = "uv_in_range"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with UVs outside 0..1"
+
+[[envelope.checks.qa.checks]]
+id = "uv_palette_cells"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces whose UVs leave their palette colour's cell"
+
+[[envelope.checks.qa.checks]]
+id = "uv_degenerate"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "faces with zero UV area"
+
+[[envelope.checks.qa.checks]]
+id = "texel_density"
+ok = true
+severity = "info"
+msg = "no faces on a texture of the asset's own"
+
+[[envelope.checks.qa.checks]]
+id = "atlas_stretch"
+ok = true
+severity = "warn"
+value = 7.49
+limit = 6.0
+msg = "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)"
+
+[[envelope.checks.qa.checks]]
+id = "lightmap_uv"
+ok = true
+severity = "info"
+msg = "tier has no lightmap UVs (Unreal generates them on import)"
+
+[[envelope.checks.qa.checks]]
+id = "material_count"
+ok = true
+severity = "error"
+value = 1
+limit = 3
+msg = "materials on LOD0"
+
+[[envelope.checks.qa.checks]]
+id = "material_roles"
+ok = true
+severity = "error"
+value = ["M_DryStoneWall_body"]
+limit = ["M_DryStoneWall_body"]
+msg = "one material per role present"
+
+[[envelope.checks.qa.checks]]
+id = "texture_files"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "exported BC and ORM PNGs (and the asset's own maps)"
+
+[[envelope.checks.qa.checks]]
+id = "texture_pot"
+ok = true
+severity = "error"
+limit = "power of two"
+msg = "texture sides are powers of two"
+
+[envelope.checks.qa.checks.value]
+BC = [
+    256,
+    256,
+]
+ORM = [
+    256,
+    256,
+]
+
+[[envelope.checks.qa.checks]]
+id = "texture_size"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture side"
+
+[[envelope.checks.qa.checks]]
+id = "texture_colorspace"
+ok = true
+severity = "error"
+msg = "BC sRGB, ORM and N Non-Color"
+
+[envelope.checks.qa.checks.value]
+T_DryStoneWall_BC = "sRGB"
+T_DryStoneWall_ORM = "Non-Color"
+
+[envelope.checks.qa.checks.limit]
+BC = "sRGB"
+N = "Non-Color"
+ORM = "Non-Color"
+
+[[envelope.checks.qa.checks]]
+id = "texture_budget"
+ok = true
+severity = "info"
+value = 0
+msg = "no textures of its own (the palette atlas only)"
+
+[[envelope.checks.qa.checks]]
+id = "alpha_cards"
+ok = true
+severity = "info"
+value = 0
+msg = "no alpha cards"
+
+[[envelope.checks.qa.checks]]
+id = "naming"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions"
+
+[[envelope.checks.qa.checks]]
+id = "path_length"
+ok = true
+severity = "error"
+value = 214
+limit = 240
+msg = "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/DryStoneWall/M_DryStoneWall_body.uasset"
+
+[[envelope.checks.qa.checks]]
+id = "collision_present"
+ok = true
+severity = "error"
+value = ["UBX_SM_DryStoneWall_00"]
+limit = "≥ 1"
+msg = "UCX_/UBX_ collision objects"
+
+[[envelope.checks.qa.checks]]
+id = "collision_convex"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every hull is convex"
+
+[[envelope.checks.qa.checks]]
+id = "collision_closed"
+ok = true
+severity = "error"
+value = []
+limit = 96
+msg = "hulls closed, ≤ 96 tris each"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "info"
+msg = "every collision part is decomposed or authored"
+
+[[envelope.checks.qa.checks]]
+id = "sockets_present"
+ok = true
+severity = "error"
+value = [
+    "end",
+    "start",
+]
+limit = [
+    "start",
+    "end",
+]
+msg = "required sockets"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "core is the root part"
+part = "core"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = false
+severity = "error"
+value = 1
+limit = 0
+msg = "stones touches core; 1 of 89 shells float (not connected to core)"
+part = "stones"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "coping touches core"
+part = "coping"
+
+[[envelope.checks.qa.checks]]
+id = "part_min_thickness"
+ok = true
+severity = "info"
+msg = "no part declares min_thickness_m"
+
+[[envelope.checks.qa.checks]]
+id = "palette_value"
+ok = true
+severity = "warn"
+value = []
+limit = 0.18
+msg = "colours below value 0.18 read black in engine"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_fbx"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported FBX matches (LODs, tris, bbox, names)"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_glb"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported GLB matches (tris, bbox, socket nodes)"
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.813"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+job = "job_01a1f6db5ee7706c874400300edd6f46"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:49:18.360513Z"
+ai_generated = false
+digital_source_type = "algorithmicMedia"
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_DryStoneWall.fbx"
+sha256 = "dd57e102439f481f2678de5665e82b0182bd1504d4c0db3bc402aea7cba2b6be"
+size = 84188
+artifact = "art_01a1f6db92597026b00b098dd7d3a8ca"
+engine = "unreal"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_DryStoneWall.glb"
+sha256 = "c711b94fd45af77cc5ea9087807a1f52ce0e6b518ac6f5b9e16fcb9f6a249137"
+size = 100008
+artifact = "art_01a1f6db949b777e935d1a746d393665"
+
+[[variants.outputs]]
+role = "other"
+path = "export/collision.json"
+sha256 = "6166f7031f76f0ddf311ebf004e0659ad25ae0eed44700bad9ba011fab413f4b"
+size = 477
+artifact = "art_01a1f6db9b16734a84ec539179c04ef5"
+
+[[variants.outputs]]
+role = "other"
+path = "export/materials.json"
+sha256 = "cf89e9c67dfc1da056d3974c10c5738f7dff1a13c3e53c305aa4e0582f880856"
+size = 954
+artifact = "art_01a1f6db98db769798cc1cce0837024e"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_DryStoneWall_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+artifact = "art_01a1f6db96ea772db5f778a2d971d61b"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_DryStoneWall_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267
+artifact = "art_01a1f6db97f274529db6c2049c4de1fd"
+
+[[variants.outputs]]
+role = "source"
+path = "generate/parts.json"
+sha256 = "0328190a8aee3469ba3d8eade7816bfcb89f2329ac301c85154f285f859316df"
+size = 1011
+artifact = "art_01a1f6db78cf74b2a1626acfab8a7177"
+
+[[variants.outputs]]
+role = "source"
+path = "optimize/optimized.blend"
+sha256 = "0ca993f62e06012c9d358e84a6d6a090b8103c32d2864b38240cfe340bbe566c"
+size = 689505
+artifact = "art_01a1f6db838676e0934e3e8d8a9478ee"
+
+[[variants.outputs]]
+role = "report"
+path = "validate/qa.json"
+sha256 = "6dadecf8ae0e951a17d3532d8ab03b3aacd674b3337bd6f5d85b3c0f6fa6c1a6"
+size = 9665
+artifact = "art_01a1f6dba62870a4a98220c5361e17f2"
+
+[route_reason]
+kind = "default"
+detail = "the game's default (generator)"

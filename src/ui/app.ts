@@ -1,0 +1,416 @@
+import * as THREE from 'three';
+import type { AudioSim } from '../game/audio/rules';
+import { addSwearButton, SheepAudio } from '../game/audio/sheep-audio';
+import type { Game } from '../game/game';
+import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
+import { displayCommand, type Session } from '../game/session';
+import { SETTINGS } from '../game/sim';
+import { sound } from '../game/sound';
+import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
+import { DemoUI } from './demo';
+import { commandLabel, esc, flavorOf, hotkey, stressBar } from './format';
+import { PadUI } from './pad';
+import { browserStorage } from './records';
+import { ScoreUI } from './score';
+
+/**
+ * The page around the canvas (web/sheep/3d*.html §3 INPUT + the HUD bits of §2): the dog pad
+ * (buttons and keys), heel nip, battle stations (assault), pause, the centre stack (settings
+ * drawer, capture, reseed, daily / waves / demo, the four cameras, overlays), the drawer (seed,
+ * reset, layout, debug HUD, herd and obstacle sliders, the assault's status), the flock-stress
+ * bar, the score UI, the demo UI and the start menu (web/sheep/index.html).
+ */
+const $ = <T extends HTMLElement = HTMLElement>(doc: Document, id: string) => {
+  const el = doc.getElementById(id);
+  if (!el) throw new Error(`index.html has no #${id}`);
+  return el as T;
+};
+
+/** A seed for a brand-new course: not game randomness, so it comes from the platform, not the sim's PRNG. */
+export function freshSeed(): number {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return (a[0] ?? 0) % 1_000_000;
+}
+
+const setting = (key: string) => SETTINGS.find((e: { key: string }) => e.key === key) as { min: number; max: number; step: number };
+
+export class App {
+  readonly score: ScoreUI;
+  readonly pad: PadUI;
+  readonly demo: DemoUI;
+  /** The game's sound (src/game/audio/): Jason's prototype rules. */
+  readonly sound: SheepAudio;
+  private readonly cmdButtons: HTMLButtonElement[];
+  private readonly camButtons: HTMLButtonElement[];
+  private readonly s: Session;
+  private fps = 0;
+  private fpsAcc = 0;
+  private fpsFrames = 0;
+  private startOpen = false;
+  private welcomed = false;
+
+  constructor(
+    private readonly doc: Document,
+    private readonly game: Game,
+  ) {
+    const session = game.session;
+    this.s = session;
+    this.cmdButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
+    this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-bar button[data-cam]'));
+    const stage = $(doc, 'stage');
+    const kv = browserStorage();
+
+    this.score = new ScoreUI(
+      {
+        stage,
+        card: $(doc, 'card'),
+        aux: doc.querySelector('#center-stack .aux'),
+        project: (x, y) => game.view.project(x, y, stage.clientWidth, stage.clientHeight),
+        sim: () => session.sim,
+        params: () => session.params,
+        demoRun: () => session.demoRun,
+        setSeed: (seed) => this.setSeed(seed),
+        newCourse: () => this.setSeed(freshSeed()),
+        // the end card's replay always hard-resets the camera to the default orbit view (owner 2026-11-18)
+        restart: () => {
+          this.restartRun();
+          game.view.rig.set('orbit');
+          game.view.startIntro();
+        },
+      },
+      PAGE_KEY[session.mode],
+    );
+    game.view.flash = (s) => this.score.flash(s);
+    this.pad = new PadUI(doc, { home: () => this.openStart(), reopenScore: () => this.score.reopen() });
+    // every command reaches the dog through sim.setCommand — the player's and the demo handler's alike
+    // world sounds pan with their screen side and get quieter, duller and more reverberant with
+    // distance from the camera (the prototype's setProjector / setDistance, at 10 above the ground)
+    const pv = new THREE.Vector3();
+    const camera = game.view.camera;
+    this.sound = new SheepAudio({
+      sim: () => session.sim as unknown as AudioSim, // read only
+      screenSide: (x, y) => pv.set(x, 10, y).project(camera).x,
+      cameraDistance: (x, y) => camera.position.distanceTo(pv.set(x, 10, y)),
+      store: kv,
+      seed: session.seed,
+      weld: sound,
+    });
+    this.sound.unlockOn(window);
+    session.onStrike((_sim, reason, counted) => this.sound.strike(reason, counted));
+    session.onCommand((sim, cmd, opts) => {
+      const quiet = cmd === 'that_ll_do' && sim.run.t < 0.05; // the recall a new course starts with is nobody's command
+      if (quiet) return;
+      const said = commandLabel(sim.dog.command, cmd, opts);
+      this.pad.flash(said);
+      this.sound.command(said); // the shepherd says it
+    });
+    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() });
+
+    // ---- the pad -----------------------------------------------------------------------------------
+    for (const b of this.cmdButtons) b.addEventListener('click', (ev) => this.issue(b.dataset.cmd!, flavorOf(ev)));
+    const nip = $(doc, 'nip-btn');
+    nip.addEventListener('click', () => {
+      this.heelNip();
+      nip.blur();
+    });
+    $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
+
+    // ---- centre stack + drawer --------------------------------------------------------------------
+    $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
+    $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
+    addSwearButton(doc, this.sound.swearing);
+    $(doc, 'capture-btn').addEventListener('click', () => this.capture());
+    for (const b of this.camButtons)
+      b.addEventListener('click', () => {
+        game.view.rig.set(b.dataset.cam as CamMode);
+        b.blur();
+      });
+    const overlayBtn = $(doc, 'overlay-btn');
+    overlayBtn.classList.add('active');
+    overlayBtn.addEventListener('click', () => {
+      this.toggleOverlays();
+      overlayBtn.blur();
+    });
+    game.view.rig.onChange((mode) => {
+      for (const b of this.camButtons) b.classList.toggle('active', b.dataset.cam === mode);
+      $(doc, 'cam-hint').textContent = CAM_HINTS[mode];
+    });
+    const seedInput = $<HTMLInputElement>(doc, 'seed-input');
+    seedInput.addEventListener('change', () => {
+      const v = parseInt(seedInput.value, 10);
+      if (Number.isFinite(v) && v >= 0 && v >>> 0 !== session.seed) this.setSeed(v);
+      else seedInput.value = String(session.seed);
+    });
+    seedInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === 'Escape') seedInput.blur();
+    });
+    $(doc, 'reset-btn').addEventListener('click', () => this.restartRun());
+    $(doc, 'home-link').addEventListener('click', () => this.openStart());
+    const herd = $<HTMLInputElement>(doc, 'herd-size');
+    const herdOut = $(doc, 'herd-size-out');
+    const hs = setting('sheepCount');
+    Object.assign(herd, { min: String(hs.min), max: String(hs.max), step: String(hs.step) });
+    herd.addEventListener('input', () => (herdOut.textContent = herd.value));
+    herd.addEventListener('change', () => {
+      session.params.sheepCount = parseInt(herd.value, 10);
+      session.respawn();
+      game.view.startIntro();
+    });
+    const obst = $<HTMLInputElement>(doc, 'obst-freq');
+    const os = setting('obstacleFreq');
+    Object.assign(obst, { min: String(os.min), max: String(os.max), step: String(os.step) });
+    obst.addEventListener('input', () => ($(doc, 'obst-freq-out').textContent = obst.value));
+    obst.addEventListener('change', () => {
+      session.params.obstacleFreq = parseInt(obst.value, 10);
+      session.params.obstacleRandom = false;
+      session.respawn();
+      obst.blur();
+    });
+
+    // ---- keys ------------------------------------------------------------------------------------
+    window.addEventListener('keydown', (ev) => this.onKeyCapture(ev), true);
+    window.addEventListener('keydown', (ev) => this.onKey(ev));
+
+    // ---- start menu ------------------------------------------------------------------------------
+    const menu = $(doc, 'start-menu');
+    menu.querySelector('.versions')!.innerHTML = MODES.map(
+      (m) =>
+        `<button type="button" class="card ${m}" data-mode="${m}"><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
+        `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`,
+    ).join('');
+    menu.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-mode]');
+      if (b) this.startMode(b.dataset.mode as Mode);
+    });
+
+    this.fullscreenOnTouch();
+    this.syncMode();
+    this.issue(session.sim.dog.command);
+  }
+
+  /** The start menu is up (the game behind it holds still). */
+  get menuOpen(): boolean {
+    return this.startOpen;
+  }
+
+  openStart(): void {
+    this.startOpen = true;
+    $(this.doc, 'start-menu').hidden = false;
+    this.doc.body.classList.add('start-open');
+    this.doc.querySelector<HTMLButtonElement>(`#start-menu button[data-mode="${this.s.mode}"]`)?.focus();
+    console.info('[ui] start menu');
+  }
+
+  /** Pick a mode (start menu, `?mode=`): a fresh course of it, the camera's intro, the welcome once. */
+  startMode(mode: Mode, seed = freshSeed()): void {
+    this.startOpen = false;
+    $(this.doc, 'start-menu').hidden = true;
+    this.doc.body.classList.remove('start-open');
+    this.s.setMode(mode, seed);
+    this.syncMode();
+    this.score.setPage(PAGE_KEY[mode]);
+    this.issue('that_ll_do');
+    this.game.view.rig.set('orbit');
+    this.game.view.update(0, 0);
+    this.game.view.startIntro();
+    console.info(`[scene] mode ${mode} seed ${this.s.seed}`);
+    if (!this.welcomed) {
+      this.welcomed = true;
+      this.demo.welcome();
+    }
+  }
+
+  /** Show what only some modes have (battle stations, the assault's status). */
+  private syncMode(): void {
+    const assault = this.s.mode === 'assault';
+    this.doc.body.dataset.mode = this.s.mode;
+    $(this.doc, 'battle-btn').hidden = !assault;
+    $(this.doc, 'side-assault').hidden = !assault;
+    document.title = `Sheep · ${MODE_INFO[this.s.mode].title}`;
+  }
+
+  issue(cmd: string, flavor?: 'bark' | 'lean'): void {
+    const ok = this.s.issue(cmd, flavor);
+    if (cmd === 'battle_stations' && !ok) this.game.view.assault.flashNote('battle stations — no wolves in any gun’s sights');
+    this.updateStrip();
+  }
+
+  heelNip(): void {
+    const bit = this.s.heelNip();
+    this.pad.flash(bit ? 'HEEL NIP' : 'NOTHING TO NIP');
+  }
+
+  restartRun(): void {
+    this.s.restart();
+    this.score.hide();
+    this.game.view.startIntro();
+  }
+
+  setSeed(seed: number): void {
+    this.s.setSeed(seed);
+    this.score.hide();
+    this.game.view.startIntro();
+  }
+
+  togglePause(): void {
+    this.s.paused = !this.s.paused;
+    const b = $(this.doc, 'pause-btn');
+    b.textContent = this.s.paused ? 'resume' : 'pause';
+    b.classList.toggle('active', this.s.paused);
+    this.sound.setHeld('pause', this.s.paused); // pause holds every sound too
+  }
+
+  toggleDrawer(): void {
+    const closed = this.doc.body.classList.toggle('drawer-closed');
+    const b = $(this.doc, 'drawer-btn');
+    b.textContent = closed ? 'settings' : 'close';
+    b.blur();
+  }
+
+  toggleOverlays(): void {
+    const o = this.game.view.overlays;
+    o.on = !o.on;
+    $(this.doc, 'overlay-btn').classList.toggle('active', o.on);
+  }
+
+  /** Capture (owner 2026-11-18): a JSON snapshot of the game state to the clipboard + console. */
+  capture(): unknown {
+    const cam = this.game.view.camera;
+    const rig = this.game.view.rig;
+    const r1 = (v: number) => Math.round(v * 10) / 10;
+    const out = {
+      camera: { mode: rig.mode, pos: cam.position.toArray().map(r1), target: rig.controls.target.toArray().map(r1), dist: r1(cam.position.distanceTo(rig.controls.target)), aspect: Math.round(cam.aspect * 1000) / 1000, fov: cam.fov },
+      ...this.s.sim.captureState(),
+    };
+    const text = JSON.stringify(out);
+    console.log(`[sheep] state capture:\n${text}`);
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    const btn = $(this.doc, 'capture-btn');
+    btn.textContent = 'copied ✓';
+    setTimeout(() => (btn.textContent = 'capture'), 900);
+    return out;
+  }
+
+  private updateStrip(): void {
+    const cmd = displayCommand(this.s.sim.dog, this.s.battle);
+    for (const b of this.cmdButtons) b.classList.toggle('active', b.dataset.cmd === cmd);
+  }
+
+  private onKeyCapture(ev: KeyboardEvent): void {
+    if (this.startOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome, .weld-feedback')) return;
+    if (this.demo.key(ev)) ev.preventDefault();
+  }
+
+  private onKey(ev: KeyboardEvent): void {
+    if (ev.defaultPrevented || this.startOpen) return;
+    const t = ev.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    const k = ev.key.toLowerCase();
+    const rig = this.game.view.rig;
+    // battle stations: ⌘⇧B (Ctrl⇧B off the Mac); a browser may keep that chord, so plain B works too
+    if (this.s.mode === 'assault' && k === 'b' && !ev.altKey && (ev.metaKey || ev.ctrlKey ? ev.shiftKey : true)) {
+      ev.preventDefault();
+      this.issue('battle_stations');
+      return;
+    }
+    if (!ev.metaKey && !ev.ctrlKey) {
+      const act: Record<string, () => void> = {
+        f: () => this.s.sim.finishRun(),
+        r: () => this.restartRun(),
+        d: () => this.toggleDrawer(),
+        p: () => this.togglePause(),
+        n: () => this.heelNip(),
+        w: () => this.issue('bark'), // W: woof (owner 2026-11-19: Bark, Shove, Lean — docs/gdd.md §4)
+        s: () => this.issue('shove'),
+        l: () => this.issue('lean'),
+        o: () => this.toggleOverlays(),
+        c: () => rig.next(),
+      };
+      const fn = act[k];
+      if (fn) return fn();
+      if (k >= '1' && k <= '4' && !ev.altKey) return rig.set((['orbit', 'top', 'handler', 'dog'] as const)[+k - 1]!);
+    }
+    const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
+    if (hk) {
+      ev.preventDefault();
+      this.issue(hk[0], hk[1]);
+    }
+  }
+
+  /** Full screen is forced on touch devices: browsers only grant it from a gesture, so every tap made while windowed asks again. */
+  private fullscreenOnTouch(): void {
+    const el = this.doc.documentElement;
+    if (!matchMedia('(pointer: coarse)').matches || !el.requestFullscreen) return;
+    const goFull = () => {
+      if (this.doc.fullscreenElement) return;
+      el.requestFullscreen({ navigationUI: 'hide' })
+        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}))
+        .catch(() => {});
+    };
+    this.doc.addEventListener('touchend', goFull, { passive: true });
+    this.doc.addEventListener('click', goFull);
+  }
+
+  /** Once per rendered frame: pad highlight, nip button, HUD, stress bar, score, demo line. */
+  frame(delta: number): void {
+    const s = this.s;
+    const sim = s.sim;
+    const doc = this.doc;
+    this.fpsAcc += delta;
+    this.fpsFrames++;
+    if (this.fpsAcc >= 0.25) {
+      this.fps = this.fpsFrames / this.fpsAcc;
+      this.fpsAcc = 0;
+      this.fpsFrames = 0;
+    }
+    this.updateStrip();
+    $(doc, 'nip-btn').style.visibility = sim.nipTarget() >= 0 ? '' : 'hidden';
+    const d = sim.dog;
+    const p = s.params;
+    const sheep = sim.sheep as { trot: boolean; stress: number }[];
+    const sc = sim.score();
+    const hud =
+      `fps ${this.fps.toFixed(0)}  cmd ${s.battle ? 'battle_stations' : d.command}${d.flankEasy ? '·easy' : ''}${d.lieSide ? (d.lieSide < 0 ? '·left' : '·right') : ''}${d.impulse ? ' ⚡' + d.impulse.name : ''}\n` +
+      `intensity ${d.intensity.toFixed(2)}${d.impulseFactor > 1 ? ' ×' + d.impulseFactor.toFixed(2) : ''}  crush ${sim.crush.toFixed(1)}/${(p.crushThreshold as number).toFixed(1)}\n` +
+      `trot ${sheep.reduce((n, q) => n + (q.trot ? 1 : 0), 0)}  injuries ${sim.injuries}  penned ${sc.penned}/${sheep.length}\n` +
+      this.score.hud(sim);
+    const hudEl = $(doc, 'hud');
+    if (hudEl.textContent !== hud) hudEl.textContent = hud;
+    const seedInput = $<HTMLInputElement>(doc, 'seed-input');
+    if (doc.activeElement !== seedInput && seedInput.value !== String(s.seed)) seedInput.value = String(s.seed);
+    const herd = $<HTMLInputElement>(doc, 'herd-size');
+    if (doc.activeElement !== herd && herd.value !== String(p.sheepCount)) {
+      herd.value = String(p.sheepCount);
+      $(doc, 'herd-size-out').textContent = String(p.sheepCount);
+    }
+    const obst = $<HTMLInputElement>(doc, 'obst-freq');
+    const shown = String(p.obstacleRandom ? Math.min(sim.obstacleGroups, +obst.max) : p.obstacleFreq);
+    const dragging = doc.activeElement === obst && obst.value !== shown;
+    if (!dragging && obst.value !== shown) obst.value = shown;
+    const txt = dragging ? obst.value : shown + (p.obstacleRandom ? ' · random' : '');
+    const oo = $(doc, 'obst-freq-out');
+    if (oo.textContent !== txt) oo.textContent = txt;
+    const lo = $(doc, 'layout-out');
+    if (lo.textContent !== sim.layout) lo.textContent = sim.layout;
+    let sum = 0;
+    for (const q of sheep) sum += q.stress;
+    const bar = stressBar(sheep.length ? sum / sheep.length : 0);
+    const fill = $(doc, 'stress-fill');
+    fill.style.width = bar.width;
+    fill.style.background = bar.color;
+    if (s.mode === 'assault') {
+      const st = $(doc, 'assault-status');
+      const text = this.game.view.assault.status;
+      if (st.textContent !== text) st.textContent = text;
+    }
+    this.score.frame(sim);
+    this.demo.frame();
+    this.sound.frame(delta);
+  }
+
+  /** `?cam=` picks the starting camera. */
+  setCamera(cam: string | null): void {
+    this.game.view.rig.set(isCam(cam) ? cam : 'orbit');
+  }
+}

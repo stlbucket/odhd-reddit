@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce157970c4b44a164797d227b4"
+name = "HayBale"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "A round hay bale lying on its curved side, golden-straw colour with visible spiral wrap on the flat ends: about 12 diameter and 10 wide, resting on the ground at the origin. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

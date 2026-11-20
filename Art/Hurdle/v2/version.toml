@@ -1,0 +1,54 @@
+schema = 1
+id = "lv_01a1f69f5ad076939a762833121d999c"
+asset = "lib_01a1f5ebee9473d6af757b713e456e7d"
+number = 2
+status = "needs_review"
+parent = "lv_01a1f5ebfb197305a3515682e0d56d05"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Hurdle.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:19.081281Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Hurdle.glb"
+sha256 = "1e78a54299eff1b259b01dd24ad4e49badf46f1fdacd22e370388846fc26abbf"
+size = 3124
+artifact = "art_01a1f69f573e7312bd7ea5f14ca5b5ac"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "868d1149e18a0d7fdddfda7598170452ad137a202717b5eeb2728d3d3a07356a"
+size = 30726
+artifact = "art_01a1f69f58537148a5c1cae21eac5941"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"

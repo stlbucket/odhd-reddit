@@ -1,0 +1,48 @@
+schema = 1
+
+[slot]
+area = "sfx"
+category = "sfx"
+created_at = "2026-11-20T00:46:53.908695025Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+description = "The rustle of sheep moving through grass (a grazing recording), a seamless loop. Each moving sheep gets its own voice of it (up to ten), placed where it is, louder and played faster (pitch kept) the faster it goes; silent while the flock stands."
+id = "aud_01a1f66babd4745383260737b1c15252"
+key = "Sheep.Move"
+load = "lazy"
+owner = "usr_01a18e3156a273c29530c3069fc9b900"
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "active"
+updated_at = "2026-11-20T02:04:06.889764327Z"
+
+[slot.claim]
+at = "2026-11-20T02:04:06.889757412Z"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+note = "re-import so the files reach the repo"
+session = "ses_99aba31462184c28a000f0a367109c05"
+work = "wrk_01a1f6704cbe753198e3c7714bdab635"
+
+[slot.hook]
+status = "unknown"
+
+[slot.in_game]
+stand_in = false
+version = "av_01a1f66ddb9d7474a1b1bcf2c87ab462"
+
+[slot.links]
+
+[slot.playback]
+ignores_time_dilation = false
+priority = 128
+space = "three_d"
+
+[slot.pool]
+min_variants = 1
+
+[slot.pool.select]
+cooldown_ms = 0
+no_repeat = 0
+pitch_spread_cents = 0.0
+volume_spread_db = 0.0
+
+[slot.where]
+event = "sheep moving"

@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce11707046afb0566cc9927bf5"
+name = "DryStoneWall"
+kind = "static_mesh"
+status = "final"
+in_game = 2
+brief = "A British dry-stone wall segment that tiles end to end along a field boundary: stacked flat grey stones with a row of upright coping stones on top. 32 long (same as a FencePanel), 9 tall, 4 thick; one end at x=0, running along +X, base on the ground. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

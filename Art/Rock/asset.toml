@@ -1,0 +1,12 @@
+schema = 1
+id = "lib_01a1f5eb8f1c71f7a5227d9986e7c0f0"
+name = "Rock"
+kind = "static_mesh"
+status = "final"
+in_game = 2
+default_producer = "import"
+
+[producer_reason]
+kind = "person"
+by = "usr_01a1f57185577758ad40e87056d496ca"
+at = "2026-11-19T22:26:57.948648375Z"

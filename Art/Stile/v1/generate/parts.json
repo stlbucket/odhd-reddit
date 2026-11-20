@@ -1,0 +1,68 @@
+[
+  {
+    "bbox": [
+      [
+        -0.509,
+        -0.069,
+        -0.0
+      ],
+      [
+        0.509,
+        0.069,
+        1.21
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "posts",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.464,
+        -0.039,
+        0.312
+      ],
+      [
+        0.464,
+        0.015,
+        1.008
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "rails",
+    "parent": "posts",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.47,
+        -0.3,
+        -0.0
+      ],
+      [
+        0.47,
+        0.3,
+        0.38
+      ]
+    ],
+    "collide": "hull",
+    "faces": 60,
+    "min_thickness_m": null,
+    "name": "step",
+    "parent": "posts",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 120
+  }
+]

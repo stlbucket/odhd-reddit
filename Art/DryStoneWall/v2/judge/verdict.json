@@ -1,0 +1,27 @@
+{
+  "score": 5.8,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 5.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Add a batter: keep the base at 0.40 m thick, taper the top under the coping to about 0.30 m so the side view is a trapezoid, not a straight slab",
+    "Break up the brick-like coursing: vary course heights from 0.07 to 0.16 m and stone lengths from 0.15 to 0.55 m, and offset joints by at least 0.08 m between courses",
+    "Add 2-3 through-stones per segment that stick out 0.03-0.05 m on both faces at about 0.45 m height",
+    "Coping: make the stones a steady 0.20-0.25 m tall, tilt them no more than 10 degrees, and leave gaps of 0.02 m or less so the top reads as one upright row instead of jagged wedges",
+    "End faces (SIDE view): replace the flat stone_dark core plane with stone ends of different depths, so tiled joints don't show a smooth slab",
+    "Re-capture the game shot: the current image shows the main menu, not the wall in the iso view"
+  ],
+  "summary": "This is a recognisable wall segment at the target size (3.203 x 0.407 x 0.911 m). It has stacked stones and an upright coping row, uses stone, stone_dark and stone_light from the palette, and QA passed. The front and rear faces are very regular rectangular courses, so it looks more like a brick or block wall than a British dry-stone wall. There is no batter, the coping stones are tilted unevenly and spaced unevenly, and the end faces show a flat core slab. No parts float or z-fight. The in-game image is the title menu, so I judged readability at game distance from the contact-sheet views only."
+}

@@ -1,0 +1,27 @@
+{
+  "score": 6.0,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 5.0,
+    "readability": 7.0,
+    "style": 6.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Visible leg length below the wool ~0.50 m -> ~0.35 m. Lower the wool body by 0.15 m and make it 0.15 m deeper so the overall height stays at ~1.13-1.2 m and the ram looks stocky instead of on stilts.",
+    "Leg cross-section ~0.10 m -> ~0.14 m square, tapering to ~0.10 m at the hoof. At the moment the legs are uniform planks.",
+    "Add a hoof band at the bottom of each leg, 0.06 m tall, in boot (#5a4030) so the leg ends read against the dark sheep_face legs.",
+    "Add two small ear tabs, 0.08 x 0.04 m, in sheep_face under the horn roots so the boxy wedge head reads more like a sheep's.",
+    "Keep LOD2 legs as boxes rather than letting them taper to spikes; at 220 tris they look like stakes.",
+    "Widen the wool body ~0.64 m -> ~0.70 m to fill the width target and add bulk."
+  ],
+  "summary": "This reads clearly as a ram. The curled horn spirals in the horn colour are strong, and the dark face and legs contrast well with the lumpy cream wool. The materials use the palette, the parts are attached and the LODs hold up. The main problem is proportion: the brief asks for a stocky, chunky ram, but the body sits high on long, thin, untapered box legs, so it looks leggy and table-like, especially in the side view. The head is a simple dark wedge with no ears. The model fits the size target (0.64 x 1.59 x 1.13 m). The in-game shot shows the game's mode-select menu, not the asset, so I couldn't check in-game readability or lighting and scored readability from the contact sheet only."
+}

@@ -1,0 +1,30 @@
+{
+  "colliders": [
+    {
+      "center": [
+        -0.001579,
+        0.0,
+        0.458276
+      ],
+      "name": "UBX_SM_DryStoneWall_00",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        3.2,
+        0.4,
+        0.9
+      ],
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_DryStoneWall",
+  "slot": "DryStoneWall"
+}

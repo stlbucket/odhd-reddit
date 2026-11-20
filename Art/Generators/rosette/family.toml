@@ -1,0 +1,7 @@
+display_name = "Prize rosette"
+description = "Show prize rosette: round pleated ribbon in two rings (red outer, gold inner), a button centre and two hanging tails with notched ends, standing upright. Low-poly, flat-shaded toy style; front faces -Y."
+tags = ["rosette", "prize", "ribbon", "award", "trophy", "show", "trial", "pickup", "lowpoly"]
+kinds = ["first"]
+default_size_class = "small"
+default_size_m = [0.4, 0.05, 0.6]
+sockets = []

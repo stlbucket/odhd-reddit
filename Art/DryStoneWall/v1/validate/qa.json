@@ -1,0 +1,457 @@
+{
+  "checks": [
+    {
+      "id": "scene_units",
+      "limit": [
+        "METRIC",
+        1.0
+      ],
+      "msg": "metres, scale 1.0",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        "METRIC",
+        1.0
+      ]
+    },
+    {
+      "id": "transforms_applied",
+      "limit": [],
+      "msg": "LODs and collision have identity transforms",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "pivot",
+      "limit": 0.001,
+      "msg": "origin 0.0 m from the bottom_center point",
+      "ok": true,
+      "severity": "error",
+      "value": 0.0
+    },
+    {
+      "id": "bbox_sane",
+      "limit": [
+        0.005,
+        50.0
+      ],
+      "msg": "every dimension within 5 mm .. 50 m",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        3.203157,
+        0.407,
+        0.910682
+      ]
+    },
+    {
+      "id": "bbox_expected",
+      "limit": null,
+      "msg": "the expected size is the slot's size_m: size_slot checks it",
+      "ok": true,
+      "severity": "info",
+      "value": [
+        3.203157,
+        0.407,
+        0.910682
+      ]
+    },
+    {
+      "id": "size_slot",
+      "limit": [
+        3.2,
+        0.4,
+        0.9
+      ],
+      "msg": "bbox within \u00b110% of the slot's size_m (worst 1.8%)",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        3.203157,
+        0.407,
+        0.910682
+      ]
+    },
+    {
+      "id": "tris_budget",
+      "limit": 6000,
+      "msg": "LOD0 tris \u2264 medium max",
+      "ok": true,
+      "severity": "error",
+      "value": 1320
+    },
+    {
+      "id": "tris_min",
+      "limit": 300,
+      "msg": "LOD0 tris \u2265 medium min (may look plain)",
+      "ok": true,
+      "severity": "warn",
+      "value": 1320
+    },
+    {
+      "id": "lod_count",
+      "limit": 3,
+      "msg": "LODs shipped vs tier",
+      "ok": true,
+      "severity": "warn",
+      "value": 3
+    },
+    {
+      "id": "lod_monotonic",
+      "limit": "strictly decreasing",
+      "msg": "LOD tris strictly decrease",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        1320,
+        744,
+        372
+      ]
+    },
+    {
+      "id": "lod_ratios",
+      "limit": [
+        1.0,
+        0.5,
+        0.25
+      ],
+      "msg": "LOD ratios near the tier's",
+      "ok": true,
+      "severity": "warn",
+      "value": [
+        1.0,
+        0.564,
+        0.282
+      ]
+    },
+    {
+      "id": "non_manifold",
+      "limit": 0,
+      "msg": "non-manifold edges over all LODs",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "loose_geometry",
+      "limit": 0,
+      "msg": "loose verts/edges",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "zero_area_faces",
+      "limit": 0,
+      "msg": "faces under 1e-10 m\u00b2",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "duplicate_verts",
+      "limit": 0,
+      "msg": "coincident unwelded verts inside one shell (LOD0)",
+      "ok": true,
+      "severity": "warn",
+      "value": 0
+    },
+    {
+      "id": "ngons",
+      "limit": 0,
+      "msg": "faces with more than 4 verts",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "normals_outward",
+      "limit": 0,
+      "msg": "closed shells with inward normals",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "uv_present",
+      "limit": [],
+      "msg": "every LOD has UVMap",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "uv_in_range",
+      "limit": 0,
+      "msg": "faces with UVs outside 0..1",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "uv_palette_cells",
+      "limit": 0,
+      "msg": "faces whose UVs leave their palette colour's cell",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "uv_degenerate",
+      "limit": 0,
+      "msg": "faces with zero UV area",
+      "ok": true,
+      "severity": "warn",
+      "value": 0
+    },
+    {
+      "id": "texel_density",
+      "limit": null,
+      "msg": "no faces on a texture of the asset's own",
+      "ok": true,
+      "severity": "info",
+      "value": null
+    },
+    {
+      "id": "atlas_stretch",
+      "limit": 6.0,
+      "msg": "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)",
+      "ok": true,
+      "severity": "warn",
+      "value": 7.49
+    },
+    {
+      "id": "lightmap_uv",
+      "limit": null,
+      "msg": "tier has no lightmap UVs (Unreal generates them on import)",
+      "ok": true,
+      "severity": "info",
+      "value": null
+    },
+    {
+      "id": "material_count",
+      "limit": 3,
+      "msg": "materials on LOD0",
+      "ok": true,
+      "severity": "error",
+      "value": 1
+    },
+    {
+      "id": "material_roles",
+      "limit": [
+        "M_DryStoneWall_body"
+      ],
+      "msg": "one material per role present",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        "M_DryStoneWall_body"
+      ]
+    },
+    {
+      "id": "texture_files",
+      "limit": [],
+      "msg": "exported BC and ORM PNGs (and the asset's own maps)",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "texture_pot",
+      "limit": "power of two",
+      "msg": "texture sides are powers of two",
+      "ok": true,
+      "severity": "error",
+      "value": {
+        "BC": [
+          256,
+          256
+        ],
+        "ORM": [
+          256,
+          256
+        ]
+      }
+    },
+    {
+      "id": "texture_size",
+      "limit": 1024,
+      "msg": "largest texture side",
+      "ok": true,
+      "severity": "error",
+      "value": 256
+    },
+    {
+      "id": "texture_colorspace",
+      "limit": {
+        "BC": "sRGB",
+        "N": "Non-Color",
+        "ORM": "Non-Color"
+      },
+      "msg": "BC sRGB, ORM and N Non-Color",
+      "ok": true,
+      "severity": "error",
+      "value": {
+        "T_DryStoneWall_BC": "sRGB",
+        "T_DryStoneWall_ORM": "Non-Color"
+      }
+    },
+    {
+      "id": "texture_budget",
+      "limit": null,
+      "msg": "no textures of its own (the palette atlas only)",
+      "ok": true,
+      "severity": "info",
+      "value": 0
+    },
+    {
+      "id": "alpha_cards",
+      "limit": null,
+      "msg": "no alpha cards",
+      "ok": true,
+      "severity": "info",
+      "value": 0
+    },
+    {
+      "id": "naming",
+      "limit": [],
+      "msg": "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "path_length",
+      "limit": 240,
+      "msg": "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/DryStoneWall/M_DryStoneWall_body.uasset",
+      "ok": true,
+      "severity": "error",
+      "value": 214
+    },
+    {
+      "id": "collision_present",
+      "limit": "\u2265 1",
+      "msg": "UCX_/UBX_ collision objects",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        "UBX_SM_DryStoneWall_00"
+      ]
+    },
+    {
+      "id": "collision_convex",
+      "limit": [],
+      "msg": "every hull is convex",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "collision_closed",
+      "limit": 96,
+      "msg": "hulls closed, \u2264 96 tris each",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "collision_fit",
+      "limit": null,
+      "msg": "every collision part is decomposed or authored",
+      "ok": true,
+      "severity": "info",
+      "value": null
+    },
+    {
+      "id": "sockets_present",
+      "limit": [
+        "start",
+        "end"
+      ],
+      "msg": "required sockets",
+      "ok": true,
+      "severity": "error",
+      "value": [
+        "end",
+        "start"
+      ]
+    },
+    {
+      "id": "part_attached",
+      "limit": 0,
+      "msg": "core is the root part",
+      "ok": true,
+      "part": "core",
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "part_attached",
+      "limit": 0,
+      "msg": "stones touches core; 1 of 89 shells float (not connected to core)",
+      "ok": false,
+      "part": "stones",
+      "severity": "error",
+      "value": 1
+    },
+    {
+      "id": "part_attached",
+      "limit": 0,
+      "msg": "coping touches core",
+      "ok": true,
+      "part": "coping",
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "id": "part_min_thickness",
+      "limit": null,
+      "msg": "no part declares min_thickness_m",
+      "ok": true,
+      "severity": "info",
+      "value": null
+    },
+    {
+      "id": "palette_value",
+      "limit": 0.18,
+      "msg": "colours below value 0.18 read black in engine",
+      "ok": true,
+      "severity": "warn",
+      "value": []
+    },
+    {
+      "id": "roundtrip_fbx",
+      "limit": [],
+      "msg": "re-imported FBX matches (LODs, tris, bbox, names)",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    },
+    {
+      "id": "roundtrip_glb",
+      "limit": [],
+      "msg": "re-imported GLB matches (tris, bbox, socket nodes)",
+      "ok": true,
+      "severity": "error",
+      "value": []
+    }
+  ],
+  "metrics": {
+    "bbox_m": [
+      3.2032,
+      0.407,
+      0.9107
+    ],
+    "lod_tris": [
+      1320,
+      744,
+      372
+    ],
+    "materials": 1,
+    "parts": 3,
+    "tris": 1320,
+    "verts": 880
+  },
+  "ok": false
+}

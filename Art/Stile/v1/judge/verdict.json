@@ -1,0 +1,25 @@
+{
+  "score": 6.2,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 7.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "step plank thickness ~0.04 m -> 0.06 m so the treads read as solid boards from the iso camera",
+    "centre sill rail between the two treads is mostly hidden from above: raise it ~0.05 m above tread height or make it rail -> fence_post so it separates the two steps visibly",
+    "crossbar height ~0.95 m -> ~0.85 m to read as a hand rail/climb-over bar rather than a gate lintel",
+    "step legs ~0.06 m square -> 0.08 m to match the post weight and avoid a spindly bench look"
+  ],
+  "summary": "This reads as a wooden stile and matches the brief. It has two capped posts, a crossbar and a step plank on legs on each side, joined by a low sill. The bounding box matches the target (1.018 x 0.6 x 1.21 m). It uses two palette colours (fence_post for the posts, rail for the boards), which keeps the look clean and low-poly. The parts look attached, the LOD steps hold the shape, and the collision is sensible. The main weakness is that the step planks are low and sit apart from the posts, so from some angles the whole thing looks like a bench with a frame over it. The thin treads and the hidden centre sill add to that. The in-game shot shows the game's mode-select menu, not the asset, so I scored readability at game distance from the 3/4 and LOD views."
+}

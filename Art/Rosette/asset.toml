@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce25be729dae223c353d4eb9fb"
+name = "Rosette"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "A prize rosette from a sheepdog trial: round pleated ribbon in red and gold with two hanging tails and a button centre. About 4 across and 6 tall including tails, 0.5 thick, standing upright, front facing +Z. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

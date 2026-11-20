@@ -1,0 +1,13 @@
+schema = 1
+id = "lib_01a1f5e832ed714f9973dc7f070656d9"
+name = "Handler"
+kind = "static_mesh"
+status = "final"
+in_game = 3
+default_producer = "generator"
+
+[producer_reason]
+kind = "agent"
+detail = "Pete: the Handler isn't very good, improve it. Rebuild as a Blender generator family (proper low-poly figure: coat as one shell with sleeves, readable head, cap or hair, shades, crook) instead of the prototype's code-built boxes."
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:36:06.771479479Z"

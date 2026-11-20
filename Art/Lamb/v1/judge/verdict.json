@@ -1,0 +1,27 @@
+{
+  "score": 5.8,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 6.0,
+    "construction": 5.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Muzzle: replace the hard rectangular box (~0.15 m deep) with a tapered wedge that narrows from about 0.14 m wide at the head to about 0.09 m at the nose, and blend it into the head so it no longer reads as a separate brick",
+    "Head: scale the head mass down about 15% (about 0.24 m -> 0.20 m across) so the body stays the dominant round shape",
+    "Ears: tilt them down 20-30 deg from horizontal and flatten them to about 0.10 x 0.04 x 0.015 m leaf shapes instead of straight sticks",
+    "Wool: break up the smooth ellipsoid with 6-8 bumps 0.04-0.07 m high across the back, sides and rump, so the edge reads as fluffy",
+    "Legs: taper each leg from about 0.05 m at the top to 0.035 m at the hoof, and add a 0.04 m hoof block in sheep_face",
+    "LOD2: keep each leg as at least an 8-tri box. At present the legs collapse to spikes and the tips look like they float"
+  ],
+  "summary": "The lamb is clearly recognisable: white rounded wool body, dark face and ears, four long dark legs, the right size, and it faces -Y. All parts look attached, and the colours match the palette (wool and sheep_face). Main issues: the head and muzzle are crude boxy blocks, and the head is too big next to the body. The ears stick straight out sideways. The wool is too smooth to read as fluffy, and the legs are plain square posts. In LOD2 the legs collapse into thin spikes. The game shot only shows the mode-select menu, not the lamb, so readability at game distance is judged from the contact sheet only."
+}

@@ -1,0 +1,73 @@
+key = "Shepherd.MessUp.WhatsWrong"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f6976eff7135ab8338eac8443658"
+path = "Audio/Takes/2026-11/c1319cd21137055b.mp3"
+sha256 = "c1319cd21137055b793d8b8273334e9fe3f6be3ba88f12fdb4ec111a9faa8d62"
+
+[version]
+created_at = "2026-11-20T01:34:43.214575113Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f697740e75579be0003bf2a1fff6"
+label = "Shepherd voice, Graeme (Scottish)"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+script_text_sha256 = "d728a5a37c25ee15f9f0dc3befebe4b6a9cf63dd603d15f514b8b772c99b306e"
+status = "needs_review"
+updated_at = "2026-11-20T01:34:43.214575113Z"
+work = "wrk_01a1f69772c976e98a9d2ec3f94a742e"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+status = "ok"
+
+[version.checks.key]
+notes = ["speech is not checked for key or tuning"]
+status = "skipped"
+
+[version.checks.loop_seam]
+notes = ["nothing in this version loops"]
+status = "skipped"
+
+[version.checks.loudness]
+entries = [0]
+notes = ["entry 0: −25.4 LUFS, target −15.5 (gain table +8.2 dB)", "entry 0: the −1 dBTP ceiling allows +8.2 dB of the +9.9 dB needed; it plays 1.7 LU under target (compress or limit the take)"]
+status = "warning"
+
+[version.checks.script_match]
+notes = ["WELD-E5439: /var/folders/xq/ndvyxjcs1s9g1z5g71bn_y5m0000gn/T/.tmppTQE6e/s3/00.wav was imported without a transcript: the transcriber is not installed."]
+status = "skipped"
+
+[[version.entries]]
+index = 0
+role = "variant"
+take = "tk_01a1f6976eff7135ab8338eac8443658"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "9c159a60d9c232c1d23cc1c3b6ff82f0c812845f155bcd718566c3fa8ae0eb1d"
+size = 330377
+
+[version.entries.measurements]
+gain_db = 8.2
+integrated_lufs = -25.4
+loudness_range_lu = 0.0
+true_peak_db = -9.2
+
+[version.entries.preview]
+artifact = "art_01a1f6976be977aba3e658438de82c59"
+path = "00.m4a"
+role = "preview"
+sha256 = "09dc2a3cf7e4d3f9399506ea708898d223c4ab75d1db003d7da7a7fed1fb0634"
+size = 41950
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+line = "aln_01a1f6966e8c7240a6d50fd6633e33b0"

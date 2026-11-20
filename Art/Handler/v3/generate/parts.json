@@ -1,0 +1,293 @@
+[
+  {
+    "bbox": [
+      [
+        -0.23076,
+        -0.1742,
+        0.0
+      ],
+      [
+        0.06924,
+        0.2258,
+        0.13
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "boots",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.21596,
+        -0.1894,
+        0.11
+      ],
+      [
+        -0.02556,
+        0.241,
+        0.97
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "legs",
+    "parent": "boots",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.27076,
+        -0.2242,
+        0.91
+      ],
+      [
+        0.02924,
+        0.2758,
+        1.63
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "body",
+    "parent": "legs",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.35446,
+        -0.3219,
+        0.4576
+      ],
+      [
+        0.11294,
+        0.3735,
+        1.69
+      ]
+    ],
+    "collide": "hull",
+    "faces": 64,
+    "min_thickness_m": 0.03,
+    "name": "coat",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 104
+  },
+  {
+    "bbox": [
+      [
+        -0.36388,
+        -0.33592,
+        0.4476
+      ],
+      [
+        0.12236,
+        0.38751,
+        1.57
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 50,
+    "min_thickness_m": null,
+    "name": "trim",
+    "parent": "coat",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 76
+  },
+  {
+    "bbox": [
+      [
+        -0.22144,
+        -0.45263,
+        0.88625
+      ],
+      [
+        0.12101,
+        0.46072,
+        1.52036
+      ]
+    ],
+    "collide": "hull",
+    "faces": 40,
+    "min_thickness_m": null,
+    "name": "arms",
+    "parent": "coat",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 64
+  },
+  {
+    "bbox": [
+      [
+        -0.17964,
+        -0.46072,
+        0.88464
+      ],
+      [
+        0.12284,
+        0.45941,
+        1.151
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 28,
+    "min_thickness_m": null,
+    "name": "cuffs",
+    "parent": "arms",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 40
+  },
+  {
+    "bbox": [
+      [
+        -0.12576,
+        -0.4327,
+        0.79
+      ],
+      [
+        0.16924,
+        0.4293,
+        1.115
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "hands",
+    "parent": "arms",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        0.11497,
+        -0.41624,
+        0.0
+      ],
+      [
+        0.36388,
+        -0.35917,
+        2.07471
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 56,
+    "min_thickness_m": 0.03,
+    "name": "crook",
+    "parent": "hands",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 106
+  },
+  {
+    "bbox": [
+      [
+        -0.26256,
+        -0.1344,
+        1.57
+      ],
+      [
+        0.07604,
+        0.186,
+        1.9
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "head",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.28774,
+        -0.14498,
+        1.54
+      ],
+      [
+        0.07304,
+        0.19657,
+        1.8969
+      ]
+    ],
+    "collide": "hull",
+    "faces": 18,
+    "min_thickness_m": null,
+    "name": "hair",
+    "parent": "head",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 36
+  },
+  {
+    "bbox": [
+      [
+        -0.29578,
+        -0.1359,
+        1.88
+      ],
+      [
+        0.13604,
+        0.1875,
+        1.97
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "cap",
+    "parent": "head",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.13505,
+        -0.1269,
+        1.7418
+      ],
+      [
+        0.06404,
+        0.1785,
+        1.8078
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 30,
+    "min_thickness_m": null,
+    "name": "glasses",
+    "parent": "head",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 60
+  }
+]

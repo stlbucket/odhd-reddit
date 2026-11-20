@@ -1,0 +1,46 @@
+[
+  {
+    "bbox": [
+      [
+        -0.5,
+        -0.6,
+        0.0
+      ],
+      [
+        0.5,
+        0.6,
+        1.2
+      ]
+    ],
+    "collide": "hull",
+    "faces": 72,
+    "min_thickness_m": null,
+    "name": "body",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 120
+  },
+  {
+    "bbox": [
+      [
+        -0.53375,
+        -0.47026,
+        0.1102
+      ],
+      [
+        0.53375,
+        0.53843,
+        1.0898
+      ]
+    ],
+    "collide": false,
+    "faces": 244,
+    "min_thickness_m": 0.02,
+    "name": "wrap",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 488
+  }
+]

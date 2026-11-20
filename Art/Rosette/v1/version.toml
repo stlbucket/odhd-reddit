@@ -1,0 +1,714 @@
+schema = 1
+id = "lv_01a1f6dd540c761591fcf4ec132abc86"
+asset = "lib_01a1f6ce25be729dae223c353d4eb9fb"
+number = 1
+status = "approved"
+
+[envelope]
+producer = "generator"
+
+[envelope.recipe]
+type = "generator"
+family = "rosette"
+family_hash = "sha256:4121af880ee399a7fd282107bc0394dd13d2ef0dcc29a187b69c7e6e634db1d7"
+kit = "0.2.0"
+seed = 1
+
+[envelope.recipe.knobs]
+
+[envelope.recipe.source]
+repo = "Sheep"
+commit = "36641f066ca99a8c16ab1bb7438afd68df557f31"
+branch = "new-library-assets"
+
+[envelope.checks.qa]
+ok = true
+failed = []
+
+[[envelope.checks.qa.checks]]
+id = "scene_units"
+ok = true
+severity = "error"
+value = [
+    "METRIC",
+    1.0,
+]
+limit = [
+    "METRIC",
+    1.0,
+]
+msg = "metres, scale 1.0"
+
+[[envelope.checks.qa.checks]]
+id = "transforms_applied"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "LODs and collision have identity transforms"
+
+[[envelope.checks.qa.checks]]
+id = "pivot"
+ok = true
+severity = "error"
+value = 0.0
+limit = 0.001
+msg = "origin 0.0 m from the bottom_center point"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_sane"
+ok = true
+severity = "error"
+value = [
+    0.401956,
+    0.049686,
+    0.602021,
+]
+limit = [
+    0.005,
+    50.0,
+]
+msg = "every dimension within 5 mm .. 50 m"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_expected"
+ok = true
+severity = "info"
+value = [
+    0.401956,
+    0.049686,
+    0.602021,
+]
+msg = "the expected size is the slot's size_m: size_slot checks it"
+
+[[envelope.checks.qa.checks]]
+id = "size_slot"
+ok = true
+severity = "error"
+value = [
+    0.401956,
+    0.049686,
+    0.602021,
+]
+limit = [
+    0.4,
+    0.05,
+    0.6,
+]
+msg = "bbox within ±10% of the slot's size_m (worst 0.6%)"
+
+[[envelope.checks.qa.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 484
+limit = 3000
+msg = "LOD0 tris ≤ small max"
+
+[[envelope.checks.qa.checks]]
+id = "tris_min"
+ok = true
+severity = "warn"
+value = 484
+limit = 50
+msg = "LOD0 tris ≥ small min (may look plain)"
+
+[[envelope.checks.qa.checks]]
+id = "lod_count"
+ok = true
+severity = "warn"
+value = 3
+limit = 3
+msg = "LODs shipped vs tier"
+
+[[envelope.checks.qa.checks]]
+id = "lod_monotonic"
+ok = true
+severity = "error"
+value = [
+    484,
+    292,
+    120,
+]
+limit = "strictly decreasing"
+msg = "LOD tris strictly decrease"
+
+[[envelope.checks.qa.checks]]
+id = "lod_ratios"
+ok = true
+severity = "warn"
+value = [
+    1.0,
+    0.603,
+    0.248,
+]
+limit = [
+    1.0,
+    0.5,
+    0.25,
+]
+msg = "LOD ratios near the tier's"
+
+[[envelope.checks.qa.checks]]
+id = "non_manifold"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "non-manifold edges over all LODs"
+
+[[envelope.checks.qa.checks]]
+id = "loose_geometry"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "loose verts/edges"
+
+[[envelope.checks.qa.checks]]
+id = "zero_area_faces"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces under 1e-10 m²"
+
+[[envelope.checks.qa.checks]]
+id = "duplicate_verts"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "coincident unwelded verts inside one shell (LOD0)"
+
+[[envelope.checks.qa.checks]]
+id = "ngons"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with more than 4 verts"
+
+[[envelope.checks.qa.checks]]
+id = "normals_outward"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "closed shells with inward normals"
+
+[[envelope.checks.qa.checks]]
+id = "uv_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every LOD has UVMap"
+
+[[envelope.checks.qa.checks]]
+id = "uv_in_range"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with UVs outside 0..1"
+
+[[envelope.checks.qa.checks]]
+id = "uv_palette_cells"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces whose UVs leave their palette colour's cell"
+
+[[envelope.checks.qa.checks]]
+id = "uv_degenerate"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "faces with zero UV area"
+
+[[envelope.checks.qa.checks]]
+id = "texel_density"
+ok = true
+severity = "info"
+msg = "no faces on a texture of the asset's own"
+
+[[envelope.checks.qa.checks]]
+id = "atlas_stretch"
+ok = true
+severity = "warn"
+value = 37.4
+limit = 6.0
+msg = "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)"
+
+[[envelope.checks.qa.checks]]
+id = "lightmap_uv"
+ok = true
+severity = "info"
+msg = "tier has no lightmap UVs (Unreal generates them on import)"
+
+[[envelope.checks.qa.checks]]
+id = "material_count"
+ok = true
+severity = "error"
+value = 1
+limit = 3
+msg = "materials on LOD0"
+
+[[envelope.checks.qa.checks]]
+id = "material_roles"
+ok = true
+severity = "error"
+value = ["M_Rosette_body"]
+limit = ["M_Rosette_body"]
+msg = "one material per role present"
+
+[[envelope.checks.qa.checks]]
+id = "texture_files"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "exported BC and ORM PNGs (and the asset's own maps)"
+
+[[envelope.checks.qa.checks]]
+id = "texture_pot"
+ok = true
+severity = "error"
+limit = "power of two"
+msg = "texture sides are powers of two"
+
+[envelope.checks.qa.checks.value]
+BC = [
+    256,
+    256,
+]
+ORM = [
+    256,
+    256,
+]
+
+[[envelope.checks.qa.checks]]
+id = "texture_size"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture side"
+
+[[envelope.checks.qa.checks]]
+id = "texture_colorspace"
+ok = true
+severity = "error"
+msg = "BC sRGB, ORM and N Non-Color"
+
+[envelope.checks.qa.checks.value]
+T_Rosette_BC = "sRGB"
+T_Rosette_ORM = "Non-Color"
+
+[envelope.checks.qa.checks.limit]
+BC = "sRGB"
+N = "Non-Color"
+ORM = "Non-Color"
+
+[[envelope.checks.qa.checks]]
+id = "texture_budget"
+ok = true
+severity = "info"
+value = 0
+msg = "no textures of its own (the palette atlas only)"
+
+[[envelope.checks.qa.checks]]
+id = "alpha_cards"
+ok = true
+severity = "info"
+value = 0
+msg = "no alpha cards"
+
+[[envelope.checks.qa.checks]]
+id = "naming"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions"
+
+[[envelope.checks.qa.checks]]
+id = "path_length"
+ok = true
+severity = "error"
+value = 204
+limit = 240
+msg = "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/Rosette/M_Rosette_body.uasset"
+
+[[envelope.checks.qa.checks]]
+id = "collision_present"
+ok = true
+severity = "error"
+value = [
+    "UCX_SM_Rosette_00",
+    "UCX_SM_Rosette_01",
+    "UCX_SM_Rosette_02",
+    "UCX_SM_Rosette_03",
+]
+limit = "≥ 1"
+msg = "UCX_/UBX_ collision objects"
+
+[[envelope.checks.qa.checks]]
+id = "collision_convex"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every hull is convex"
+
+[[envelope.checks.qa.checks]]
+id = "collision_closed"
+ok = true
+severity = "error"
+value = []
+limit = 96
+msg = "hulls closed, ≤ 96 tris each"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "warn"
+value = 1.0
+limit = 0.6
+msg = "button's one hull (UCX_SM_Rosette_03) is 100% solid inside"
+part = "button"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "warn"
+value = 1.0
+limit = 0.6
+msg = "inner's one hull (UCX_SM_Rosette_02) is 100% solid inside"
+part = "inner"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "warn"
+value = 0.857
+limit = 0.6
+msg = "outer's one hull (UCX_SM_Rosette_01) is 86% solid inside"
+part = "outer"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "warn"
+value = 0.759
+limit = 0.6
+msg = "tails's one hull (UCX_SM_Rosette_00) is 76% solid inside"
+part = "tails"
+
+[[envelope.checks.qa.checks]]
+id = "sockets_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "required sockets"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "tails is the root part"
+part = "tails"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "outer touches tails"
+part = "outer"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "inner touches outer"
+part = "inner"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "button touches inner"
+part = "button"
+
+[[envelope.checks.qa.checks]]
+id = "part_min_thickness"
+ok = true
+severity = "info"
+msg = "no part declares min_thickness_m"
+
+[[envelope.checks.qa.checks]]
+id = "palette_value"
+ok = true
+severity = "warn"
+value = []
+limit = 0.18
+msg = "colours below value 0.18 read black in engine"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_fbx"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported FBX matches (LODs, tris, bbox, names)"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_glb"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported GLB matches (tris, bbox, socket nodes)"
+
+[envelope.checks.judge]
+score = 6.8
+fixes = [
+    "Rear: gold inner-ring slivers show through gaps between the red pleats; add a gate_flag backing disc about 0.38 m across and 0.005 m thick behind the pleats, or overlap neighbouring pleats by 0.005 m or more",
+    "Pleats read as flat tiles; tilt alternate red and gold pleats by about ±8-10° about their radial axis so the ring looks folded",
+    "Button centre: make the cream rim a solid raised boss 0.01 m proud of the gold ring, so it reads as a covered button rather than an outline ring",
+    "Tails: spread the two tails apart by about 0.04 m more at the bottom so both swallowtail notches read separately from the front",
+]
+summary = "This clearly reads as a prize rosette. It has a red outer pleated ring, a gold inner ring, a cream-rimmed button centre and two swallowtail tails in red and gold. It uses the palette colours gate_flag and golden_ewe, and the bbox matches the contract (0.402 x 0.050 x 0.602 m). The construction holds together: the tails attach behind the rosette and nothing floats. However, the back shows small gold slivers through gaps between the pleats. The pleats are flat panels, so the ribbon only half reads as pleated. The LODs keep the shape down to LOD2. The in-game shot shows the mode-select menu, not the asset, so readability at game distance is judged from the contact sheet alone."
+
+[envelope.checks.judge.defects]
+buried_detail = false
+floating_parts = false
+missing_parts = false
+unreadable = false
+wrong_scale = false
+z_fighting = false
+
+[envelope.checks.judge.rubric]
+construction = 6.0
+proportions = 7.0
+readability = 7.0
+silhouette = 7.0
+style = 7.0
+
+[envelope.checks.import]
+ok = true
+failed = []
+
+[[envelope.checks.import.checks]]
+id = "gltf_valid"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "glTF validator: 0 error(s), 4 warning(s)"
+
+[[envelope.checks.import.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 484
+limit = 30000
+msg = "484 triangles (mobile limit 30000)"
+
+[[envelope.checks.import.checks]]
+id = "file_budget"
+ok = true
+severity = "error"
+value = 24
+limit = 3072
+msg = "24 KB (mobile limit 3072 KB)"
+
+[[envelope.checks.import.checks]]
+id = "texture_px_budget"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture 256 px (mobile limit 1024 px)"
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.813"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+job = "job_01a1f6db5fea72ba8980d4e596f4e3ea"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:56.447414Z"
+ai_generated = false
+digital_source_type = "algorithmicMedia"
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "report"
+path = "engine/import.json"
+sha256 = "bfa3280c8cdd09f28172291cd25e1e7eb5ebc8ddebc970d681d4dd8cd873180b"
+size = 1958
+artifact = "art_01a1f6dc5cbf762a9bb6cf4385ff8ddb"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_Rosette.fbx"
+sha256 = "113695349b10936b3ed683c2cf1fc2cab111066cad2f2a81c855b306e644be7f"
+size = 61244
+artifact = "art_01a1f6db951270788b64d991c4e9dd7a"
+engine = "unreal"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_Rosette.glb"
+sha256 = "632e808a086402193c8314a020048a0391c2ffdbf4f956a1a95d871230f977d6"
+size = 44396
+artifact = "art_01a1f6db974575ecbb77548bf69e4aa1"
+
+[[variants.outputs]]
+role = "other"
+path = "export/collision.json"
+sha256 = "148b993dfa4f667423500ef76d44138615cfe26fe7a754e4a5a63f6dc5344ff5"
+size = 11475
+artifact = "art_01a1f6db9dff70fd93b7bfb39f7a8ad2"
+
+[[variants.outputs]]
+role = "other"
+path = "export/materials.json"
+sha256 = "c332ec01f7eb267ebce4fcde033dcaa5e7b11b537e5f8249a845803e724d3236"
+size = 934
+artifact = "art_01a1f6db9b69756f8768b28d1ba397ea"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_Rosette_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+artifact = "art_01a1f6db997f74daaba3440f6fe19df2"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_Rosette_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267
+artifact = "art_01a1f6db9a677072aecdaf57858fe43f"
+
+[[variants.outputs]]
+role = "source"
+path = "generate/parts.json"
+sha256 = "8b6e9edb69c1553ca47b924e04e947c882510320d993d730d07ef2910aa272e7"
+size = 1360
+artifact = "art_01a1f6db78fe754aac1731ad4f050be5"
+
+[[variants.outputs]]
+role = "report"
+path = "judge/verdict.json"
+sha256 = "38a9eb94ded5c16af109e969f6c2cad805feb97c42f6cb7a2112dc7d89f0ca3b"
+size = 1684
+artifact = "art_01a1f6dd253975308eeba1f8d070da18"
+
+[[variants.outputs]]
+role = "source"
+path = "optimize/optimized.blend"
+sha256 = "1d42bb2b1acdcdb8babcdf4d77d9fef4c67b042b9b73aaf55bbe694a3a848fec"
+size = 636993
+artifact = "art_01a1f6db857877cda45b43489b59debb"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/contact.png"
+sha256 = "25d0f6afe481cf5602b47ff53105122170d442ff620d4bf9b5c3bead8b8b0f7d"
+size = 2124359
+artifact = "art_01a1f6dc462e74e4a23fc22f2e8c8085"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/hero.png"
+sha256 = "d7a71e21f0595f4b11dabf82e054c10e7bf4c8b2ce0ca738f0cb6dd84e862cf6"
+size = 870828
+artifact = "art_01a1f6dc440d7209b4c3d15098a12951"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/thumb.png"
+sha256 = "0dc21be8db732360f9e6d5352c311756a10b6b25df477732db69a44cad7af5d5"
+size = 229437
+artifact = "art_01a1f6dc414071a6906f9a77c64fc246"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/wire.png"
+sha256 = "17d7bbfc066ad150207edba80f99f0aae9a289aca9f0f03d7027d1c58786e21c"
+size = 153491
+artifact = "art_01a1f6dc48e674da9284b2733ccacf38"
+
+[[variants.outputs]]
+role = "preview"
+path = "ue/game_shot.png"
+sha256 = "e6c22029eb563c32c91c296fd6fe10d128420db2c3880c1946ed30444d76b19f"
+size = 115150
+artifact = "art_01a1f6dc5f0a75b9b67e8f7c893207c4"
+
+[[variants.outputs]]
+role = "report"
+path = "validate/qa.json"
+sha256 = "12ea9200f0ca3d173462d9718dcc135f7f1e94f966c3e1c23f9b9fc4274c4c0a"
+size = 10479
+artifact = "art_01a1f6dba9d37571975492429cd75d57"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:51:02.596062198Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "default"
+detail = "the game's default (generator)"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T02:52:41.336639Z"
+
+[[imports.variants]]
+index = 0
+hashes = [
+    "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb",
+    "632e808a086402193c8314a020048a0391c2ffdbf4f956a1a95d871230f977d6",
+    "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376",
+]
+engine_paths = [
+    "public/assets/Rosette/SM_Rosette.glb",
+    "public/assets/Rosette/T_Rosette_BC.png",
+    "public/assets/Rosette/T_Rosette_ORM.png",
+]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Rosette/SM_Rosette.glb"
+sha256 = "632e808a086402193c8314a020048a0391c2ffdbf4f956a1a95d871230f977d6"
+size = 44396
+
+[[imports.variants.files]]
+path = "public/assets/Rosette/T_Rosette_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+
+[[imports.variants.files]]
+path = "public/assets/Rosette/T_Rosette_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267

@@ -1,0 +1,12 @@
+schema = 1
+id = "lib_01a1f5ecaecb705889f883d88e5f36a6"
+name = "StrawGround"
+kind = "texture"
+status = "final"
+in_game = 2
+default_producer = "import"
+
+[producer_reason]
+kind = "person"
+by = "usr_01a1f57185577758ad40e87056d496ca"
+at = "2026-11-19T22:28:11.595713486Z"

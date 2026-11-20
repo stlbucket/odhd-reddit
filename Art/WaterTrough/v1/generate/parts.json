@@ -1,0 +1,92 @@
+[
+  {
+    "bbox": [
+      [
+        -0.626,
+        -0.2451,
+        0.0
+      ],
+      [
+        0.626,
+        0.2451,
+        0.06
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "feet",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.87,
+        -0.27,
+        0.05
+      ],
+      [
+        0.87,
+        0.27,
+        0.47
+      ]
+    ],
+    "collide": "hull",
+    "faces": 42,
+    "min_thickness_m": 0.02,
+    "name": "body",
+    "parent": "feet",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 84
+  },
+  {
+    "bbox": [
+      [
+        -0.89598,
+        -0.29598,
+        0.092
+      ],
+      [
+        0.89598,
+        0.29598,
+        0.5
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 60,
+    "min_thickness_m": null,
+    "name": "rim",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 120
+  },
+  {
+    "bbox": [
+      [
+        -0.835,
+        -0.235,
+        0.39
+      ],
+      [
+        0.835,
+        0.235,
+        0.41
+      ]
+    ],
+    "collide": false,
+    "collide_explicit": true,
+    "faces": 6,
+    "min_thickness_m": null,
+    "name": "water",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 12
+  }
+]

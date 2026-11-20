@@ -1,0 +1,139 @@
+key = "Dog.Whine"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f66dc5f27290acc86a315a84d779"
+path = "Audio/Takes/2026-11/4ffbe62ea937b510.mp3"
+sha256 = "4ffbe62ea937b5102de0113d4fb4177223537600d5af5bc3174c33cf17396b55"
+
+[[takes]]
+id = "tk_01a1f66dc64b7610b2d6ba8e7e89a99b"
+path = "Audio/Takes/2026-11/b0bfa0a63c0117ec.mp3"
+sha256 = "b0bfa0a63c0117ecb8a02ef18e8600805ce0a2d473c48364ee8a38f04096dc46"
+
+[[takes]]
+id = "tk_01a1f66dc6ab76329bea7a85c749a1c5"
+path = "Audio/Takes/2026-11/61fb7b958c44c24a.mp3"
+sha256 = "61fb7b958c44c24ace0e5c4f06dab02d9810cfd5662400ee4e26131de5ba3693"
+
+[version]
+created_at = "2026-11-20T00:49:16.699673183Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f66dd99b75ad9befbf67f15aaf5e"
+label = "Jason's prototype sounds (web/sheep), as they play there"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "approved"
+updated_at = "2026-11-20T01:02:08.729062526Z"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+entries = [0]
+notes = ["entry 0: 52 ms of silence at the start (trim it)"]
+status = "warning"
+
+[version.checks.key]
+notes = ["the principles set no key"]
+status = "skipped"
+
+[version.checks.loop_seam]
+notes = ["nothing in this version loops"]
+status = "skipped"
+
+[version.checks.loudness]
+entries = [0, 1, 2]
+notes = ["entry 0: −24.5 LUFS, target −18 (gain table +6.5 dB)", "entry 1: −24.4 LUFS, target −18 (gain table +6.4 dB)", "entry 2: −24.4 LUFS, target −18 (gain table +6.4 dB)"]
+status = "warning"
+
+[version.decision]
+actor = "human"
+at = "2026-11-20T01:02:08.729062526Z"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+decision = "approve"
+
+[[version.entries]]
+index = 0
+role = "variant"
+take = "tk_01a1f66dc5f27290acc86a315a84d779"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "bd0a9c0c0ce50466ca958819a9a982236a4b0db4eb20315f1861c54e587a6fd0"
+size = 180044
+
+[version.entries.measurements]
+gain_db = 6.5
+integrated_lufs = -24.5
+loudness_range_lu = 0.0
+true_peak_db = -15.1
+
+[version.entries.preview]
+artifact = "art_01a1f66d69ac711dbd38652d2922a8c5"
+path = "00.m4a"
+role = "preview"
+sha256 = "934f8c1e7cc4d3b3d89c868c2b9d12c6167ee31f8d83294f709a017e3e52f000"
+size = 20148
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[[version.entries]]
+index = 1
+role = "variant"
+take = "tk_01a1f66dc64b7610b2d6ba8e7e89a99b"
+
+[version.entries.file]
+path = "01.wav"
+role = "export"
+sha256 = "4b4816ace7926bb398dcef56598c52875a28b6b0b072a558e7c79ae33443b7df"
+size = 492524
+
+[version.entries.measurements]
+gain_db = 6.4
+integrated_lufs = -24.4
+loudness_range_lu = 1.2
+true_peak_db = -8.4
+
+[version.entries.preview]
+artifact = "art_01a1f66d6bbd73eda2587cc1b1ba02e6"
+path = "01.m4a"
+role = "preview"
+sha256 = "fc9bacdbe2abdc6fe45c3e277cd976e0aed3122edd0bc4e229b9c428a97cca4c"
+size = 58752
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[[version.entries]]
+index = 2
+role = "variant"
+take = "tk_01a1f66dc6ab76329bea7a85c749a1c5"
+
+[version.entries.file]
+path = "02.wav"
+role = "export"
+sha256 = "1921ed4084708bf9e9e7db14f0802e1f4a63ef57bdfd16bbf48d2e9759b50102"
+size = 352844
+
+[version.entries.measurements]
+gain_db = 6.4
+integrated_lufs = -24.4
+loudness_range_lu = 0.0
+true_peak_db = -11.7
+
+[version.entries.preview]
+artifact = "art_01a1f66d6e097378873da5842f83b740"
+path = "02.m4a"
+role = "preview"
+sha256 = "33beea71def54cf9fa6a576398687d4022e13a8e218d3f454aa3e0446092206f"
+size = 45605
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+slot = "aud_01a1f66bac3f70f38935fa13cb349208"

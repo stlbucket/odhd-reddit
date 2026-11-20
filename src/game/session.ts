@@ -1,0 +1,272 @@
+import { FixedStepLoop } from '../core/loop';
+import { type Mode, modeParams } from './modes';
+import { assault, assaultBattleStations, assaultReset, assaultStandDown, assaultStep, AutoHandler, FlockSim } from './sim';
+
+/**
+ * One game of Sheep without any rendering: the mode's params, the FlockSim, the fixed-step loop
+ * and the per-tick extras the prototype pages ran in their loop (web/sheep/3d*.html §4):
+ *   demo   the AutoHandler issues the dog's commands, BEFORE sim.step (lib/sheep-demo-ui.js)
+ *   assault assaultStep runs AFTER sim.step (3d-assault.html; the one thing besides the sim that
+ *          writes sim state, by design of the prototype)
+ * The view (src/game/view/) and the UI (src/ui/) only read it, and talk to the dog through
+ * `issue()`, the pad's own vocabulary. DOM-free and three-free, so Vitest runs it in Node.
+ */
+
+/** Pad buttons that are not plain sim verbs: [verb, setCommand opts] (3d.html §3 VARIANTS). */
+export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number }]> = {
+  come_by_easy: ['come_by', { easy: true }],
+  away_easy: ['away', { easy: true }],
+  lie_down_left: ['lie_down', { side: -1 }],
+  lie_down_right: ['lie_down', { side: 1 }],
+};
+
+/** An impulse riding a command: Shift = bark, Alt = lean (3d.html flavorOf). */
+export type Flavor = 'bark' | 'lean';
+
+export interface CommandOpts {
+  easy?: boolean;
+  side?: number;
+  impulse?: Flavor;
+}
+
+/** Called with every command that reaches the dog (player and demo alike), before it lands. */
+export type CommandListener = (sim: FlockSim, cmd: string, opts: CommandOpts) => void;
+
+/** Called after every strike the sim is asked for: its reason and whether it counted. */
+export type StrikeListener = (sim: FlockSim, reason: string, counted: boolean) => void;
+
+/** What the pad shows as lit for the dog's live command (3d.html displayCommand). */
+export function displayCommand(dog: { command: string; flankEasy?: boolean; lieSide?: number; bark?: unknown; shove?: unknown }, battle = false): string {
+  if (battle) return 'battle_stations';
+  if (dog.flankEasy && (dog.command === 'come_by' || dog.command === 'away')) return dog.command === 'come_by' ? 'come_by_easy' : 'away_easy';
+  if (dog.shove) return 'shove'; // a shove (about 2 s) rides on the command, which it does not change
+  if (dog.bark) return 'bark'; //   …and so does a bark's burst (about 1 s)
+  if (dog.command === 'lie_down' && dog.lieSide) return dog.lieSide < 0 ? 'lie_down_left' : 'lie_down_right';
+  return dog.command;
+}
+
+export interface SessionState {
+  seed: number;
+  tick: number;
+  mode: Mode;
+  score: number;
+  penned: number;
+  sheep: number;
+  finished: boolean;
+  won: boolean;
+  bust: boolean;
+  command: string;
+  demo: boolean;
+  dog: [number, number];
+  /** Assault only: what the wolves have done so far. */
+  assault?: { teams: number; rounds: number; killed: number; wolvesDead: number };
+}
+
+export interface Body {
+  name: string;
+  position: [number, number, number];
+}
+
+export class Session {
+  mode: Mode;
+  params: Record<string, unknown>;
+  sim: FlockSim;
+  readonly loop: FixedStepLoop;
+  /** The demo handler (sim/auto.ts) and whether it is driving. */
+  readonly auto = new AutoHandler(undefined);
+  demo = false;
+  /** The run the demo handler touched (never saved as a best). */
+  demoRun: unknown = null;
+  /** The pad's pause (P): the sim stands still, the camera stays live. */
+  paused = false;
+  /** Seconds of played (unpaused) time since the page loaded: the view's animation clock. */
+  clock = 0;
+  private demoSeenRun: unknown = null;
+  private readonly commandListeners: CommandListener[] = [];
+  private readonly simListeners: ((sim: FlockSim) => void)[] = [];
+  private readonly strikeListeners: StrikeListener[] = [];
+
+  constructor(mode: Mode, seed: number) {
+    this.mode = mode;
+    this.params = modeParams(mode, seed);
+    const dt = Number(this.params.dt) || 1 / 60;
+    const maxDelta = Number(this.params.maxFrameDelta) || 0.25;
+    // The prototype stepped every whole tick a (clamped) frame covered: no ticks dropped.
+    this.loop = new FixedStepLoop({ step: dt, maxTicks: Math.ceil(maxDelta / dt) + 1 });
+    this.sim = this.makeSim();
+  }
+
+  get seed(): number {
+    return this.sim.seed as number;
+  }
+
+  get tick(): number {
+    return this.loop.tick;
+  }
+
+  /** Every command given (pad, keys, demo): the pad flashes its name from here. */
+  onCommand(fn: CommandListener): void {
+    this.commandListeners.push(fn);
+  }
+
+  /** Every strike (a sheep injured, the flock panicked, a fence slam, a mortar kill): the sound listens here. */
+  onStrike(fn: StrikeListener): void {
+    this.strikeListeners.push(fn);
+  }
+
+  /** A new FlockSim replaced the old one (mode change, `goTo`, smoke). */
+  onSim(fn: (sim: FlockSim) => void): void {
+    this.simListeners.push(fn);
+  }
+
+  private makeSim(): FlockSim {
+    const sim = new FlockSim(this.params);
+    const set0 = sim.setCommand.bind(sim) as (cmd: string, opts?: CommandOpts) => unknown;
+    sim.setCommand = (cmd: string, opts: CommandOpts = {}) => {
+      for (const fn of this.commandListeners) fn(sim, cmd, opts);
+      return set0(cmd, opts);
+    };
+    // strikes come from inside the sim (and the assault's mortars): wrapped like setCommand, the result unchanged
+    const strike0 = sim.strike.bind(sim) as (reason: string, x: number, y: number) => boolean;
+    sim.strike = (reason: string, x: number, y: number) => {
+      const counted = strike0(reason, x, y);
+      for (const fn of this.strikeListeners) fn(sim, reason, counted);
+      return counted;
+    };
+    if (this.mode === 'assault') assaultReset(sim);
+    return sim;
+  }
+
+  private replaceSim(): void {
+    this.sim = this.makeSim();
+    this.loop.reset();
+    this.auto.reset();
+    for (const fn of this.simListeners) fn(this.sim);
+  }
+
+  /** A fresh sim of `mode` on `seed`, tick 0 (start menu). */
+  setMode(mode: Mode, seed: number): void {
+    this.mode = mode;
+    this.params = modeParams(mode, seed);
+    this.replaceSim();
+  }
+
+  /** A fresh sim on `seed` at tick 0, same mode and settings: deterministic (`goTo`, smoke). */
+  reset(seed = this.seed): void {
+    this.params.seed = seed >>> 0;
+    this.replaceSim();
+  }
+
+  /** HOOKS.respawn: re-lay the course from params.seed on the same sim (a new run). */
+  respawn(): void {
+    this.sim.reseed(this.params.seed);
+  }
+
+  /** Replay this course (R, the card's replay). */
+  restart(): void {
+    this.respawn();
+    this.issue('that_ll_do');
+  }
+
+  /** Lay the course for `seed` (seed box, reseed, daily). */
+  setSeed(seed: number): void {
+    this.params.seed = seed >>> 0;
+    this.respawn();
+    this.issue('that_ll_do');
+  }
+
+  /**
+   * A pad command (3d.html issue(), plus 3d-assault.html's battle stations). False: nothing happened.
+   * `bark`, `shove` and `lean` are sim verbs of their own (owner 2026-11-19): bark and shove ride on
+   * the live command for a moment, lean is held like lie down. They never take an impulse flavour.
+   */
+  issue(cmd: string, flavor?: Flavor): boolean {
+    if (cmd === 'battle_stations') {
+      if (this.mode !== 'assault') return false;
+      for (const fn of this.commandListeners) fn(this.sim, cmd, {});
+      return !!assaultBattleStations(this.sim);
+    }
+    if (this.mode === 'assault') assaultStandDown();
+    const [verb, vopts] = VARIANTS[cmd] ?? [cmd, {}];
+    const own = verb === 'bark' || verb === 'shove' || verb === 'lean';
+    this.sim.setCommand(verb, flavor && !own ? { ...vopts, impulse: flavor } : vopts);
+    return true;
+  }
+
+  /** Heel nip: not a command; the dog dives at the sheep standing him off. */
+  heelNip(): boolean {
+    if (this.mode === 'assault') assaultStandDown();
+    return !!this.sim.heelNip();
+  }
+
+  /** Battle stations is live (assault). */
+  get battle(): boolean {
+    return this.mode === 'assault' && !!assault.battle;
+  }
+
+  /** One fixed tick: demo → sim → assault, in the prototype's order. */
+  step(dt: number): void {
+    const sim = this.sim;
+    if (this.demo) {
+      if (sim.run !== this.demoSeenRun) {
+        this.demoSeenRun = sim.run;
+        this.auto.reset();
+      }
+      this.demoRun = sim.run;
+      this.auto.step(sim, dt);
+    }
+    sim.step(dt);
+    if (this.mode === 'assault') assaultStep(sim, dt);
+  }
+
+  setDemo(on: boolean): void {
+    this.demo = on;
+    if (on) this.auto.reset();
+  }
+
+  /** Real time: whole ticks of `elapsed` seconds (none while paused). */
+  advance(elapsed: number): void {
+    if (this.paused) return;
+    this.loop.advance(elapsed, (dt) => this.step(dt));
+    this.clock += elapsed;
+  }
+
+  /** Exactly `n` ticks (smoke, `goTo`, tests). */
+  runTicks(n: number): void {
+    this.loop.runTicks(n, (dt) => this.step(dt));
+    this.clock += n * this.loop.step;
+  }
+
+  /** Sheep and dog positions in world units (sim x → x, sim y → z): the smoke fingerprint. */
+  bodies(): Body[] {
+    const out: Body[] = this.sim.sheep.map((s: { pos: { x: number; y: number } }, i: number) => ({
+      name: `sheep_${i}`,
+      position: [s.pos.x, 0, s.pos.y],
+    }));
+    out.push({ name: 'dog', position: [this.sim.dog.pos.x, 0, this.sim.dog.pos.y] });
+    return out;
+  }
+
+  state(): SessionState {
+    const sim = this.sim;
+    const sc = sim.score();
+    const out: SessionState = {
+      seed: this.seed,
+      tick: this.loop.tick,
+      mode: this.mode,
+      score: sc.total,
+      penned: sc.penned,
+      sheep: sim.sheep.length,
+      finished: !!sc.finished,
+      won: !!sc.won,
+      bust: !!sc.bust,
+      command: displayCommand(sim.dog, this.battle),
+      demo: this.demo,
+      dog: [Math.round(sim.dog.pos.x * 10) / 10, Math.round(sim.dog.pos.y * 10) / 10],
+    };
+    if (this.mode === 'assault') {
+      out.assault = { teams: assault.teams.length, rounds: assault.rounds, killed: assault.dead, wolvesDead: assault.wolvesDead };
+    }
+    return out;
+  }
+}

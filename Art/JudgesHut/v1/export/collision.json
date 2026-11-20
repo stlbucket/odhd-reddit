@@ -1,0 +1,118 @@
+{
+  "colliders": [
+    {
+      "center": [
+        0.0,
+        0.0,
+        0.075
+      ],
+      "name": "UBX_SM_JudgesHut_00",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        2.74,
+        1.92,
+        0.15
+      ],
+      "source": "authored"
+    },
+    {
+      "center": [
+        0.0,
+        0.88,
+        0.875
+      ],
+      "name": "UBX_SM_JudgesHut_01",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        2.64,
+        0.06,
+        1.75
+      ],
+      "source": "authored"
+    },
+    {
+      "center": [
+        -1.29,
+        0.0,
+        1.025
+      ],
+      "name": "UBX_SM_JudgesHut_02",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        0.06,
+        1.82,
+        2.05
+      ],
+      "source": "authored"
+    },
+    {
+      "center": [
+        1.29,
+        0.0,
+        1.025
+      ],
+      "name": "UBX_SM_JudgesHut_03",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        0.06,
+        1.82,
+        2.05
+      ],
+      "source": "authored"
+    },
+    {
+      "center": [
+        0.0,
+        0.0,
+        1.95
+      ],
+      "name": "UBX_SM_JudgesHut_04",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        3.0,
+        2.0,
+        0.4
+      ],
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_JudgesHut",
+  "slot": "JudgesHut"
+}

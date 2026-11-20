@@ -1,0 +1,9 @@
+{
+  "note": "sha256 of sheep + dog positions after 40 s; see test/sim.test.js FO-1",
+  "node": "v24.20.0",
+  "digest": {
+    "3": "ab740511e9f21b033494503da12c8eddb83ae97a392e14a8b45035e49181ba26",
+    "1337": "23adb285bd3e55e3a97845aedee6ec41cf841a2141f8acb801a0dd311baaefea",
+    "90210": "886909723ca2ca1ff5a9b92d7735bf42627bede38de0112238ce15f5ae4159b5"
+  }
+}

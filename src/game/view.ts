@@ -1,0 +1,132 @@
+import * as THREE from 'three';
+import type { Session } from './session';
+import { assault } from './sim';
+import { Bulls, Dog, Flock, Handler, type FlashFn, type SheepFx } from './view/actors';
+import { AssaultView } from './view/assault';
+import { CameraRig } from './view/camera';
+import { buildWorld, Course } from './view/course';
+import type { Models } from './view/models';
+import { Overlays } from './view/overlays';
+
+/**
+ * The three.js side of web/sheep/3d*.html §2 RENDER, drawn with the asset library's models: lights,
+ * sky, ground, hills, clouds, the course, the flock, the dog, bulls, handler, ground overlays, the
+ * assault, and the four cameras. It reads the session's sim each frame and never changes it.
+ * Mobile: one shadow-casting light, instanced sheep / fence / trees, baked models.
+ */
+export class View {
+  readonly scene = new THREE.Scene();
+  readonly camera: THREE.PerspectiveCamera;
+  readonly rig: CameraRig;
+  readonly course: Course;
+  readonly flock: Flock;
+  readonly dog: Dog;
+  readonly bulls: Bulls;
+  readonly handler: Handler;
+  readonly overlays: Overlays;
+  readonly assault: AssaultView;
+  readonly sun: THREE.DirectionalLight;
+  /** The score flash on a sheep's wool (ScoreUI plugs it in). */
+  flash: FlashFn = () => null;
+  /** True while a seeded replay runs (goTo, smoke): nothing may depend on the camera. */
+  deterministic = false;
+  private readonly hills: THREE.InstancedMesh;
+  private readonly hillRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  private readonly sheepFx: SheepFx = {
+    stunned: (s) => assault.stunned.has(s),
+    killed: (s) => assault.killed.has(s),
+  };
+  private lastMode = '';
+
+  constructor(
+    readonly models: Models,
+    private readonly session: Session,
+    dom: HTMLElement,
+    aspect: number,
+    coarse: boolean,
+  ) {
+    this.scene.name = 'World';
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 8, 24000);
+    this.camera.name = 'MainCamera';
+    const hemi = new THREE.HemisphereLight(0xe6f1ff, 0x7f9a5c, 1.5);
+    hemi.name = 'SkyLight';
+    this.sun = new THREE.DirectionalLight(0xfff4dc, 2.5);
+    this.sun.name = 'Sun';
+    this.sun.castShadow = true;
+    const map = coarse ? 1024 : 2048; // mobile budget: one shadow-casting light, a small map
+    this.sun.shadow.mapSize.set(map, map);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.6;
+    this.scene.add(hemi, this.sun, this.sun.target);
+    this.hills = buildWorld(this.scene, models).hills;
+
+    this.course = new Course(models, this.sun);
+    this.scene.add(this.course.group);
+    this.flock = new Flock(models, this.scene);
+    this.dog = new Dog(models, this.scene);
+    this.bulls = new Bulls(models, this.scene);
+    this.handler = new Handler(models, this.scene);
+    this.overlays = new Overlays(this.scene);
+    this.assault = new AssaultView(models, this.scene, {
+      camera: this.camera,
+      groundHeight: (x, y) => this.hillHeight(x, y),
+      bounds: () => this.course.bounds,
+      deterministic: () => this.deterministic,
+    });
+    this.rig = new CameraRig(this.camera, dom, () => {
+      const p = this.session.params as { canvasW: number; canvasH: number };
+      return { canvasW: p.canvasW, canvasH: p.canvasH };
+    });
+    this.rig.homeOrbit();
+  }
+
+  /** Ground height at a sim point: 0 on the plain, the hill surface out on the ring. */
+  hillHeight(x: number, y: number): number {
+    if (Math.hypot(x - 560, y - 360) < 1500) return 0;
+    this.hillRay.ray.origin.set(x, 4000, y);
+    const hit = this.hillRay.intersectObject(this.hills, false)[0];
+    return hit ? Math.max(0, hit.point.y) : 0;
+  }
+
+  /** The run-start intro (orbit camera only). */
+  startIntro(): void {
+    this.rig.startIntro(this.session.sim, this.handler);
+  }
+
+  /** One rendered frame: pose everything from the sim. `played` is 0 while the game is paused. */
+  update(dt: number, played: number): void {
+    const s = this.session;
+    const sim = s.sim;
+    const time = s.clock;
+    if (s.mode !== this.lastMode) {
+      this.course.boundsPad = s.mode === 'assault' ? 160 + 40 : 30; // BLAST.standoff + 40: room for the mortar stations
+      if (s.mode !== 'assault') this.assault.hide();
+      this.course.gate = null; // force a rebuild
+      this.lastMode = s.mode;
+    }
+    if (this.course.needsRebuild(sim)) {
+      if (this.course.rebuild(sim)) this.rig.homeOrbit(); // field resized → re-frame the free camera
+    }
+    const fx = s.mode === 'assault' ? this.sheepFx : null;
+    this.flock.update(sim, this.course, played, time, this.flash, fx);
+    this.dog.update(sim, played, time, s.mode === 'assault' && !!assault.battle && assault.battle.state === 'shoot');
+    this.bulls.update(sim, played, time);
+    this.handler.update(sim, played);
+    this.overlays.update(sim);
+    if (s.mode === 'assault') this.assault.update(sim, played, time);
+    for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
+    this.rig.update(sim, this.course.bounds, dt || 1 / 60, played);
+  }
+
+  /** A sim point (x, y) at `h` above the ground → CSS px in a `w`×`h` stage, or null off-view. */
+  project(x: number, y: number, width: number, height: number, out = new THREE.Vector3()): { x: number; y: number } | null {
+    out.set(x, 12, y).project(this.camera);
+    if (out.z > 1 || out.z < -1) return null;
+    return { x: (out.x * 0.5 + 0.5) * width, y: (-out.y * 0.5 + 0.5) * height };
+  }
+
+  resize(width: number, height: number): void {
+    this.camera.aspect = width / Math.max(1, height);
+    this.camera.updateProjectionMatrix();
+  }
+}

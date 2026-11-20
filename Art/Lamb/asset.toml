@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce0eaf7229b38d4853d54e6828"
+name = "Lamb"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "A lamb: a small, round, fluffy sheep with a short face and long legs for its size, white wool, dark face: about 8 long, 7 tall, 4 wide, feet on the ground at the origin, facing +Z. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

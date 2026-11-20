@@ -1,0 +1,68 @@
+[
+  {
+    "bbox": [
+      [
+        -1.60158,
+        -0.175,
+        0.00828
+      ],
+      [
+        1.59842,
+        0.175,
+        0.73828
+      ]
+    ],
+    "collide": "hull",
+    "faces": 6,
+    "min_thickness_m": null,
+    "name": "core",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 12
+  },
+  {
+    "bbox": [
+      [
+        -1.59865,
+        -0.2035,
+        0.0
+      ],
+      [
+        1.59753,
+        0.2035,
+        0.7463
+      ]
+    ],
+    "collide": "hull",
+    "faces": 534,
+    "min_thickness_m": null,
+    "name": "stones",
+    "parent": "core",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 1068
+  },
+  {
+    "bbox": [
+      [
+        -1.58831,
+        -0.168,
+        0.69944
+      ],
+      [
+        1.60158,
+        0.168,
+        0.91068
+      ]
+    ],
+    "collide": "hull",
+    "faces": 120,
+    "min_thickness_m": null,
+    "name": "coping",
+    "parent": "core",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 240
+  }
+]

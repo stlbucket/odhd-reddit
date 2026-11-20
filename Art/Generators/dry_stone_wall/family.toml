@@ -1,0 +1,7 @@
+display_name = "Dry-stone wall"
+description = "British dry-stone field wall segment that tiles end to end: courses of flat grey stones on a battered core with a row of upright coping stones on top. Low-poly, flat-shaded toy style, runs along X."
+tags = ["wall", "stone", "dry-stone", "field", "boundary", "fence", "tiling", "farm", "lowpoly"]
+kinds = ["straight"]
+default_size_class = "medium"
+default_size_m = [3.2, 0.4, 0.9]
+sockets = ["start", "end"]

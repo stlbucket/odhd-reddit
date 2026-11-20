@@ -1,0 +1,30 @@
+{
+  "colliders": [
+    {
+      "center": [
+        0.0,
+        0.135493,
+        0.2854
+      ],
+      "name": "UBX_SM_Lamb_00",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        0.4,
+        0.5499,
+        0.5708
+      ],
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_Lamb",
+  "slot": "Lamb"
+}

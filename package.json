@@ -1,0 +1,52 @@
+{
+  "name": "sheep",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Sheep: a three.js web game built with Weld",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:smoke": "vite build --mode smoke --outDir dist-smoke",
+    "preview": "vite preview",
+    "preview:smoke": "vite preview --outDir dist-smoke",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "manifest": "node scripts/gen-manifest.mjs",
+    "manifest:check": "node scripts/gen-manifest.mjs --check",
+    "budgets": "node scripts/budgets.mjs",
+    "gltf:check": "node scripts/gltf-check.mjs",
+    "t1": "bash scripts/t1.sh",
+    "test:proto": "node test/sim.test.cjs",
+    "test:proto:pages": "node test/pages.test.cjs",
+    "serve:proto": "npx --yes http-server@14.1.1 . -p 5089 -c-1 -s"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@sparkjsdev/spark": "2.4.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/node": "26.6.6",
+    "@types/three": "0.187.0",
+    "chrome-devtools-mcp": "1.11.0",
+    "eslint": "10.14.0",
+    "globals": "17.14.0",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.2.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.1.0"
+  }
+}

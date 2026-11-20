@@ -1,0 +1,388 @@
+key = "Sheep.BleatFar"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f6b31188744ea11c91f6548d800b"
+path = "Audio/Takes/2026-11/3775a52df9a99a83.mp3"
+sha256 = "3775a52df9a99a83b1ed29f1b228b1acf1508138c9d153c28961dee0dd157f1d"
+
+[[takes]]
+id = "tk_01a1f6b311fb74e9a31ea7684c7c3131"
+path = "Audio/Takes/2026-11/6fe3bab2a6cbc9bf.mp3"
+sha256 = "6fe3bab2a6cbc9bfccec7eebd4cca8b589beb4d7d57fc7a2b4b81c38c10efd41"
+
+[[takes]]
+id = "tk_01a1f6b312a371c4b2ba9c659f193d24"
+path = "Audio/Takes/2026-11/9af04fcda9dbaa49.mp3"
+sha256 = "9af04fcda9dbaa49dd1ea2d5cca6a99b7bf440009b61c6767e1376eebd600381"
+
+[[takes]]
+id = "tk_01a1f6b3131275a6a149e8a25e2efe3d"
+path = "Audio/Takes/2026-11/3ee2e3e710856981.mp3"
+sha256 = "3ee2e3e710856981f0471f6c06e05a93537de3894fc871e864ab16e48d8fe315"
+
+[[takes]]
+id = "tk_01a1f6b3138674628aea2db58f0e624f"
+path = "Audio/Takes/2026-11/8c76015df29f2404.mp3"
+sha256 = "8c76015df29f2404090fea62552c5ffd49b0786e82f618aac71cc1b71022c925"
+
+[[takes]]
+id = "tk_01a1f6b313f075869b591b0312bf27be"
+path = "Audio/Takes/2026-11/b223c570333c844b.mp3"
+sha256 = "b223c570333c844bb69296624197365a5ed74c77e971434fe81c8f87f96514a9"
+
+[[takes]]
+id = "tk_01a1f6b3145d712dac6955ebbcfadbbb"
+path = "Audio/Takes/2026-11/7d1877511c644ccf.mp3"
+sha256 = "7d1877511c644ccfee6b763d5f801ab115f834cedf9eb3381c325cfb75f8416a"
+
+[[takes]]
+id = "tk_01a1f6b314cd7390a10045671adbcbaf"
+path = "Audio/Takes/2026-11/1c6125c48199c2ff.mp3"
+sha256 = "1c6125c48199c2ff770233051de1345aac94b6ce8a3b1df288d7ddc4c943a2bc"
+
+[[takes]]
+id = "tk_01a1f6b31538719b8571819315247df0"
+path = "Audio/Takes/2026-11/d1a30008011519fa.mp3"
+sha256 = "d1a30008011519fa51110964345fedb43c6368d274be627ad85f0c50374d5fc8"
+
+[[takes]]
+id = "tk_01a1f6b315a67552b0d5d867eb191e65"
+path = "Audio/Takes/2026-11/9b2dd984520bcf3d.mp3"
+sha256 = "9b2dd984520bcf3d8cec2900cd185773e93e31a731d32476873de2b406014ca0"
+
+[[takes]]
+id = "tk_01a1f6b3162677d8b31f2f7ef964e903"
+path = "Audio/Takes/2026-11/bcee23ed63f8e732.mp3"
+sha256 = "bcee23ed63f8e73297f9a534c869c9b8b728fba6ed019a6b68be47761f44875c"
+
+[version]
+created_at = "2026-11-20T02:04:55.202027412Z"
+created_by = "usr_01a169c003d070d98d03cefbfe2180a4"
+id = "av_01a1f6b31a2276c0ae94658d095aa53b"
+label = "Re-import so the files reach the repo"
+number = 2
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "needs_review"
+updated_at = "2026-11-20T02:04:55.202027412Z"
+work = "wrk_01a1f6b319a274f6b0e9618c9589c138"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+status = "ok"
+
+[version.checks.key]
+notes = ["the principles set no key"]
+status = "skipped"
+
+[version.checks.loop_seam]
+notes = ["nothing in this version loops"]
+status = "skipped"
+
+[version.checks.loudness]
+entries = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+notes = ["entry 0: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 1: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 2: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 3: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 4: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 5: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 6: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 7: −27.5 LUFS, target −18 (gain table +9.5 dB)", "entry 8: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 9: −27.4 LUFS, target −18 (gain table +9.4 dB)", "entry 10: −27.4 LUFS, target −18 (gain table +9.4 dB)"]
+status = "warning"
+
+[[version.entries]]
+index = 0
+role = "variant"
+take = "tk_01a1f6b31188744ea11c91f6548d800b"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "90571834ff7ab8061ecdfbc282c3f778a313c1c02c2bdce340da7b58544b76f4"
+size = 191564
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.2
+
+[version.entries.preview]
+artifact = "art_01a1f6b2f1b27776bbbfa8d48d3e769e"
+path = "00.m4a"
+role = "preview"
+sha256 = "838459b8d7909df142b7c13d80df5ed0b9d4365d8c2da16e0ffa2346af618019"
+size = 25466
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 1
+role = "variant"
+take = "tk_01a1f6b311fb74e9a31ea7684c7c3131"
+
+[version.entries.file]
+path = "01.wav"
+role = "export"
+sha256 = "be0954016893eaf16e3749e13af534cc99adc9bc267e7bb6d646794e864d13e6"
+size = 152684
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.2
+
+[version.entries.preview]
+artifact = "art_01a1f6b2f48574cca5ae67ba7924892f"
+path = "01.m4a"
+role = "preview"
+sha256 = "552423d2507b1128d1e5ae587e5fd84358c9d692395930322e5e231ce8842b6e"
+size = 19837
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 2
+role = "variant"
+take = "tk_01a1f6b312a371c4b2ba9c659f193d24"
+
+[version.entries.file]
+path = "02.wav"
+role = "export"
+sha256 = "49d3f98fef745e222893a47822ec1eeb829d794511066bf3df665e62fa96546d"
+size = 169964
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -12.7
+
+[version.entries.preview]
+artifact = "art_01a1f6b2f6cf70a2a07012205a8cc483"
+path = "02.m4a"
+role = "preview"
+sha256 = "82567179f458ec82375b3724612f6ab64e8cffdc62b4e1f114d5aceff240ce7c"
+size = 22121
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 3
+role = "variant"
+take = "tk_01a1f6b3131275a6a149e8a25e2efe3d"
+
+[version.entries.file]
+path = "03.wav"
+role = "export"
+sha256 = "93082c0bef4243c22b8553abcab0ddf680f03a37d91aa1985003a6be4b7f545b"
+size = 205964
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.8
+
+[version.entries.preview]
+artifact = "art_01a1f6b2f8e3762cb6edfbadf3834f18"
+path = "03.m4a"
+role = "preview"
+sha256 = "dcad046dd0ce36bf63bbc20bfe274dd6f07cc832fe9a70b25af63df6fd81ace6"
+size = 27041
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 4
+role = "variant"
+take = "tk_01a1f6b3138674628aea2db58f0e624f"
+
+[version.entries.file]
+path = "04.wav"
+role = "export"
+sha256 = "755e9b6258207b865766d05d9783b3b6c76169596f7a13cd32557fdbcf220194"
+size = 102284
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -14.7
+
+[version.entries.preview]
+artifact = "art_01a1f6b2fb4d7639bcf28ce6d5112c81"
+path = "04.m4a"
+role = "preview"
+sha256 = "f1d82cf522550ca571b90b989c5b9ec824b8e4fb315dcb268bcb9d0c1f429e72"
+size = 14010
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 5
+role = "variant"
+take = "tk_01a1f6b313f075869b591b0312bf27be"
+
+[version.entries.file]
+path = "05.wav"
+role = "export"
+sha256 = "7dcb3ded07deb162b7788971c58bf97d279b7ea9a65d49265f7b276850e17287"
+size = 113804
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -17.7
+
+[version.entries.preview]
+artifact = "art_01a1f6b2fda27670a7c1ec9786e161f9"
+path = "05.m4a"
+role = "preview"
+sha256 = "61a139464e0f834e720a869f12ea94084ff6dd4c31769f8721d60a7f2ad2e260"
+size = 14713
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 6
+role = "variant"
+take = "tk_01a1f6b3145d712dac6955ebbcfadbbb"
+
+[version.entries.file]
+path = "06.wav"
+role = "export"
+sha256 = "7847859e5601b0978394ba9bbc061417e8c11779d0a7e22e232463149a31b760"
+size = 263564
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.0
+
+[version.entries.preview]
+artifact = "art_01a1f6b2fff5754f94617c8f56accb68"
+path = "06.m4a"
+role = "preview"
+sha256 = "1a289960012fb63cd9ac6198188ae27305f810b2b98b69111c437c8cab38c4fc"
+size = 36212
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 7
+role = "variant"
+take = "tk_01a1f6b314cd7390a10045671adbcbaf"
+
+[version.entries.file]
+path = "07.wav"
+role = "export"
+sha256 = "e67bb92a89a2996a279b7010ad8f65a9d90a7553d047031dfac894bd32d57fff"
+size = 177164
+
+[version.entries.measurements]
+gain_db = 9.5
+integrated_lufs = -27.5
+loudness_range_lu = 0.0
+true_peak_db = -12.1
+
+[version.entries.preview]
+artifact = "art_01a1f6b3027772d5a4a6dd78b74df035"
+path = "07.m4a"
+role = "preview"
+sha256 = "738602acd320c3960bf8ce5b17a4efb036a38c84f4113a2657216315b463b0eb"
+size = 24085
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 8
+role = "variant"
+take = "tk_01a1f6b31538719b8571819315247df0"
+
+[version.entries.file]
+path = "08.wav"
+role = "export"
+sha256 = "37b753db81d71b227433044a4f4006f60c582fb308d6d55e533e8ca7907db6f7"
+size = 181484
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -13.8
+
+[version.entries.preview]
+artifact = "art_01a1f6b305227727bb9ac0ec51395476"
+path = "08.m4a"
+role = "preview"
+sha256 = "38ea9ea25561af26b41efbcb0d66a82a7f6db397e878fdff9329ac27e80000db"
+size = 24262
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 9
+role = "variant"
+take = "tk_01a1f6b315a67552b0d5d867eb191e65"
+
+[version.entries.file]
+path = "09.wav"
+role = "export"
+sha256 = "d1f605faf00b0ba962ab8d69ed1c92fa67c193e3e13e2329f276e6d97a84eb4c"
+size = 159884
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.7
+
+[version.entries.preview]
+artifact = "art_01a1f6b3076d74c3a2cd41f17ab5e04a"
+path = "09.m4a"
+role = "preview"
+sha256 = "df005c4d2f868ef7fb380f05430737498c263e955a2815b1026df97a790c7020"
+size = 20466
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[[version.entries]]
+index = 10
+role = "variant"
+take = "tk_01a1f6b3162677d8b31f2f7ef964e903"
+
+[version.entries.file]
+path = "10.wav"
+role = "export"
+sha256 = "e98a28ef95e034028011d5080a1a1bedd3f85e1f8e8b61e6ec493e70a2018398"
+size = 115244
+
+[version.entries.measurements]
+gain_db = 9.4
+integrated_lufs = -27.4
+loudness_range_lu = 0.0
+true_peak_db = -15.8
+
+[version.entries.preview]
+artifact = "art_01a1f6b309c7751783cecdb250db3353"
+path = "10.m4a"
+role = "preview"
+sha256 = "fc89840a0fb939ed48d681239f7b06044026fa82219db6b74a0c80ccbd08d534"
+size = 15196
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 9.0.2"
+
+[version.subject]
+slot = "aud_01a1f66bab7174559e6aca7a93feda18"

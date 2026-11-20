@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce1dca76e7ae6f7ad94f780e1b"
+name = "Stile"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "A wooden stile for climbing over a wall or fence: two posts with a crossbar and two step planks either side. About 10 wide, 12 tall, 6 deep, base on the ground at the origin. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

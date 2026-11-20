@@ -1,0 +1,41 @@
+{
+  "kit": "0.2.0",
+  "materials": [
+    {
+      "alpha": null,
+      "alpha_cutoff": null,
+      "emission": 0.0,
+      "engines": {
+        "gltf": {
+          "alphaMode": "OPAQUE",
+          "doubleSided": false
+        },
+        "realitykit": {
+          "blending": "opaque",
+          "faceCulling": "back"
+        },
+        "threejs": {
+          "alphaTest": 0,
+          "side": "FrontSide",
+          "transparent": false
+        },
+        "unreal": {
+          "blend_mode": "BLEND_Opaque",
+          "normal_flip_green": true,
+          "shading_model": "MSM_DefaultLit",
+          "two_sided": false
+        }
+      },
+      "name": "M_DryStoneWall_body",
+      "normal_convention": "opengl",
+      "role": "body",
+      "source": "atlas",
+      "textures": {
+        "base_color": "textures/T_DryStoneWall_BC.png",
+        "orm": "textures/T_DryStoneWall_ORM.png"
+      },
+      "two_sided": false
+    }
+  ],
+  "slot": "DryStoneWall"
+}

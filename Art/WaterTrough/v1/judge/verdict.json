@@ -1,0 +1,27 @@
+{
+  "score": 6.2,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 7.0,
+    "readability": 6.0,
+    "style": 6.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "LOD2: keep the water plane (it is dropped, so the trough reads empty) by collapsing it to 2 tris instead of removing it",
+    "rim lip: replace the flat flange with a rolled lip about 0.03-0.04 m round so it reads as pressed galvanised sheet",
+    "stiffener ribs: stand them out from the wall at 0.01 m -> >= 0.02 m and make them truly vertical so they catch light from the iso camera",
+    "ribs and rim: use roof_slate (metal_dark) instead of galvanised so the panel breakup shows on the single grey mass",
+    "skids: make the fence_post skids run the full 0.6 m depth and stand 0.04-0.05 m tall so they read from above as a base",
+    "front view: fix the small step or notch at the right end of the rim so the lip is even all round"
+  ],
+  "summary": "This is clearly a tapered galvanised trough with a blue water surface. It has a rim flange, three stiffener ribs on each long side and wooden skids. The bbox matches the contract and the parts look attached. The in-game shot shows only the title menu, not the asset, so readability at game distance is judged from the contact sheet. At iso distance the ribs and rim blend into one flat blue-grey box, because everything except the water uses the same galvanised colour and the ribs are shallow. The flat flange looks more like a planter than a rolled-lip stock trough. LOD2 drops the water, so from far away the trough looks empty. This is fine for the game as it is, with small polish issues."
+}

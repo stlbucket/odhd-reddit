@@ -1,0 +1,73 @@
+key = "Shepherd.MessUp.GetOverHere"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f6976eb6722695f4a0b4cf39a5f6"
+path = "Audio/Takes/2026-11/499b13b8a3d441f5.mp3"
+sha256 = "499b13b8a3d441f50b78f1aada51665b2643bf6eade6188bfbe5586294ee3465"
+
+[version]
+created_at = "2026-11-20T01:34:43.131110727Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f69773bb762e943aaeccf1280a70"
+label = "Shepherd voice, Graeme (Scottish)"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+script_text_sha256 = "4dda1d236e2636882304230f94cabbdb9788416e19cbfe09c8f99664bd0d7705"
+status = "needs_review"
+updated_at = "2026-11-20T01:34:43.131110727Z"
+work = "wrk_01a1f69772c976e98a9d2ec3f94a742e"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+status = "ok"
+
+[version.checks.key]
+notes = ["speech is not checked for key or tuning"]
+status = "skipped"
+
+[version.checks.loop_seam]
+notes = ["nothing in this version loops"]
+status = "skipped"
+
+[version.checks.loudness]
+entries = [0]
+notes = ["entry 0: −25.4 LUFS, target −15.5 (gain table +9.9 dB)"]
+status = "warning"
+
+[version.checks.script_match]
+notes = ["WELD-E5439: /var/folders/xq/ndvyxjcs1s9g1z5g71bn_y5m0000gn/T/.tmppTQE6e/s2/00.wav was imported without a transcript: the transcriber is not installed."]
+status = "skipped"
+
+[[version.entries]]
+index = 0
+role = "variant"
+take = "tk_01a1f6976eb6722695f4a0b4cf39a5f6"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "7785ae63659448c64651ae295304e7b1827091b5abc01e20bab360c8ffd0ce1b"
+size = 311897
+
+[version.entries.measurements]
+gain_db = 9.9
+integrated_lufs = -25.4
+loudness_range_lu = 0.0
+true_peak_db = -13.3
+
+[version.entries.preview]
+artifact = "art_01a1f6976a197147a7fa94fed1690759"
+path = "00.m4a"
+role = "preview"
+sha256 = "c1fe944146633b45aec6037ceb017ff8a45f36dbddd58528215dfe857c409757"
+size = 38705
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+line = "aln_01a1f6966f317312b4c712998da3ebd1"

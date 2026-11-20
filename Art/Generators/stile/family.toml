@@ -1,0 +1,7 @@
+display_name = "Wooden stile"
+description = "Wooden field stile for climbing over a fence: two posts with top and bottom rails and a step plank on short stakes on either side. Low-poly, flat-shaded toy style."
+tags = ["stile", "fence", "steps", "wood", "field", "farm", "footpath", "prop", "lowpoly"]
+kinds = ["step"]
+default_size_class = "small"
+default_size_m = [1.0, 0.6, 1.2]
+sockets = []

@@ -1,0 +1,77 @@
+schema = 1
+id = "lv_01a1f69bf4e6734fa357f464640473b5"
+asset = "lib_01a1f5ea0faa75ebaa6fe677697529c7"
+number = 2
+status = "approved"
+parent = "lv_01a1f5ea1a2d71a9ba232deabd6c6f43"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Star.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:39:34.687531Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Star.glb"
+sha256 = "31187a61ab83d919f7de2da6ef6fb1f8e7075266f47144b20bd78b4ab8bfd6d6"
+size = 2108
+artifact = "art_01a1f69bf2a8731babf89221ade1342e"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "9d2f15f544ac067d08a810aaa1cec8e4309139cbeaf78fe97cd7d09fa4c56f0c"
+size = 19485
+artifact = "art_01a1f69bf3b776dfa15d3da456fcf95b"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:39:38.385555790Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of v1's identical Star.glb to test that library versions now reach the repo (Weld #987/#988); v1's files never committed"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T01:41:14.173373Z"
+
+[[imports.variants]]
+index = 0
+hashes = ["31187a61ab83d919f7de2da6ef6fb1f8e7075266f47144b20bd78b4ab8bfd6d6"]
+engine_paths = ["public/assets/Star/Star.glb"]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Star/Star.glb"
+sha256 = "31187a61ab83d919f7de2da6ef6fb1f8e7075266f47144b20bd78b4ab8bfd6d6"
+size = 2108

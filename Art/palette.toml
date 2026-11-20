@@ -1,0 +1,194 @@
+# Sheep ("One Dude and His Dog") palette for the Weld asset pipeline (contract §6).
+# Source: docs/vision/art-direction.md (the first eleven are the art-direction palette).
+# Append-only: never reorder or remove colours (their atlas cells must not move).
+# Sheep face is lifted from #2a2522 to #332c28 so it stays above value 0.18 (QA palette_value).
+grid = 8
+cell_px = 32
+gradient = 0.04
+noise = 0.0
+view_transform = "Khronos PBR Neutral"
+
+[[color]]
+name = "sky"
+hex = "#3f7fd0"
+roughness = 0.8
+
+[[color]]
+name = "haze"
+hex = "#cfe0ee"
+roughness = 0.8
+
+[[color]]
+name = "hill"
+hex = "#6c9a5c"
+roughness = 0.9
+
+[[color]]
+name = "rough_grass"
+hex = "#c9dcb4"
+roughness = 0.9
+
+[[color]]
+name = "wool"
+hex = "#f4f2ea"
+roughness = 0.95
+
+[[color]]
+name = "sheep_face"
+hex = "#332c28"
+roughness = 0.85
+
+[[color]]
+name = "fence_post"
+hex = "#7d6341"
+roughness = 0.85
+
+[[color]]
+name = "rail"
+hex = "#a0865a"
+roughness = 0.85
+
+[[color]]
+name = "gate_flag"
+hex = "#d9412f"
+roughness = 0.7
+
+[[color]]
+name = "golden_ewe"
+hex = "#f5c230"
+roughness = 0.8
+
+[[color]]
+name = "handler_robe"
+hex = "#b9a27c"
+roughness = 0.8
+
+[[color]]
+name = "robe_trim"
+hex = "#8c7652"
+roughness = 0.8
+
+[[color]]
+name = "shirt"
+hex = "#f1ede2"
+roughness = 0.9
+
+[[color]]
+name = "trousers"
+hex = "#6f7f8c"
+roughness = 0.85
+
+[[color]]
+name = "boot"
+hex = "#5a4030"
+roughness = 0.7
+
+[[color]]
+name = "cap_tweed"
+hex = "#7a5a3a"
+roughness = 0.9
+
+[[color]]
+name = "crook"
+hex = "#c8a66a"
+roughness = 0.7
+
+[[color]]
+name = "skin"
+hex = "#e0b090"
+roughness = 0.8
+
+[[color]]
+name = "hair_brown"
+hex = "#6b4a32"
+roughness = 0.9
+
+[[color]]
+name = "lens"
+hex = "#3a3d44"
+roughness = 0.3
+
+[[color]]
+name = "straw"
+hex = "#e2b54a"
+roughness = 0.95
+
+[[color]]
+name = "straw_dark"
+hex = "#b8862e"
+roughness = 0.95
+
+[[color]]
+name = "stone"
+hex = "#a7a39a"
+roughness = 0.95
+
+[[color]]
+name = "stone_dark"
+hex = "#857f76"
+roughness = 0.95
+
+[[color]]
+name = "stone_light"
+hex = "#c4c0b6"
+roughness = 0.95
+
+[[color]]
+name = "water"
+hex = "#5b9fd6"
+roughness = 0.15
+
+[[color]]
+name = "galvanised"
+hex = "#9aa4ac"
+roughness = 0.45
+metallic = 0.6
+
+[[color]]
+name = "roof_slate"
+hex = "#5e6670"
+roughness = 0.85
+
+[[color]]
+name = "shirt_check"
+hex = "#8aa0b8"
+roughness = 0.9
+
+[[color]]
+name = "wellie"
+hex = "#3f5a3a"
+roughness = 0.6
+
+[[color]]
+name = "horn"
+hex = "#d9c9a3"
+roughness = 0.7
+
+[[color]]
+name = "ribbon_blue"
+hex = "#3f6fc0"
+roughness = 0.6
+
+[[color]]
+name = "wood_light"
+hex = "#b89868"
+roughness = 0.85
+
+# style roles -> palette names (library generators re-skin through these)
+[roles]
+wood = "fence_post"
+wood_dark = "fence_post"
+wood_light = "rail"
+rock = "stone"
+rock_dark = "stone_dark"
+rock_light = "stone_light"
+metal = "galvanised"
+metal_dark = "roof_slate"
+grime = "stone_dark"
+rust = "fence_post"
+cloth = "handler_robe"
+paint = "gate_flag"
+glass = "water"
+leaf = "hill"
+glow = "golden_ewe"
+skin = "skin"

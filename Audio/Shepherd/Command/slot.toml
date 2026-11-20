@@ -1,0 +1,39 @@
+schema = 1
+
+[slot]
+area = "dialogue"
+category = "dialogue"
+created_at = "2026-11-19T22:55:37.881895164Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+description = "The shepherd speaks each command as the player presses its button on the command pad."
+id = "aud_01a1f605cd9974a18ba719c408d89dd7"
+key = "Shepherd.Command"
+load = "lazy"
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "active"
+updated_at = "2026-11-19T22:58:39.626429355Z"
+
+[slot.claim]
+at = "2026-11-19T22:55:58.426317276Z"
+by = "usr_01a18e3156a273c29530c3069fc9b900"
+note = "Jason's own ElevenLabs takes"
+session = "ses_6b5fedac405d4a209efe71b7680eb76d"
+
+[slot.hook]
+status = "unknown"
+
+[slot.links]
+
+[slot.playback]
+ignores_time_dilation = false
+priority = 128
+space = "other"
+
+[slot.pool.select]
+cooldown_ms = 0
+no_repeat = 0
+pitch_spread_cents = 0.0
+volume_spread_db = 0.0
+
+[slot.where]
+event = "player presses a command-pad button"

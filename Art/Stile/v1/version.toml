@@ -1,0 +1,674 @@
+schema = 1
+id = "lv_01a1f6dcee177169a9481b9d1f783bb7"
+asset = "lib_01a1f6ce1dca76e7ae6f7ad94f780e1b"
+number = 1
+status = "approved"
+
+[envelope]
+producer = "generator"
+
+[envelope.recipe]
+type = "generator"
+family = "stile"
+family_hash = "sha256:7c069a82d132fa25d90746dc3d2d5e5ed78d01263bc9aada71ec59882af60eac"
+kit = "0.2.0"
+seed = 1
+
+[envelope.recipe.knobs]
+
+[envelope.recipe.source]
+repo = "Sheep"
+commit = "36641f066ca99a8c16ab1bb7438afd68df557f31"
+branch = "new-library-assets"
+
+[envelope.checks.qa]
+ok = true
+failed = []
+
+[[envelope.checks.qa.checks]]
+id = "scene_units"
+ok = true
+severity = "error"
+value = [
+    "METRIC",
+    1.0,
+]
+limit = [
+    "METRIC",
+    1.0,
+]
+msg = "metres, scale 1.0"
+
+[[envelope.checks.qa.checks]]
+id = "transforms_applied"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "LODs and collision have identity transforms"
+
+[[envelope.checks.qa.checks]]
+id = "pivot"
+ok = true
+severity = "error"
+value = 0.0
+limit = 0.001
+msg = "origin 0.0 m from the bottom_center point"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_sane"
+ok = true
+severity = "error"
+value = [
+    1.018,
+    0.6,
+    1.21,
+]
+limit = [
+    0.005,
+    50.0,
+]
+msg = "every dimension within 5 mm .. 50 m"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_expected"
+ok = true
+severity = "info"
+value = [
+    1.018,
+    0.6,
+    1.21,
+]
+msg = "the expected size is the slot's size_m: size_slot checks it"
+
+[[envelope.checks.qa.checks]]
+id = "size_slot"
+ok = true
+severity = "error"
+value = [
+    1.018,
+    0.6,
+    1.21,
+]
+limit = [
+    1.0,
+    0.6,
+    1.2,
+]
+msg = "bbox within ±10% of the slot's size_m (worst 1.8%)"
+
+[[envelope.checks.qa.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 192
+limit = 3000
+msg = "LOD0 tris ≤ small max"
+
+[[envelope.checks.qa.checks]]
+id = "tris_min"
+ok = true
+severity = "warn"
+value = 192
+limit = 50
+msg = "LOD0 tris ≥ small min (may look plain)"
+
+[[envelope.checks.qa.checks]]
+id = "lod_count"
+ok = true
+severity = "warn"
+value = 3
+limit = 3
+msg = "LODs shipped vs tier"
+
+[[envelope.checks.qa.checks]]
+id = "lod_monotonic"
+ok = true
+severity = "error"
+value = [
+    192,
+    120,
+    60,
+]
+limit = "strictly decreasing"
+msg = "LOD tris strictly decrease"
+
+[[envelope.checks.qa.checks]]
+id = "lod_ratios"
+ok = true
+severity = "warn"
+value = [
+    1.0,
+    0.625,
+    0.312,
+]
+limit = [
+    1.0,
+    0.5,
+    0.25,
+]
+msg = "LOD ratios near the tier's"
+
+[[envelope.checks.qa.checks]]
+id = "non_manifold"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "non-manifold edges over all LODs"
+
+[[envelope.checks.qa.checks]]
+id = "loose_geometry"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "loose verts/edges"
+
+[[envelope.checks.qa.checks]]
+id = "zero_area_faces"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces under 1e-10 m²"
+
+[[envelope.checks.qa.checks]]
+id = "duplicate_verts"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "coincident unwelded verts inside one shell (LOD0)"
+
+[[envelope.checks.qa.checks]]
+id = "ngons"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with more than 4 verts"
+
+[[envelope.checks.qa.checks]]
+id = "normals_outward"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "closed shells with inward normals"
+
+[[envelope.checks.qa.checks]]
+id = "uv_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every LOD has UVMap"
+
+[[envelope.checks.qa.checks]]
+id = "uv_in_range"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with UVs outside 0..1"
+
+[[envelope.checks.qa.checks]]
+id = "uv_palette_cells"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces whose UVs leave their palette colour's cell"
+
+[[envelope.checks.qa.checks]]
+id = "uv_degenerate"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "faces with zero UV area"
+
+[[envelope.checks.qa.checks]]
+id = "texel_density"
+ok = true
+severity = "info"
+msg = "no faces on a texture of the asset's own"
+
+[[envelope.checks.qa.checks]]
+id = "atlas_stretch"
+ok = true
+severity = "warn"
+value = 19.83
+limit = 6.0
+msg = "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)"
+
+[[envelope.checks.qa.checks]]
+id = "lightmap_uv"
+ok = true
+severity = "info"
+msg = "tier has no lightmap UVs (Unreal generates them on import)"
+
+[[envelope.checks.qa.checks]]
+id = "material_count"
+ok = true
+severity = "error"
+value = 1
+limit = 3
+msg = "materials on LOD0"
+
+[[envelope.checks.qa.checks]]
+id = "material_roles"
+ok = true
+severity = "error"
+value = ["M_Stile_body"]
+limit = ["M_Stile_body"]
+msg = "one material per role present"
+
+[[envelope.checks.qa.checks]]
+id = "texture_files"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "exported BC and ORM PNGs (and the asset's own maps)"
+
+[[envelope.checks.qa.checks]]
+id = "texture_pot"
+ok = true
+severity = "error"
+limit = "power of two"
+msg = "texture sides are powers of two"
+
+[envelope.checks.qa.checks.value]
+BC = [
+    256,
+    256,
+]
+ORM = [
+    256,
+    256,
+]
+
+[[envelope.checks.qa.checks]]
+id = "texture_size"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture side"
+
+[[envelope.checks.qa.checks]]
+id = "texture_colorspace"
+ok = true
+severity = "error"
+msg = "BC sRGB, ORM and N Non-Color"
+
+[envelope.checks.qa.checks.value]
+T_Stile_BC = "sRGB"
+T_Stile_ORM = "Non-Color"
+
+[envelope.checks.qa.checks.limit]
+BC = "sRGB"
+N = "Non-Color"
+ORM = "Non-Color"
+
+[[envelope.checks.qa.checks]]
+id = "texture_budget"
+ok = true
+severity = "info"
+value = 0
+msg = "no textures of its own (the palette atlas only)"
+
+[[envelope.checks.qa.checks]]
+id = "alpha_cards"
+ok = true
+severity = "info"
+value = 0
+msg = "no alpha cards"
+
+[[envelope.checks.qa.checks]]
+id = "naming"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions"
+
+[[envelope.checks.qa.checks]]
+id = "path_length"
+ok = true
+severity = "error"
+value = 200
+limit = 240
+msg = "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/Stile/M_Stile_body.uasset"
+
+[[envelope.checks.qa.checks]]
+id = "collision_present"
+ok = true
+severity = "error"
+value = [
+    "UBX_SM_Stile_00",
+    "UBX_SM_Stile_01",
+    "UBX_SM_Stile_02",
+]
+limit = "≥ 1"
+msg = "UCX_/UBX_ collision objects"
+
+[[envelope.checks.qa.checks]]
+id = "collision_convex"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every hull is convex"
+
+[[envelope.checks.qa.checks]]
+id = "collision_closed"
+ok = true
+severity = "error"
+value = []
+limit = 96
+msg = "hulls closed, ≤ 96 tris each"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "info"
+msg = "every collision part is decomposed or authored"
+
+[[envelope.checks.qa.checks]]
+id = "sockets_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "required sockets"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "posts is the root part"
+part = "posts"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "rails touches posts"
+part = "rails"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "step touches posts"
+part = "step"
+
+[[envelope.checks.qa.checks]]
+id = "part_min_thickness"
+ok = true
+severity = "info"
+msg = "no part declares min_thickness_m"
+
+[[envelope.checks.qa.checks]]
+id = "palette_value"
+ok = true
+severity = "warn"
+value = []
+limit = 0.18
+msg = "colours below value 0.18 read black in engine"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_fbx"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported FBX matches (LODs, tris, bbox, names)"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_glb"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported GLB matches (tris, bbox, socket nodes)"
+
+[envelope.checks.judge]
+score = 6.2
+fixes = [
+    "step plank thickness ~0.04 m -> 0.06 m so the treads read as solid boards from the iso camera",
+    "centre sill rail between the two treads is mostly hidden from above: raise it ~0.05 m above tread height or make it rail -> fence_post so it separates the two steps visibly",
+    "crossbar height ~0.95 m -> ~0.85 m to read as a hand rail/climb-over bar rather than a gate lintel",
+    "step legs ~0.06 m square -> 0.08 m to match the post weight and avoid a spindly bench look",
+]
+summary = "This reads as a wooden stile and matches the brief. It has two capped posts, a crossbar and a step plank on legs on each side, joined by a low sill. The bounding box matches the target (1.018 x 0.6 x 1.21 m). It uses two palette colours (fence_post for the posts, rail for the boards), which keeps the look clean and low-poly. The parts look attached, the LOD steps hold the shape, and the collision is sensible. The main weakness is that the step planks are low and sit apart from the posts, so from some angles the whole thing looks like a bench with a frame over it. The thin treads and the hidden centre sill add to that. The in-game shot shows the game's mode-select menu, not the asset, so I scored readability at game distance from the 3/4 and LOD views."
+
+[envelope.checks.judge.defects]
+buried_detail = false
+floating_parts = false
+missing_parts = false
+unreadable = false
+wrong_scale = false
+z_fighting = false
+
+[envelope.checks.judge.rubric]
+construction = 6.0
+proportions = 6.0
+readability = 6.0
+silhouette = 6.0
+style = 7.0
+
+[envelope.checks.import]
+ok = true
+failed = []
+
+[[envelope.checks.import.checks]]
+id = "gltf_valid"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "glTF validator: 0 error(s), 4 warning(s)"
+
+[[envelope.checks.import.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 192
+limit = 30000
+msg = "192 triangles (mobile limit 30000)"
+
+[[envelope.checks.import.checks]]
+id = "file_budget"
+ok = true
+severity = "error"
+value = 14
+limit = 3072
+msg = "14 KB (mobile limit 3072 KB)"
+
+[[envelope.checks.import.checks]]
+id = "texture_px_budget"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture 256 px (mobile limit 1024 px)"
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.813"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+job = "job_01a1f6db5f62757e9af47be4f6900d5c"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:29.825255Z"
+ai_generated = false
+digital_source_type = "algorithmicMedia"
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "report"
+path = "engine/import.json"
+sha256 = "2290b1b3631cb018dd5abfe8375a2e574bbaa175fb7b746fdd43ae365c8b94d5"
+size = 1954
+artifact = "art_01a1f6dc0fe8765eab19c8110b7db11e"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_Stile.fbx"
+sha256 = "d9379a1b93ac1388f6eb49f2eda04f4b8333b3f555d35ba9cb618a237edf3b01"
+size = 36556
+artifact = "art_01a1f6db8dff7268ac476c180266fcf8"
+engine = "unreal"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_Stile.glb"
+sha256 = "ee8a31bd24fbb95fa75414afe290c5258c1fe51e627a5d43ae9951d20046529f"
+size = 21356
+artifact = "art_01a1f6db907c7751a9cbd8dc798dbee0"
+
+[[variants.outputs]]
+role = "other"
+path = "export/collision.json"
+sha256 = "9a24a6ed898b6bf8c0025a57b07fd8c4650da704c158ac8a5954b5d5e8cbd224"
+size = 1111
+artifact = "art_01a1f6db973d732997917cd9df28d032"
+
+[[variants.outputs]]
+role = "other"
+path = "export/materials.json"
+sha256 = "dcf96601caf2c99f4623864aef19afdc207fd0b070fe02eb5a4c9250c39a217a"
+size = 926
+artifact = "art_01a1f6db950376d7a682db105e0e9a7b"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_Stile_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+artifact = "art_01a1f6db92ed7450b94139aa6c2ee2f3"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_Stile_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267
+artifact = "art_01a1f6db93fa701594c7df42b3fa6697"
+
+[[variants.outputs]]
+role = "source"
+path = "generate/parts.json"
+sha256 = "4f09fe850836c0e48e21b0ddffc90b9b6f7ba9480f1c7e7622ed00b34efcd8c0"
+size = 977
+artifact = "art_01a1f6db73d9774d98dcaaaec1694ee8"
+
+[[variants.outputs]]
+role = "report"
+path = "judge/verdict.json"
+sha256 = "6ff9a2607595f9d2298ab4f64a6cc57a2b43f01784779cc0e60a403cbce49fcf"
+size = 1610
+artifact = "art_01a1f6dcb70475f693e592e8240d7338"
+
+[[variants.outputs]]
+role = "source"
+path = "optimize/optimized.blend"
+sha256 = "67399094e1d80e5b44695947294f7e860ea822e4b4ccfa8441e06c52241fcecb"
+size = 588090
+artifact = "art_01a1f6db7ee4739dbf087dd7670b8a13"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/contact.png"
+sha256 = "6cbfc7a9cce8c344b63072945ec58ffe1763bf25fc884985de21c9212b48993c"
+size = 1962079
+artifact = "art_01a1f6dbf4ed763a9f2cde76b6d802b2"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/hero.png"
+sha256 = "4cb0cf1b4aa0bf2397c5edfc67385e8c4e66484d1bac014dac35c376bdcee846"
+size = 801980
+artifact = "art_01a1f6dbf27770969b771aa216360576"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/thumb.png"
+sha256 = "b8323693bbc574f523932f4a423d187f9203838efbb4196a60033bf39f03c795"
+size = 210908
+artifact = "art_01a1f6dbf00775b9a66645fab0b80bf5"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/wire.png"
+sha256 = "2e6a89b373dff058f1f95fe50281c9e145945de0fbe218cabf699e145adb3ecc"
+size = 141460
+artifact = "art_01a1f6dbf82e756884d9e7359302b400"
+
+[[variants.outputs]]
+role = "preview"
+path = "ue/game_shot.png"
+sha256 = "8c10174a38e77e7cbb22be0b02da5754cfd26aa1d2572f4294a6c97f354574f4"
+size = 119282
+artifact = "art_01a1f6dc125a763e9e97053b846af810"
+
+[[variants.outputs]]
+role = "report"
+path = "validate/qa.json"
+sha256 = "5b2595ee9c14c0040d941ebb64f5973179e0bd71c254c45a9f38ddee8d2d35e3"
+size = 9503
+artifact = "art_01a1f6dba3507276ab99e2ddd121dec7"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:36.477224559Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "default"
+detail = "the game's default (generator)"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T02:52:41.335818Z"
+
+[[imports.variants]]
+index = 0
+hashes = [
+    "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb",
+    "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376",
+    "ee8a31bd24fbb95fa75414afe290c5258c1fe51e627a5d43ae9951d20046529f",
+]
+engine_paths = [
+    "public/assets/Stile/SM_Stile.glb",
+    "public/assets/Stile/T_Stile_BC.png",
+    "public/assets/Stile/T_Stile_ORM.png",
+]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Stile/SM_Stile.glb"
+sha256 = "ee8a31bd24fbb95fa75414afe290c5258c1fe51e627a5d43ae9951d20046529f"
+size = 21356
+
+[[imports.variants.files]]
+path = "public/assets/Stile/T_Stile_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+
+[[imports.variants.files]]
+path = "public/assets/Stile/T_Stile_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267

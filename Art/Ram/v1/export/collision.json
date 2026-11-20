@@ -1,0 +1,30 @@
+{
+  "colliders": [
+    {
+      "center": [
+        -0.001195,
+        0.18433,
+        0.4556
+      ],
+      "name": "UBX_SM_Ram_00",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        0.602,
+        1.22055,
+        0.9112
+      ],
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_Ram",
+  "slot": "Ram"
+}

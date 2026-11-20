@@ -1,0 +1,7 @@
+display_name = "Running neighbour"
+description = "Comic low-poly farmer neighbour running mid-stride: flat cap, untucked check shirt over a little belly, brown trousers, green wellies, scruffy hair, arms flung out. Static mesh, toy diorama style, faces -Y."
+tags = ["character", "person", "human", "farmer", "neighbour", "running", "comic", "lowpoly", "static"]
+kinds = ["running"]
+default_size_class = "medium"
+default_size_m = [0.9, 0.8, 2.1]
+sockets = []

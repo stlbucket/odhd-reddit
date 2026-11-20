@@ -1,0 +1,362 @@
+import type { Rng } from '../../core/rng';
+import { fileUrl, pickExtension, type WeldAudio } from '../../weld/audio';
+import { FILES, placement, TakePicker, type Pt } from './rules';
+
+/**
+ * The sound player behind the game's rules (web/sheep/lib/sheep-audio.js's Web Audio half):
+ * plays a key's takes with a gain → low-pass → stereo pan chain and a send to a small synthetic
+ * room (far sounds get more of it), loops, and the chewing rustle's grain player (grain.ts).
+ *
+ * Where a key's files come from:
+ *   1 Weld's audio data (src/game/sound.ts, public/audio/weld-audio.json) when that key has a
+ *     sound there (a slot with entries, or a dialogue line with a file): its files, played here
+ *     through this chain at this game's own levels (Jason 2026-11-19: the rules here decide how
+ *     the flock, the dog and the shepherd sound; Weld holds the files, their sources and review).
+ *     Weld's runtime itself never plays these keys, and its gain table doesn't set their level;
+ *   2 otherwise the prototype's file, served at `audio-proto/<path>` (vite.config.ts serves
+ *     web/sheep/audio/ in dev and copies it into the build, so the files are not duplicated in git).
+ */
+
+/** Where the prototype's files are served (relative to the page: the build runs from any sub-path). */
+export const PROTO_BASE = 'audio-proto/';
+
+/** One line of the played log. */
+export interface PlayedSound {
+  /** audio clock, s. */
+  t: number;
+  key: string;
+  /** the file played (a Weld slot file or the prototype's). */
+  via: string;
+}
+
+/** A playing (or about to play) sound. */
+export interface Voice {
+  key: string;
+  stopped: boolean;
+  /** the Web Audio chain. */
+  g: GainNode | null;
+  lp: BiquadFilterNode | null;
+  send: GainNode | null;
+  pn: StereoPannerNode | null;
+  src: AudioBufferSourceNode | null;
+  /** grain players: how fast it steps through the recording (1 = normal) ... */
+  tempo: number;
+  /** ... and each grain's playback rate (its pitch; 1 = as recorded). */
+  rate: number;
+  timer: ReturnType<typeof setInterval> | null;
+  /** runs once when a one-shot is over. */
+  onend: (() => void) | null;
+}
+
+export interface Place {
+  /** a point in the field (sim x, y), or null: not positioned (the background). */
+  at: Pt | null;
+  /** distance share 0..1 (already scaled), when positioned. */
+  dist: number;
+  /** screen side -1..1, when positioned. */
+  side: number;
+}
+
+export class SoundBackend {
+  ctx: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private verb: ConvolverNode | null = null;
+  private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly picker = new TakePicker();
+  /** The newest 512 sounds started (dev: also the `[sound]` console channel). */
+  readonly played: PlayedSound[] = [];
+  log = false;
+  /** Why the sound is held (the pause button, the pause menu); a hidden page holds it too. */
+  private readonly holds = new Set<string>();
+  private ext: string | null = null;
+
+  constructor(
+    private readonly rng: Rng,
+    private readonly weld: () => WeldAudio | null,
+    private readonly base = PROTO_BASE,
+  ) {}
+
+  /**
+   * Make the audio context and start loading every file (about 2.5 MB), before any tap: the
+   * browser keeps the context suspended until the first one, and then the background is ready.
+   */
+  boot(): void {
+    if (!this.ctx) {
+      if (typeof window === 'undefined') return;
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const shared = this.weld()?.context ?? null; // one context with Weld's runtime when it is up
+      if (!shared && !AC) return;
+      const ctx = shared ?? new AC!();
+      this.ctx = ctx;
+      this.out = ctx.createGain();
+      this.out.connect(ctx.destination);
+      // a small synthetic room for distance: far sounds get more of it
+      const verb = ctx.createConvolver();
+      const n = Math.floor(ctx.sampleRate * 2.2);
+      const ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = ir.getChannelData(c);
+        for (let i = 0; i < n; i++) d[i] = (this.rng.next() * 2 - 1) * Math.pow(1 - i / n, 3);
+      }
+      verb.buffer = ir;
+      const vg = ctx.createGain();
+      vg.gain.value = 0.5;
+      verb.connect(vg);
+      vg.connect(this.out);
+      this.verb = verb;
+      for (const key of Object.keys(FILES)) this.takes(key).forEach((u) => void this.load(u));
+      document.addEventListener('visibilitychange', () => this.hold());
+    }
+  }
+
+  /** A user gesture: make (or resume) the audio context, unless the sound is held. */
+  unlock(): void {
+    this.boot();
+    this.hold();
+  }
+
+  /** Hold every sound (`on`) for `why`, or let it go; suspended while any hold is on or the page is hidden. */
+  setHeld(why: string, on: boolean): void {
+    if (on) this.holds.add(why);
+    else this.holds.delete(why);
+    this.hold();
+  }
+
+  get held(): boolean {
+    return this.holds.size > 0 || (typeof document !== 'undefined' && document.hidden);
+  }
+
+  private hold(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (this.held) {
+      if (ctx.state === 'running') void ctx.suspend();
+    } else if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  }
+
+  get running(): boolean {
+    return !!this.ctx && this.ctx.state === 'running' && !!this.verb;
+  }
+
+  get now(): number {
+    return this.ctx?.currentTime ?? 0;
+  }
+
+  /** Weld's audio data has files for `key` (a slot's entries, or a dialogue line's file), or none. */
+  weldFiles(key: string): string[] {
+    const w = this.weld();
+    if (!w) return [];
+    this.ext ??= pickExtension();
+    const ext = this.ext;
+    const slot = w.slot(key);
+    const files = slot?.entries.map((e) => e.file).filter(Boolean) ?? [];
+    const line = files.length ? undefined : w.data.lines.find((l) => l.key === key && !!l.file);
+    if (line?.file) files.push(line.file);
+    // Only files the build contains: Weld's sound list can name files whose import never committed
+    // them; those would 404 (and fail the smoke), so such a key falls back to the prototype's file.
+    return files.filter((f) => inBuild(f)).map((f) => fileUrl('', f, ext));
+  }
+
+  /** Every take of `key`, as URLs: Weld's files when it has them, else the prototype's. */
+  takes(key: string): string[] {
+    const weld = this.weldFiles(key);
+    if (weld.length) return weld;
+    return (FILES[key] ?? []).map((u) => this.base + u);
+  }
+
+  /** `key` has something to play. */
+  has(key: string): boolean {
+    return this.takes(key).length > 0;
+  }
+
+  load(url: string): Promise<AudioBuffer | null> {
+    let p = this.buffers.get(url);
+    if (!p) {
+      const ctx = this.ctx!;
+      p = fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => ctx.decodeAudioData(b))
+        .catch(() => null); // a missing or bad file is silent
+      this.buffers.set(url, p);
+    }
+    return p;
+  }
+
+  /** The first take of `key`'s buffer (loops, the grain player), or null. */
+  buffer(key: string): Promise<AudioBuffer | null> {
+    const urls = this.takes(key);
+    return urls[0] && this.ctx ? this.load(urls[0]) : Promise.resolve(null);
+  }
+
+  private takeOf(key: string): string | null {
+    const urls = this.takes(key);
+    return urls.length ? urls[this.picker.pick(key, urls.length, this.rng)]! : null;
+  }
+
+  private note(key: string, via: string): void {
+    const e = { t: Math.round(this.now * 100) / 100, key, via };
+    this.played.push(e);
+    if (this.played.length > 512) this.played.shift();
+    if (this.log) console.debug('[sound]', key, via);
+  }
+
+  private voice(key: string): Voice {
+    return { key, stopped: false, g: null, lp: null, send: null, pn: null, src: null, tempo: 1, rate: 1, timer: null, onend: null };
+  }
+
+  /** level → treble cut → pan → out, plus a reverb send. */
+  chain(key: string, positioned: boolean): Voice {
+    const ctx = this.ctx!;
+    const v = this.voice(key);
+    v.g = ctx.createGain();
+    v.lp = ctx.createBiquadFilter();
+    v.send = ctx.createGain();
+    v.lp.type = 'lowpass';
+    v.lp.Q.value = 0.5;
+    v.g.connect(v.lp);
+    let o: AudioNode = v.lp;
+    if (positioned && ctx.createStereoPanner) {
+      v.pn = ctx.createStereoPanner();
+      v.lp.connect(v.pn);
+      o = v.pn;
+    }
+    o.connect(this.out!);
+    o.connect(v.send);
+    v.send.connect(this.verb!);
+    return v;
+  }
+
+  /** Set a voice's level and place; `now` jumps there, else it glides (time constant `tau`). */
+  place(v: Voice, gainDb: number, where: Place, opt: { now?: boolean; tau?: number } = {}): void {
+    if (!v.g || !v.lp || !v.send) return;
+    const p = placement(gainDb, where.at ? where.dist : null, where.at ? where.side : null);
+    if (opt.now) {
+      v.g.gain.value = p.gain;
+      v.lp.frequency.value = p.cutoff;
+      v.send.gain.value = p.wet;
+      if (v.pn) v.pn.pan.value = p.pan;
+      return;
+    }
+    const t = this.now;
+    v.g.gain.setTargetAtTime(p.gain, t, opt.tau ?? 0.08);
+    v.lp.frequency.setTargetAtTime(p.cutoff, t, 0.08);
+    v.send.gain.setTargetAtTime(p.wet, t, 0.08);
+    if (v.pn) v.pn.pan.setTargetAtTime(p.pan, t, 0.08);
+  }
+
+  /** Fade a voice out over about `tau` × 6 and stop it. */
+  stop(v: Voice | null, tau = 0.08): void {
+    if (!v) return;
+    v.stopped = true;
+    if (v.g) v.g.gain.setTargetAtTime(0, this.now, tau);
+    const timer = v.timer;
+    if (timer) setTimeout(() => clearInterval(timer), tau * 6000);
+    try {
+      v.src?.stop(this.now + tau * 6);
+    } catch {
+      /* already ended */
+    }
+  }
+
+  /** Cut a voice off at once (a newer shepherd's line). */
+  cut(v: Voice | null): void {
+    if (!v) return;
+    v.stopped = true;
+    try {
+      v.src?.stop();
+    } catch {
+      /* already ended */
+    }
+  }
+
+  /** A one-shot from a point in the field (or not positioned); `v.onend` runs once when it is over. */
+  oneShot(key: string, gainDb: number, where: Place, opt: { rate?: number; delay?: number } = {}): Voice | null {
+    if (!this.running) return null;
+    const file = this.takeOf(key);
+    if (!file) return null;
+    const v = this.chain(key, !!where.at);
+    this.place(v, gainDb, where, { now: true });
+    let ended = false;
+    const end = () => {
+      if (!ended) {
+        ended = true;
+        v.onend?.();
+      }
+    };
+    this.note(key, file);
+    void this.load(file).then((buf) => {
+      if (!buf || v.stopped) return end();
+      const src = this.ctx!.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = opt.rate ?? 1;
+      src.connect(v.g!);
+      src.onended = end;
+      src.start(opt.delay ? this.now + opt.delay : 0);
+      v.src = src;
+    });
+    return v;
+  }
+
+  /**
+   * The shepherd's lines: mono, panned to his screen side only (no distance treatment; the
+   * prototype's `play`). Returns the voice so a newer line can cut it off.
+   */
+  line(key: string, side: number | null): Voice | null {
+    if (!this.running) return null;
+    const file = this.takeOf(key);
+    if (!file) return null;
+    const ctx = this.ctx!;
+    const v = this.voice(key);
+    this.note(key, file);
+    void this.load(file).then((buf) => {
+      if (!buf || v.stopped) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      let node: AudioNode = src;
+      if (side !== null && ctx.createStereoPanner) {
+        v.pn = ctx.createStereoPanner();
+        v.pn.pan.value = side;
+        node.connect(v.pn);
+        node = v.pn;
+      }
+      node.connect(this.out!);
+      src.onended = () => v.onend?.();
+      src.start();
+      v.src = src;
+    });
+    return v;
+  }
+
+  /** A looping voice at level 0 (the caller places it); positioned loops start at a random point. */
+  loop(key: string, positioned: boolean): Voice {
+    const v = this.chain(key, positioned);
+    v.g!.gain.value = 0;
+    this.note(key, this.takes(key)[0] ?? '(none)');
+    void this.buffer(key).then((buf) => {
+      if (!buf || v.stopped) return;
+      const src = this.ctx!.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(v.g!);
+      src.start(0, positioned ? this.rng.next() * buf.duration : 0);
+      v.src = src;
+    });
+    return v;
+  }
+
+  /** Log a voice the caller built itself (the grain player). */
+  started(key: string, via: string): void {
+    this.note(key, via);
+  }
+
+  get output(): GainNode | null {
+    return this.out;
+  }
+}
+
+/** The build contains the Weld audio file `stem` (vite.config.ts `weldAudioFiles`); unknown → true. */
+const BUILT_AUDIO: ReadonlySet<string> | null =
+  typeof __WELD_AUDIO_FILES__ === 'undefined' ? null : new Set(__WELD_AUDIO_FILES__);
+export function inBuild(stem: string, built: ReadonlySet<string> | null = BUILT_AUDIO): boolean {
+  return built === null || built.has(stem.replace(/\.(webm|m4a)$/, ''));
+}

@@ -1,0 +1,25 @@
+{
+  "score": 6.8,
+  "rubric": {
+    "silhouette": 7.0,
+    "proportions": 7.0,
+    "readability": 7.0,
+    "style": 7.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Rear: gold inner-ring slivers show through gaps between the red pleats; add a gate_flag backing disc about 0.38 m across and 0.005 m thick behind the pleats, or overlap neighbouring pleats by 0.005 m or more",
+    "Pleats read as flat tiles; tilt alternate red and gold pleats by about ±8-10° about their radial axis so the ring looks folded",
+    "Button centre: make the cream rim a solid raised boss 0.01 m proud of the gold ring, so it reads as a covered button rather than an outline ring",
+    "Tails: spread the two tails apart by about 0.04 m more at the bottom so both swallowtail notches read separately from the front"
+  ],
+  "summary": "This clearly reads as a prize rosette. It has a red outer pleated ring, a gold inner ring, a cream-rimmed button centre and two swallowtail tails in red and gold. It uses the palette colours gate_flag and golden_ewe, and the bbox matches the contract (0.402 x 0.050 x 0.602 m). The construction holds together: the tails attach behind the rosette and nothing floats. However, the back shows small gold slivers through gaps between the pleats. The pleats are flat panels, so the ribbon only half reads as pleated. The LODs keep the shape down to LOD2. The in-game shot shows the mode-select menu, not the asset, so readability at game distance is judged from the contact sheet alone."
+}

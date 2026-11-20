@@ -1,0 +1,10 @@
+description = "Stocky ram with thick curled horns"
+kind = "ram"
+length_m = 1.5
+height_m = 1.2
+width_m = 0.7
+legs_frac = 0.3
+[horns]
+on = true
+[head]
+size_frac = 0.27

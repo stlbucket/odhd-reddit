@@ -1,0 +1,77 @@
+schema = 1
+id = "lv_01a1f69ffefe71abb6b3ad7a7c08e557"
+asset = "lib_01a1f5eb2fad733db5bd647330a3d966"
+number = 2
+status = "approved"
+parent = "lv_01a1f5eb3a4a758f9b1bf4c5ccf61374"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Tree.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:44:01.427106Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Tree.glb"
+sha256 = "c85dc9ae9e3c1ae40d5514af2ac7bedce44d31c2b01177be784983a18abc8687"
+size = 12228
+artifact = "art_01a1f69ffc5e70ddba463af6d4a5a0ab"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "234a505a04c9543faf4613e9b55989b46e1967b45c04cc7bddb09517addeb2a3"
+size = 32849
+artifact = "art_01a1f69ffcbe71d18eb883f93d79ea4f"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:44:03.104616969Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T01:50:07.176082Z"
+
+[[imports.variants]]
+index = 0
+hashes = ["c85dc9ae9e3c1ae40d5514af2ac7bedce44d31c2b01177be784983a18abc8687"]
+engine_paths = ["public/assets/Tree/Tree.glb"]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Tree/Tree.glb"
+sha256 = "c85dc9ae9e3c1ae40d5514af2ac7bedce44d31c2b01177be784983a18abc8687"
+size = 12228

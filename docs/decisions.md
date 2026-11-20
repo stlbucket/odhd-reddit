@@ -1,0 +1,117 @@
+# Sheep: Decision log
+
+Short, append-only records of decisions, newest first. One entry per decision.
+Agents: add an entry whenever you make a choice a teammate might otherwise undo.
+
+Template:
+
+```
+## YYYY-MM-DD: <decision title>
+- Context: what problem or question prompted this.
+- Decision: what we chose.
+- Alternatives: what else we considered and why not.
+- Consequences: what this makes easier / harder; follow-ups.
+- Work item: <wrk_...> (optional)
+```
+
+## 2026-11-19: What Bark, Shove and Lean do
+- Context: Pete put Bark, Shove and Lean in the game (GDD refinement); they needed behaviour.
+- Decision (Pete): Bark = a one-shot startle burst at range (a short threat spike on every sheep in
+  a wide radius, eye cone or not; unsticks a standing ram or refusing group; stresses everyone
+  nearby). Shove = about 2 s walking straight in on the group in front, ignoring the trail gap,
+  then back to the last command. Lean = hold the spot with a longer, stronger eye so the sheep in
+  front ease away slowly (the calm option). No special scoring: they count as commands and their
+  stress does the rest.
+- Alternatives: Bark as a ranged ram-breaker only, or pure flavour; Shove held down; Lean as a
+  creep forward; new awards (Never Barked, Leaned In).
+- Consequences: the sim gets three new verbs (the golden replay must stay identical when they
+  are not used); Bark needs a Dog.Bark sound; the numbers are tuned in play.
+
+## 2026-11-19: The game's design settled with Pete (GDD and roadmap refined after kickoff)
+- Context: kickoff seeded docs/gdd.md and .weld/roadmap.toml from the Vision board with every line
+  "(proposed)"; Pete went through them on 2026-11-19.
+- Decision (Pete):
+  - Title: **One Dude and His Dog** (codename Sheep stays).
+  - Pillars confirmed as ranked: 1 command the dog never the sheep, 2 a flock that behaves like
+    sheep, 3 calm is the skill, 4 arcade score-chasing on top, 5 pick-up-and-play on a phone.
+  - Structure: score attack only (seeded courses, daily, waves, records); no campaign.
+  - Story: light flavour only (short lines, no cutscenes).
+  - Assault (wolf mortars) and the neighbour / "Hump Away!" event are side modes, not the core.
+  - Art: the low-poly toy diorama in docs/vision/art-direction.md is the final look.
+  - Platforms: web only (desktop and mobile browsers). Controls: touch pad and keyboard, no gamepad.
+  - New commands in the game: Bark, Shove, Lean, and Hump Away (neighbour event only); their
+    behaviour is still to design.
+  - Music: Jason makes it through the Weld audio slots.
+  - Roadmap: Prototype is done (the port merged as a4b0d7c); the Vertical slice is the
+    Competition trial at final quality.
+- Alternatives: a career ladder (village show to national championship), gamepad support, app
+  stores, and making the chaos modes core were offered and not chosen.
+- Consequences: the Vision canvas still shows these cards as undecided: the canvas decisions need
+  recording there too (the CLI has no `vision decide`; an agent with the weld MCP tools or the web
+  canvas can). Open questions are listed in docs/gdd.md section 11.
+- Work item: wrk_01a1f668ccbc75229a22b5a061feff66
+
+## 2026-11-19: Jason's prototype sound ported; its files served from web/sheep/audio until the Weld slots have them
+- Context: Jason built the game's sound into the prototype (web/sheep/lib/sheep-audio.js, files in
+  web/sheep/audio/): spoken commands, swearing on mess-ups (with an on/off setting), bleats by
+  flock state, the chewing rustle, panting, whines and the field background, all world sounds
+  mono and panned to their place on screen. He has claimed the Weld audio slots but not imported
+  the takes yet, so public/audio/weld-audio.json is empty.
+- Decision: port the rules and numbers verbatim to src/game/audio/ (rules.ts pure and tested,
+  backend.ts + grain.ts the Web Audio player, sheep-audio.ts fed read-only from the session each
+  0.1 s; jitter from its own seeded Rng). A key Weld's audio runtime has a sound for plays from
+  there; every other key plays the prototype file, which a Vite plugin (vite.config.ts
+  `protoAudio`) serves at `audio-proto/` in dev and copies into the build, so the files are not
+  duplicated in git. Strikes reach the sound through `Session.onStrike` (a wrapper like the
+  command hook; the sim is unchanged).
+- Provenance: the sound effects are library recordings from Pixabay under the Pixabay Content
+  License (sources, authors and edits in web/sheep/audio/sfx/SOURCES.md, copied into the build
+  with them). The shepherd's voice is AI-generated speech made with ElevenLabs, not a human
+  recording: credit it as such (the build's audio-proto/CREDITS.txt says so).
+- Alternatives: copying the mp3s into public/audio/ (a second copy in git, outside Weld's slots);
+  importing them through `weld audio` ourselves (the slots are Jason's).
+- Consequences: once Jason imports the takes through the Weld audio slots, each key switches to
+  Weld's runtime by itself; then delete the fallback (backend.ts, `protoAudio`). The Weld path
+  uses the runtime's own gain table and 3D placement, not the prototype's distance chain.
+- Work item: wrk_01a1f5feecc8727dbdf996d7e62c7d6a
+
+## 2026-11-19: Three's decoder scripts count as vendor code in the bundle budget
+- Context: the game now loads its models through src/assets/loaders.ts in production. three's
+  DRACOLoader / KTX2Loader name their decoders with `new URL(..., import.meta.url)`, so Vite emits
+  draco_decoder / draco_wasm_wrapper / basis_transcoder `.js` files (~185 KB gzip) into
+  dist/bundle/, which scripts/budgets.mjs counted as game JS (290 KB against 256 KB).
+- Decision: classify those files as vendor chunks, like three and rapier. The game's own code is
+  ~109 KB gzip. The budget itself is unchanged.
+- Alternatives: dropping Draco / KTX2 support from the loaders (the asset pipeline may deliver
+  either); raising gameJsGzipKB (it would hide real game-code growth).
+- Consequences: the emitted decoder files are dead weight on disk (never fetched: the decoders
+  come from public/decoders/); a Vite/three-side fix could drop them later.
+- Work item: wrk_01a1f5feecc8727dbdf996d7e62c7d6a
+
+## 2026-11-19: The 3D view ported from the prototype; Rapier left unused
+- Context: porting web/sheep/3d*.html (renderer + UI) into the three.js template, drawn with the
+  16 asset-library models exported from the prototype's own meshes.
+- Decision: one view with three modes (pasture | competition | assault; start menu or `?mode=`).
+  The sim (src/game/sim/) is a pure boids sim, so the template's Rapier starter (src/game/sim.ts)
+  is gone and nothing imports Rapier (the dependency stays in package.json for now). The renderer
+  keeps the prototype's look: no tone mapping, Lambert materials of the exported colours (the
+  export had swapped them for matte Standard), one shadow-casting sun (1024² map on touch
+  devices, 2048² otherwise; the prototype used 2048²/4096²). Models are baked per animated part
+  (sub-meshes merged into one vertex-coloured mesh) to keep draw calls inside the mobile budget.
+- Alternatives: keeping Rapier for collisions (the sim already does its own); MeshStandard (a
+  different, darker look than the art direction's reference pages).
+- Consequences: the rapier chunk no longer ships. Re-add it only with a feature that needs it.
+- Work item: wrk_01a1f5feecc8727dbdf996d7e62c7d6a
+
+## 2026-11-19: Project created from the Weld threejs-vite template
+- Context: starting a new web game for desktop and mobile browsers, coordinated with Weld.
+- Decision: plain three.js r187 (exact pin) with the WebGL renderer, Vite + TypeScript, Rapier
+  (`@dimforge/rapier3d-compat`) for physics, Vitest for tests; a fixed-timestep loop and a
+  seeded RNG so a seed replays a game; budgets sized for mid-range phones; Git + LFS without
+  locks, lowpoly art style.
+- Alternatives: React Three Fiber (later, if UI-heavy), the WebGPU renderer (not yet on enough
+  mobile browsers), the non-compat Rapier build (smaller download, but needs wasm bundler
+  plugins and top-level await).
+- Consequences: rapier3d-compat inlines its wasm as base64, so its chunk is about 1.6 MB
+  gzipped; the bundle budget allows for it. Game logic belongs in `src/game/` sims that run in
+  Node tests; rendering only mirrors them.

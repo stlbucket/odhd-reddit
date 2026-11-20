@@ -1,0 +1,319 @@
+import * as THREE from 'three';
+import type { FlockSim } from '../sim';
+import { angleDiff, SETTINGS } from '../sim';
+import type { Course, Pt } from './course';
+import { vcolMaterial, type Models } from './models';
+
+/**
+ * The flock (three instanced meshes from the Sheep model's Wool / Head / Leg parts), the dog,
+ * the bulls and the handler, posed from sim state each frame as in web/sheep/3d.html §2. Render-only
+ * liberties, all cosmetic (the prototype's): smoothed turning, leg / head animation, the dog's
+ * body following his travel while his head holds the eye; penned sheep stroll from the sim's
+ * settle line to a free spot in the paddock.
+ */
+const V3 = THREE.Vector3;
+const AX_X = new V3(1, 0, 0);
+const AX_Y = new V3(0, 1, 0);
+const AX_Z = new V3(0, 0, 1);
+const ONE = new V3(1, 1, 1);
+const lerp = THREE.MathUtils.lerp;
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+/** Framerate-independent smoothing factor. */
+export const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+
+/** A sheep that just scored blinks in its score's colour: { r, g, b (0–255), k (blend) } or null. */
+export type FlashFn = (sheep: object) => { r: number; g: number; b: number; k: number } | null;
+
+/** What the assault adds to a sheep's look: knocked flat (stunned), charred (killed by a shell). */
+export interface SheepFx {
+  stunned(s: object): boolean;
+  killed(s: object): boolean;
+}
+
+interface SheepRS {
+  yaw: number;
+  phase: number;
+  amp: number;
+  graze: number;
+  roll: number;
+  seed: number;
+  slot: { x: number; y: number; face: number } | null;
+  x: number;
+  y: number;
+}
+
+const C_GOLD = new THREE.Color(0xf5c230);
+const C_RAM = new THREE.Color(0xb39a7c); // POC-v14 FO4 / FO6
+const C_BLACK = new THREE.Color(0x2a2a30);
+const C_BELL = new THREE.Color(0x8fc4f0);
+const C_YEARLING = new THREE.Color(0xf3d2b4); // POC-v15 FO8–FO10
+const KIND_COL: Record<string, THREE.Color> = { golden: C_GOLD, ram: C_RAM, black: C_BLACK, bell: C_BELL, yearling: C_YEARLING };
+const C_WOOL = new THREE.Color(0xf4f2ea);
+const C_ALARM = new THREE.Color(0xdc463c);
+const C_DOWN = new THREE.Color(0x7a1f1f);
+const C_CHAR = new THREE.Color(0x2b2622);
+const PEN_WALK = 26; // px/s — the render-only stroll from the settle line to a paddock slot
+
+export class Flock {
+  readonly wool: THREE.InstancedMesh;
+  readonly head: THREE.InstancedMesh;
+  readonly legs: THREE.InstancedMesh;
+  private readonly hips: THREE.Vector3[];
+  private readonly rs = new WeakMap<object, SheepRS>(); // keyed by the sim's sheep object (a reseed makes new ones)
+  private readonly t = {
+    pos: new V3(), scale: new V3(), qYaw: new THREE.Quaternion(), qRoll: new THREE.Quaternion(), q: new THREE.Quaternion(), qT: new THREE.Quaternion(),
+    mBody: new THREE.Matrix4(), mLegs: new THREE.Matrix4(), mLocal: new THREE.Matrix4(), mOut: new THREE.Matrix4(), col: new THREE.Color(), flash: new THREE.Color(),
+  };
+  readonly cap: number;
+
+  constructor(models: Models, scene: THREE.Object3D) {
+    const max = (SETTINGS.find((e: { key: string }) => e.key === 'sheepCount') as { max: number }).max;
+    this.cap = Math.max(256, max);
+    this.hips = models.sheep.hips;
+    this.wool = new THREE.InstancedMesh(models.sheep.wool, new THREE.MeshLambertMaterial({ color: 0xffffff, name: 'wool' }), this.cap);
+    this.head = new THREE.InstancedMesh(models.sheep.head, vcolMaterial(), this.cap);
+    this.legs = new THREE.InstancedMesh(models.sheep.leg, vcolMaterial(), this.cap * 4);
+    const names = ['sheep_wool', 'sheep_heads', 'sheep_legs'];
+    [this.wool, this.head, this.legs].forEach((im, i) => {
+      im.name = names[i]!;
+      im.userData.kind = 'sheep';
+      im.castShadow = true;
+      im.frustumCulled = false;
+      im.count = 0;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(im);
+    });
+    this.wool.receiveShadow = true;
+    this.wool.setColorAt(0, C_WOOL);
+  }
+
+  update(sim: FlockSim, course: Course, dt: number, time: number, flash: FlashFn, fx: SheepFx | null): void {
+    const n = Math.min(sim.sheep.length, this.cap);
+    const SC = (sim.p.L / 12) * 0.9;
+    const { pos, scale, qYaw, qRoll, q, qT, mBody, mLegs, mLocal, mOut, col } = this.t;
+    for (let i = 0; i < n; i++) {
+      const s = sim.sheep[i];
+      // a lamb is small, a ram is big; POC-v15: a yearling is slight, the bellwether a little larger
+      const KS = SC * (s.kind === 'lamb' ? 0.62 : s.kind === 'ram' ? 1.28 : s.kind === 'yearling' ? sim.p.yearlingSize : s.kind === 'bell' ? 1.12 : 1);
+      scale.set(KS, KS, KS);
+      let st = this.rs.get(s);
+      if (!st) {
+        st = { yaw: s.facing, phase: (i * 2.399) % 6.283, amp: 0, graze: 0, roll: 0, seed: (i * 0.618034) % 1, slot: null, x: 0, y: 0 };
+        this.rs.set(s, st);
+      }
+      let x = s.pos.x;
+      let y = s.pos.y;
+      let speed = Math.hypot(s.vel.x, s.vel.y);
+      let face = s.facing;
+      if (s.through) {
+        if (!st.slot && speed < 0.5) {
+          st.slot = course.takeSlot(s.pos as Pt);
+          st.x = x;
+          st.y = y;
+        }
+        if (st.slot) {
+          const dx = st.slot.x - st.x;
+          const dy = st.slot.y - st.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.8) {
+            const v = Math.min(PEN_WALK * dt, d);
+            st.x += (dx / d) * v;
+            st.y += (dy / d) * v;
+            speed = PEN_WALK;
+            face = Math.atan2(dy, dx);
+          } else {
+            speed = 0;
+            face = st.slot.face;
+          }
+          x = st.x;
+          y = st.y;
+        }
+      }
+      st.yaw += angleDiff(face, st.yaw) * ease(10, dt);
+      st.amp += (Math.min(1, speed / 18) - st.amp) * ease(8, dt);
+      st.phase += speed * 0.55 * dt;
+      const grazing = !s.down && speed < 4 && (s.idle || s.through) && Math.sin(time * 0.35 + st.seed * 40) > -0.35;
+      st.graze += ((grazing ? 1 : 0) - st.graze) * ease(3, dt);
+      const stunned = fx?.stunned(s) ?? false;
+      st.roll += ((s.down ? 1 : stunned ? 0.85 : 0) - st.roll) * ease(6, dt); // assault: a stunned sheep is knocked flat too
+
+      qYaw.setFromAxisAngle(AX_Y, -st.yaw);
+      if (st.roll > 0.001) {
+        qRoll.setFromAxisAngle(AX_X, ((st.roll * Math.PI) / 2) * (st.seed < 0.5 ? 1 : -1));
+        q.multiplyQuaternions(qYaw, qRoll);
+      } else q.copy(qYaw);
+      pos.set(x, st.roll * 3.1 * SC, y);
+      mLegs.compose(pos, q, scale);
+      pos.y += Math.abs(Math.sin(st.phase)) * 0.35 * st.amp * SC;
+      mBody.compose(pos, q, scale);
+      this.wool.setMatrixAt(i, mBody);
+
+      const g = st.graze;
+      const pitch = lerp(0.14 - 0.12 * st.amp, -1.15, g) + Math.sin(time * 6 + st.seed * 90) * 0.06 * g;
+      pos.set(lerp(4.4, 5.0, g), lerp(9.0, 5.2, g), 0);
+      mLocal.compose(pos, qT.setFromAxisAngle(AX_Z, pitch), ONE);
+      this.head.setMatrixAt(i, mOut.multiplyMatrices(mBody, mLocal));
+
+      const amp = (s.trot ? 0.75 : 0.55) * st.amp;
+      for (let k = 0; k < 4; k++) {
+        mLocal.compose(this.hips[k]!, qT.setFromAxisAngle(AX_Z, Math.sin(st.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * amp), ONE);
+        this.legs.setMatrixAt(i * 4 + k, mOut.multiplyMatrices(mLegs, mLocal));
+      }
+      if (s.down) col.copy(fx?.killed(s) ? C_CHAR : C_DOWN); // assault: mortar kills are charred, crush injuries stay red
+      else col.copy(KIND_COL[s.kind as string] ?? C_WOOL).lerp(C_ALARM, clamp01(s.stress) * (s.kind === 'black' ? 0.6 : 1)); // stress tint, the 2D page's read-out
+      const fl = flash(s); // just scored → blink in the score's colour
+      if (fl) col.lerp(this.t.flash.setRGB(fl.r / 255, fl.g / 255, fl.b / 255, THREE.SRGBColorSpace), fl.k);
+      this.wool.setColorAt(i, col);
+    }
+    this.wool.count = this.head.count = n;
+    this.legs.count = n * 4;
+    for (const im of [this.wool, this.head, this.legs]) im.instanceMatrix.needsUpdate = true;
+    if (this.wool.instanceColor) this.wool.instanceColor.needsUpdate = true;
+  }
+}
+
+/** The non-mesh children of a baked node, in the prototype builder's order. */
+const groups = (o: THREE.Object3D) => o.children.filter((c) => !(c instanceof THREE.Mesh));
+
+// ---- the dog (a collie: body follows his travel, head holds the eye) --------------------------
+export class Dog {
+  readonly root: THREE.Object3D;
+  readonly body: THREE.Object3D;
+  readonly head: THREE.Object3D;
+  readonly tail: THREE.Object3D;
+  readonly legs: THREE.Object3D[];
+  yaw = 0;
+  headYaw = 0;
+  phase = 0;
+  lie = 0;
+  stalk = 0;
+  amp = 0;
+  rear = 0;
+
+  constructor(models: Models, scene: THREE.Object3D) {
+    this.root = models.dog.clone();
+    this.root.name = 'dog';
+    this.root.userData.kind = 'dog';
+    this.root.scale.setScalar(1.25);
+    this.body = this.root.children[0]!;
+    const [head, tail, ...legs] = groups(this.body);
+    this.head = head!;
+    this.tail = tail!;
+    this.legs = legs;
+    scene.add(this.root);
+  }
+
+  /** `manning`: the assault's battle stations, at the gun (he rears up on his hind legs). */
+  update(sim: FlockSim, dt: number, time: number, manning: boolean): void {
+    const d = sim.dog;
+    const speed = Math.hypot(d.vel.x, d.vel.y);
+    const want = speed > 6 ? Math.atan2(d.vel.y, d.vel.x) : d.facing;
+    this.yaw += angleDiff(want, this.yaw) * ease(10, dt);
+    this.root.position.set(d.pos.x, 0, d.pos.y);
+    this.root.rotation.y = -this.yaw;
+    const rel = Math.max(-1.4, Math.min(1.4, angleDiff(d.facing, this.yaw)));
+    this.headYaw += (rel - this.headYaw) * ease(12, dt);
+    const lying = d.command === 'lie_down' && speed < 8;
+    this.lie += ((lying ? 1 : 0) - this.lie) * ease(7, dt);
+    this.stalk += ((d.command === 'easy' || d.command === 'lean' ? 1 : d.command === 'walk_on' || d.shove ? 0.45 : 0) - this.stalk) * ease(5, dt); // lean: the crouched, leaning-in eye
+    this.amp += (Math.min(1, speed / 60) - this.amp) * ease(8, dt);
+    this.phase += speed * 0.32 * dt;
+    // battle stations: at the gun he rears up — the body tips back about the hips, forepaws out to the rifle
+    this.rear += ((manning ? 1 : 0) - this.rear) * ease(6, dt);
+    const th = this.rear * 1.1;
+    const HX = -2.9;
+    const HY = 4.3;
+    this.body.rotation.z = th;
+    this.body.position.x = HX - (HX * Math.cos(th) - HY * Math.sin(th));
+    this.body.position.y = -2.6 * this.lie - 0.9 * this.stalk * (1 - this.lie) + HY - (HX * Math.sin(th) + HY * Math.cos(th));
+    this.head.position.y = 7.0 - 0.9 * this.stalk * (1 - this.lie);
+    this.head.rotation.set(0, -this.headYaw, -0.18 * this.stalk - th * 0.85);
+    this.legs.forEach((leg, k) => {
+      const swing = Math.sin(this.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.75 * this.amp;
+      leg.rotation.z = lerp(lerp(swing, k < 2 ? 1.35 : 1.2, this.lie), k < 2 ? Math.PI / 2 - th : -th, this.rear);
+    });
+    this.tail.rotation.z = lerp(-0.93, -1.35, Math.min(1, speed / 80));
+    this.tail.rotation.x = d.atHeel ? Math.sin(time * 11) * 0.55 : 0; // a wag at heel
+  }
+}
+
+// ---- POC-v17: wandering bulls (sim.bulls) — large, black, horned; moving solids the sheep go round
+interface BullRig {
+  root: THREE.Object3D;
+  head: THREE.Object3D;
+  tail: THREE.Object3D;
+  legs: THREE.Object3D[];
+  yaw: number;
+  phase: number;
+  amp: number;
+  graze: number;
+}
+
+export class Bulls {
+  private readonly pool: BullRig[] = [];
+  constructor(
+    private readonly models: Models,
+    private readonly scene: THREE.Object3D,
+  ) {}
+
+  update(sim: FlockSim, dt: number, time: number): void {
+    const bulls = sim.bulls || [];
+    while (this.pool.length < bulls.length) {
+      const root = this.models.bull.clone(); // modelled at radius 1 (nose toward +x); root.scale = the bull's disc radius
+      root.name = `bull_${this.pool.length}`;
+      root.userData.kind = 'bull';
+      const body = root.children[0]!;
+      const [head, tail, ...legs] = groups(body);
+      this.pool.push({ root, head: head!, tail: tail!, legs, yaw: 0, phase: 0, amp: 0, graze: 0 });
+      this.scene.add(root);
+    }
+    this.pool.forEach((bm, i) => {
+      const b = bulls[i];
+      bm.root.visible = !!b;
+      if (!b) return;
+      const speed = Math.hypot(b.vx, b.vy);
+      bm.yaw += angleDiff(b.heading, bm.yaw) * ease(10, dt);
+      bm.root.position.set(b.x, 0, b.y);
+      bm.root.rotation.y = -bm.yaw;
+      bm.root.scale.setScalar(b.r);
+      bm.amp += (Math.min(1, speed / 12) - bm.amp) * ease(6, dt);
+      bm.graze += ((b.state === 'graze' ? 1 : 0) - bm.graze) * ease(1.5, dt);
+      bm.phase += speed * 0.22 * dt;
+      bm.head.rotation.z = -0.95 * bm.graze - 0.08 * bm.amp + (b.state === 'graze' ? Math.sin(time * 2.4 + i) * 0.05 : 0); // head down to graze
+      bm.legs.forEach((leg, k) => {
+        leg.rotation.z = Math.sin(bm.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.45 * bm.amp;
+      });
+      bm.tail.rotation.z = -0.12;
+      bm.tail.rotation.x = Math.sin(time * 1.7 + i * 2.1) * 0.35; // a slow swish
+    });
+  }
+}
+
+// ---- the handler, at the dog's home post by the gate -------------------------------------------
+/** A pace toward the gate from the home post, so the heeling dog isn't inside him. */
+export function handlerPos(sim: FlockSim): Pt {
+  const o = sim.dog.owner;
+  const g = sim.gate;
+  const dx = g.x - o.x;
+  const dy = g.y - o.y;
+  const d = Math.hypot(dx, dy) || 1;
+  return { x: o.x + (dx / d) * 13, y: o.y + (dy / d) * 13 };
+}
+
+export class Handler {
+  readonly root: THREE.Object3D;
+  yaw = 0;
+  constructor(models: Models, scene: THREE.Object3D) {
+    this.root = models.handler.clone();
+    this.root.name = 'handler';
+    this.root.userData.kind = 'handler';
+    scene.add(this.root);
+  }
+
+  update(sim: FlockSim, dt: number): void {
+    const h = handlerPos(sim);
+    this.root.position.set(h.x, 0, h.y);
+    this.yaw += angleDiff(Math.atan2(sim.gcm.y - h.y, sim.gcm.x - h.x), this.yaw) * ease(3, dt);
+    this.root.rotation.y = -this.yaw;
+  }
+}

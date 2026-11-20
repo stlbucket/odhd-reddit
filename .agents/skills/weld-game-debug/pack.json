@@ -1,0 +1,10 @@
+{
+  "name": "weld-game-debug",
+  "kind": "knowledge",
+  "version": "1.0.0",
+  "description": "Starter knowledge pack from the Weld threejs-vite template.",
+  "category": "project",
+  "author": "usr_weldtemplate",
+  "trust": "human",
+  "updated_at": "2026-11-19T00:00:00Z"
+}

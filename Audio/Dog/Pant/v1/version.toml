@@ -1,0 +1,74 @@
+key = "Dog.Pant"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f66dc34d73369d16ea3891b22171"
+path = "Audio/Takes/2026-11/b72982834e8be3f6.mp3"
+sha256 = "b72982834e8be3f69dc145d9f741580bee2103d7fbd46be0e47aba38e74901a9"
+
+[version]
+created_at = "2026-11-20T00:49:16.507728227Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f66dd8db762e915546f3c4ab0ed3"
+label = "Jason's prototype sounds (web/sheep), as they play there"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "approved"
+updated_at = "2026-11-20T01:02:03.955568075Z"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+status = "ok"
+
+[version.checks.key]
+notes = ["the principles set no key"]
+status = "skipped"
+
+[version.checks.loop_seam]
+entries = [0]
+notes = ["entry 0: the level jumps −7.3 dB at the loop seam"]
+status = "warning"
+
+[version.checks.loudness]
+entries = [0]
+notes = ["entry 0: −30.5 LUFS, target −18 (gain table +7.2 dB)", "entry 0: the −1 dBTP ceiling allows +7.2 dB of the +12.5 dB needed; it plays 5.3 LU under target (compress or limit the take)"]
+status = "warning"
+
+[version.decision]
+actor = "human"
+at = "2026-11-20T01:02:03.955568075Z"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+decision = "approve"
+
+[[version.entries]]
+index = 0
+role = "loop"
+take = "tk_01a1f66dc34d73369d16ea3891b22171"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "fa4e73a0db1fa5cf15c6a4ec4e0a01abb785741489a841d0698d12831cf5a636"
+size = 3002444
+
+[version.entries.measurements]
+gain_db = 7.2
+integrated_lufs = -30.5
+loudness_range_lu = 4.4
+true_peak_db = -8.2
+
+[version.entries.preview]
+artifact = "art_01a1f66d58a0730cb8013a3a41409f24"
+path = "00.m4a"
+role = "preview"
+sha256 = "c7a8ded860cddfae99a538bb49cf1e092228458198cc4c33fa3b4e74fd853573"
+size = 400154
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+slot = "aud_01a1f5e544ea734e87adb4f4882f0230"

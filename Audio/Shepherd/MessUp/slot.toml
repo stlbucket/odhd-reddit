@@ -1,0 +1,39 @@
+schema = 1
+
+[slot]
+area = "dialogue"
+category = "dialogue"
+created_at = "2026-11-19T22:55:37.964618972Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+description = "The shepherd swears at the dog: the full lines when it really messes up (a strike, or bolting far from the flock), the short ones now and then when the player is just not perfect (the flock splitting, a sheep straying, a sheep pushed hard, a bonus goal lost). Can be switched off in settings."
+id = "aud_01a1f605cdec746abd9b2ef664e60803"
+key = "Shepherd.MessUp"
+load = "lazy"
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "active"
+updated_at = "2026-11-20T00:46:54.586228189Z"
+
+[slot.claim]
+at = "2026-11-19T22:55:58.642226243Z"
+by = "usr_01a18e3156a273c29530c3069fc9b900"
+note = "Jason's own ElevenLabs takes"
+session = "ses_6b5fedac405d4a209efe71b7680eb76d"
+
+[slot.hook]
+status = "unknown"
+
+[slot.links]
+
+[slot.playback]
+ignores_time_dilation = false
+priority = 128
+space = "other"
+
+[slot.pool.select]
+cooldown_ms = 12000
+no_repeat = 1
+pitch_spread_cents = 0.0
+volume_spread_db = 0.0
+
+[slot.where]
+event = "a strike, the dog bolting, or a slip"

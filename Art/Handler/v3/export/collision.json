@@ -1,0 +1,27 @@
+{
+  "colliders": [
+    {
+      "center": [
+        -0.120761,
+        0.025796,
+        0.9984
+      ],
+      "height": 1.9968,
+      "name": "UCP_SM_Handler_00",
+      "part": null,
+      "radius": 0.3,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "capsule",
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_Handler",
+  "slot": "Handler"
+}

@@ -1,0 +1,24 @@
+# Weld's local output and caches
+.weld/out/
+.weld/cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.swp
+
+# Added by `weld game scaffold` (threejs-vite template)
+node_modules/
+dist/
+dist-smoke/
+coverage/
+*.tsbuildinfo
+public/decoders/
+*.log
+pnpm-debug.log*
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

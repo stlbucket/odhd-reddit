@@ -1,0 +1,77 @@
+schema = 1
+id = "lv_01a1f69f199f77b7a6b97a7607749f51"
+asset = "lib_01a1f5e772cc72688f4e5cb797ca2693"
+number = 2
+status = "approved"
+parent = "lv_01a1f5e77e9f74f99c7c1518bf3e8073"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Dog.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:02.269877Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Dog.glb"
+sha256 = "1a08db05776163c0c71a7e2d9a21fc12bf7109062c3a032a4cf2f89d96f09c68"
+size = 46708
+artifact = "art_01a1f69f15e2705db24dce465a1e1de6"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "c17f05221720895d797d79fcd44f420bffbac341f3d2c577b1098a0a1118d09c"
+size = 39710
+artifact = "art_01a1f69f16d07109a32be34779ba667f"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:04.382036955Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T01:54:03.581614Z"
+
+[[imports.variants]]
+index = 0
+hashes = ["1a08db05776163c0c71a7e2d9a21fc12bf7109062c3a032a4cf2f89d96f09c68"]
+engine_paths = ["public/assets/Dog/Dog.glb"]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Dog/Dog.glb"
+sha256 = "1a08db05776163c0c71a7e2d9a21fc12bf7109062c3a032a4cf2f89d96f09c68"
+size = 46708

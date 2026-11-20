@@ -1,0 +1,709 @@
+schema = 1
+id = "lv_01a1f6dcece576d6b4b060379934b8d0"
+asset = "lib_01a1f6ce2242746592c2b2643bce5d7c"
+number = 1
+status = "approved"
+
+[envelope]
+producer = "generator"
+
+[envelope.recipe]
+type = "generator"
+family = "judges_hut"
+family_hash = "sha256:faf2c8a2b3d30db122ae53e7629e05c7a8549a9e887ed90d619e5b6f1ce2db52"
+kit = "0.2.0"
+seed = 1
+
+[envelope.recipe.knobs]
+
+[envelope.recipe.source]
+repo = "Sheep"
+commit = "36641f066ca99a8c16ab1bb7438afd68df557f31"
+branch = "new-library-assets"
+
+[envelope.checks.qa]
+ok = true
+failed = []
+
+[[envelope.checks.qa.checks]]
+id = "scene_units"
+ok = true
+severity = "error"
+value = [
+    "METRIC",
+    1.0,
+]
+limit = [
+    "METRIC",
+    1.0,
+]
+msg = "metres, scale 1.0"
+
+[[envelope.checks.qa.checks]]
+id = "transforms_applied"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "LODs and collision have identity transforms"
+
+[[envelope.checks.qa.checks]]
+id = "pivot"
+ok = true
+severity = "error"
+value = 0.0
+limit = 0.001
+msg = "origin 0.0 m from the bottom_center point"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_sane"
+ok = true
+severity = "error"
+value = [
+    3.0,
+    2.016264,
+    2.625824,
+]
+limit = [
+    0.005,
+    50.0,
+]
+msg = "every dimension within 5 mm .. 50 m"
+
+[[envelope.checks.qa.checks]]
+id = "bbox_expected"
+ok = true
+severity = "info"
+value = [
+    3.0,
+    2.016264,
+    2.625824,
+]
+msg = "the expected size is the slot's size_m: size_slot checks it"
+
+[[envelope.checks.qa.checks]]
+id = "size_slot"
+ok = true
+severity = "error"
+value = [
+    3.0,
+    2.016264,
+    2.625824,
+]
+limit = [
+    3.0,
+    2.0,
+    2.6,
+]
+msg = "bbox within ±10% of the slot's size_m (worst 1.0%)"
+
+[[envelope.checks.qa.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 500
+limit = 6000
+msg = "LOD0 tris ≤ medium max"
+
+[[envelope.checks.qa.checks]]
+id = "tris_min"
+ok = true
+severity = "warn"
+value = 500
+limit = 300
+msg = "LOD0 tris ≥ medium min (may look plain)"
+
+[[envelope.checks.qa.checks]]
+id = "lod_count"
+ok = true
+severity = "warn"
+value = 3
+limit = 3
+msg = "LODs shipped vs tier"
+
+[[envelope.checks.qa.checks]]
+id = "lod_monotonic"
+ok = true
+severity = "error"
+value = [
+    500,
+    308,
+    124,
+]
+limit = "strictly decreasing"
+msg = "LOD tris strictly decrease"
+
+[[envelope.checks.qa.checks]]
+id = "lod_ratios"
+ok = true
+severity = "warn"
+value = [
+    1.0,
+    0.616,
+    0.248,
+]
+limit = [
+    1.0,
+    0.5,
+    0.25,
+]
+msg = "LOD ratios near the tier's"
+
+[[envelope.checks.qa.checks]]
+id = "non_manifold"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "non-manifold edges over all LODs"
+
+[[envelope.checks.qa.checks]]
+id = "loose_geometry"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "loose verts/edges"
+
+[[envelope.checks.qa.checks]]
+id = "zero_area_faces"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces under 1e-10 m²"
+
+[[envelope.checks.qa.checks]]
+id = "duplicate_verts"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "coincident unwelded verts inside one shell (LOD0)"
+
+[[envelope.checks.qa.checks]]
+id = "ngons"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with more than 4 verts"
+
+[[envelope.checks.qa.checks]]
+id = "normals_outward"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "closed shells with inward normals"
+
+[[envelope.checks.qa.checks]]
+id = "uv_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every LOD has UVMap"
+
+[[envelope.checks.qa.checks]]
+id = "uv_in_range"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces with UVs outside 0..1"
+
+[[envelope.checks.qa.checks]]
+id = "uv_palette_cells"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "faces whose UVs leave their palette colour's cell"
+
+[[envelope.checks.qa.checks]]
+id = "uv_degenerate"
+ok = true
+severity = "warn"
+value = 0
+limit = 0
+msg = "faces with zero UV area"
+
+[[envelope.checks.qa.checks]]
+id = "texel_density"
+ok = true
+severity = "info"
+msg = "no faces on a texture of the asset's own"
+
+[[envelope.checks.qa.checks]]
+id = "atlas_stretch"
+ok = true
+severity = "warn"
+value = 8.0
+limit = 6.0
+msg = "palette atlas texels per metre along the most stretched axis (10th percentile); below the limit the atlas smears across a long asset: give those parts a texture (b.texture + b.material)"
+
+[[envelope.checks.qa.checks]]
+id = "lightmap_uv"
+ok = true
+severity = "info"
+msg = "tier has no lightmap UVs (Unreal generates them on import)"
+
+[[envelope.checks.qa.checks]]
+id = "material_count"
+ok = true
+severity = "error"
+value = 1
+limit = 3
+msg = "materials on LOD0"
+
+[[envelope.checks.qa.checks]]
+id = "material_roles"
+ok = true
+severity = "error"
+value = ["M_JudgesHut_body"]
+limit = ["M_JudgesHut_body"]
+msg = "one material per role present"
+
+[[envelope.checks.qa.checks]]
+id = "texture_files"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "exported BC and ORM PNGs (and the asset's own maps)"
+
+[[envelope.checks.qa.checks]]
+id = "texture_pot"
+ok = true
+severity = "error"
+limit = "power of two"
+msg = "texture sides are powers of two"
+
+[envelope.checks.qa.checks.value]
+BC = [
+    256,
+    256,
+]
+ORM = [
+    256,
+    256,
+]
+
+[[envelope.checks.qa.checks]]
+id = "texture_size"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture side"
+
+[[envelope.checks.qa.checks]]
+id = "texture_colorspace"
+ok = true
+severity = "error"
+msg = "BC sRGB, ORM and N Non-Color"
+
+[envelope.checks.qa.checks.value]
+T_JudgesHut_BC = "sRGB"
+T_JudgesHut_ORM = "Non-Color"
+
+[envelope.checks.qa.checks.limit]
+BC = "sRGB"
+N = "Non-Color"
+ORM = "Non-Color"
+
+[[envelope.checks.qa.checks]]
+id = "texture_budget"
+ok = true
+severity = "info"
+value = 0
+msg = "no textures of its own (the palette atlas only)"
+
+[[envelope.checks.qa.checks]]
+id = "alpha_cards"
+ok = true
+severity = "info"
+value = 0
+msg = "no alpha cards"
+
+[[envelope.checks.qa.checks]]
+id = "naming"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "SM_/UCX_/UBX_/USP_/UCP_/SOCKET_/M_/T_ conventions"
+
+[[envelope.checks.qa.checks]]
+id = "path_length"
+ok = true
+severity = "error"
+value = 208
+limit = 240
+msg = "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/src/prj_01a1f568b09a77878ff64646b60ae091/Sheep/36641f066ca99a8c16ab1bb7438afd68df557f31/Content/Weld/Assets/JudgesHut/M_JudgesHut_body.uasset"
+
+[[envelope.checks.qa.checks]]
+id = "collision_present"
+ok = true
+severity = "error"
+value = [
+    "UBX_SM_JudgesHut_00",
+    "UBX_SM_JudgesHut_01",
+    "UBX_SM_JudgesHut_02",
+    "UBX_SM_JudgesHut_03",
+    "UBX_SM_JudgesHut_04",
+]
+limit = "≥ 1"
+msg = "UCX_/UBX_ collision objects"
+
+[[envelope.checks.qa.checks]]
+id = "collision_convex"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "every hull is convex"
+
+[[envelope.checks.qa.checks]]
+id = "collision_closed"
+ok = true
+severity = "error"
+value = []
+limit = 96
+msg = "hulls closed, ≤ 96 tris each"
+
+[[envelope.checks.qa.checks]]
+id = "collision_fit"
+ok = true
+severity = "info"
+msg = "every collision part is decomposed or authored"
+
+[[envelope.checks.qa.checks]]
+id = "sockets_present"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "required sockets"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "floor is the root part"
+part = "floor"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "walls touches floor"
+part = "walls"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "frame touches walls"
+part = "frame"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "bench touches walls"
+part = "bench"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "roof touches walls"
+part = "roof"
+
+[[envelope.checks.qa.checks]]
+id = "part_attached"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "flag touches roof"
+part = "flag"
+
+[[envelope.checks.qa.checks]]
+id = "part_min_thickness"
+ok = true
+severity = "error"
+value = 0.034999
+limit = 0.03
+msg = "thinnest section of flag"
+part = "flag"
+
+[[envelope.checks.qa.checks]]
+id = "palette_value"
+ok = true
+severity = "warn"
+value = []
+limit = 0.18
+msg = "colours below value 0.18 read black in engine"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_fbx"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported FBX matches (LODs, tris, bbox, names)"
+
+[[envelope.checks.qa.checks]]
+id = "roundtrip_glb"
+ok = true
+severity = "error"
+value = []
+limit = []
+msg = "re-imported GLB matches (tris, bbox, socket nodes)"
+
+[envelope.checks.judge]
+score = 6.0
+fixes = [
+    "Make the flag bigger: about 0.35 x 0.25 m -> 0.6 x 0.4 m, with the pole raised to about 0.8 m above the roof so it reads at iso distance",
+    "Lower the front half-wall: top edge about 1.1 m -> 0.9 m so more of the inside and the bench show through the opening",
+    "Colour the bench seat in rail (wood_light) instead of the dark interior wood so it stands out against the plank wall behind it",
+    "Bench seat at least 0.35 m deep and about 0.45 m high, set 0.15 m off the back wall so it doesn't merge with the planks",
+    "Remove or trim the small counter-ledge stub that sticks out about 0.1 m past the side walls at counter height (seen in the side and 3/4 views)",
+    "LOD2: fix the roof, where small bits of geometry poke through the roof edges; keep the roof a single clean slab",
+    "Roof slab about 0.06 m -> 0.1 m thick with a 0.15 m overhang at the front and back so the slope reads better",
+]
+summary = "This reads as a small wooden judges' booth. It has a single-pitch roof in roof_slate, plank walls striped in fence_post and rail, an open front facing -Y with a half-wall counter, a bench inside and a red flag on the roof. Size and pivot match the contract. The front is more of a counter window than a fully open side, but it still meets the brief. The weak points are a red flag too small to read from the game camera, a bench mostly hidden behind the high front wall, a small ledge stub on the sides, and loose bits on the LOD2 roof. The game shot shows only the menu screen, not the asset, so readability is scored from the contact sheet. Good enough for the game as is, with small issues."
+
+[envelope.checks.judge.defects]
+buried_detail = false
+floating_parts = false
+missing_parts = false
+unreadable = false
+wrong_scale = false
+z_fighting = false
+
+[envelope.checks.judge.rubric]
+construction = 6.0
+proportions = 6.0
+readability = 6.0
+silhouette = 6.0
+style = 6.0
+
+[envelope.checks.import]
+ok = true
+failed = []
+
+[[envelope.checks.import.checks]]
+id = "gltf_valid"
+ok = true
+severity = "error"
+value = 0
+limit = 0
+msg = "glTF validator: 0 error(s), 4 warning(s)"
+
+[[envelope.checks.import.checks]]
+id = "tris_budget"
+ok = true
+severity = "error"
+value = 500
+limit = 30000
+msg = "500 triangles (mobile limit 30000)"
+
+[[envelope.checks.import.checks]]
+id = "file_budget"
+ok = true
+severity = "error"
+value = 20
+limit = 3072
+msg = "20 KB (mobile limit 3072 KB)"
+
+[[envelope.checks.import.checks]]
+id = "texture_px_budget"
+ok = true
+severity = "error"
+value = 256
+limit = 1024
+msg = "largest texture 256 px (mobile limit 1024 px)"
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.813"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+job = "job_01a1f6db5fab73e9b91fd37a84f64ea2"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:30.032906Z"
+ai_generated = false
+digital_source_type = "algorithmicMedia"
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "report"
+path = "engine/import.json"
+sha256 = "2c172d7c3d1ea48f067a5b3e3d7bc30608ff9c8babbcf095d465ce2c972240eb"
+size = 1962
+artifact = "art_01a1f6dc0c2c735eb695e0313b7ae8d3"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_JudgesHut.fbx"
+sha256 = "9cc0836c04cd375ea9c937e1d02a1b4874e79e4b47358466bba47a37dad344a8"
+size = 51372
+artifact = "art_01a1f6db905d76dd8df1088524c41daf"
+engine = "unreal"
+
+[[variants.outputs]]
+role = "export"
+path = "export/SM_JudgesHut.glb"
+sha256 = "7cb4977b8372dbfab47938f93f377be5574518d9f43107339e0af4cc13d24ecf"
+size = 43376
+artifact = "art_01a1f6db92237187a8acff9e3a598b0a"
+
+[[variants.outputs]]
+role = "other"
+path = "export/collision.json"
+sha256 = "009f553a75ed42283e171adc022c2eb4ba978abfa1f70947b854796f6b171a55"
+size = 1810
+artifact = "art_01a1f6db9605774f84db167746021698"
+
+[[variants.outputs]]
+role = "other"
+path = "export/materials.json"
+sha256 = "a85f66aa620f89ac2035cf9086ead6062a11d10074c7d3611f61f6682c8e9856"
+size = 942
+artifact = "art_01a1f6db948d7216926ab83e19d63099"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_JudgesHut_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+artifact = "art_01a1f6db93bd75669873279c2de53d0b"
+
+[[variants.outputs]]
+role = "texture"
+path = "export/textures/T_JudgesHut_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267
+artifact = "art_01a1f6db941b7588b37c54a8addc7d12"
+
+[[variants.outputs]]
+role = "source"
+path = "generate/parts.json"
+sha256 = "76ec3af6cb362066086186811ec8783ddb63b086d8a9e178a70b657e2f8ea973"
+size = 1993
+artifact = "art_01a1f6db77367013b08d81f2faa1460c"
+
+[[variants.outputs]]
+role = "report"
+path = "judge/verdict.json"
+sha256 = "05bd3ce521e66e3e2f58b30e6f95fe80e599a000d3e87ff906671e8e928bd95f"
+size = 1972
+artifact = "art_01a1f6dcc07070f3899a983becb117c5"
+
+[[variants.outputs]]
+role = "source"
+path = "optimize/optimized.blend"
+sha256 = "9308b07e7248267ffdbe31ad4f2903392888d57e28cfd2b4ceeb6b6aabd99e5d"
+size = 636068
+artifact = "art_01a1f6db82237563a4ef2014986ec2ad"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/contact.png"
+sha256 = "6a382fe3ab09ca1546e7c32eaa401ee6b766b28a41a7f2970092ed6b0e6846f9"
+size = 1932060
+artifact = "art_01a1f6dbf55371bbb9cd3f0f01652eb1"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/hero.png"
+sha256 = "6e99cbe2abaec4b321dab8938a24caedd6d2bed718a61431338d0f0c2c469067"
+size = 829866
+artifact = "art_01a1f6dbf2cf762e8867261a4d430dc6"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/thumb.png"
+sha256 = "9b7dac58c3529eaa46d83623f0fec75a7f6419a37931710b4bba1a6386737af3"
+size = 220380
+artifact = "art_01a1f6dbf03d7508a8d48b7897f6e324"
+
+[[variants.outputs]]
+role = "preview"
+path = "render/wire.png"
+sha256 = "13a0ba812efd271554f1011153ae78e231833fb2d40fae9c53327458053530d6"
+size = 145799
+artifact = "art_01a1f6dbf8367016b9192f581d433019"
+
+[[variants.outputs]]
+role = "preview"
+path = "ue/game_shot.png"
+sha256 = "11c3c628cefa88316a3d07d4d6fab7714525574347c06a11fb309d43cce4d684"
+size = 126293
+artifact = "art_01a1f6dc0e8175ba8791a217ebecf852"
+
+[[variants.outputs]]
+role = "report"
+path = "validate/qa.json"
+sha256 = "bbf9895a914e2b0ca1cf8ca879d8f40a7da77d0bc300e191defb65acf847216e"
+size = 10187
+artifact = "art_01a1f6dba2e177c7936d84035e926a30"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T02:50:36.163016344Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "default"
+detail = "the game's default (generator)"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T02:52:41.335318Z"
+
+[[imports.variants]]
+index = 0
+hashes = [
+    "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb",
+    "7cb4977b8372dbfab47938f93f377be5574518d9f43107339e0af4cc13d24ecf",
+    "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376",
+]
+engine_paths = [
+    "public/assets/JudgesHut/SM_JudgesHut.glb",
+    "public/assets/JudgesHut/T_JudgesHut_BC.png",
+    "public/assets/JudgesHut/T_JudgesHut_ORM.png",
+]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/JudgesHut/SM_JudgesHut.glb"
+sha256 = "7cb4977b8372dbfab47938f93f377be5574518d9f43107339e0af4cc13d24ecf"
+size = 43376
+
+[[imports.variants.files]]
+path = "public/assets/JudgesHut/T_JudgesHut_BC.png"
+sha256 = "a38707435a02562fa13aea73105c8355bb98556a813dd368b73e8724f485b376"
+size = 4324
+
+[[imports.variants.files]]
+path = "public/assets/JudgesHut/T_JudgesHut_ORM.png"
+sha256 = "32adaa7e94269be20524910dbe4d0640e195a4a9dd7a0691508600f2a3f6c0bb"
+size = 1267

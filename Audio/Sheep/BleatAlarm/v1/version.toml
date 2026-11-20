@@ -1,0 +1,75 @@
+key = "Sheep.BleatAlarm"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f66dc775752e8ab32d4fa0c07163"
+path = "Audio/Takes/2026-11/67e4ac3658c26a53.mp3"
+sha256 = "67e4ac3658c26a530d1f3f7311766abdf54e8547f1442f4b5d994c57fa8f4d8a"
+
+[version]
+created_at = "2026-11-20T00:49:16.899809276Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f66dda6372e9806c83a75918fe8e"
+label = "Jason's prototype sounds (web/sheep), as they play there"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "approved"
+updated_at = "2026-11-20T01:02:12.165928188Z"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+entries = [0]
+notes = ["entry 0: 55 ms of silence at the start (trim it)"]
+status = "warning"
+
+[version.checks.key]
+notes = ["the principles set no key"]
+status = "skipped"
+
+[version.checks.loop_seam]
+notes = ["nothing in this version loops"]
+status = "skipped"
+
+[version.checks.loudness]
+entries = [0]
+notes = ["entry 0: −22.5 LUFS, target −18 (gain table +3.3 dB)", "entry 0: the −1 dBTP ceiling allows +3.3 dB of the +4.5 dB needed; it plays 1.2 LU under target (compress or limit the take)"]
+status = "warning"
+
+[version.decision]
+actor = "human"
+at = "2026-11-20T01:02:12.165928188Z"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+decision = "approve"
+
+[[version.entries]]
+index = 0
+role = "variant"
+take = "tk_01a1f66dc775752e8ab32d4fa0c07163"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "a75283d8ba852dd0858de2eb0e586cca72a70c42ade7235ec6ac7fda86a24152"
+size = 571814
+
+[version.entries.measurements]
+gain_db = 3.3
+integrated_lufs = -22.5
+loudness_range_lu = 0.8
+true_peak_db = -4.3
+
+[version.entries.preview]
+artifact = "art_01a1f66d726974cba30d3844e6358407"
+path = "00.m4a"
+role = "preview"
+sha256 = "df9a94f2bdaaf8ed996a0ac22ed38d41af8f8a058c41daa3adaf2ad687a0347a"
+size = 73967
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+slot = "aud_01a1f5e5436571349e73477a5a0d6c1a"

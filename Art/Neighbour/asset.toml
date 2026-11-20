@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce06e372a4848c8e2ce79dfeb8"
+name = "Neighbour"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "The comic neighbour who runs into the field after a sheep (the Hump Away side event): a scruffy middle-aged man in a flat cap, untucked shirt and wellies, mid-stride. About 21 tall (same scale as the Handler, 9 wide, 8 deep), standing on the ground at the origin, facing +Z. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

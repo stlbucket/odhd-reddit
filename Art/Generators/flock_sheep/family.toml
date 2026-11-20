@@ -1,0 +1,7 @@
+display_name = "Flock sheep (ram, lamb)"
+description = "Chunky low-poly toy sheep built from faceted wool lumps on stick legs with a dark face: a stocky ram with thick curled horns, and a small round lamb with long legs and big ears. Static meshes, facing -Y."
+tags = ["sheep", "ram", "lamb", "animal", "livestock", "flock", "wool", "horns", "lowpoly", "static"]
+kinds = ["ram", "lamb"]
+default_size_class = "medium"
+default_size_m = [0.7, 1.5, 1.2]
+sockets = []

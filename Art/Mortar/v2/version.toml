@@ -1,0 +1,77 @@
+schema = 1
+id = "lv_01a1f69f8fb3702eb16521612cea3831"
+asset = "lib_01a1f5e8f22a77fba75f78904cf78dcb"
+number = 2
+status = "approved"
+parent = "lv_01a1f5e8fd6070e8a6fa04b8bdcc5247"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Mortar.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:32.587661Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Mortar.glb"
+sha256 = "067a66343ea3bde1631730305514b6f0f4f3be23a2a4086407ad6735c35b8994"
+size = 13712
+artifact = "art_01a1f69f8c34709fb4f8a5c4e8d85387"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "5f95bfa95d83040524368692f46de29a377035466430ab4592dcdc09191ec673"
+size = 29019
+artifact = "art_01a1f69f8d3a7640b184e00fa6b39b76"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:34.612230282Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T01:46:38.668486Z"
+
+[[imports.variants]]
+index = 0
+hashes = ["067a66343ea3bde1631730305514b6f0f4f3be23a2a4086407ad6735c35b8994"]
+engine_paths = ["public/assets/Mortar/Mortar.glb"]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/Mortar/Mortar.glb"
+sha256 = "067a66343ea3bde1631730305514b6f0f4f3be23a2a4086407ad6735c35b8994"
+size = 13712

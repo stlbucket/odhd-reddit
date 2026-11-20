@@ -1,0 +1,28 @@
+{
+  "score": 5.8,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 6.0,
+    "construction": 5.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Trousers are brown (fence_post/hair_brown-like). Change them to the palette 'trousers' colour (#6f7f8c) so the legs stand apart from the cap and hair, and the boots stand apart from the legs",
+    "Close the visible gap at the knee between thigh and shin blocks (front view, right leg). Overlap the parts by >= 0.02 m",
+    "Remove the belt strip on the back of the shirt (rear view at about 0.95 m), or hide it under the hem. An untucked shirt should not show a belt over it",
+    "Make him look scruffier: offset one side of the shirt hem lower than the other by 0.06-0.08 m, and add 2-3 hair tufts of 0.04-0.06 m (hair_brown) sticking out under the cap at the sides and back",
+    "Exaggerate the run so it reads at iso distance: increase leg spread from about 0.35 m to >= 0.5 m heel-to-toe, pitch the torso forward 10-15 deg, and swing the arms to opposite extremes (about 40 deg)",
+    "LOD2 drops the cap and hair, leaving a bald skin cube. Keep the cap as one box (cap_tweed, about 12 tris) in LOD2",
+    "LOD1 has a stray triangle sliver on the right sleeve. Remove it or rebuild the sleeve as a clean box"
+  ],
+  "summary": "This is a blocky, voxel-style comic neighbour in a mid-stride run. He has a flat cap with a brim, an open-mouthed shocked face, a shirt worn untucked over the hips, and green wellies. All the parts the brief names are there, and the bbox (0.87 x 0.84 x 2.04 m) is within the target. Colours: the shirt reads as shirt_check, the wellies are the palette wellie colour, and the cap is cap_tweed. The trousers are brown rather than the palette trousers grey-blue, so the cap, hair and legs all fall into one brown family. He doesn't look scruffy yet: the shirt is a clean box and there's a belt strip showing on the back of an untucked shirt. The stride and arm swing are modest, so the chase pose will be weak from the iso camera. There is a small seam at the knee. LOD1 has a sliver artifact, and LOD2 loses the cap, which is his main identifier at distance. The game shot shows only the mode-select menu, not the asset, so I judged in-game readability from the contact sheet alone."
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "bbox": [
+      [
+        -0.2,
+        -0.20239,
+        0.2154
+      ],
+      [
+        0.2,
+        0.41044,
+        0.6154
+      ]
+    ],
+    "collide": "hull",
+    "faces": 264,
+    "min_thickness_m": null,
+    "name": "wool",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 440
+  },
+  {
+    "bbox": [
+      [
+        -0.1276,
+        -0.05708,
+        0.0
+      ],
+      [
+        0.1276,
+        0.32806,
+        0.3577
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "legs",
+    "parent": "wool",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.19691,
+        -0.41044,
+        0.41008
+      ],
+      [
+        0.19691,
+        -0.05705,
+        0.6669
+      ]
+    ],
+    "collide": "hull",
+    "faces": 66,
+    "min_thickness_m": null,
+    "name": "head",
+    "parent": "wool",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 116
+  }
+]

@@ -1,0 +1,54 @@
+schema = 1
+id = "lv_01a1f69f459f70ae81fcaa1fedcb2c28"
+asset = "lib_01a1f5e832ed714f9973dc7f070656d9"
+number = 2
+status = "needs_review"
+parent = "lv_01a1f5e83dbb74a19948e37da98775a5"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "Handler.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:13.003100Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "Handler.glb"
+sha256 = "686fcf70d9742d52bf9397027cc3649ea02dbb4d5e227217c218001166c9bd4d"
+size = 62760
+artifact = "art_01a1f69f4100759ca9f214106828f0b2"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "fe5e4d6bd1147fa20872a25451f3db6fba5ef7e0a7b7e8852d53dc41a2a95669"
+size = 40238
+artifact = "art_01a1f69f427b708aa975a36d3934a19f"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"

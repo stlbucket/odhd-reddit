@@ -1,0 +1,12 @@
+schema = 1
+id = "lib_01a1f5e7d31e7331ba84fae3f68a1adb"
+name = "Bull"
+kind = "static_mesh"
+status = "final"
+in_game = 2
+default_producer = "import"
+
+[producer_reason]
+kind = "person"
+by = "usr_01a1f57185577758ad40e87056d496ca"
+at = "2026-11-19T22:22:53.214436434Z"

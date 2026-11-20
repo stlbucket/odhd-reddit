@@ -1,0 +1,72 @@
+key = "Sheep.Move"
+schema = 1
+
+[[takes]]
+id = "tk_01a1f66dcd3a76fb8e77fb8511dee5e1"
+path = "Audio/Takes/2026-11/ba9ecbe43203b7ac.mp3"
+sha256 = "ba9ecbe43203b7ac7fbe342a8ad0ce4aa5c1bd787c177ddf12eb9c5b81a9fb32"
+
+[version]
+created_at = "2026-11-20T00:49:17.213024037Z"
+created_by = "usr_01a18e3156a273c29530c3069fc9b900"
+id = "av_01a1f66ddb9d7474a1b1bcf2c87ab462"
+label = "Jason's prototype sounds (web/sheep), as they play there"
+number = 1
+project = "prj_01a1f568b09a77878ff64646b60ae091"
+status = "approved"
+updated_at = "2026-11-20T01:02:16.430066705Z"
+
+[version.checks.budget]
+notes = ["no [audio.budgets] in .weld/project.toml"]
+status = "skipped"
+
+[version.checks.format]
+status = "ok"
+
+[version.checks.key]
+notes = ["the principles set no key"]
+status = "skipped"
+
+[version.checks.loop_seam]
+status = "ok"
+
+[version.checks.loudness]
+entries = [0]
+notes = ["entry 0: true peak −0.5 dBTP is over the −1 dBTP ceiling", "entry 0: −30.5 LUFS, target −18 (gain table −0.5 dB)", "entry 0: the −1 dBTP ceiling allows −0.5 dB of the +12.5 dB needed; it plays 13 LU under target (compress or limit the take)"]
+status = "warning"
+
+[version.decision]
+actor = "human"
+at = "2026-11-20T01:02:16.430066705Z"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+decision = "approve"
+
+[[version.entries]]
+index = 0
+role = "loop"
+take = "tk_01a1f66dcd3a76fb8e77fb8511dee5e1"
+
+[version.entries.file]
+path = "00.wav"
+role = "export"
+sha256 = "d7948f8963a1b66d9c69b8e5cfd2ac3099733266176f6f40eff31acd3e6d8a88"
+size = 12945644
+
+[version.entries.measurements]
+gain_db = -0.5
+integrated_lufs = -30.5
+loudness_range_lu = 10.2
+true_peak_db = -0.5
+
+[version.entries.preview]
+artifact = "art_01a1f66d942872aaa8d94502f4e5f1f9"
+path = "00.m4a"
+role = "preview"
+sha256 = "d52f01ba7d2b63e1caf21ef5c0c7dc21fa4212d84fbe6ac68d41fc08187bed8b"
+size = 1672444
+
+[version.entries.recipe]
+renderer = "weld 0.5.0; ffmpeg 8.1"
+
+[version.subject]
+slot = "aud_01a1f66babd4745383260737b1c15252"

@@ -1,0 +1,12 @@
+description = "Small round lamb, long legs for its size, big ears"
+kind = "lamb"
+length_m = 0.72
+height_m = 0.7
+width_m = 0.4
+legs_frac = 0.4
+[horns]
+on = false
+[head]
+size_frac = 0.36
+[ears]
+size_frac = 0.95

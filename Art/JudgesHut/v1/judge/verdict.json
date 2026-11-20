@@ -1,0 +1,28 @@
+{
+  "score": 6.0,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 6.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "Make the flag bigger: about 0.35 x 0.25 m -> 0.6 x 0.4 m, with the pole raised to about 0.8 m above the roof so it reads at iso distance",
+    "Lower the front half-wall: top edge about 1.1 m -> 0.9 m so more of the inside and the bench show through the opening",
+    "Colour the bench seat in rail (wood_light) instead of the dark interior wood so it stands out against the plank wall behind it",
+    "Bench seat at least 0.35 m deep and about 0.45 m high, set 0.15 m off the back wall so it doesn't merge with the planks",
+    "Remove or trim the small counter-ledge stub that sticks out about 0.1 m past the side walls at counter height (seen in the side and 3/4 views)",
+    "LOD2: fix the roof, where small bits of geometry poke through the roof edges; keep the roof a single clean slab",
+    "Roof slab about 0.06 m -> 0.1 m thick with a 0.15 m overhang at the front and back so the slope reads better"
+  ],
+  "summary": "This reads as a small wooden judges' booth. It has a single-pitch roof in roof_slate, plank walls striped in fence_post and rail, an open front facing -Y with a half-wall counter, a bench inside and a red flag on the roof. Size and pivot match the contract. The front is more of a counter window than a fully open side, but it still meets the brief. The weak points are a red flag too small to read from the game camera, a bench mostly hidden behind the high front wall, a small ledge stub on the sides, and loose bits on the LOD2 roof. The game shot shows only the menu screen, not the asset, so readability is scored from the contact sheet. Good enough for the game as is, with small issues."
+}

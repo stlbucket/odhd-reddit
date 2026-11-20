@@ -1,0 +1,178 @@
+[
+  {
+    "bbox": [
+      [
+        -0.20271,
+        -0.40019,
+        0.0
+      ],
+      [
+        0.20149,
+        0.41819,
+        0.49885
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "wellies",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.20061,
+        -0.21183,
+        0.34665
+      ],
+      [
+        0.19939,
+        0.31089,
+        1.01
+      ]
+    ],
+    "collide": "hull",
+    "faces": 30,
+    "min_thickness_m": null,
+    "name": "legs",
+    "parent": "wellies",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 60
+  },
+  {
+    "bbox": [
+      [
+        -0.26561,
+        -0.15819,
+        0.83
+      ],
+      [
+        0.26439,
+        0.20861,
+        1.67
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "body",
+    "parent": "legs",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.40742,
+        -0.22662,
+        1.20671
+      ],
+      [
+        0.42282,
+        0.3219,
+        1.57329
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "arms",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  },
+  {
+    "bbox": [
+      [
+        -0.43488,
+        -0.41819,
+        0.915
+      ],
+      [
+        0.43488,
+        0.40181,
+        1.445
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "forearms",
+    "parent": "arms",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.18711,
+        -0.24469,
+        1.61
+      ],
+      [
+        0.18589,
+        0.15831,
+        1.98
+      ]
+    ],
+    "collide": "hull",
+    "faces": 24,
+    "min_thickness_m": null,
+    "name": "head",
+    "parent": "body",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 48
+  },
+  {
+    "bbox": [
+      [
+        -0.23212,
+        -0.18969,
+        1.674
+      ],
+      [
+        0.2309,
+        0.17496,
+        1.96511
+      ]
+    ],
+    "collide": "hull",
+    "faces": 36,
+    "min_thickness_m": null,
+    "name": "hair",
+    "parent": "head",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 72
+  },
+  {
+    "bbox": [
+      [
+        -0.17821,
+        -0.2741,
+        1.93665
+      ],
+      [
+        0.17699,
+        0.19051,
+        2.04
+      ]
+    ],
+    "collide": "hull",
+    "faces": 12,
+    "min_thickness_m": null,
+    "name": "cap",
+    "parent": "head",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 24
+  }
+]

@@ -1,0 +1,7 @@
+display_name = "Judges' hut"
+description = "Small open-fronted wooden judges' hut for a sheepdog trial: plank walls, a mono-pitch roof, a counter and a bench inside, a red trial flag on a pole on the roof. Low-poly, flat-shaded toy style; open side faces -Y."
+tags = ["hut", "shed", "booth", "judges", "trial", "building", "wood", "flag", "farm", "lowpoly"]
+kinds = ["open"]
+default_size_class = "medium"
+default_size_m = [3.0, 2.0, 2.6]
+sockets = []

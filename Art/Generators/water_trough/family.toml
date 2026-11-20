@@ -1,0 +1,7 @@
+display_name = "Field water trough"
+description = "Galvanised steel field water trough with rolled rim, end seams and water showing, on two skid feet. Low-poly, flat-shaded toy style, long axis along X."
+tags = ["trough", "water", "farm", "field", "galvanised", "livestock", "prop", "lowpoly"]
+kinds = ["galvanised"]
+default_size_class = "small"
+default_size_m = [1.8, 0.6, 0.5]
+sockets = []

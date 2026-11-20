@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "slot": "Rosette",
+  "kind": "model",
+  "target": "preview",
+  "profile": "mobile",
+  "files": [
+    {
+      "path": "/Users/peteshima/Library/Application Support/dev.weld.weld/assets2/runs/run_01a1f6db6db570b1bf17e8e1107872c5/engine/SM_Rosette.glb",
+      "bytes": 24236,
+      "format": "glb"
+    }
+  ],
+  "checks": [
+    {
+      "id": "gltf_valid",
+      "ok": true,
+      "severity": "error",
+      "value": 0,
+      "limit": 0,
+      "msg": "glTF validator: 0 error(s), 4 warning(s)"
+    },
+    {
+      "id": "tris_budget",
+      "ok": true,
+      "severity": "error",
+      "value": 484,
+      "limit": 30000,
+      "msg": "484 triangles (mobile limit 30000)"
+    },
+    {
+      "id": "file_budget",
+      "ok": true,
+      "severity": "error",
+      "value": 24,
+      "limit": 3072,
+      "msg": "24 KB (mobile limit 3072 KB)"
+    },
+    {
+      "id": "texture_px_budget",
+      "ok": true,
+      "severity": "error",
+      "value": 256,
+      "limit": 1024,
+      "msg": "largest texture 256 px (mobile limit 1024 px)"
+    }
+  ],
+  "validator": {
+    "errors": 0,
+    "warnings": 4,
+    "infos": 4,
+    "hints": 0,
+    "messages": [
+      "VALUE_NOT_IN_LIST: Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png'). (/images/0/mimeType)",
+      "VALUE_NOT_IN_LIST: Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png'). (/images/1/mimeType)",
+      "IMAGE_UNRECOGNIZED_FORMAT: Image format not recognized. (/images/0)",
+      "IMAGE_UNRECOGNIZED_FORMAT: Image format not recognized. (/images/1)"
+    ]
+  },
+  "stats": {
+    "triangles": 484,
+    "vertices": 924,
+    "meshes": 1,
+    "materials": 1,
+    "textures": 2,
+    "max_texture_px": 256,
+    "bytes": 24236
+  },
+  "warnings": [
+    "glTF validator: 4 warning(s): VALUE_NOT_IN_LIST: Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png'). (/images/0/mimeType)"
+  ],
+  "manifest": false,
+  "optimizer": "gltf-transform"
+}

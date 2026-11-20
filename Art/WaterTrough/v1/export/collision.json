@@ -1,0 +1,30 @@
+{
+  "colliders": [
+    {
+      "center": [
+        0.0,
+        0.0,
+        0.25
+      ],
+      "name": "UBX_SM_WaterTrough_00",
+      "part": null,
+      "rotation_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shape": "box",
+      "size": [
+        1.8,
+        0.6,
+        0.5
+      ],
+      "source": "authored"
+    }
+  ],
+  "frame": "blender_z_up_metres",
+  "kit": "0.2.0",
+  "mesh": "SM_WaterTrough",
+  "slot": "WaterTrough"
+}

@@ -1,0 +1,26 @@
+{
+  "score": 6.2,
+  "rubric": {
+    "silhouette": 6.0,
+    "proportions": 6.0,
+    "readability": 6.0,
+    "style": 7.0,
+    "construction": 6.0
+  },
+  "defects": {
+    "floating_parts": false,
+    "missing_parts": false,
+    "wrong_scale": false,
+    "unreadable": false,
+    "buried_detail": false,
+    "z_fighting": false
+  },
+  "fixes": [
+    "LOD2 (136 tris): it drops the crook, sunglasses and beard. Keep the crook as a 4-sided shaft plus a 3-segment hook, and keep the two lenses as single quads. Get the budget back from the coat and the legs.",
+    "LOD1 (318 tris): the crook hook collapses into a bent spike. Keep >= 6 segments on the hook arc.",
+    "Crook shaft diameter ~0.03 m -> >= 0.045 m so it still reads from the iso camera.",
+    "Coat hem: flare the lower 0.3 m of the coat panels outward by ~0.04 m and add a slight back vent so the coat is less of a straight box from the side and rear.",
+    "The right hand only touches the front face of the crook. Wrap it round the shaft: hand box 0.08 m -> 0.10 m wide, centred on the shaft axis."
+  ],
+  "summary": "This reads clearly as a weathered shepherd. He has the long open coat in handler_robe with robe_trim hems, a light shirt, grey-blue trousers, brown boots, a brown beard, a cap_tweed flat cap and dark two-lens sunglasses. The tall crook is in his right hand and planted at boot level. He faces +X and the bbox matches the target. The construction is clean and nothing floats. The blocky voxel-like style is coherent. The weaknesses are a boxy coat silhouette, a slightly large head and a thin crook shaft that may get lost at iso distance. The LODs also lose the defining props: LOD2 has no crook or glasses, and LOD1's hook is mangled. The in-game shot only shows the mode-select menu, so the asset isn't visible in it and I scored readability in game from the contact sheet alone."
+}

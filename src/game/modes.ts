@@ -1,0 +1,68 @@
+import { buildParams, SETTINGS } from './sim';
+
+/**
+ * The three ways to play, one view (web/sheep/3d.html and the two pages that differ from it):
+ *   pasture      3d.html: the open course; owner 2026-11-18: no drive gates on the 3D pasture
+ *   competition  3d-competition.html: a clean field, 4–6 numbered gates in order, a small flock
+ *   assault      3d-assault.html: the pasture plus wolf-mortar teams (sim/assault.ts)
+ */
+export const MODES = ['pasture', 'competition', 'assault'] as const;
+export type Mode = (typeof MODES)[number];
+
+export function isMode(v: unknown): v is Mode {
+  return typeof v === 'string' && (MODES as readonly string[]).includes(v);
+}
+
+/** `?mode=` (or anything else) → a mode, or null when it names none. */
+export function parseMode(v: string | null | undefined): Mode | null {
+  return isMode(v) ? v : null;
+}
+
+/** The ScoreUI page key each prototype page used (part of every localStorage key). */
+export const PAGE_KEY: Record<Mode, string> = {
+  pasture: 'pasture-3d',
+  competition: 'competition-3d',
+  assault: 'assault-3d',
+};
+
+export interface ModeInfo {
+  icon: string;
+  title: string;
+  blurb: string;
+  go: string;
+}
+
+/** The start menu's cards (web/sheep/index.html, without the 2D page). */
+export const MODE_INFO: Record<Mode, ModeInfo> = {
+  pasture: {
+    icon: '🏞️',
+    title: 'Pasture',
+    blurb: 'Work the dog round the flock and pen every sheep through the gate. Orbit, top, handler and dog cameras.',
+    go: 'play Pasture →',
+  },
+  competition: {
+    icon: '🏁',
+    title: 'Competition',
+    blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then into the pen. Press A to watch the dog run it.',
+    go: 'play Competition →',
+  },
+  assault: {
+    icon: '🐺',
+    title: 'Assault',
+    blurb: 'The pasture under fire: two-wolf mortar teams come over the hills and shell the flock while you pen it.',
+    go: 'play Assault →',
+  },
+};
+
+/** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed. */
+export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
+  const p = buildParams(SETTINGS) as Record<string, unknown>;
+  p.seed = seed >>> 0;
+  p.randomSeedOnLoad = false;
+  if (mode === 'pasture') p.driveGateMax = 0;
+  if (mode === 'competition') {
+    p.course = 'competition';
+    p.sheepCount = 8;
+  }
+  return p;
+}

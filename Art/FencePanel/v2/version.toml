@@ -1,0 +1,77 @@
+schema = 1
+id = "lv_01a1f69f2dd4728d88906c8ea7eb5b7e"
+asset = "lib_01a1f5ea6ed871dba36666cd15b29f1f"
+number = 2
+status = "approved"
+parent = "lv_01a1f5ea78e8733ea00868677621a2c3"
+
+[envelope]
+producer = "import"
+
+[envelope.recipe]
+type = "import"
+source = "hand"
+name = "Sheep web prototype (tools/export-assets.cjs)"
+original_files = [
+    "FencePanel.glb",
+    "preview.png",
+]
+
+[envelope.checks]
+
+[envelope.provenance]
+weld_version = "0.5.1-canary.808"
+node = "nod_01a169c002fb75b09a2459bef9d22209"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:08.152189Z"
+ai_generated = true
+digital_source_type = "trainedAlgorithmicMedia"
+
+[[envelope.provenance.licenses]]
+id = "ISC"
+
+[envelope.provenance.licenses.flags]
+
+[[variants]]
+index = 0
+
+[[variants.outputs]]
+role = "export"
+path = "FencePanel.glb"
+sha256 = "50d8e4c5b32d1da9fd9b639fb68d64996ab41d3076ccff4483f7cc610b1bad35"
+size = 4536
+artifact = "art_01a1f69f2b6d715aa1e693e4d3020aab"
+
+[[variants.outputs]]
+role = "preview"
+path = "preview.png"
+sha256 = "0d3183fdee889efe31b3fda2968223ed7e76c4422a95fe2a1550ba6f3956e978"
+size = 31136
+artifact = "art_01a1f69f2bcb7055a6bdbf0ea2fc6b8e"
+
+[decision]
+decision = "approve"
+actor = "auto_approve"
+by = "usr_01a169c003d070d98d03cefbfe2180a4"
+at = "2026-11-20T01:43:09.552924717Z"
+note = "auto (owner policy)"
+
+[route_reason]
+kind = "person"
+detail = "Re-add of the earlier version's identical file so it reaches the repo and the web game (Weld #987/#988); the earlier version's files never committed"
+
+[[imports]]
+engine = "web"
+reason = "approve"
+at = "2026-11-20T01:55:09.174471Z"
+
+[[imports.variants]]
+index = 0
+hashes = ["50d8e4c5b32d1da9fd9b639fb68d64996ab41d3076ccff4483f7cc610b1bad35"]
+engine_paths = ["public/assets/FencePanel/FencePanel.glb"]
+imported = true
+
+[[imports.variants.files]]
+path = "public/assets/FencePanel/FencePanel.glb"
+sha256 = "50d8e4c5b32d1da9fd9b639fb68d64996ab41d3076ccff4483f7cc610b1bad35"
+size = 4536

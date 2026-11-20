@@ -1,0 +1,131 @@
+# One Dude and His Dog (Sheep) asset manifest (Weld assets v2, contract §2).
+# Slots here are the generator-built library assets (assets v3 builds the assets.toml slot of the
+# library asset's name). Sizes are metres (x, y, z); the game's models are in units of 0.1 m.
+# Kit conventions: +Z up, -Y is the front (glTF +Z). The Handler faces +X (the game yaws it so).
+# Art direction: docs/vision/art-direction.md (low-poly, flat-shaded toy diorama).
+
+[project]
+camera = "iso"
+tier = "mobile"
+
+[review]
+auto_approve_min = 6.0
+human = []
+require_no_defects = true
+
+[tiers.mobile]
+small  = [50, 3000]
+medium = [300, 6000]
+hero   = [1000, 12000]
+lods = [1.0, 0.5, 0.25]
+materials_max = 3
+texture_max = 1024
+detail = { level = 3, segs = 16, segs_small = 8, bevel = 0.0, bevel_segs = 0 }
+
+# ---- characters (static meshes) ---------------------------------------------------------
+
+[[slot]]
+name = "Handler"
+family = "handler"
+size_class = "medium"
+size_m = [0.73, 0.92, 2.08]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "the Dude, the player's shepherd: weathered British shepherd in a long open waxed coat (one shell with sleeves and arms), light shirt, grey-blue trousers, brown boots, brown beard, flat cap, dark sunglasses (two lenses and a bridge), a tall wooden shepherd's crook in his right hand planted on the ground; calm relaxed stance; faces +X; 2.08 m tall"
+
+[[slot]]
+name = "Neighbour"
+family = "neighbour"
+size_class = "medium"
+size_m = [0.9, 0.8, 2.1]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "the comic neighbour running after a sheep: scruffy middle-aged man in a flat cap, untucked shirt and wellies, mid-stride; 2.1 m tall, 0.9 wide, 0.8 deep; faces -Y (glTF +Z)"
+
+[[slot]]
+name = "Ram"
+family = "flock_sheep"
+kind = "ram"
+preset = "ram"
+size_class = "medium"
+size_m = [0.7, 1.5, 1.2]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "the stubborn ram: stocky chunky sheep with thick curled horns, dark face and legs, cream wool; 1.5 m long, 1.2 m tall, 0.7 m wide; faces -Y"
+
+[[slot]]
+name = "Lamb"
+family = "flock_sheep"
+kind = "lamb"
+preset = "lamb"
+size_class = "small"
+size_m = [0.4, 0.8, 0.7]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "a lamb: small round fluffy sheep, short face, long legs for its size, white wool, dark face; 0.8 m long, 0.7 m tall, 0.4 m wide; faces -Y"
+
+# ---- props ----------------------------------------------------------------------------------
+
+[[slot]]
+name = "DryStoneWall"
+family = "dry_stone_wall"
+size_class = "medium"
+size_m = [3.2, 0.4, 0.9]
+pivot = "bottom_center"
+sockets = ["start", "end"]
+tier = "T0"
+brief = "British dry-stone wall segment that tiles end to end: stacked flat grey stones with a row of upright coping stones on top; 3.2 m long along X, 0.9 m tall, 0.4 m thick"
+
+[[slot]]
+name = "HayBale"
+family = "hay_bale"
+size_class = "small"
+size_m = [1.0, 1.2, 1.2]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "round hay bale lying on its curved side, golden straw, spiral wrap visible on the flat ends; 1.2 m diameter, 1.0 m wide (axis along X)"
+
+[[slot]]
+name = "WaterTrough"
+family = "water_trough"
+size_class = "small"
+size_m = [1.8, 0.6, 0.5]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "galvanised field water trough with water showing; 1.8 m long along X, 0.6 m wide, 0.5 m tall"
+
+[[slot]]
+name = "Stile"
+family = "stile"
+size_class = "small"
+size_m = [1.0, 0.6, 1.2]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "wooden stile for climbing over a wall or fence: two posts with a crossbar and a step plank on either side; 1.0 m wide, 1.2 m tall, 0.6 m deep"
+
+[[slot]]
+name = "JudgesHut"
+family = "judges_hut"
+size_class = "medium"
+size_m = [3.0, 2.0, 2.6]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "sheepdog-trial judges' hut: small open-fronted wooden shed with a sloped roof, a little bench inside and a red trial flag on the roof; 3.0 m wide, 2.0 m deep, 2.6 m tall; open side faces -Y"
+
+[[slot]]
+name = "Rosette"
+family = "rosette"
+size_class = "small"
+size_m = [0.4, 0.05, 0.6]
+pivot = "bottom_center"
+sockets = []
+tier = "T0"
+brief = "prize rosette from a sheepdog trial: round pleated ribbon in red and gold, a button centre and two hanging tails; 0.4 m across, 0.6 m tall with tails, 0.05 m thick, standing upright, front facing -Y"

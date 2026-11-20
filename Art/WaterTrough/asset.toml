@@ -1,0 +1,7 @@
+schema = 1
+id = "lib_01a1f6ce1ac47623b3b326adac4d7781"
+name = "WaterTrough"
+kind = "static_mesh"
+status = "final"
+in_game = 1
+brief = "A stone or galvanised field water trough with water showing: about 18 long, 5 tall, 6 wide, base on the ground at the origin, long axis along X. Low-poly, flat-shaded toy-diorama style (docs/vision/art-direction.md): chunky readable silhouette from above on a phone, simple vertex colours, no textures."

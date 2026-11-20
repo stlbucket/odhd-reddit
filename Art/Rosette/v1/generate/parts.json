@@ -1,0 +1,90 @@
+[
+  {
+    "bbox": [
+      [
+        -0.13193,
+        0.00384,
+        0.0
+      ],
+      [
+        0.13193,
+        0.02484,
+        0.41758
+      ]
+    ],
+    "collide": "hull",
+    "faces": 22,
+    "min_thickness_m": null,
+    "name": "tails",
+    "parent": null,
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 32
+  },
+  {
+    "bbox": [
+      [
+        -0.20098,
+        -0.01265,
+        0.20007
+      ],
+      [
+        0.20098,
+        0.02454,
+        0.60202
+      ]
+    ],
+    "collide": "hull",
+    "faces": 128,
+    "min_thickness_m": null,
+    "name": "outer",
+    "parent": "tails",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 236
+  },
+  {
+    "bbox": [
+      [
+        -0.12874,
+        -0.02484,
+        0.27231
+      ],
+      [
+        0.12874,
+        0.01573,
+        0.52978
+      ]
+    ],
+    "collide": "hull",
+    "faces": 72,
+    "min_thickness_m": null,
+    "name": "inner",
+    "parent": "outer",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 144
+  },
+  {
+    "bbox": [
+      [
+        -0.066,
+        -0.02472,
+        0.33827
+      ],
+      [
+        0.066,
+        -0.00036,
+        0.46381
+      ]
+    ],
+    "collide": "hull",
+    "faces": 52,
+    "min_thickness_m": null,
+    "name": "button",
+    "parent": "inner",
+    "role": "body",
+    "sharp_angle_deg": 0.0,
+    "tris": 72
+  }
+]
