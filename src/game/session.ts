@@ -217,6 +217,16 @@ export class Session {
     return !!this.sim.leaveIt();
   }
 
+  /** Take these: the flocklet in reach becomes the dog's working flock. False: there is none. */
+  takeThese(): boolean {
+    return !!this.sim.takeThese();
+  }
+
+  /** Leave these: the dog works the whole flock again. False: he has no flocklet taken. */
+  leaveThese(): boolean {
+    return !!this.sim.leaveThese();
+  }
+
   /** Battle stations is live (assault). */
   get battle(): boolean {
     return this.mode === 'assault' && !!assault.battle;

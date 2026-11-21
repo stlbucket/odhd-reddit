@@ -64,6 +64,8 @@ describe('files and lines', () => {
     expect(commandKey('SHOVE')).toBe('Shepherd.Command.Shove');
     expect(commandKey('TAKE THIS')).toBe('Shepherd.Command.TakeThis');
     expect(commandKey('LEAVE IT')).toBe('Shepherd.Command.LeaveIt');
+    expect(commandKey('TAKE THESE')).toBe('Shepherd.Command.TakeThese');
+    expect(commandKey('LEAVE THESE')).toBe('Shepherd.Command.LeaveThese');
     expect(commandKey('BATTLE STATIONS')).toBeNull();
     expect(commandKey('HEEL NIP')).toBeNull();
   });

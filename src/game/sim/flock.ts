@@ -42,6 +42,7 @@ export class FlockSim {
       impulse: null, impulseFactor: 1, nip: null,
       flankEasy: false, lieSide: 0, // POC-v10 variants: C11 gentle flank / D4 offset down
       avoidSide: 0,                 // which way round the obstacle he is currently skirting (0 = clear)
+      these: false,                 // owner 2026-11-21: Take these (a flocklet is his working flock, `work`)
       takeLost: 0,                  //   …and how many taken ewes have got out of his pressure radius this course
       take: -1,                     // owner 2026-11-21: Take this (the golden ewe he works alone, her index), -1 when none
       comeIn: null,                 // owner 2026-11-21: Come In ({i: the golden ewe, t}), null when none
@@ -501,7 +502,7 @@ export class FlockSim {
     // flanks and drives are computed round (step) — until it rejoins the rest
     // or he is told to look back again. False: nobody is left behind.
     if (cmd === 'look_back') {
-      if (d.work) { d.work = null; d.take = -1 }
+      if (d.work) { d.work = null; d.take = -1; d.these = false }
       else {
         const idx: any[] = []
         this.sheep.forEach((s: any, i: any) => { if (!s.through && !s.down && !s.lost) idx.push(i) })
@@ -754,7 +755,7 @@ export class FlockSim {
   comeInRadius() { return this.p.R_flee * this.p.comeInRadiusFrac }
   comeInTarget() {
     const d = this.dog
-    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.comeIn || d.take >= 0) return -1 // (not while he has one taken)
+    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.comeIn || d.take >= 0) return -1 // (not while he has one taken; with a flocklet taken it still is)
     let best = -1, bestD = this.comeInRadius()
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
@@ -803,7 +804,7 @@ export class FlockSim {
   takeThis(i: any) {
     const d = this.dog, s = this.sheep[i]
     if (!s || s.through || s.down || s.lost) return false
-    d.take = i; d.work = new Set([s])
+    d.take = i; d.these = false; d.work = new Set([s]) // (out of a taken flocklet too: she alone is his now)
     this.reworkFlock()
     return true
   }
@@ -813,6 +814,48 @@ export class FlockSim {
     d.take = -1; d.work = null
     this.reworkFlock()
     this.countCommand('leave_it') // Quiet Hand / Few words: a command like any other
+    return true
+  }
+  // TAKE THESE (owner 2026-11-21): while the dog is within takeTheseFrac of his pressure radius (half of
+  // R_flee) of a FLOCKLET the pad offers Take These. A flocklet is a cluster of sheep (clusterLabels) other
+  // than the largest one on the field, which is the main flock. takeTheseTarget() is its sheep (indices), or
+  // null. Taken (takeThese()), `d.these` is set and `d.work` is the flocklet: every command, and the herd
+  // outline, is computed round it; its sheep yield straight to the dog (flee) and it and the other sheep
+  // ignore each other (ownSide). It is fixed at the press: a sheep that strays from it is still his. Come In
+  // is still offered on a golden ewe in reach; a green turn then takes her alone (takeThis). It ends on LEAVE
+  // THESE (leaveThese()), a look back, a new course, or when all of it is penned, down or lost (pruneWork).
+  takeTheseTarget() {
+    const p = this.p, d = this.dog
+    if (this.run.finished || this.interaction || this.standoff || d.nip || d.comeIn || d.take >= 0 || d.these) return null
+    const idx: any[] = []
+    let near = -1, nearD = p.R_flee * p.takeTheseFrac
+    this.sheep.forEach((s: any, i: any) => {
+      if (s.through || s.down || s.lost) return
+      idx.push(i)
+      const dd = vec2.dist(s.pos, d.pos)
+      if (dd <= nearD) { nearD = dd; near = i }
+    })
+    if (near < 0) return null
+    const { labels, mainLabel } = this.clusterLabels(idx)
+    const pick = labels.get(near)
+    if (pick === mainLabel) return null // the main flock is not a flocklet
+    return idx.filter((i: any) => labels.get(i) === pick)
+  }
+  takeThese() {
+    const t = this.takeTheseTarget()
+    if (!t) return false
+    const d = this.dog
+    d.these = true; d.take = -1; d.work = new Set(t.map((i: any) => this.sheep[i]))
+    this.reworkFlock()
+    this.countCommand('take_these') // Quiet Hand / Few words: a command like any other
+    return true
+  }
+  leaveThese() {
+    const d = this.dog
+    if (!d.these) return false
+    d.these = false; d.work = null
+    this.reworkFlock()
+    this.countCommand('leave_these')
     return true
   }
   // THE TURN (owner 2026-11-21): the golden ewe's confrontation, started by Come In
@@ -1170,7 +1213,7 @@ export class FlockSim {
     }                               // inherit the previous drive (bit the v5 P6 harness)
     this.run.commands = 0           // …and that recall is not the player's
     this.blackPanic = null          // FO8: where a panicking black sheep stands (last tick), or null
-    if (this.dog) { this.dog.take = -1; this.dog.takeLost = 0; this.dog.work = null } // a new course: nothing is taken, nobody is left behind
+    if (this.dog) { this.dog.take = -1; this.dog.takeLost = 0; this.dog.these = false; this.dog.work = null } // a new course: nothing is taken, nobody is left behind
     this.standoff = null; this.goldTurn = null; this.interaction = null; this.standoffCool = 0 // the dog's interaction radius and the stand-off game (updateStandoff)
   }
 
@@ -2193,8 +2236,7 @@ export class FlockSim {
         return b.group === a.group && !b.wanderer
       })
     }
-    const tk = this.dog ? this.dog.take : -1 // take this: the taken ewe is the dog's, and the others do not gather to her either
-    if (tk >= 0) cand = cand.filter((n: any) => n.j !== tk)
+    cand = this.ownSide(i, cand) // take this / take these: what he has taken and the rest do not gather to each other
     const k = Math.min(p.cohN, cand.length)
     const bw = a.idle ? null : this.bellFor(i) // FO9: an alert sheep near the bellwether goes where she goes
     if (k === 0 && !bw) return { x: 0, y: 0 }
@@ -2217,9 +2259,19 @@ export class FlockSim {
   // standing group any micro-drift self-reinforces into a perpetual ~7 px/s
   // glide — measured, not hypothetical. Unpressured sheep don't align;
   // threatened sheep keep it (herding flow unchanged).
+  // Take this / take these (owner 2026-11-21): the sheep the dog has taken (`d.work`) and the rest of the
+  // flock ignore each other. Of `nbrs` (neighborsOf), only those on sheep i's own side of that line.
+  ownSide(i: any, nbrs: any) {
+    const d = this.dog
+    if (!d || !d.work || !(d.take >= 0 || d.these)) return nbrs
+    const w = d.work, mine = w.has(this.sheep[i])
+    return nbrs.filter((n: any) => w.has(this.sheep[n.j]) === mine)
+  }
+
   alignment(i: any, nbrs: any) {
     const p = this.p
     if (this.sheep[i].idle) return { x: 0, y: 0 }
+    nbrs = this.ownSide(i, nbrs)
     let vx = 0, vy = 0, c = 0
     for (const n of nbrs) {
       if (n.d >= p.r_align) break
@@ -2828,7 +2880,7 @@ export class FlockSim {
     if (sp) T += sp.t
     a.stress = T
     if (a.stand) return { x: 0, y: 0 }        //   …and standing, yields nothing
-    if (d.take === i) {                       // take this: she is his, and yields to whatever she feels of him: no standing him off, no protest, no panic
+    if (d.take === i || (d.these && d.work && d.work.has(a))) { // take this / take these: she is his, and yields to whatever she feels of him: no standing him off, no protest, no panic
       a.protest = 0
       const f = vec2.scale(dir, T)
       const tg = vec2.norm(vec2.sub(p.goal, a.pos))
@@ -3431,6 +3483,12 @@ export class FlockSim {
   // nobody else is left, or one of its sheep is back within clusterDist of the rest.
   pruneWork() {
     const d = this.dog, w = d.work, d2 = this.p.clusterDist * this.p.clusterDist
+    if (d.these) { // take these: his until leave these, or all of it is gone
+      let n = 0
+      for (const s of this.sheep) { if (!w.has(s)) continue; if (s.through || s.down || s.lost) w.delete(s); else n++ }
+      if (!n) { d.these = false; d.work = null }
+      return
+    }
     if (d.take >= 0) { // take this: his until leave it, she is gone, or she is out of his pressure radius
       const s = this.sheep[d.take]
       if (!s || s.through || s.down || s.lost) { d.take = -1; d.work = null }

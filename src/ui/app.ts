@@ -10,7 +10,7 @@ import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED } from './controls';
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
-import { PadUI } from './pad';
+import { PadUI, type SpecialId } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
@@ -146,6 +146,14 @@ export class App {
     this.pad.leaveItBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       this.leaveIt();
+    });
+    this.pad.takeTheseBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.takeThese();
+    });
+    this.pad.leaveTheseBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.leaveThese();
     });
     // the golden ewe's turn is a timing press too
     this.pad.turnBtn.addEventListener('pointerdown', (ev) => {
@@ -333,18 +341,29 @@ export class App {
   }
 
   /**
-   * The space bar (owner 2026-11-21): the one key for whatever special action is on offer, and the press that reads a
-   * gamelet's timer. In order: Turn while a golden ewe's ring is live, the nip on a stand-off's bar, a heel nip when
-   * there is something to nip, Come In when a golden ewe is in reach. Leave It is not on it (V): the press that
-   * wins a ewe must not also let her go.
+   * The space bar (owner 2026-11-21): the one key for the special button that is up beside the pad (`specialsUp`), and
+   * the press that reads a gamelet's timer: Turn, the nip, Come In, Take These. With TWO buttons up, space presses the
+   * right-hand one and shift-space the left-hand one, whichever they are. With one up, space (shift or not) presses
+   * it, unless it is Leave It or Leave These (V): the press that wins a ewe must not also let her go.
    */
-  special(): void {
-    const sim = this.s.sim;
-    const gt = sim.goldTurn as { phase: string } | null;
-    if (gt) {
-      if (gt.phase === 'ring') this.turn();
-    } else if (sim.standoff || sim.nipTarget() >= 0) this.heelNip();
-    else if (sim.comeInTarget() >= 0) this.comeIn();
+  special(shift = false): void {
+    const up = this.specialsUp;
+    const press: Record<SpecialId, () => void> = {
+      turn: () => this.turn(),
+      nip: () => this.heelNip(),
+      comeIn: () => this.comeIn(),
+      takeThese: () => this.takeThese(),
+      leaveIt: () => this.leaveIt(),
+      leaveThese: () => this.leaveThese(),
+    };
+    if (up.length >= 2) {
+      // two buttons: the first is nearest the pad, so it is the right-hand one unless the pad is on the left
+      const padLeft = this.doc.body.classList.contains('pad-left');
+      const [left, right] = padLeft ? [up[0]!, up[1]!] : [up[1]!, up[0]!];
+      return press[shift ? left : right]();
+    }
+    const only = up[0];
+    if (only && only !== 'leaveIt' && only !== 'leaveThese') press[only]();
   }
 
   /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius). */
@@ -357,6 +376,9 @@ export class App {
     this.s.turn();
   }
 
+  /** The special buttons up beside the pad this frame, nearest the pad first (standoffFrame). */
+  private specialsUp: SpecialId[] = [];
+
   /** How many taken ewes have got away this course (sim `dog.takeLost`), as of last frame. */
   private takeLost = 0;
 
@@ -367,6 +389,20 @@ export class App {
     this.sound.command('LEAVE IT');
   }
 
+  /** Take these: the flocklet within half his pressure radius becomes the dog's working flock. */
+  takeThese(): void {
+    if (!this.s.takeThese()) return;
+    this.pad.flash('TAKE THESE');
+    this.sound.command('TAKE THESE');
+  }
+
+  /** Leave these: the commands work the whole flock again. */
+  leaveThese(): void {
+    if (!this.s.leaveThese()) return;
+    this.pad.flash('LEAVE THESE');
+    this.sound.command('LEAVE THESE');
+  }
+
   /** The stand-off game's bar: shown while a ram stands the dog off, the marker where the sim's bar is; each result is called out, a nip that lands squeals. */
   private standoffFrame(): void {
     const sim = this.s.sim;
@@ -375,14 +411,26 @@ export class App {
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
     const nip = so ? on && so.phase === 'bar' : sim.nipTarget() >= 0;
-    this.pad.showNip(nip);
-    this.pad.showComeIn(!nip && !this.startOpen && sim.comeInTarget() >= 0); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
     const gt = sim.goldTurn as { phase: 'ring' | 'turn' | 'bolt' } | null;
-    this.pad.showTurn(!!gt && gt.phase === 'ring' && !this.startOpen); // the golden ewe's ring is live
-    const lost = ((sim.dog as { takeLost?: number }).takeLost ?? 0);
+    const dog = sim.dog as { take: number; these: boolean; takeLost?: number };
+    const lost = dog.takeLost ?? 0;
     if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
     this.takeLost = lost;
-    this.pad.showLeaveIt(!nip && !(gt && gt.phase === 'ring') && !this.startOpen && (sim.dog as { take: number }).take >= 0); // he has a golden ewe taken
+    // the special buttons, nearest the pad first; a game's own press (turn, the bar's nip) has the place to itself
+    const up: SpecialId[] = [];
+    if (!this.startOpen) {
+      if (gt && gt.phase === 'ring') up.push('turn'); // the golden ewe's ring is live
+      else if (so) { if (nip) up.push('nip'); }
+      else {
+        if (nip) up.push('nip');
+        else if (sim.comeInTarget() >= 0) up.push('comeIn'); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
+        if (sim.takeTheseTarget()) up.push('takeThese'); // a flocklet within half his pressure radius
+        if (dog.take >= 0) up.push('leaveIt'); // he has a golden ewe taken
+        else if (dog.these) up.push('leaveThese'); // …or a flocklet
+      }
+    }
+    this.pad.showSpecials(up);
+    this.specialsUp = up;
     if (gt) {
       // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); each result is called out
       const phase = `turn:${gt.phase}`;
@@ -511,7 +559,7 @@ export class App {
     if (k === 'escape' && this.sheepCard.isOpen) return this.sheepCard.close();
     if (k === ' ') {
       ev.preventDefault(); // never the page's scroll
-      if (!ev.repeat) this.special(); // a held key is one press
+      if (!ev.repeat) this.special(ev.shiftKey); // a held key is one press; with two buttons up, shift is the left-hand one
       return;
     }
     // battle stations: ⌘⇧B (Ctrl⇧B off the Mac); a browser may keep that chord, so plain B works too
@@ -530,7 +578,8 @@ export class App {
         n: () => this.heelNip(),
         i: () => this.comeIn(),
         t: () => this.turn(),
-        v: () => this.leaveIt(),
+        v: () => ((this.s.sim.dog as { these: boolean }).these ? this.leaveThese() : this.leaveIt()),
+        g: () => this.takeThese(),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
         // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).

@@ -104,6 +104,8 @@ par. What keeps players coming back:
 | Come in | while a golden ewe is inside the gold ring round the dog: he goes straight in on her and her game, the turn, starts | I (or space) | in game |
 | Turn | the golden ewe's game: the camera goes over the top of her, the dog holds in a corner of the shot, and a marker goes round a ring that is a quarter green. On the green she walks away from her herdlet; on the red (or with no press) she bolts through it. Green +10000 and Take This; a bolt −50000 | T (or space) | in game |
 | Leave it | after Take This every command works that one golden ewe; Leave It gives the dog the whole flock back | V | in game |
+| Take these | while the dog is within half his pressure radius of a small group apart from the main flock: that group becomes his flock (commands, outline), gives way to him directly and ignores the other sheep. Come In is still offered beside it | G (or space) | in game |
+| Leave these | gives the dog the whole flock back | V | in game |
 | Battle stations | Assault only: man the fence guns | B | pad (Assault) |
 | **Bark** | new, decided: a one-shot startle burst. Every sheep within a wide radius (bigger than the flee radius) feels a sharp spike of threat for about a second, eye cone or not. It unsticks a standing ram or a refusing group from a distance, but stresses everyone nearby and can tip them into panic | W | keys only (button removed 2026-11-20) |
 | **Shove** | new, decided: for about 2 s the dog walks straight in on the group in front of him, ignoring his trail gap, then drops back to his last command. Forces a group stuck at a gate or the pen mouth; high stress, risk of rushed pens | S | none (button removed 2026-11-20, key and the walk-on-from-easy pulse 2026-11-21; the sim verb stays) |

@@ -22,6 +22,10 @@ const USED = 'sheep.controlsUsed.v1';
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
  */
+/** The special buttons beside the pad (Pad.showSpecials). */
+export const SPECIAL_IDS = ['turn', 'nip', 'comeIn', 'takeThese', 'leaveIt', 'leaveThese'] as const;
+export type SpecialId = (typeof SPECIAL_IDS)[number];
+
 export class PadUI {
   private readonly flashEl: HTMLElement;
   private readonly padEl: HTMLElement;
@@ -43,6 +47,9 @@ export class PadUI {
   readonly comeInBtn: HTMLButtonElement;
   readonly turnBtn: HTMLButtonElement;
   readonly leaveItBtn: HTMLButtonElement;
+  readonly takeTheseBtn: HTMLButtonElement;
+  readonly leaveTheseBtn: HTMLButtonElement;
+  private readonly specials: Record<SpecialId, HTMLButtonElement>;
   private readonly placed = new Map<HTMLElement, string>();
 
   constructor(
@@ -65,6 +72,9 @@ export class PadUI {
     this.comeInBtn = doc.getElementById('come-in-btn') as HTMLButtonElement;
     this.turnBtn = doc.getElementById('turn-btn') as HTMLButtonElement;
     this.leaveItBtn = doc.getElementById('leave-it-btn') as HTMLButtonElement;
+    this.takeTheseBtn = doc.getElementById('take-these-btn') as HTMLButtonElement;
+    this.leaveTheseBtn = doc.getElementById('leave-these-btn') as HTMLButtonElement;
+    this.specials = { turn: this.turnBtn, nip: this.nipBtn, comeIn: this.comeInBtn, takeThese: this.takeTheseBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -260,27 +270,21 @@ export class PadUI {
     this.padEl.dataset.pressure = String(level);
   }
 
-  /** The nip button is only up while a nip can happen: two command buttons wide and two high, beside the grid on the side away from the screen's edge, bottoms level. */
-  showNip(on: boolean): void {
-    this.place(this.nipBtn, on);
+  /**
+   * The special buttons (nip, come in, turn, leave it, take these, leave these) are only up while their action is on offer.
+   * Each is two command buttons wide and two high, bottoms level with the grid. `on` lists the ones to show, in order: the
+   * first sits beside the grid on the side away from the screen's edge, the next beside that one, going away from the pad
+   * (owner 2026-11-21: Come In and Take These can be up together). Every other one is hidden.
+   */
+  showSpecials(on: SpecialId[]): void {
+    for (const id of SPECIAL_IDS) {
+      const slot = on.indexOf(id);
+      this.place(this.specials[id], slot);
+    }
   }
 
-  /** Come In takes the nip button's place and size (the two are never up together: app.ts gives the nip the place). */
-  showComeIn(on: boolean): void {
-    this.place(this.comeInBtn, on);
-  }
-
-  /** Turn has the same place and size while a golden ewe's ring is live (neither of the other two is up then). */
-  showTurn(on: boolean): void {
-    this.place(this.turnBtn, on);
-  }
-
-  /** Leave it has the place while the dog has a golden ewe taken (app.ts gives a nip the place when one can happen). */
-  showLeaveIt(on: boolean): void {
-    this.place(this.leaveItBtn, on);
-  }
-
-  private place(btn: HTMLButtonElement, on: boolean): void {
+  private place(btn: HTMLButtonElement, slot: number): void {
+    const on = slot >= 0;
     btn.hidden = !on;
     const cell = on ? this.nipAnchor?.getBoundingClientRect() : null;
     if (!cell) return;
@@ -291,7 +295,8 @@ export class PadUI {
     const gapY = parseFloat(cs.rowGap) || 0;
     const w = Math.round(cell.width * 2 + gapX);
     const h = Math.round(cell.height * 2 + gapY);
-    const x = Math.round(padLeft ? grid.right + gapX : grid.left - gapX - w);
+    const out = slot * (w + gapX); // how far out from the grid this slot starts
+    const x = Math.round(padLeft ? grid.right + gapX + out : grid.left - gapX - w - out);
     const y = Math.round(grid.bottom - h);
     const at = `${x},${y},${w},${h}`;
     if (at === this.placed.get(btn)) return;

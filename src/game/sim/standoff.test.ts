@@ -741,6 +741,63 @@ describe('the one-kind games', () => {
     }
   });
 
+  it('take these: a flocklet within half his pressure radius becomes his flock, until leave these', () => {
+    const sim = new Session('golden', 42).sim;
+    sim.step(DT);
+    type S = { pos: { x: number; y: number }; group: number; kind: string };
+    const sheep = sim.sheep as S[];
+    const by = [0, 1, 2].map((g) => sheep.filter((q) => q.group === g));
+    const centre = (qs: S[]) => ({ x: qs.reduce((a, q) => a + q.pos.x, 0) / qs.length, y: qs.reduce((a, q) => a + q.pos.y, 0) / qs.length });
+    const R = (sim.p as { R_flee: number }).R_flee;
+    const beside = (qs: S[], gap: number) => { // the dog `gap` px from the nearest sheep of the group, on the side away from its centre
+      const c = centre(qs);
+      const far = qs.reduce((a, q) => (Math.hypot(q.pos.x - c.x, q.pos.y - c.y) > Math.hypot(a.pos.x - c.x, a.pos.y - c.y) ? q : a));
+      const dx = far.pos.x - c.x, dy = far.pos.y - c.y, dd = Math.hypot(dx, dy) || 1;
+      Object.assign(sim.dog, { pos: { x: far.pos.x + (dx / dd) * gap, y: far.pos.y + (dy / dd) * gap }, vel: { x: 0, y: 0 } });
+    };
+    const [large, , small] = by as [S[], S[], S[]];
+    beside(large, 20);
+    expect(sim.takeTheseTarget()).toBeNull(); // the largest group is the main flock, not a flocklet
+    beside(small, R / 2 + 15);
+    expect(sim.takeTheseTarget()).toBeNull(); // not near enough
+    expect(sim.takeThese()).toBe(false);
+    beside(small, R / 2 - 10);
+    const t = sim.takeTheseTarget() as number[];
+    expect(t.map((i) => sheep[i]).sort()).toEqual([...small].sort());
+
+    const whole = sim.computeGCM(true);
+    const before = sim.run.commands;
+    expect(sim.takeThese()).toBe(true);
+    expect(sim.run.commands).toBe(before + 1);
+    expect(sim.dog.these).toBe(true);
+    expect(sim.takeTheseTarget()).toBeNull(); // he has one
+    const c = centre(small);
+    expect(Math.hypot(sim.gcm.x - c.x, sim.gcm.y - c.y)).toBeLessThan(1e-6); // his flock is the flocklet
+    expect(sim.hull.length).toBeGreaterThan(0);
+    expect(sim.hull.every((h: { x: number; y: number }) => small.some((q) => q.pos === h || (q.pos.x === h.x && q.pos.y === h.y)))).toBe(true); // the outline goes round it alone
+    // it and the others ignore each other, and its sheep give way to him directly
+    const i = sheep.indexOf(small[0]!);
+    const side = sim.ownSide(i, sim.neighborsOf(i)) as { j: number }[];
+    expect(side.length).toBe(small.length - 1);
+    expect(side.every((n) => small.includes(sheep[n.j]!))).toBe(true);
+    const j = sheep.indexOf(large[0]!);
+    expect((sim.ownSide(j, sim.neighborsOf(j)) as { j: number }[]).some((n) => small.includes(sheep[n.j]!))).toBe(false);
+    // come in is still offered on its golden ewe
+    const gold = small.find((q) => q.kind === 'golden')!;
+    Object.assign(sim.dog, { pos: { x: gold.pos.x - 30, y: gold.pos.y }, vel: { x: 0, y: 0 } });
+    expect(sim.comeInTarget()).toBe(sheep.indexOf(gold));
+    run(sim, 5); // it does not end by itself
+    expect(sim.dog.these).toBe(true);
+
+    expect(sim.leaveThese()).toBe(true);
+    expect(sim.dog.these).toBe(false);
+    expect(sim.dog.work).toBeNull();
+    const now = sim.computeGCM(true);
+    expect(Math.hypot(sim.gcm.x - now.x, sim.gcm.y - now.y)).toBeLessThan(1e-6);
+    expect(Math.hypot(now.x - whole.x, now.y - whole.y)).toBeLessThan(120); // (the whole flock again; it has moved a little meanwhile)
+    expect(sim.leaveThese()).toBe(false);
+  });
+
   it('gold rush: three groups, one large, one medium, one small, each with one golden ewe, the same for a seed', () => {
     expect(parseMode('golden')).toBe('golden');
     expect(modeParams('golden', 7)).toMatchObject({ sheepCount: 42, goldenPerGroup: 1, driveGateMax: 0 });

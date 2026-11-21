@@ -111,7 +111,18 @@ const leaveIt: Control = {
   text: 'After a Turn on the green the shepherd calls Take This, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Come In. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Come In is offered meanwhile.',
 };
 
-export const COMMON: Control[] = [thatllDo, heelNip, comeIn, turn, leaveIt, battle];
+const takeThese: Control = {
+  cmd: 'take_these', html: 'take <span class="w2">these</span>', name: 'Take these', keys: 'G / space',
+  what: 'work one small group and not the flock',
+  text: 'Offered while the dog is within half his pressure radius of a small group of sheep standing apart from the main flock. Take These makes that group his flock: every command works it alone, the outline goes round it, its sheep give way to him directly and it and the other sheep ignore each other. If a golden ewe is in reach Come In is still offered, and the two buttons sit side by side. Leave These (V) gives him the whole flock back.',
+};
+const leaveThese: Control = {
+  cmd: 'leave_these', html: 'leave <span class="w2">these</span>', name: 'Leave these', keys: 'V',
+  what: 'let go of the group he took',
+  text: 'Only offered after Take These. The dog lets go of the group and every command works the whole flock again.',
+};
+
+export const COMMON: Control[] = [thatllDo, heelNip, comeIn, turn, leaveIt, takeThese, leaveThese, battle];
 
 const ARCADE: Pad = {
   id: 'arcade',

@@ -106,6 +106,8 @@ export const COMMAND_LINES: Record<string, string> = {
   'HUMP AWAY': 'HumpAway',
   'TAKE THIS': 'TakeThis', // the golden ewe's turn, on the green (owner 2026-11-21): no line recorded yet, so it is silent
   'LEAVE IT': 'LeaveIt', // …and letting her go again: no line recorded yet
+  'TAKE THESE': 'TakeThese', // a flocklet (owner 2026-11-21): no line recorded yet
+  'LEAVE THESE': 'LeaveThese',
 };
 
 /** The key the shepherd says for a pad label, or null (BATTLE STATIONS, HEEL NIP: no line). */
