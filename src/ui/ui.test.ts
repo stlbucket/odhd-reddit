@@ -360,7 +360,8 @@ describe('sheep card', () => {
     expect(row(f, 'pace')).toBe('still');
     expect(row(f, 'working')).toBe('the whole flock');
     expect(row(f, 'commands')).toBe('0');
-    Object.assign(s.dog, { command: 'come_by', steady: true, vel: { x: s.p.dogVMax / 2, y: 0 }, take: 3, work: new Set([s.sheep[3]]) });
+    const g = s.sheep.findIndex((q: { kind: string }) => q.kind === 'golden');
+    Object.assign(s.dog, { command: 'come_by', steady: true, vel: { x: s.p.dogVMax / 2, y: 0 }, take: g, work: new Set([s.sheep[g]]) });
     expect(dogDoing(s).text).toBe('come by, steady');
     expect(row(dogFacts(s), 'pace')).toBe('50% of flat out');
     expect(row(dogFacts(s), 'working')).toBe('one golden ewe');

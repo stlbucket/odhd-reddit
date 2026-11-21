@@ -442,7 +442,7 @@ export class App {
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
     const nip = so ? on && so.phase === 'bar' : sim.nipTarget() >= 0;
-    const gt = sim.goldTurn as { phase: 'ring' | 'turn' | 'bolt' } | null;
+    const gt = sim.goldTurn as { i: number; phase: 'ring' | 'turn' | 'bolt'; cycle: number; cycles: number } | null;
     const dog = sim.dog as { take: number; these: boolean; takeLost?: number };
     const lost = dog.takeLost ?? 0;
     if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
@@ -478,10 +478,14 @@ export class App {
     }
     this.taking = taking;
     if (gt) {
-      // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); a bolt is called out (a green press ends the game on the spot: above)
-      const phase = `turn:${gt.phase}`;
+      // the turn (the golden ewe's, and the lamb's, black sheep's and yearling's with more rings): the ring is in the scene (view/turn-ring.ts); a bolt is called out (a green press ends the game on the spot: above)
+      const phase = `turn:${gt.phase}:${gt.cycle}`;
       if (phase !== this.soPhase) {
-        this.pad.flash(gt.phase === 'ring' ? 'GOLDEN EWE' : 'SHE BOLTS');
+        const kind = (sim.sheep[gt.i] as { kind: string } | undefined)?.kind ?? 'golden';
+        const who = ((SPECIAL_KINDS as { id: string; label: string }[]).find((k) => k.id === kind)?.label ?? kind).toUpperCase();
+        // a game of several rings (lamb, black sheep, yearling) says which one is live
+        this.pad.flash(gt.phase !== 'ring' ? 'SHE BOLTS' : gt.cycles > 1 ? `${gt.cycle ? 'AGAIN' : who} · ${gt.cycle + 1} OF ${gt.cycles}` : who);
+        if (gt.phase === 'ring' && gt.cycle) this.settings.buzz(30);
         if (gt.phase !== 'ring') this.settings.buzz([40, 40, 40]);
       }
       this.soPhase = phase;

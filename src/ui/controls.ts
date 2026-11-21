@@ -90,13 +90,13 @@ const heelNip: Control = {
 };
 const takeThis: Control = {
   cmd: 'take_this', html: 'take <span class="w2">this</span>', name: 'Take this', keys: 'I / space',
-  what: 'go in on a golden ewe and meet her',
-  text: 'Only offered while a golden ewe is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off. The button only appears while there is a golden ewe in reach: it flashes gold where the nip button shows.',
+  what: 'go in on a special sheep and start her game',
+  text: 'Only offered while a golden ewe, a lamb, a black sheep or a yearling is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off. The button only appears while there is one of them in reach: it flashes gold where the nip button shows.',
 };
 const turn: Control = {
   cmd: 'turn', html: 'turn', name: 'Turn', keys: 'T / space',
-  what: 'the golden ewe\'s game: press on the green',
-  text: 'Only offered in the golden ewe\'s game, which Take This starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. About a seventh of the ring (15%) is green, on the side away from her group, and the rest is red. The marker goes round about once a second, and faster the more worked up she is: twice as fast at her most nervous, so settle her before you go in. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This again, for she is the dog\'s now: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. The button flashes green where the nip button shows; T and space press it too.',
+  what: 'a special sheep\'s game: press on the green',
+  text: 'Only offered in the game of a golden ewe, lamb, black sheep or yearling, which Take This starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. About a seventh of the ring (15%) is green, on the side away from her group, and the rest is red. The marker goes round about once a second, and faster the more worked up she is: twice as fast at her most nervous, so settle her before you go in. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This again, for she is the dog\'s now: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. A golden ewe has one ring to hit and pays 10,000. The others have more, and every one must be hit: a lamb two (50,000), a black sheep three (100,000), a yearling four (200,000). After each hit the green moves somewhere else on the ring and the marker turns back the other way; a yearling\'s goes either way, at random. One miss and she bolts back to her group, a short dash that soon dies away. The button flashes green where the nip button shows; T and space press it too.',
 };
 const battle: Control = {
   cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
@@ -107,7 +107,7 @@ const battle: Control = {
 /** Under the grid on both pads (static buttons in index.html). */
 const leaveIt: Control = {
   cmd: 'leave_it', html: 'leave <span class="w2">it</span>', name: 'Leave it', keys: 'V',
-  what: 'let go of the golden ewe he took',
+  what: 'let go of the sheep he took',
   text: 'Take This and then a Turn on the green give the dog the golden ewe: the shepherd calls Take This again, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Take This. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Take This is offered meanwhile.',
 };
 

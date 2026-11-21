@@ -762,7 +762,7 @@ export class FlockSim {
     let best = -1, bestD = this.takeThisRadius()
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (s.kind !== 'golden' || s.through || s.down || s.lost || s.boltT > 0) continue // (not while she is bolting from the last one)
+      if (!this.turnSpec(s.kind) || s.through || s.down || s.lost || s.boltT > 0 || d.take === i) continue // (a kind with a turn game; not while she is bolting from the last one)
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
     }
@@ -899,7 +899,7 @@ export class FlockSim {
     this.countCommand('leave_these')
     return true
   }
-  // THE TURN (owner 2026-11-21): the golden ewe's confrontation, started by Take This
+  // THE TURN (owner 2026-11-21): the golden ewe's confrontation (and the lamb's, black sheep's and yearling's, with more cycles: turnSpec), started by Take This
   // (above) when he reaches interactionRadius. The view goes over the top of her,
   // goldTurnShotLens body lengths of ground each way (about two dog lengths; north up, as the top camera).
   // The dog moves to the corner of that shot nearest him and holds there (stepDog),
@@ -942,7 +942,34 @@ export class FlockSim {
     if (this.solids().length) this.pushOut(corner, p.L + 2)
     const pr = this.playRect()
     corner.x = Math.max(pr.x0, Math.min(pr.x1, corner.x)); corner.y = Math.max(pr.y0, Math.min(pr.y1, corner.y))
-    this.goldTurn = { i, pos: { x: s.pos.x, y: s.pos.y }, r, corner, green, a0: this.rng() * 2 * Math.PI, dir: this.rng() < 0.5 ? 1 : -1, t: 0, phase: 'ring', pt: 0, at: 0 }
+    this.goldTurn = { i, pos: { x: s.pos.x, y: s.pos.y }, r, corner, green, a0: this.rng() * 2 * Math.PI, dir: this.rng() < 0.5 ? 1 : -1, t: 0, phase: 'ring', pt: 0, at: 0, cycle: 0, cycles: (this.turnSpec(s.kind) || { cycles: 1 }).cycles } // cycle: how many of `cycles` are hit
+  }
+  // THE TURN'S KINDS (owner 2026-11-21): the lamb, the black sheep and the yearling have the golden ewe's game, started
+  // by Take This in the same way, but with more than one ring to hit. Every green press but the last starts the next
+  // CYCLE: the green arc moves to a random place (not where the marker is: between a quarter and three quarters of
+  // the ring away) and the marker goes on from where it was pressed, the other way (`flip: 'reverse'`) or either way at
+  // random (`flip: 'random'`, the yearling: her first is random too, as every game's is). The last green press takes
+  // her and pays `points`. A red press, or no press for goldTurnTimeout in any cycle, and she bolts: the golden ewe flat
+  // out for goldTurnBoltDur, the others for turnBoltQuick with the bolt dying away over it (boltDur, flee / integrate).
+  // null: the kind has no turn game.
+  turnSpec(kind: any) {
+    const p = this.p
+    switch (kind) {
+      case 'golden': return { cycles: 1, points: p.goldTurnPoints, flip: 'reverse', quick: false }
+      case 'lamb': return { cycles: 2, points: p.lambTurnPoints, flip: 'reverse', quick: true }
+      case 'black': return { cycles: 3, points: p.blackTurnPoints, flip: 'reverse', quick: true }
+      case 'yearling': return { cycles: 4, points: p.yearlingTurnPoints, flip: 'random', quick: true }
+      default: return null
+    }
+  }
+  nextTurnCycle() { // a green press with cycles still to go: the arc moves, the marker turns
+    const gt = this.goldTurn, s = this.sheep[gt.i], spec = this.turnSpec(s.kind)
+    const at = this.goldTurnAngle()
+    gt.cycle++
+    gt.a0 = at; gt.t = 0; gt.pt = 0
+    gt.dir = spec && spec.flip === 'random' ? (this.rng() < 0.5 ? 1 : -1) : -gt.dir
+    gt.green = at + Math.PI / 2 + this.rng() * Math.PI
+    this.note('standoff', 'TURN ' + gt.cycle + ' OF ' + gt.cycles, s.pos.x, s.pos.y, { zone: 'nip', i: gt.i })
   }
   goldTurnSpeed(s: any) { // how many times as fast as goldTurnPeriod the marker goes: her stress now or lately, whichever is higher
     return 1 + this.p.goldTurnStressSpeed * Math.max(0, Math.min(1, Math.max(s.stress, s.stressAvg)))
@@ -963,18 +990,23 @@ export class FlockSim {
   resolveGoldTurn(result: any) { // 'turn' | 'bolt'
     const gt = this.goldTurn, p = this.p
     if (!gt || gt.phase !== 'ring') return false
-    const s = this.sheep[gt.i]
+    const s = this.sheep[gt.i], spec: any = this.turnSpec(s.kind) || this.turnSpec('golden')
     gt.at = this.goldTurnAngle(); gt.phase = result; gt.pt = 0
     s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false; s.protest = 0
     if (result === 'turn') { // she is his: the game is over on the spot, and he goes round to ease her away from the rest (enterTake)
       const n0 = this.scoreEvents.length
-      this.award('standoff', p.goldTurnPoints, s.pos.x, s.pos.y, 'TAKE THIS +' + Math.round(p.goldTurnPoints), gt.i)
+      gt.cycle = gt.cycles
+      this.award('standoff', spec.points, s.pos.x, s.pos.y, 'TAKE THIS +' + Math.round(spec.points), gt.i)
       if (this.scoreEvents.length > n0) this.scoreEvents[this.scoreEvents.length - 1].zone = 'nip'
       else this.note('standoff', 'TAKE THIS', s.pos.x, s.pos.y, { zone: 'nip', i: gt.i })
       this.endStandoff()
       this.takeEwe(gt.i)
     } else { // at her herdlet and on through it, flat out
-      s.turnDir = { x: -Math.cos(gt.green), y: -Math.sin(gt.green) }; s.boltT = p.goldTurnBoltDur
+      if (spec.quick) { // the lamb, black sheep and yearling: back at her group (the arc has moved, so not by it), a short bolt that dies away
+        const h = this.herdletOf(gt.i) || this.dog.pos, to = vec2.sub(h, s.pos), flee = vec2.sub(s.pos, this.dog.pos)
+        const dir = vec2.len(to) > 1e-6 && h !== this.dog.pos ? to : vec2.len(flee) > 1e-6 ? flee : { x: 1, y: 0 }
+        s.turnDir = vec2.norm(dir); s.boltT = p.turnBoltQuick; s.boltDur = p.turnBoltQuick
+      } else { s.turnDir = { x: -Math.cos(gt.green), y: -Math.sin(gt.green) }; s.boltT = p.goldTurnBoltDur; s.boltDur = 0 }
       if (p.goldTurnCost >= 0.5) this.fine('standoff', p.goldTurnCost, s.pos.x, s.pos.y, 'BOLTS −' + Math.round(p.goldTurnCost), gt.i, { zone: 'stomp' })
       else this.note('standoff', 'BOLTS', s.pos.x, s.pos.y, { zone: 'stomp', i: gt.i })
     }
@@ -984,7 +1016,9 @@ export class FlockSim {
     const gt = this.goldTurn
     if (!gt || gt.phase !== 'ring') return false
     this.countCommand('turn') // Quiet Hand / Few words: a command like any other
-    return this.resolveGoldTurn(this.goldTurnZone(this.goldTurnAngle()) === 'green' ? 'turn' : 'bolt')
+    const green = this.goldTurnZone(this.goldTurnAngle()) === 'green'
+    if (green && gt.cycle + 1 < gt.cycles) { this.nextTurnCycle(); return true } // more rings to hit (turnSpec)
+    return this.resolveGoldTurn(green ? 'turn' : 'bolt')
   }
   // WHAT STARTS A CONFRONTATION (owner 2026-11-21): every special kind has its own rule, kept apart from the
   // others so one can change without touching the rest. `s` is the sheep, `dd` its distance from the dog (px).
@@ -997,14 +1031,12 @@ export class FlockSim {
   startsRam(s: any, dd: any) { return this.p.standoffPeriod > 0 && (s.stand || s.defy) && dd <= this.ramReach() }
   // GOLDEN EWE: never by distance. Take This starts hers (takeThis, and the Take This branch of updateStandoff).
   startsGolden(_s: any, _dd: any) { return false }
-  // LAMB: inside the dog's interaction radius, once it has been out of it since its last one.
-  startsLamb(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
-  // BLACK SHEEP: inside the dog's interaction radius, once she has been out of it since her last one.
-  startsBlack(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  // LAMB, BLACK SHEEP, YEARLING (owner 2026-11-21): as the golden ewe, never by distance: Take This starts their turn games (turnSpec).
+  startsLamb(_s: any, _dd: any) { return false }
+  startsBlack(_s: any, _dd: any) { return false }
   // BELLWETHER: inside the dog's interaction radius, once she has been out of it since her last one.
   startsBell(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
-  // YEARLING: inside the dog's interaction radius, once she has been out of it since her last one.
-  startsYearling(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  startsYearling(_s: any, _dd: any) { return false }
   confrontStarts(s: any, dd: any) {
     switch (s.kind) {
       case 'ram': return this.startsRam(s, dd)
@@ -2207,7 +2239,7 @@ export class FlockSim {
         standFace: 0,                      //   …how long a walk-on dog has faced him down (s)
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
         offV: 0, offKind: '',              // sent off by a stand-off (driveOff): the pace of the burst now (px/s, 0: none) and which it was ('bolt' | 'fast' | 'slow')
-        boltT: 0, turnDir: null, // the golden ewe's turn, on the red (updateStandoff): seconds left of her bolt through her herdlet, and which way
+        boltT: 0, boltDur: 0, turnDir: null, // the golden ewe's turn, on the red (updateStandoff): seconds left of her bolt through her herdlet, and which way
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
         holdT: 0,                          // standing him off: seconds it has held its ground under a working dog's pressure
         met: false,                        // a special sheep that has had its interaction with the dog and not left his interactionRadius since (updateStandoff)
@@ -2870,7 +2902,8 @@ export class FlockSim {
       a.boltT -= dt
       if (a.protest > 0) a.protest -= dt
       a.stress = Math.max(a.stress, p.trotPressMin)
-      return { x: 3 * a.turnDir.x, y: 3 * a.turnDir.y }
+      const k = a.boltDur > 0 ? Math.max(0, a.boltT / a.boltDur) : 1 // a quick bolt (the lamb's, black sheep's, yearling's turn) dies away
+      return { x: 3 * k * a.turnDir.x, y: 3 * k * a.turnDir.y }
     }
     if (a.nipT > 0) {                         // heel nip: bitten — flat out, straight away from the dog
       a.nipT -= dt
@@ -3079,7 +3112,7 @@ export class FlockSim {
     // FO5 (POC-v14): a lamb is drawn to its mother — and, once she is penned,
     // to the gate after her. Out of reach of her it is alert, not grazing.
     let fLamb = { x: 0, y: 0 }
-    if (s.kind === 'lamb' && s.mother >= 0 && this.sheep[s.mother] && !this.sheep[s.mother].down) {
+    if (s.kind === 'lamb' && this.dog.take !== i && s.mother >= 0 && this.sheep[s.mother] && !this.sheep[s.mother].down) { // (a taken lamb is the dog's: it does not go after her)
       const mum = this.sheep[s.mother], gt = this.gate
       const at = mum.through ? { x: gt.x + gt.nx * 8, y: gt.y + gt.ny * 8 } : mum.pos
       const to = vec2.sub(at, s.pos), dm = vec2.len(to)
@@ -3204,7 +3237,8 @@ export class FlockSim {
     if (s.kind === 'ram') vmax *= p.ramSpeedScale // FO6
     if (s.yieldT > 0) vmax = Math.max(vmax, p.trotSlowSpeed) // …but a yielding ram leaves at the slow trot
     if (s.offV > 0) vmax = s.offV // sent off by a stand-off: exactly the pace of the burst as it dies away (driveOff)
-    if (s.nipT > 0 || s.boltT > 0) vmax = Math.max(vmax, p.vMax) // a nipped sheep runs flat out (ram included), and so does a golden ewe that bolts
+    if (s.nipT > 0 || (s.boltT > 0 && !(s.boltDur > 0))) vmax = Math.max(vmax, p.vMax) // a nipped sheep runs flat out (ram included), and so does a golden ewe that bolts
+    else if (s.boltT > 0) vmax = Math.max(vmax, vmax + (p.vMax - vmax) * Math.min(1, s.boltT / s.boltDur)) // a quick bolt: flat out at first, back to her own pace as it dies away
     s.vel = clampLen(vec2.scale(vec2.add(s.vel, vec2.scale(accel, dt)), p.damping), vmax)
     s.pos = vec2.add(s.pos, vec2.scale(s.vel, dt))
     if (this.solids().length) this.pushOut(s.pos, 2, s.vel) // obstacles (and bulls) are solid

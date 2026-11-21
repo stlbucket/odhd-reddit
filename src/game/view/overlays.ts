@@ -147,12 +147,12 @@ export class Overlays {
       this.eyeWedge.rotation.y = -mid;
     }
 
-    // Take This (owner 2026-11-21): a gold ring at two thirds of his pressure radius while a golden ewe is still on the field;
+    // Take This (owner 2026-11-21): a gold ring at two thirds of his pressure radius while a sheep with a turn game (golden ewe, lamb, black sheep, yearling) is still on the field;
     // bright while one is inside it (the pad's button is up) or he is on his way in
     const R = sim.takeThisRadius() as number;
     let golden = false, inside = false;
     for (const s of sim.sheep as { kind: string; through: boolean; down: boolean; lost: boolean; pos: Pt }[]) {
-      if (s.kind !== 'golden' || s.through || s.down || s.lost) continue;
+      if (!sim.turnSpec(s.kind) || s.through || s.down || s.lost) continue;
       golden = true;
       if (Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y) <= R) inside = true;
     }

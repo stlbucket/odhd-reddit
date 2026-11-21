@@ -357,7 +357,7 @@ describe('the stand-off game', () => {
 });
 
 describe('the interaction radius', () => {
-  const KINDS = ['lamb', 'black', 'bell', 'yearling']; // a golden ewe's is started by Take This (below)
+  const KINDS = ['bell']; // the golden ewe's, lamb's, black sheep's and yearling's are started by Take This (below)
   /** duel(), but the sheep in front of the dog is `kind`, not standing, and the dog is `gap` px from it. */
   function meet(kind: string, gap: number) {
     const m = duel();
@@ -367,7 +367,7 @@ describe('the interaction radius', () => {
     return { sim: m.sim, sheep: m.ram, p: m.sim.p as { interactionRadius: number; interactionHold: number; standoffGap: number } };
   }
 
-  it('every special kind inside it triggers an interaction: rooted, the dog holds, no bar, and it ends after the hold', () => {
+  it('a bellwether inside it triggers an interaction: rooted, the dog holds, no bar, and it ends after the hold', () => {
     for (const kind of KINDS) {
       const out = meet(kind, 45);
       out.sim.step(DT);
@@ -393,7 +393,7 @@ describe('the interaction radius', () => {
   });
 
   it('a sheep that has had its interaction triggers no other until it has been outside the radius', () => {
-    const { sim, sheep, p } = meet('black', 38);
+    const { sim, sheep, p } = meet('bell', 38);
     sim.step(DT);
     for (let k = 0; k < 600 && sim.interaction; k++) sim.step(DT);
     expect(sim.interaction).toBeNull();
@@ -404,14 +404,16 @@ describe('the interaction radius', () => {
     park(p.interactionRadius + 10); sim.updateStandoff(DT);
     expect(sheep.met).toBe(false);
     park(30); sim.updateStandoff(DT);
-    expect(sim.interaction).toMatchObject({ i: 0, kind: 'black' });
+    expect(sim.interaction).toMatchObject({ i: 0, kind: 'bell' });
   });
 
-  it('a golden ewe inside the radius triggers nothing by herself', () => {
-    const { sim, sheep } = meet('golden', 20);
-    run(sim, 1);
-    expect(sim.interaction).toBeNull();
-    expect(sheep.stand).toBe(false);
+  it('a golden ewe, lamb, black sheep or yearling inside the radius triggers nothing by herself', () => {
+    for (const kind of ['golden', 'lamb', 'black', 'yearling']) {
+      const { sim, sheep } = meet(kind, 20);
+      run(sim, 1);
+      expect(sim.interaction).toBeNull();
+      expect(sheep.stand).toBe(false);
+    }
   });
 
   it('take this: offered while a golden ewe is inside two thirds of his pressure radius; pressed, he closes on her and the interaction starts', () => {
@@ -419,7 +421,8 @@ describe('the interaction radius', () => {
     expect(R).toBeCloseTo(((meet('golden', 20).sim.p as { R_flee: number }).R_flee * 2) / 3, 6);
     expect(meet('golden', R + 10).sim.takeThisTarget()).toBe(-1); // outside the disc: no button
     expect(meet('golden', R + 10).sim.takeThis()).toBe(false);
-    for (const kind of ['ewe', 'black', 'ram']) expect(meet(kind, R - 10).sim.takeThisTarget()).toBe(-1); // golden ewes only
+    for (const kind of ['ewe', 'bell', 'ram']) expect(meet(kind, R - 10).sim.takeThisTarget()).toBe(-1); // only the kinds with a turn game
+    for (const kind of ['lamb', 'black', 'yearling']) expect(meet(kind, R - 10).sim.takeThisTarget()).toBe(0);
 
     const { sim, sheep, p } = meet('golden', R - 5);
     expect(sim.takeThisTarget()).toBe(0);
@@ -443,9 +446,9 @@ describe('the interaction radius', () => {
   });
 
   /** A golden ewe at (600, 400) with her herdlet (three ewes of her group) to the east, the dog to the west; Take This is pressed and the ring is live. */
-  function turnGame() {
+  function turnGame(kind = 'golden') {
     const R = meet('golden', 20).sim.takeThisRadius() as number;
-    const m = meet('golden', R - 5);
+    const m = meet(kind, R - 5);
     const { sim, sheep } = m;
     for (const j of [1, 2, 3]) Object.assign(sim.sheep[j], { group: sheep.group, pos: { x: 700 + j * 8, y: 400 }, vel: { x: 0, y: 0 } });
     expect(sim.takeThis()).toBe(true);
@@ -463,6 +466,53 @@ describe('the interaction radius', () => {
     }
     throw new Error(`the marker never reached the ${zone}`);
   }
+
+  it('the turn: a lamb has two rings, a black sheep three, a yearling four; each hit moves the green and turns the marker, the last one takes her', () => {
+    for (const [kind, cycles, points] of [['lamb', 2, 50000], ['black', 3, 100000], ['yearling', 4, 200000]] as const) {
+      const { sim, sheep } = turnGame(kind);
+      expect(sim.goldTurn).toMatchObject({ cycle: 0, cycles });
+      const before = sim.points;
+      for (let c = 1; c < cycles; c++) {
+        markTo(sim, 'green');
+        const { green, dir } = sim.goldTurn;
+        const at = sim.goldTurnAngle();
+        expect(sim.turn()).toBe(true);
+        expect(sim.goldTurn, `${kind} cycle ${c}`).toMatchObject({ phase: 'ring', cycle: c });
+        expect(sim.goldTurn.green).not.toBeCloseTo(green, 3); // the green has moved…
+        expect(sim.goldTurnZone(sim.goldTurnAngle())).toBe('red'); // …away from the marker,
+        expect(sim.goldTurnAngle()).toBeCloseTo(at, 6); // which goes on from where it was
+        if (kind !== 'yearling') expect(sim.goldTurn.dir).toBe(-dir); // the other way (a yearling's: either)
+        expect(sim.dog.take).toBe(-1);
+        expect(sim.points).toBe(before); // only the last hit pays
+      }
+      markTo(sim, 'green');
+      expect(sim.turn()).toBe(true);
+      expect(sim.points - before).toBe(points);
+      expect(sim.dog.take).toBe(0);
+      expect(sim.dog.work.has(sheep)).toBe(true);
+      expect(sim.interaction).toBeNull();
+    }
+  });
+
+  it('the turn: a miss in any cycle and she bolts, a short bolt that dies away, and nothing is taken', () => {
+    const { sim, sheep, p } = turnGame('black');
+    const quick = (sim.p as { turnBoltQuick: number }).turnBoltQuick;
+    markTo(sim, 'green'); sim.turn(); // one hit of three
+    markTo(sim, 'red');
+    const before = sim.points;
+    expect(sim.turn()).toBe(true);
+    expect(sim.goldTurn.phase).toBe('bolt');
+    expect(sim.points).toBeLessThan(before);
+    expect(sim.dog.take).toBe(-1);
+    expect(sheep.boltT).toBeCloseTo(quick, 6);
+    expect(sheep.turnDir.x).toBeGreaterThan(0.9); // back at her group, east of her
+    run(sim, 0.4);
+    const fast = Math.hypot(sheep.vel.x, sheep.vel.y);
+    expect(fast).toBeGreaterThan(p.walkSpeed);
+    run(sim, quick + 1.5);
+    expect(sheep.boltT).toBeLessThanOrEqual(0);
+    expect(Math.hypot(sheep.vel.x, sheep.vel.y)).toBeLessThan(fast * 0.6); // it has died away
+  });
 
   it('the turn: her stress drives the marker, twice as fast when she is fully worked up', () => {
     const { sim, sheep } = turnGame();

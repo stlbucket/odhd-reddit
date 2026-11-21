@@ -116,13 +116,15 @@ interface SimDog {
   work: Set<object> | null;
 }
 
+const TAKEN_NAME: Record<string, string> = { golden: 'golden ewe', lamb: 'lamb', black: 'black sheep', yearling: 'yearling' };
+
 /** What the dog is doing this instant, in a few words. */
 export function dogDoing(sim: FlockSim): { text: string; tone?: SheepRow['tone'] } {
   const d = sim.dog as SimDog;
   if (sim.goldTurn) return { text: 'holding for the turn', tone: 'warn' };
   if (sim.standoff) return { text: 'facing a ram down', tone: 'warn' };
   if (d.nip) return { text: 'diving in for a heel nip', tone: 'warn' };
-  if (d.takeThis) return { text: 'going in on a golden ewe', tone: 'warn' };
+  if (d.takeThis) return { text: 'going in to take a sheep', tone: 'warn' };
   if (d.back) return { text: 'getting back' };
   const name = (COMMAND_NAMES[d.command] ?? d.command.replace(/_/g, ' ')).toLowerCase();
   const how = d.steady ? ', steady' : d.flankEasy ? ', gently' : d.flankWide ? ', wide' : '';
@@ -138,7 +140,7 @@ export function dogFacts(sim: FlockSim): SheepFacts {
   const pace = clamp01(Math.hypot(d.vel.x, d.vel.y) / Math.max(1, p.dogVMax));
   rows.push({ label: 'pace', value: pace < 0.02 ? 'still' : `${Math.round(pace * 100)}% of flat out`, bar: pace });
   const n = d.work ? d.work.size : 0;
-  rows.push({ label: 'working', value: d.take >= 0 ? 'one golden ewe' : d.these ? `a group of ${n}` : d.work ? `${n} left behind` : 'the whole flock', tone: d.take >= 0 || d.these ? 'warn' : undefined });
+  rows.push({ label: 'working', value: d.take >= 0 ? `one ${TAKEN_NAME[(sim.sheep[d.take] as SimSheep | undefined)?.kind ?? ''] ?? 'sheep'}` : d.these ? `a group of ${n}` : d.work ? `${n} left behind` : 'the whole flock', tone: d.take >= 0 || d.these ? 'warn' : undefined });
   const g = sim.gcm as { x: number; y: number };
   const far = Math.hypot(d.pos.x - g.x, d.pos.y - g.y);
   rows.push({ label: 'to their middle', value: `${Math.round(far / p.L)} lengths`, tone: far <= p.R_flee ? 'warn' : undefined });

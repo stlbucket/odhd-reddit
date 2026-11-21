@@ -101,13 +101,13 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   lamb: {
     icon: '🍼',
     title: 'The Nursery',
-    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Their own game is on its way.',
+    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Take This on a lamb and hit the Turn twice running to take it: 50,000.',
     go: 'play The Nursery →',
   },
   black: {
     icon: '🌑',
     title: 'Black Sheep Row',
-    blurb: 'Twenty nervous black sheep, and each one that panics spooks her neighbours. Go easy. Their own game is on its way.',
+    blurb: 'Twenty nervous black sheep, and each one that panics spooks her neighbours. Go easy. Take This on one and hit the Turn three times running to take her: 100,000.',
     go: 'play Black Sheep Row →',
   },
   bell: {
@@ -119,7 +119,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   yearling: {
     icon: '🌾',
     title: 'Skittish Flats',
-    blurb: 'Twenty yearlings that bolt from much further off than any other sheep. They only pay penned calm. Their own game is on its way.',
+    blurb: 'Twenty yearlings that bolt from much further off than any other sheep. They only pay penned calm. Take This on one and hit the Turn four times running to take her: 200,000.',
     go: 'play Skittish Flats →',
   },
 };
