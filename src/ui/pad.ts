@@ -25,6 +25,12 @@ const USED = 'sheep.controlsUsed.v1';
 /** The special buttons beside the pad (Pad.showSpecials). */
 export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'leaveIt', 'leaveThese'] as const;
 export type SpecialId = (typeof SPECIAL_IDS)[number];
+/** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
+/** A special button's size as a share of two command buttons each way, and the least space between two of them (px). */
+const SPECIAL_SCALE = 0.75;
+const SPECIAL_GAP = 10;
+const SPECIAL_LONGEST = 11;
+const SPECIAL_CHAR_EM = 0.66;
 
 export class PadUI {
   private readonly flashEl: HTMLElement;
@@ -277,7 +283,7 @@ export class PadUI {
 
   /**
    * The special buttons (nip, take this, turn, leave it, take these, leave these) are only up while their action is on offer.
-   * Each is two command buttons wide and two high, bottoms level with the grid. `on` lists the ones to show, in order: the
+   * Each is three quarters of two command buttons wide and high, bottoms level with the grid, a gap between them. `on` lists the ones to show, in order: the
    * first sits beside the grid on the side away from the screen's edge, the next beside that one, going away from the pad
    * (owner 2026-11-21: Take This and Take These can be up together). Every other one is hidden.
    */
@@ -298,10 +304,12 @@ export class PadUI {
     const cs = getComputedStyle(this.padEl);
     const gapX = parseFloat(cs.columnGap) || 0;
     const gapY = parseFloat(cs.rowGap) || 0;
-    const w = Math.round(cell.width * 2 + gapX);
-    const h = Math.round(cell.height * 2 + gapY);
-    const out = slot * (w + gapX); // how far out from the grid this slot starts
-    const x = Math.round(padLeft ? grid.right + gapX + out : grid.left - gapX - w - out);
+    // three quarters of two command buttons each way, with a clear gap between one and the next (owner 2026-11-21)
+    const w = Math.round((cell.width * 2 + gapX) * SPECIAL_SCALE);
+    const h = Math.round((cell.height * 2 + gapY) * SPECIAL_SCALE);
+    const gap = Math.max(gapX, SPECIAL_GAP);
+    const out = slot * (w + gap); // how far out from the grid this slot starts
+    const x = Math.round(padLeft ? grid.right + gap + out : grid.left - gap - w - out);
     const y = Math.round(grid.bottom - h);
     const at = `${x},${y},${w},${h}`;
     if (at === this.placed.get(btn)) return;
@@ -310,6 +318,14 @@ export class PadUI {
     btn.style.top = `${y}px`;
     btn.style.width = `${w}px`;
     btn.style.height = `${h}px`;
+    // the lettering never outgrows the button (owner 2026-11-21): the stylesheet's size, or less where the button is
+    // narrower than the longest label, LEAVE THESE, needs at that size. The same for every special button, so they match.
+    btn.style.fontSize = '';
+    const css = parseFloat(getComputedStyle(btn).fontSize) || 19;
+    const kbd = btn.querySelector('kbd');
+    const key = kbd && getComputedStyle(kbd).display !== 'none' ? 24 : 0; // the key hint beside the label, where it shows
+    const fit = Math.floor((w - 12 - key) / (SPECIAL_LONGEST * SPECIAL_CHAR_EM));
+    if (fit < css) btn.style.fontSize = `${Math.max(8, fit)}px`;
   }
 
   flash(text: string): void {

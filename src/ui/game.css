@@ -102,7 +102,7 @@ body.drawer-closed #controls { position: relative; }
 #turn-btn[hidden] { display: none; }
 /* the big pause button: beside Turn or the nip, on the far side from the pad, while a confrontation's game is on */
 #so-pause-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; background: #2b343c; border: 1px solid #7d8b98; }
-#so-pause-btn::before { content: '❚❚'; display: block; font-size: 26px; letter-spacing: 0.1em; line-height: 1.1; }
+#so-pause-btn::before { content: '❚❚'; display: block; font-size: 1.35em; letter-spacing: 0.1em; line-height: 1.1; }
 #so-pause-btn.paused { background: #8a6a12; border-color: #ffd24a; }
 #so-pause-btn.paused::before { content: '▶'; }
 #so-pause-btn[hidden] { display: none; }
