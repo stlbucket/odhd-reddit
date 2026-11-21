@@ -87,7 +87,7 @@ const DemoUI = (() => {
     if (held) pause.click()
     const w = document.createElement('div'); w.id = 'welcome'
     w.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="welcome-h"><h2 id="welcome-h">Welcome to One Dude and His Dog</h2>
-      <p>Whistle the dog round the flock and bring every sheep home to the pen. New here? Watch the dog work a course by himself first.</p>
+      <p>Command the dog round the flock and bring every sheep home to the pen. New here? Watch the dog work a course by himself first.</p>
       <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button id="welcome-later">maybe later</button></div></div>`
     document.body.appendChild(w)
     const close = (demo) => {

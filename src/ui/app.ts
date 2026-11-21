@@ -107,7 +107,7 @@ export class App {
       this.pad.flash(said);
       this.sound.command(said); // the shepherd says it
     });
-    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() });
+    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, () => this.pad.openControls());
     this.pad.addControlsButton(); // after `demo`, in the same row
 
     // ---- the pad -----------------------------------------------------------------------------------

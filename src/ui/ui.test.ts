@@ -157,8 +157,8 @@ describe('the two pads', () => {
     // sheepdog-training.com's ten, less stay there (off the pad 2026-11-20): come-bye, away, lie-down (stand), that'll do, walk-up, steady, get back, get out, look back
     for (const cmd of ['come_by', 'away', 'lie_down', 'stand', 'that_ll_do', 'walk_on', 'steady', 'get_back', 'get_out', 'look_back']) expect(shepherd).toContain(cmd);
     expect(shepherd).not.toContain('stay_there');
-    expect(PADS.shepherd.areas[1]).toBe('c3 c4 c5');
-    expect(PADS.shepherd.controls.slice(3, 6).map((c) => c.cmd)).toEqual(['easy', 'stand', 'lie_down']); // the pressure row at rest
+    expect(PADS.shepherd.controls.map((c) => c.cmd)).toEqual(['come_by', 'walk_on', 'away', 'easy', 'steady', 'stand', 'lie_down', 'get_out', 'get_back', 'look_back']); // the popup's order
+    expect(PADS.shepherd.areas[1]).toBe('c3 c5 c6'); // the pressure row at rest: easy | stand | lie down
     expect(PADS.shepherd.controls.find((c) => c.cmd === 'steady')?.cell).toBe(PADS.shepherd.pressureCell); // steady stands where easy was
     for (const pad of Object.values(PADS)) {
       const areas = new Set(pad.areas.join(' ').split(' '));

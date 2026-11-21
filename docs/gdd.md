@@ -211,8 +211,6 @@ differ.
 - **Music** (decided): Jason makes the music for the audio slots (`Music.*`, stings
   `Sting.Chain`, `Sting.Frenzy`, `Sting.Jackpot`). (proposed: where music plays: menus and end card
   only, or also under runs.)
-- **Whistles** (proposed): `Whistle.*` slots exist; whether whistles join or replace the spoken
-  commands is open.
 - All sounds move into the audio slots in `public/audio/` (Jason); until then the game plays the prototype's
   files as a fallback.
 
@@ -274,7 +272,6 @@ Exit criteria:
   Bark and Shove stay costly and Lean stays the calm choice (pillar 3).
 - **The neighbour event:** how often, what he scatters, whether chasing him fast scores.
 - **Music placement:** menus and end card only, or under runs too (Jason).
-- **Whistles vs voice:** whether the `Whistle.*` slots get used.
 - **Story lines:** who besides the Dude speaks (a commentator? rivals?), and where.
 - **References:** suggested at kickoff, not reviewed.
 - **Assault demo:** the demo handler ignores the mortars and busts; fine for a side mode, but the

@@ -73,7 +73,8 @@ export class PadUI {
       this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
       this.padEl.dataset.pressure = '0';
     }
-    this.nipAnchor = this.padEl.querySelector<HTMLElement>('button[style*="c6"]');
+    const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
+    this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
     this.nipAt = '';
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     if (!save) return;

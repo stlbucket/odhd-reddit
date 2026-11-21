@@ -27,6 +27,8 @@ export class DemoUI {
     private readonly session: Session,
     private readonly kv: KV | null,
     private readonly pause: { isPaused(): boolean; toggle(): void },
+    /** Opens the controls popup (pad.ts): the welcome popup's green button. */
+    private readonly openControls: () => void = () => {},
   ) {
     try {
       this.used = kv?.getItem(USED) === '1';
@@ -123,7 +125,7 @@ export class DemoUI {
     setTimeout(done, 5000);
   }
 
-  /** The welcome popup: offers the demo or `maybe later` (which pulses the demo button five times). */
+  /** The welcome popup: offers the demo, the controls popup, or `maybe later` (which pulses the demo button five times). */
   welcome(): void {
     if (!this.btn || !this.firstVisit()) return;
     const held = !this.pause.isPaused(); // hold the course while the popup is up
@@ -131,26 +133,28 @@ export class DemoUI {
     const w = this.doc.createElement('div');
     w.id = 'welcome';
     w.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="welcome-h"><h2 id="welcome-h">Welcome to One Dude and His Dog</h2>
-      <p>Whistle the dog round the flock and bring every sheep home to the pen. New here? Watch the dog work a course by himself first.</p>
-      <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button id="welcome-later">maybe later</button></div></div>`;
+      <p>Command the dog round the flock and bring every sheep home to the pen. New here? Watch the dog work a course by himself first.</p>
+      <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button class="go controls" id="welcome-controls">see the controls</button><button id="welcome-later">maybe later</button></div></div>`;
     this.doc.body.appendChild(w);
-    const close = (demo: boolean) => {
+    const close = (then: 'demo' | 'controls' | 'later') => {
       if (!w.parentNode) return;
       w.remove();
       window.removeEventListener('keydown', key, true);
       if (held && this.pause.isPaused()) this.pause.toggle();
-      if (demo) this.set(true);
+      if (then === 'demo') this.set(true);
+      else if (then === 'controls') this.openControls(); // it holds the course itself while it is up
       else this.burst();
     };
     const key = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
         ev.stopImmediatePropagation();
-        close(false);
+        close('later');
       }
     };
     window.addEventListener('keydown', key, true);
-    w.querySelector<HTMLButtonElement>('#welcome-demo')!.addEventListener('click', () => close(true));
-    w.querySelector<HTMLButtonElement>('#welcome-later')!.addEventListener('click', () => close(false));
+    w.querySelector<HTMLButtonElement>('#welcome-demo')!.addEventListener('click', () => close('demo'));
+    w.querySelector<HTMLButtonElement>('#welcome-controls')!.addEventListener('click', () => close('controls'));
+    w.querySelector<HTMLButtonElement>('#welcome-later')!.addEventListener('click', () => close('later'));
     w.querySelector<HTMLButtonElement>('#welcome-demo')!.focus();
   }
 

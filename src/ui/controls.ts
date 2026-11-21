@@ -84,7 +84,7 @@ const thatllDo: Control = {
 const heelNip: Control = {
   cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'N',
   what: 'dive at a sheep that is standing him off',
-  text: 'Only offered while a sheep (usually a stubborn ram) has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button is hidden when there is nothing to nip.',
+  text: 'Only offered while a sheep (usually a stubborn ram) has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row.',
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
 };
 const battle: Control = {
@@ -148,7 +148,7 @@ const SHEPHERD: Pad = {
   id: 'shepherd',
   title: 'Shepherd',
   blurb: 'The traditional set. Easy and Lie Down follow the flank the dog is on, and you get steady, stand, get out, get back and look back. The coloured circles on the second row show how much he has been slowed: easy, steady, stopped.',
-  areas: ['c0 c1 c2', 'c3 c4 c5', 'c6 c7 c8'],
+  areas: ['c0 c1 c2', 'c3 c5 c6', 'c7 c8 c9'], // c4 is steady, which stands in easy's cell (c3)
   pressureCell: 3,
   controls: [
     comeBy,
@@ -157,19 +157,26 @@ const SHEPHERD: Pad = {
     {
       cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
       what: 'slower: a gentle flank or the slow drive',
-      text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk (both buttons stay lit). Otherwise it is the slow drive: walk on at about half pace. While he is on easy the button gives way to steady, with a green and yellow circle on its corner; walk on, a flank or any other command puts him back to full pace.',
+      text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk (the flank\'s button stays lit). Otherwise it is the slow drive: walk on at about half pace. While he is on easy the button gives way to steady, with a green and yellow circle on its corner; walk on, a flank or any other command puts him back to full pace.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
+    },
+    {
+      cmd: 'steady', html: 'steady', name: 'Steady', keys: 'Y',
+      what: 'slower and further off (offered once he is on easy)',
+      text: 'Traditionally also "take time". It takes the place of the Easy button while he is on easy. Slower like easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. The button then gives way to two circles, and stand and lie down add a third, red one.',
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY'], [4.6, 'steady']], secs: 13 }, // the Easy animation, taken one step further
+      cell: 3,
     },
     {
       cmd: 'stand', html: 'stand', name: 'Stand', keys: 'L',
       what: 'stop on his feet and lean on them',
-      text: 'The dog stops on his feet and holds his spot with a longer, harder stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.)',
+      text: 'The dog stops on his feet and holds his spot with a longer, harder stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
     },
     {
       cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',
       what: 'stop and drop; off a flank, turned to that side',
-      text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by he drops with his eye turned left, on an away turned right (that flank\'s button stays lit with it), so he blocks the side he was heading for. Given again while he is down, he keeps the side he has.',
+      text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by he drops with his eye turned left, on an away turned right (that flank\'s button stays lit with it), so he blocks the side he was heading for. Given again while he is down, he keeps the side he has. While he is stopped the second row shows three circles, the last one red.',
       scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },
     },
     {
@@ -187,15 +194,8 @@ const SHEPHERD: Pad = {
     {
       cmd: 'look_back', html: 'look <span class="w2">back</span>', name: 'Look back', keys: 'J',
       what: 'go for the sheep left behind',
-      text: 'When the flock has split, the dog leaves the group he has and takes the biggest group left behind as his flock: every flank and drive you give is now worked round them (their outline is the one drawn). It ends by itself when they rejoin the others, or press it again to send him back to the whole flock. Nothing happens if nobody is left behind.',
+      text: 'When the flock has split, the dog leaves the group he has and takes the biggest group left behind as his flock: every flank and drive you give is now worked round them (their outline is the one drawn). It ends by itself when they rejoin the others, or press it again to send him back to the whole flock. Either way he is back at full pace. Nothing happens if nobody is left behind.',
       scene: { flock: 'split', dog: 'behind', steps: [[0.3, 'walk_on'], [2.2, 'look_back'], [3.4, 'come_by']], secs: 14 },
-    },
-    {
-      cmd: 'steady', html: 'steady', name: 'Steady', keys: 'Y',
-      what: 'slower and further off (offered once he is on easy)',
-      text: 'Traditionally also "take time". It takes the place of the Easy button while he is on easy. Slower like easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. The button then gives way to two circles, and stand and lie down add a third, red one.',
-      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2, 'easy'], [4, 'steady']], secs: 10 },
-      cell: 3,
     },
   ],
 };
