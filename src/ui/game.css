@@ -331,6 +331,10 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 #start-menu header { text-align: center; margin-bottom: 28px; }
 #start-menu h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; color: #e6edf3; }
 #start-menu header p { margin: 0; color: #9fb0c0; font-size: 13px; }
+#install { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #cdd6df; }
+#install[hidden], #install button[hidden] { display: none; }
+#install button { padding: 4px 10px; border: 1px solid #3a4650; border-radius: 6px; background: #101418; color: #9fb0c0; font: inherit; cursor: pointer; }
+#install #install-yes { border-color: #7fd79a; color: #7fd79a; }
 #start-menu .versions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1100px; }
 #start-menu .card { display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left; background: #101418; border: 1px solid #232b32; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
 #start-menu .card:hover, #start-menu .card:focus-visible { border-color: #7fd79a; transform: translateY(-2px); outline: none; }
@@ -345,6 +349,7 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 @media (pointer: coarse) and (max-height: 600px) {
   #start-menu { padding-top: 8px; padding-bottom: 8px; }
   #start-menu header { margin-bottom: 8px; } #start-menu h1 { font-size: 18px; } #start-menu header p { font-size: 11px; }
+  #install { margin-top: 4px; font-size: 11px; gap: 6px; } #install button { padding: 2px 8px; }
   #start-menu .versions { gap: 8px; } #start-menu .card { padding: 10px; gap: 4px; } #start-menu .card .icon { font-size: 24px; }
   #start-menu .card h2 { font-size: 14px; } #start-menu .card p { font-size: 11px; line-height: 1.35; } #start-menu footer { display: none; }
 }

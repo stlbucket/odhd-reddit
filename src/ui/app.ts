@@ -242,7 +242,7 @@ export class App {
     this.doc.body.dataset.mode = this.s.mode;
     $(this.doc, 'battle-btn').hidden = !assault;
     $(this.doc, 'side-assault').hidden = !assault;
-    document.title = `Sheep · ${MODE_INFO[this.s.mode].title}`;
+    document.title = `ODHD · ${MODE_INFO[this.s.mode].title}`;
   }
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
@@ -368,8 +368,9 @@ export class App {
   private fullscreenOnTouch(): void {
     const el = this.doc.documentElement;
     if (!matchMedia('(pointer: coarse)').matches || !el.requestFullscreen) return;
-    const goFull = () => {
-      if (this.doc.fullscreenElement) return;
+    const goFull = (ev: Event) => {
+      // not from the install line: asking for full screen uses up the tap the install prompt needs
+      if (this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install')) return;
       el.requestFullscreen({ navigationUI: 'hide' })
         .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}))
         .catch(() => {});
