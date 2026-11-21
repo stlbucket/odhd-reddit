@@ -62,6 +62,8 @@ export const soundDiag = { report: (): string[] => ['the sound has not started']
 
 /** How long a running context's clock may stand still before it counts as stalled, ms. */
 const STALL_MS = 300;
+/** How long the output is silent before a held context is stopped, ms: stopping an iPhone's audio while sound is going out makes a short buzz. */
+const QUIET_MS = 80;
 
 export class SoundBackend {
   ctx: AudioContext | null = null;
@@ -112,6 +114,18 @@ export class SoundBackend {
       this.logEvent('pagehide');
     });
     window.addEventListener('pageshow', seen('pageshow'));
+    // Phones: the window loses focus as the app starts to go (the app switcher, a swipe home),
+    // before the page counts as hidden and before the phone cuts the audio off: go silent then.
+    if (window.matchMedia?.('(pointer: coarse)').matches) {
+      window.addEventListener('blur', () => {
+        this.logEvent('blur');
+        if (this.out) this.out.gain.value = 0;
+      });
+      window.addEventListener('focus', () => {
+        this.logEvent('focus');
+        this.hold();
+      });
+    }
     soundDiag.report = () => [
       `context: ${this.ctx?.state ?? 'none'}, clock ${(this.ctx?.currentTime ?? 0).toFixed(2)}s, ${this.ctx?.sampleRate ?? 0} Hz, held: ${this.held ? [...this.holds, document.hidden ? 'hidden' : ''].filter(Boolean).join(' + ') : 'no'}, away: ${String(this.away)}, contexts made after a stall: ${this.rebuilt}, sounds started: ${this.played.length}`,
       ...this.events,
@@ -230,7 +244,10 @@ export class SoundBackend {
     // silent at once, before the context stops: leaving the app with sound still going out buzzed on iPhones
     if (this.out) this.out.gain.value = this.held ? 0 : 1;
     if (this.held) {
-      if (ctx.state === 'running') void ctx.suspend();
+      // ... and stopped a moment later, once that silence has reached the speaker
+      setTimeout(() => {
+        if (this.held && ctx === this.ctx && ctx.state === 'running') void ctx.suspend();
+      }, QUIET_MS);
     } else if (ctx.state !== 'running' && ctx.state !== 'closed') {
       // not only 'suspended': WebKit (iPhones) reports 'interrupted' before the first tap and after
       // the app was left, and only a resume() from a tap gets it going again

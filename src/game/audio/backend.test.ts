@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Rng } from '../../core/rng';
 import { SoundBackend } from './backend';
 
@@ -38,7 +38,11 @@ describe('SoundBackend holds', () => {
 
   it('suspends while held and resumes when let go', () => {
     const { be, calls } = backendWith('running');
+    vi.useFakeTimers();
     be.setHeld('pause', true);
+    expect(calls).toEqual([]); // silent first, stopped a moment later
+    vi.advanceTimersByTime(100);
+    vi.useRealTimers();
     expect(calls).toEqual(['suspend']);
     (be.ctx as unknown as { state: string }).state = 'suspended';
     be.unlock(); // a tap while paused does not start the sound
