@@ -131,7 +131,11 @@ export class SoundBackend {
     if (!ctx) return;
     if (this.held) {
       if (ctx.state === 'running') void ctx.suspend();
-    } else if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    } else if (ctx.state !== 'running' && ctx.state !== 'closed') {
+      // not only 'suspended': WebKit (iPhones) reports 'interrupted' before the first tap and after
+      // the app was left, and only a resume() from a tap gets it going again
+      void ctx.resume().catch(() => {});
+    }
   }
 
   get running(): boolean {
