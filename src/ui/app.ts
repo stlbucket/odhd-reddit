@@ -145,19 +145,12 @@ export class App {
     game.view.rig.onChange((mode) => {
       for (const b of this.camButtons) b.classList.toggle('active', b.dataset.cam === mode);
       $(doc, 'cam-hint').textContent = CAM_HINTS[mode];
-      // the camera buttons stay at the stage's top left in every view (index.html #cam-group). Top view
-      // (owner 2026-11-20): the two rows of the stack become one line beside them (icons, then daily / waves /
-      // demo / controls); any other view stacks them again in the middle (game.css)
       doc.body.dataset.cam = mode;
-      const bar = $(doc, 'cam-bar');
-      const sys = doc.querySelector('#center-stack .sys');
-      const aux = doc.querySelector('#center-stack .aux');
-      if (mode === 'top') bar.append(...[sys, aux].filter((el): el is Element => !!el));
-      else {
-        if (aux) bar.before(aux);
-        if (sys) bar.after(sys);
-      }
     });
+    // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
+    // the stack are one line beside them (icons, then daily / waves / demo / controls) in every view too (owner
+    // 2026-11-20: top view first, then orbit the same; game.css)
+    $(doc, 'cam-bar').append(...[doc.querySelector('#center-stack .sys'), doc.querySelector('#center-stack .aux')].filter((el): el is Element => !!el));
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {
       const v = parseInt(seedInput.value, 10);

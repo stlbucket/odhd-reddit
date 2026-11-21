@@ -9,6 +9,11 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Claude, following bark and shove): with no button, the 3 and 4 keys are gone too and C switches between orbit and top. The two cameras stay in the rig and `?cam=handler|dog` still starts on them.
 - Consequences: a player on `?cam=handler` or `?cam=dog` has no button lit until they pick orbit or top.
 
+## 2026-11-20: One button line in every view
+- Decision (Kevin): orbit view lays the secondary buttons out as top view does: one line beside the camera buttons (icons, then daily / waves / demo / controls) instead of a centred stack.
+- Decision (Claude): the handler and dog views (`?cam=` only) get the same line, so there is one layout. The score stays top left outside top view.
+- Consequences: the command flash and the banners sit under that line, left of centre, in every view.
+
 ## 2026-11-20: Sheep Jerky, a fourth mode
 - Context: a course rolls for each special sheep and carries at most one of each, so most runs show one or two of them.
 - Decision (Kevin): a fourth start-menu mode, Sheep Jerky (`?mode=jerky`), with two or three of every special kind in the flock and nothing else changed.

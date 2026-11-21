@@ -11,7 +11,7 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #side section { flex: 0 0 auto; background: rgba(10, 13, 16, 0.55); border: 1px solid #2c353d; border-radius: 4px; padding: 8px; box-sizing: border-box; }
 #side section[hidden] { display: none; }
 
-/* CENTRE STACK — top-centre of the stage: settings, the reseed / mode row, then the camera row, every button one size */
+/* CENTRE STACK — settings, then one line of buttons beside the camera buttons (see below), every button one size */
 #stage { --cs-w: 68px; --cs-h: 24px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); }
 #center-stack { position: absolute; top: var(--cs-top); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--cs-g); pointer-events: none; }
 #cam-bar, #cam-group, #center-stack .aux, #center-stack .top, #center-stack .sys { display: flex; gap: var(--cs-g); }
@@ -24,14 +24,14 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 /* button groups (owner 2026-11-20): each group of the stack sits on a faint plate of its own, in every view */
 #center-stack .top, #center-stack .aux, #cam-group, #center-stack .sys { padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 #center-stack .aux:empty { display: none; }
-/* top view (owner 2026-11-20): one line at the left of the stage. The stack's two rows (app.ts moves them into
-   #cam-bar) carry on from the camera buttons */
-body[data-cam="top"] #center-stack, body[data-cam="top"].drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); transform: none; }
-body[data-cam="top"] #cam-bar { gap: var(--cs-gg); }
-/* a phone has less room before the pad: on the narrow ones the pad's name gives way in top view */
+/* every view (owner 2026-11-20: first top view, then orbit and the rest the same): one line at the left of the stage.
+   The stack's two rows (app.ts moves them into #cam-bar) carry on from the camera buttons */
+#center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); transform: none; }
+#cam-bar { gap: var(--cs-gg); }
+/* a phone has less room before the pad: on the narrow ones the pad's name gives way */
 @media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
   #stage { --cs-left: 3px; }
-  body[data-cam="top"] #pad-name { display: none; }
+  #pad-name { display: none; }
 }
 /* …and the score sits lower right, off the field (which the camera puts at the left), a fifth of the stage above the
    stress bar: the per-sheep scores run in a column under it and need that room to be read (owner 2026-11-20) */
@@ -294,14 +294,11 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
   0%, 100% { box-shadow: 0 0 0 0 rgba(77, 163, 255, 0); border-color: #37424c; background-color: rgba(16, 20, 24, 0.72); color: #cdd6df; }
   50% { box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.55), 0 0 16px 4px rgba(77, 163, 255, 0.75); border-color: #9fd0ff; background-color: #1f6fd0; color: #fff; }
 }
-/* the pad in use, named in green just right of the controls button (out of the row's flow, so the row stays centred) */
+/* the pad in use, named in green just right of the controls button (out of the row's flow) */
 #center-stack .aux { position: relative; }
 #pad-name { position: absolute; left: 100%; top: 3px; margin-left: 6px; line-height: var(--cs-h); font-size: 12px; font-weight: 600; color: #8df0ad; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); white-space: nowrap; pointer-events: none; }
-/* on a phone the pad floats over the right of the stage: the whole stack is centred in what is left of it, which leaves room for the name */
 @media (pointer: coarse) and (max-height: 600px) {
   #pad-name { top: 2px; margin-left: 4px; font-size: 9px; }
-
-  body.drawer-closed #center-stack { left: calc((100% - 192px) / 2 + 22px); } /* +22px: half the name, so row and name sit centred between the score and the pad */
 }
 /* the controls button: the demo button's hint and burst, in green, half a beat after it so the two take turns */
 #controls-btn.hint { animation: controls-hint 5s ease-in-out -2.5s infinite; }
