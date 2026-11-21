@@ -211,7 +211,8 @@ export class Dog {
     this.headYaw += (rel - this.headYaw) * ease(12, dt);
     const lying = d.command === 'lie_down' && speed < 8;
     this.lie += ((lying ? 1 : 0) - this.lie) * ease(7, dt);
-    this.stalk += ((d.command === 'easy' || d.command === 'stand' ? 1 : d.command === 'walk_on' || d.shove ? 0.45 : 0) - this.stalk) * ease(5, dt); // lean: the crouched, standing-in eye
+    const creep = !!(sim.standoff as { crouch?: boolean } | null)?.crouch; // the stand-off game: creeping in on the ram, low to the ground
+    this.stalk += ((creep ? 1.8 : d.command === 'easy' || d.command === 'stand' ? 1 : d.command === 'walk_on' || d.shove ? 0.45 : 0) - this.stalk) * ease(5, dt); // lean: the crouched, standing-in eye
     this.amp += (Math.min(1, speed / 60) - this.amp) * ease(8, dt);
     this.phase += speed * 0.32 * dt;
     // battle stations: at the gun he rears up — the body tips back about the hips, forepaws out to the rifle

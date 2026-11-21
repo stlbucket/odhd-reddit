@@ -137,7 +137,7 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
     p.clusterSizeMax = 1; // each ram spawns on his own…
     p.wandererFrac = 1; // …and at rest joins no group
     p.w_coh = 0.25; // worked by the dog they barely pull together
-    p.ramStandDist = 150; // a dog coming at him from anywhere inside heel-nip reach makes him stand (60 elsewhere)
+    p.ramStandDist = 120; // a dog coming at him from anywhere inside his pressure zone (R_flee) makes him stand (60 elsewhere), and the game starts
     p.ramStandRelease = 200;
     p.ramStandWait = 1; // ready to stand again sooner after a game
     p.standoffGap = 1;

@@ -33,7 +33,7 @@ function barTo(sim: any, lo: number, hi: number) {
 const run = (sim: any, secs: number) => { for (let k = 0; k < Math.round(secs / DT); k++) sim.step(DT); };
 
 describe('the stand-off game', () => {
-  it('starts when a ram stands the dog off: the dog holds, the ram is rooted, the bar sweeps 0 → 100 → 0', () => {
+  it('starts when a ram stands the dog off: the dog creeps in, the ram is rooted, the bar sweeps 0 → 100 → 0', () => {
     const { sim, ram, p } = duel();
     expect(sim.standoff).toMatchObject({ i: 0, phase: 'bar' });
     expect(sim.nipTarget()).toBe(0); // …but the pad's own button is the game's
@@ -49,9 +49,47 @@ describe('the stand-off game', () => {
     run(sim, 2); // far past ramYieldWait: a walk-on held on him no longer settles it
     expect(ram.stand).toBe(true);
     expect(ram.yieldT).toBe(0);
-    expect(Math.hypot(sim.dog.pos.x - dog0.x, sim.dog.pos.y - dog0.y)).toBeLessThan(0.5);
+    const crept = Math.hypot(sim.dog.pos.x - dog0.x, sim.dog.pos.y - dog0.y);
+    expect(crept).toBeGreaterThan(15); // slowly: standoffCreep px/s, straight at him
+    expect(crept).toBeLessThan(30);
+    expect(Math.abs(sim.dog.pos.y - 400)).toBeLessThan(0.5);
+    expect(sim.standoff.crouch).toBe(true);
     expect(Math.hypot(ram.pos.x - 600, ram.pos.y - 400)).toBeLessThan(1);
     expect(sim.dog.command).toBe('walk_on');
+  });
+
+  it('the dog creeps in crouched until he is a body length from the ram, then holds there standing', () => {
+    const { sim, ram } = duel({ standoffTimeout: 60 });
+    const L = (sim.p as { L: number }).L;
+    run(sim, 12); // 60 px at 6 px/s is well under this
+    expect(Math.hypot(sim.dog.pos.x - ram.pos.x, sim.dog.pos.y - ram.pos.y)).toBeCloseTo(L, 0);
+    expect(sim.standoff).toMatchObject({ phase: 'bar', crouch: false });
+    expect(Math.hypot(sim.dog.vel.x, sim.dog.vel.y)).toBeLessThan(0.5);
+  });
+
+  it('does not start until the ram is inside the pressure zone, and a dog nearer than three body lengths is put back to that', () => {
+    const p = buildParams(SETTINGS) as { R_flee: number; L: number; standoffStartLens: number };
+    const far = duel();
+    far.sim.standoff = null; far.sim.standoffCool = 0;
+    Object.assign(far.sim.dog, { pos: { x: 600 - p.R_flee - 10, y: 400 }, vel: { x: 0, y: 0 } });
+    far.ram.stand = true;
+    far.sim.updateStandoff(DT);
+    expect(far.sim.standoff).toBeNull();
+    expect(far.sim.nipTarget()).toBe(-1); // …and no quick nip on him from out there either
+    far.sim.dog.pos = { x: 600 - p.R_flee + 5, y: 400 };
+    far.sim.updateStandoff(DT);
+    expect(far.sim.standoff).toMatchObject({ i: 0, phase: 'bar', crouch: true });
+    expect(far.sim.dog.pos.x).toBeCloseTo(600 - p.R_flee + 5, 5); // not moved: he was further off than three lengths
+
+    const near = duel();
+    near.sim.standoff = null; near.sim.standoffCool = 0;
+    Object.assign(near.sim.dog, { pos: { x: 600, y: 400 - 10 }, vel: { x: 0, y: 30 } });
+    near.ram.stand = true;
+    near.sim.updateStandoff(DT);
+    expect(near.sim.standoff).toMatchObject({ i: 0, phase: 'bar' });
+    expect(near.sim.dog.pos.x).toBeCloseTo(600, 5); // straight back along the line he came in on
+    expect(near.sim.dog.pos.y).toBeCloseTo(400 - p.standoffStartLens * p.L, 5);
+    expect(near.sim.dog.vel).toEqual({ x: 0, y: 0 });
   });
 
   it('a press in the nip zone: the dog bites, the ram runs flat out, the game ends and leaves a gap', () => {

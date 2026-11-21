@@ -595,14 +595,18 @@ export class FlockSim {
       if (!(s.stand || s.defy) || s.through || s.down || s.lost) continue
       if (s.kind === 'ram' && this.standoffCool > 0) continue // a ram is the stand-off game's: no quick nip in the gap between two games
       const dd = vec2.dist(s.pos, d.pos)
+      if (s.kind === 'ram' && p.standoffPeriod > 0 && dd > p.R_flee) continue // …nor from outside the pressure zone, where his game cannot start yet
       if (dd <= bestD) { bestD = dd; best = i }
     }
     return best
   }
 
   // THE STAND-OFF GAME (owner 2026-11-21): a RAM standing the dog off (his stand,
-  // or holding his ground for standOffWait) inside heelNipReach starts it. The dog
-  // holds where he is, eye on the ram, the ram is rooted, and a bar sweeps
+  // or holding his ground for standOffWait) inside heelNipReach AND the dog's
+  // pressure zone (R_flee) starts it. A dog nearer than standoffStartLens body
+  // lengths is put back to that distance as it starts. He then creeps in on the
+  // ram at standoffCreep, crouched (`crouch`, for the view), until he is
+  // standoffCreepLens from him; the ram is rooted, and a bar sweeps
   // feint (0) → nip (100) and back every standoffPeriod. The heel-nip press reads
   // the bar:
   //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram runs flat out (heelNipDur)
@@ -612,7 +616,7 @@ export class FlockSim {
   // (the view stays close), and no new game starts for standoffGap after one ends.
   // The rest of the field carries on; commands given meanwhile land, but the dog
   // only moves on them once the game is over. `standoff` is null between games:
-  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'feint', pt: s in the phase, stomps, at: the bar when pressed }
+  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'feint', pt: s in the phase, stomps, at: the bar when pressed, crouch: the dog is still creeping in }
   standoffValue() {
     const so = this.standoff, per = this.p.standoffPeriod
     if (!so || !(per > 0)) return 0
@@ -644,6 +648,7 @@ export class FlockSim {
       const s = this.sheep[so.i]
       if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
       so.pt += dt
+      so.crouch = (so.phase === 'bar' || so.phase === 'stomp') && vec2.dist(d.pos, s.pos) > p.standoffCreepLens * p.L + 0.5
       if (so.phase === 'bar') {
         so.t += dt; s.stand = true
         if (so.pt >= p.standoffTimeout) this.resolveStandoff('feint')
@@ -659,7 +664,7 @@ export class FlockSim {
       return
     }
     if (this.standoffCool > 0 || this.run.finished || d.nip || !(p.standoffPeriod > 0)) return
-    let best = -1, bestD = p.heelNipReach
+    let best = -1, bestD = Math.min(p.heelNipReach, p.R_flee) // …and not before he is inside the dog's pressure zone
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
       if (s.kind !== 'ram' || !(s.stand || s.defy) || s.through || s.down || s.lost) continue
@@ -669,7 +674,15 @@ export class FlockSim {
     if (best < 0) return
     const s = this.sheep[best]
     s.stand = true; s.standLie = 0; s.standFace = 0
-    this.standoff = { i: best, t: 0, phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0 }
+    const start = p.standoffStartLens * p.L
+    if (bestD < start) { // too close for a stand-off: he is put back to its starting distance, on the line he came in on
+      const back = bestD > 1e-6 ? vec2.scale(vec2.sub(d.pos, s.pos), 1 / bestD) : { x: -Math.cos(d.facing), y: -Math.sin(d.facing) }
+      d.pos = vec2.add(s.pos, vec2.scale(back, start)); d.vel = { x: 0, y: 0 }
+      if (this.solids().length) this.pushOut(d.pos, p.L * 0.5)
+      const r = this.playRect()
+      d.pos.x = Math.max(r.x0, Math.min(r.x1, d.pos.x)); d.pos.y = Math.max(r.y0, Math.min(r.y1, d.pos.y))
+    }
+    this.standoff = { i: best, t: 0, phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0, crouch: true }
   }
 
   heelNip() {
@@ -2188,12 +2201,21 @@ export class FlockSim {
         nipping = true
       }
     }
-    // The stand-off game: he holds where he is, eye on the ram, until it is settled
-    // (his command is untouched, and takes him on again afterwards).
+    // The stand-off game: eye on the ram, he creeps in on him until he is
+    // standoffCreepLens away, then holds there until it is settled (his command
+    // is untouched, and takes him on again afterwards).
+    let creeping = false
     if (this.standoff && !nipping) {
-      const s = this.sheep[this.standoff.i]
+      const so = this.standoff, s = this.sheep[so.i]
       d.target = { x: d.pos.x, y: d.pos.y }
-      if (s) d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+      if (s) {
+        d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+        const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepLens * p.L
+        if ((so.phase === 'bar' || so.phase === 'stomp') && gap > stop) {
+          creeping = true
+          d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap))
+        }
+      }
     }
 
     // Obstacles: a target that falls inside a stand / rock moves to its edge,
@@ -2209,13 +2231,14 @@ export class FlockSim {
     const walk = Math.min(p.walkSpeed, p.vMax) // the sheep's walk — he drives at their pace (POC-v13)
     const steady = d.steady ? p.steadySpeedFrac : 1 // steady (owner 2026-11-20): a little slower than easy, on a drive and on a flank
     const vmax = nipping ? p.dogVMax * 1.5 // the dive
+               : creeping ? p.standoffCreep // the stand-off game: the slow creep in
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
-    const speed = dist < arriveR && !nipping ? vmax * (dist / arriveR) : vmax
+    const speed = dist < arriveR && !nipping && !creeping ? vmax * (dist / arriveR) : vmax
     const dir = dist > 0.5 && this.solids().length ? this.dogDetour(d.pos, vec2.norm(to), dist) : vec2.norm(to)
     d.vel = dist > 0.5 ? vec2.scale(dir, Math.min(speed, dist / dt))
                        : { x: 0, y: 0 }
