@@ -36,19 +36,25 @@ export function installMobile(doc: Document): void {
     // the home screen, an iPhone can report no rotation, or a stale one, while it is held
     // sideways (and send no event), so there the side is not trusted: keep clear on both.
     if (installed && landscape) left = right = true;
+    // What the browser reports the side insets to be, and how much narrower than the screen the page already is.
+    const cs = getComputedStyle(probe);
+    const reported = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
+    const slack = Math.max(screen.width, screen.height) - innerWidth;
+    // Chrome on iPhone lays the page out between the island and the far edge already (the page is
+    // narrower than the screen by the insets) and still reports the inset: a gap on top is too much.
+    const clearAlready = iphone && landscape && reported > 0 && slack >= reported - 1;
+    if (clearAlready) left = right = false;
     root.classList.toggle('island-left', left);
     root.classList.toggle('island-right', right);
     // The installed app can also report side insets of zero until the phone is next turned:
     // then use the island's usual inset (59px on current iPhones).
-    const cs = getComputedStyle(probe);
-    const reported = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
     if (installed && iphone && notched && landscape && reported === 0) root.style.setProperty('--island-fallback', '59px');
     else root.style.removeProperty('--island-fallback');
     const app = doc.getElementById('app');
     const pad = app ? getComputedStyle(app) : null;
     islandLog.push(
       `${(performance.now() / 1000).toFixed(1)}s ${why}: angle ${String(legacy)} | ${screen.orientation?.angle ?? '-'} ${screen.orientation?.type ?? '-'}, ${landscape ? 'landscape' : 'portrait'}, ` +
-        `env L/R ${cs.paddingLeft}/${cs.paddingRight}, app pad L/R ${pad?.paddingLeft ?? '-'}/${pad?.paddingRight ?? '-'}, window ${innerWidth}x${innerHeight}`,
+        `env L/R ${cs.paddingLeft}/${cs.paddingRight}, app pad L/R ${pad?.paddingLeft ?? '-'}/${pad?.paddingRight ?? '-'}, window ${innerWidth}x${innerHeight}, narrower than screen by ${slack}${clearAlready ? ' (browser keeps clear already: no gap)' : ''}`,
     );
     if (islandLog.length > 30) islandLog.shift();
   };
