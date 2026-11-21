@@ -51,6 +51,13 @@ export function installMobile(doc: Document): void {
     // then use the island's usual inset (59px on current iPhones).
     if (installed && iphone && notched && landscape && reported === 0) root.style.setProperty('--island-fallback', '59px');
     else root.style.removeProperty('--island-fallback');
+    // The installed iPhone app can lay the page out wider than the screen and draw it shrunk to
+    // fit (Safari's Page Zoom setting does this: 85% gives a page 1.18 times the screen's width),
+    // which makes every button smaller than in a browser tab. --ui-zoom is how much wider the
+    // page is; src/ui/game.css scales the buttons back up by it.
+    const k = innerWidth / (landscape ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height));
+    if (installed && iphone && k > 1.03 && k < 2) root.style.setProperty('--ui-zoom', k.toFixed(3));
+    else root.style.removeProperty('--ui-zoom');
     const app = doc.getElementById('app');
     const pad = app ? getComputedStyle(app) : null;
     islandLog.push(

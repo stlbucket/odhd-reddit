@@ -111,6 +111,7 @@ export function diagnostics(doc: Document, win: Window = window): string {
     `safe area insets: top ${m.top}, right ${m.right}, bottom ${m.bottom}, left ${m.left}`,
     `html classes: ${root.className || 'none'}`,
     `island fallback: ${root.style.getPropertyValue('--island-fallback') || 'not set'}`,
+    `button zoom: ${root.style.getPropertyValue('--ui-zoom') || 'not set'}`,
     `body classes: ${doc.body.className || 'none'}, mode: ${doc.body.dataset.mode ?? '-'}`,
     '',
     '-- layout',
