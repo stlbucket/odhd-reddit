@@ -16,6 +16,11 @@ import { TurnRing, type TurnState } from './view/turn-ring';
  * assault, and the four cameras. It reads the session's sim each frame and never changes it.
  * Mobile: one shadow-casting light, instanced sheep / fence / trees, baked models.
  */
+/** What `View.pickSheep` returns for a click on the dog. */
+export const DOG_PICK = -2;
+/** The sphere a click has to land on to pick the dog: about his body (the model is drawn at 1.25). */
+const DOG_BALL = { y: 7, r: 10 };
+
 export class View {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -96,16 +101,20 @@ export class View {
   }
 
   /**
-   * The sheep under a click, as its index in the sim, or -1. `nx`, `ny` are the click in normalised
+   * The sheep under a click, as its index in the sim, `DOG_PICK` for the dog, or -1. `nx`, `ny` are the click in normalised
    * device coordinates; `slackPx` is how far outside a sheep (in CSS px of a stage `heightPx` tall) still counts.
    */
   pickSheep(nx: number, ny: number, slackPx: number, heightPx: number): number {
+    // (the dog is the last ball: DOG_PICK)
     const sim = this.session.sim;
     this.pickRay.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
     const n = Math.min(sim.sheep.length, this.flock.cap);
     const balls = Array.from({ length: n }, (_, i) => this.flock.ball(sim, i));
     const perPx = (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) / Math.max(1, heightPx); // world units per px, per unit of distance
-    return pickBall(this.pickRay.ray, balls, slackPx * perPx);
+    const d = (sim.dog as { pos: { x: number; y: number } }).pos;
+    balls.push({ x: d.x, y: DOG_BALL.y, z: d.y, r: DOG_BALL.r });
+    const hit = pickBall(this.pickRay.ray, balls, slackPx * perPx);
+    return hit === n ? DOG_PICK : hit;
   }
 
   /** Where a sheep is drawn, in sim px (a penned one strolls off the sim's settle line). */
@@ -149,8 +158,13 @@ export class View {
     if (s.mode === 'assault') this.assault.update(sim, played, time);
     for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
     const picked = this.selected ? sim.sheep.indexOf(this.selected) : -1;
-    this.ring.visible = picked >= 0;
-    if (picked >= 0) {
+    const dogPicked = !!this.selected && this.selected === sim.dog;
+    this.ring.visible = picked >= 0 || dogPicked;
+    if (dogPicked) {
+      const d = (sim.dog as { pos: { x: number; y: number } }).pos;
+      this.ring.position.set(d.x, 0.6, d.y);
+      this.ring.scale.setScalar(DOG_BALL.r * 1.5);
+    } else if (picked >= 0) {
       const b = this.flock.ball(sim, picked);
       this.ring.position.set(b.x, 0.6, b.z);
       this.ring.scale.setScalar(b.r * 1.5);

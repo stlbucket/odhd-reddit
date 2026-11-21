@@ -187,6 +187,19 @@ export class CameraRig {
     for (const fn of this.listeners) fn(mode);
   }
 
+  /** Straight to the mode's own view, no easing: the default orbit view, or the top / handler / dog view (owner 2026-11-21: on entering a take). Any close-up is dropped. */
+  snapHome(): void {
+    Object.assign(this.duel, { on: false, live: false, k: 0 });
+    this.intro.t = -1;
+    this.snap = true;
+    this.camera.up.set(0, 1, 0);
+    if (this.mode === 'orbit') {
+      this.homeOrbit();
+      this.controls.enabled = true;
+      this.controls.update();
+    }
+  }
+
   next(): void {
     this.set(CAMS[(CAMS.indexOf(this.mode) + 1) % CAMS.length]!);
   }

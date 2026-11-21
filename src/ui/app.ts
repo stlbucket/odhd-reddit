@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
+import { DOG_PICK } from '../game/view';
 import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
 import type { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
@@ -139,9 +140,9 @@ export class App {
       ev.preventDefault();
       this.heelNip();
     });
-    this.pad.comeInBtn.addEventListener('pointerdown', (ev) => {
+    this.pad.takeThisBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
-      this.comeIn();
+      this.takeThis();
     });
     this.pad.leaveItBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -149,7 +150,11 @@ export class App {
     });
     this.pad.takeTheseBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
-      this.takeThese();
+      this.takeThese(0);
+    });
+    this.pad.takeThoseBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.takeThese(1);
     });
     this.pad.leaveTheseBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -167,7 +172,7 @@ export class App {
     });
     $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
 
-    // ---- paused: a click on a sheep opens its card (a drag is still the camera's) ----------------
+    // ---- paused: a click on a sheep or on the dog opens its card (a drag is still the camera's) ----------------
     this.sheepCard = new SheepCard(stage, {
       sim: () => session.sim,
       project: (x, y) => game.view.project(x, y, stage.clientWidth, stage.clientHeight),
@@ -186,7 +191,8 @@ export class App {
       if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 8) return; // a drag
       const r = canvas.getBoundingClientRect();
       const i = game.view.pickSheep(((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2, ev.pointerType === 'mouse' ? 6 : 20, r.height);
-      if (i >= 0) this.sheepCard.open(i);
+      if (i === DOG_PICK) this.sheepCard.open('dog');
+      else if (i >= 0) this.sheepCard.open(i);
       else this.sheepCard.close();
     });
     canvas.addEventListener('pointercancel', () => (press = null));
@@ -342,7 +348,7 @@ export class App {
 
   /**
    * The space bar (owner 2026-11-21): the one key for the special button that is up beside the pad (`specialsUp`), and
-   * the press that reads a gamelet's timer: Turn, the nip, Come In, Take These. With TWO buttons up, space presses the
+   * the press that reads a gamelet's timer: Turn, the nip, Take This, Take These. With TWO buttons up, space presses the
    * right-hand one and shift-space the left-hand one, whichever they are. With one up, space (shift or not) presses
    * it, unless it is Leave It or Leave These (V): the press that wins a ewe must not also let her go.
    */
@@ -351,8 +357,9 @@ export class App {
     const press: Record<SpecialId, () => void> = {
       turn: () => this.turn(),
       nip: () => this.heelNip(),
-      comeIn: () => this.comeIn(),
-      takeThese: () => this.takeThese(),
+      takeThis: () => this.takeThis(),
+      takeThese: () => this.takeThese(0),
+      takeThose: () => this.takeThese(1),
       leaveIt: () => this.leaveIt(),
       leaveThese: () => this.leaveThese(),
     };
@@ -366,9 +373,9 @@ export class App {
     if (only && only !== 'leaveIt' && only !== 'leaveThese') press[only]();
   }
 
-  /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius). */
-  comeIn(): void {
-    if (this.s.comeIn()) this.pad.flash('COME IN');
+  /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius). */
+  takeThis(): void {
+    if (this.s.takeThis()) this.pad.flash('TAKE THIS');
   }
 
   /** Turn: the press in the golden ewe's game; the sim reads the marker going round her (standoffFrame calls out what it was). */
@@ -378,6 +385,9 @@ export class App {
 
   /** The special buttons up beside the pad this frame, nearest the pad first (standoffFrame). */
   private specialsUp: SpecialId[] = [];
+
+  /** What the dog had taken last frame ('' for nothing): a change to a new take snaps the camera home. */
+  private taking = '';
 
   /** How many taken ewes have got away this course (sim `dog.takeLost`), as of last frame. */
   private takeLost = 0;
@@ -389,11 +399,32 @@ export class App {
     this.sound.command('LEAVE IT');
   }
 
-  /** Take these: the flocklet within half his pressure radius becomes the dog's working flock. */
-  takeThese(): void {
-    if (!this.s.takeThese()) return;
-    this.pad.flash('TAKE THESE');
-    this.sound.command('TAKE THESE');
+  /** Take these (0, the nearer flocklet inside his Take This ring) or take those (1, the other one): it becomes the dog's working flock. */
+  takeThese(which = 0): void {
+    if (!this.s.takeThese(which)) return;
+    const said = which ? 'TAKE THOSE' : 'TAKE THESE';
+    this.pad.flash(said);
+    this.sound.command(said);
+  }
+
+  /** The line from a take button to the middle of its flocklet (`sheep`: indices; none: no line). It moves with both. */
+  private takeLine(id: string, btn: HTMLElement, sheep: number[] | undefined): void {
+    const line = $(this.doc, id) as unknown as SVGLineElement;
+    const stage = $(this.doc, 'stage');
+    let at: { x: number; y: number } | null = null;
+    if (sheep?.length && !btn.hidden) {
+      let x = 0, y = 0;
+      for (const i of sheep) { const q = (this.s.sim.sheep[i] as { pos: { x: number; y: number } }).pos; x += q.x; y += q.y; }
+      at = this.game.view.project(x / sheep.length, y / sheep.length, stage.clientWidth, stage.clientHeight);
+    }
+    if (!at) { line.style.display = 'none'; return; }
+    const sr = stage.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    const tx = sr.left + at.x, ty = sr.top + at.y;
+    // from the point of the button's edge nearest the flocklet
+    const bx = Math.max(br.left, Math.min(br.right, tx)), by = Math.max(br.top, Math.min(br.bottom, ty));
+    line.style.display = '';
+    line.setAttribute('x1', bx.toFixed(1)); line.setAttribute('y1', by.toFixed(1));
+    line.setAttribute('x2', tx.toFixed(1)); line.setAttribute('y2', ty.toFixed(1));
   }
 
   /** Leave these: the commands work the whole flock again. */
@@ -418,26 +449,40 @@ export class App {
     this.takeLost = lost;
     // the special buttons, nearest the pad first; a game's own press (turn, the bar's nip) has the place to itself
     const up: SpecialId[] = [];
+    const flk = (this.startOpen || so || gt ? [] : sim.takeTheseTargets()) as number[][];
     if (!this.startOpen) {
       if (gt && gt.phase === 'ring') up.push('turn'); // the golden ewe's ring is live
       else if (so) { if (nip) up.push('nip'); }
       else {
         if (nip) up.push('nip');
-        else if (sim.comeInTarget() >= 0) up.push('comeIn'); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
-        if (sim.takeTheseTarget()) up.push('takeThese'); // a flocklet within half his pressure radius
+        else if (sim.takeThisTarget() >= 0) up.push('takeThis'); // a golden ewe inside his Take This ring (two thirds of his pressure radius)
+        if (flk[0]) up.push('takeThese'); // a flocklet inside his Take This ring
+        if (flk[1]) up.push('takeThose'); // …and a second one (then there is no Take This: sim takeThisTarget)
         if (dog.take >= 0) up.push('leaveIt'); // he has a golden ewe taken
         else if (dog.these) up.push('leaveThese'); // …or a flocklet
       }
     }
     this.pad.showSpecials(up);
     this.specialsUp = up;
+    this.takeLine('take-line-these', this.pad.takeTheseBtn, flk[0]);
+    this.takeLine('take-line-those', this.pad.takeThoseBtn, flk[1]);
+    // entering a take (take this: a turn on the green; take these / those): the camera goes straight to the default orbit or top view
+    const taking = dog.take >= 0 ? `this:${dog.take}` : dog.these ? 'these' : '';
+    if (taking && taking !== this.taking) {
+      this.game.view.rig.snapHome();
+      if (dog.take >= 0) { // turned: the shepherd gives her to the dog
+        this.pad.flash('TAKE THIS');
+        this.sound.command('TAKE THIS');
+        this.settings.buzz(60);
+      }
+    }
+    this.taking = taking;
     if (gt) {
-      // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); each result is called out
+      // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); a bolt is called out (a green press ends the game on the spot: above)
       const phase = `turn:${gt.phase}`;
       if (phase !== this.soPhase) {
-        this.pad.flash({ ring: 'GOLDEN EWE', turn: 'TAKE THIS', bolt: 'SHE BOLTS' }[gt.phase]);
-        if (gt.phase === 'turn') this.sound.command('TAKE THIS'); // turned: the shepherd gives her to the dog
-        if (gt.phase !== 'ring') this.settings.buzz(gt.phase === 'turn' ? 60 : [40, 40, 40]);
+        this.pad.flash(gt.phase === 'ring' ? 'GOLDEN EWE' : 'SHE BOLTS');
+        if (gt.phase !== 'ring') this.settings.buzz([40, 40, 40]);
       }
       this.soPhase = phase;
       return;
@@ -504,7 +549,7 @@ export class App {
 
   /** The line under the stage: the camera's hint, or while paused what a click does. */
   private syncHint(): void {
-    $(this.doc, 'cam-hint').textContent = this.s.paused ? 'paused · click a sheep to see its attributes' : CAM_HINTS[this.game.view.rig.mode];
+    $(this.doc, 'cam-hint').textContent = this.s.paused ? 'paused · click a sheep or the dog to see its attributes' : CAM_HINTS[this.game.view.rig.mode];
   }
 
   toggleDrawer(): void {
@@ -576,10 +621,11 @@ export class App {
         p: () => this.togglePause(),
         m: () => this.settings.toggleMute(),
         n: () => this.heelNip(),
-        i: () => this.comeIn(),
+        i: () => this.takeThis(),
         t: () => this.turn(),
         v: () => ((this.s.sim.dog as { these: boolean }).these ? this.leaveThese() : this.leaveIt()),
-        g: () => this.takeThese(),
+        g: () => this.takeThese(0),
+        h: () => this.takeThese(1),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
         // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).

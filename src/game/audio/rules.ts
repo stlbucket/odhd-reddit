@@ -104,9 +104,10 @@ export const COMMAND_LINES: Record<string, string> = {
   BARK: 'Bark',
   STAND: 'Stand', // was Lean (renamed 2026-11-20): no line recorded yet, so it is silent
   'HUMP AWAY': 'HumpAway',
-  'TAKE THIS': 'TakeThis', // the golden ewe's turn, on the green (owner 2026-11-21): no line recorded yet, so it is silent
+  'TAKE THIS': 'TakeThis', // the golden ewe's turn on the green; also the name of the button that starts her game, which is not spoken (owner 2026-11-21): no line recorded yet, so it is silent
   'LEAVE IT': 'LeaveIt', // …and letting her go again: no line recorded yet
   'TAKE THESE': 'TakeThese', // a flocklet (owner 2026-11-21): no line recorded yet
+  'TAKE THOSE': 'TakeThose',
   'LEAVE THESE': 'LeaveThese',
 };
 

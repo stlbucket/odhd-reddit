@@ -4,7 +4,7 @@ import { decal, unitDisc, type Pt } from './course';
 
 /**
  * Ground overlays (the 2D page's defaults-on debug draws, 3d.html): the dog's eye (ambient disc +
- * per-command cone wedge), the Come In ring (two thirds of his pressure radius, while a golden ewe is on the field), the herd perimeter line (orange while he flanks along it), the ideal
+ * per-command cone wedge), the Take This ring (two thirds of his pressure radius, while a golden ewe is on the field), the herd perimeter line (orange while he flanks along it), the ideal
  * path, the gate's draw area and cone, crush heat and the goal marker. Each respects its
  * params.debug.* toggle; O hides them all.
  */
@@ -75,7 +75,7 @@ export class Overlays {
   readonly group = new THREE.Group();
   private readonly eyeDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly eyeWedge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly comeInRing: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly takeThisRing: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly attractOuter: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly attractInner: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly attractCone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -103,7 +103,7 @@ export class Overlays {
     const wedge = () => new THREE.CircleGeometry(1, 40, -0.5, 1).rotateX(-Math.PI / 2);
     this.eyeDisc = mk('eye_disc', unitDisc, 0xdc5050, 0.1, 0.62, 4);
     this.eyeWedge = mk('eye_wedge', wedge(), 0xeb5f46, 0.2, 0.7, 5);
-    this.comeInRing = mk('come_in_ring', new THREE.RingGeometry(0.955, 1, 64).rotateX(-Math.PI / 2), 0xf5c230, 0.45, 0.72, 6);
+    this.takeThisRing = mk('take_this_ring', new THREE.RingGeometry(0.955, 1, 64).rotateX(-Math.PI / 2), 0xf5c230, 0.45, 0.72, 6);
     this.attractOuter = mk('gate_draw_outer', unitDisc, 0x6eb4ff, 0.1, 0.5, 2);
     this.attractInner = mk('gate_draw_inner', unitDisc, 0x6eb4ff, 0.12, 0.54, 3);
     this.attractCone = mk('gate_cone', wedge(), 0x6eb4ff, 0.14, 0.52, 3); // POC-v13 G5
@@ -147,20 +147,20 @@ export class Overlays {
       this.eyeWedge.rotation.y = -mid;
     }
 
-    // Come In (owner 2026-11-21): a gold ring at two thirds of his pressure radius while a golden ewe is still on the field;
+    // Take This (owner 2026-11-21): a gold ring at two thirds of his pressure radius while a golden ewe is still on the field;
     // bright while one is inside it (the pad's button is up) or he is on his way in
-    const R = sim.comeInRadius() as number;
+    const R = sim.takeThisRadius() as number;
     let golden = false, inside = false;
     for (const s of sim.sheep as { kind: string; through: boolean; down: boolean; lost: boolean; pos: Pt }[]) {
       if (s.kind !== 'golden' || s.through || s.down || s.lost) continue;
       golden = true;
       if (Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y) <= R) inside = true;
     }
-    this.comeInRing.visible = golden && !sim.interaction && !sim.run.finished;
-    if (this.comeInRing.visible) {
-      this.comeInRing.position.set(d.pos.x, 0.72, d.pos.y);
-      this.comeInRing.scale.set(R, 1, R);
-      this.comeInRing.material.opacity = inside || d.comeIn ? 0.9 : 0.35;
+    this.takeThisRing.visible = golden && !sim.interaction && !sim.run.finished;
+    if (this.takeThisRing.visible) {
+      this.takeThisRing.position.set(d.pos.x, 0.72, d.pos.y);
+      this.takeThisRing.scale.set(R, 1, R);
+      this.takeThisRing.material.opacity = inside || d.takeThis ? 0.9 : 0.35;
     }
 
     // herd perimeter line; orange while it is the dog's flank track

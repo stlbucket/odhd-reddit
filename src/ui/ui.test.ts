@@ -3,7 +3,7 @@ import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
-import { sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
+import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
 import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
 import { MODE_INFO, MODES, modeParams } from '../game/modes';
 import { Session } from '../game/session';
@@ -351,6 +351,23 @@ describe('sheep card', () => {
     const f = sheepFacts(s, m)!;
     expect(row(f, 'penned at')).toBe('1:23');
     expect(row(f, 'penned now')).toBeUndefined();
+  });
+  it('the dog has a card too: what he is on, his pace, what he is working', () => {
+    const s = sim();
+    const f = dogFacts(s);
+    expect(f.name).toBe('The dog');
+    expect(row(f, 'doing')).toBe("that'll do");
+    expect(row(f, 'pace')).toBe('still');
+    expect(row(f, 'working')).toBe('the whole flock');
+    expect(row(f, 'commands')).toBe('0');
+    Object.assign(s.dog, { command: 'come_by', steady: true, vel: { x: s.p.dogVMax / 2, y: 0 }, take: 3, work: new Set([s.sheep[3]]) });
+    expect(dogDoing(s).text).toBe('come by, steady');
+    expect(row(dogFacts(s), 'pace')).toBe('50% of flat out');
+    expect(row(dogFacts(s), 'working')).toBe('one golden ewe');
+    const html = sheepCardHtml(s, 'dog');
+    expect(html).toContain('The dog');
+    expect(html).toContain('head plain');
+    expect(html).not.toContain('<svg');
   });
   it('names what the sheep is doing, worst first', () => {
     const base = { kind: 'ewe', boldness: 0.5, wanderer: false, group: 0, mother: -1, idle: true, stress: 0, stressAvg: 0, cond: 1, down: false, lost: false, through: false, penT: 0, panic: false, trot: false, trotFast: false, protest: 0, stand: false, defy: false, nipT: 0, yieldT: 0 };

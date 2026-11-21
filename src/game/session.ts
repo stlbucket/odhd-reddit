@@ -201,10 +201,10 @@ export class Session {
     return !!this.sim.heelNip();
   }
 
-  /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius) and meets her. False: there is none. */
-  comeIn(): boolean {
+  /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius) and meets her. False: there is none. */
+  takeThis(): boolean {
     if (this.mode === 'assault') assaultStandDown();
-    return !!this.sim.comeIn();
+    return !!this.sim.takeThis();
   }
 
   /** Turn: the press in the golden ewe's game, read off the marker going round her. False: no ring is live. */
@@ -218,8 +218,8 @@ export class Session {
   }
 
   /** Take these: the flocklet in reach becomes the dog's working flock. False: there is none. */
-  takeThese(): boolean {
-    return !!this.sim.takeThese();
+  takeThese(which = 0): boolean {
+    return !!this.sim.takeThese(which);
   }
 
   /** Leave these: the dog works the whole flock again. False: he has no flocklet taken. */

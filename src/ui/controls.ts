@@ -88,15 +88,15 @@ const heelNip: Control = {
   text: 'Only offered while a sheep has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row. A stubborn ram makes a game of it: the camera closes in on the two of them and a bar sweeps from feint to nip and back. Press with the marker in the green and the dog nips his heel: he squeals and bolts if the dog had crept right in and the red band was rushing, or goes off at a fast trot if the nip was early. In the red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram goes off at a slow trot. Each run is short, and it leaves that ram half as bold.',
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
 };
-const comeIn: Control = {
-  cmd: 'come_in', html: 'come <span class="w2">in</span>', name: 'Come in', keys: 'I / space',
+const takeThis: Control = {
+  cmd: 'take_this', html: 'take <span class="w2">this</span>', name: 'Take this', keys: 'I / space',
   what: 'go in on a golden ewe and meet her',
   text: 'Only offered while a golden ewe is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off. The button only appears while there is a golden ewe in reach: it flashes gold where the nip button shows.',
 };
 const turn: Control = {
   cmd: 'turn', html: 'turn', name: 'Turn', keys: 'T / space',
   what: 'the golden ewe\'s game: press on the green',
-  text: 'Only offered in the golden ewe\'s game, which Come In starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. A quarter of the ring is green, on the side away from her group, and the rest is red. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. The button flashes green where the nip button shows; T and space press it too.',
+  text: 'Only offered in the golden ewe\'s game, which Take This starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. About a seventh of the ring (15%) is green, on the side away from her group, and the rest is red. The marker goes round about once a second, and faster the more worked up she is: twice as fast at her most nervous, so settle her before you go in. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This again, for she is the dog\'s now: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. The button flashes green where the nip button shows; T and space press it too.',
 };
 const battle: Control = {
   cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
@@ -108,13 +108,13 @@ const battle: Control = {
 const leaveIt: Control = {
   cmd: 'leave_it', html: 'leave <span class="w2">it</span>', name: 'Leave it', keys: 'V',
   what: 'let go of the golden ewe he took',
-  text: 'After a Turn on the green the shepherd calls Take This, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Come In. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Come In is offered meanwhile.',
+  text: 'Take This and then a Turn on the green give the dog the golden ewe: the shepherd calls Take This again, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Take This. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Take This is offered meanwhile.',
 };
 
 const takeThese: Control = {
   cmd: 'take_these', html: 'take <span class="w2">these</span>', name: 'Take these', keys: 'G / space',
   what: 'work one small group and not the flock',
-  text: 'Offered while the dog is within half his pressure radius of a small group of sheep standing apart from the main flock. Take These makes that group his flock: every command works it alone, the outline goes round it, its sheep give way to him directly and it and the other sheep ignore each other. If a golden ewe is in reach Come In is still offered, and the two buttons sit side by side. Leave These (V) gives him the whole flock back.',
+  text: 'Offered while a small group of sheep standing apart from the main flock is inside the gold ring round the dog (the same ring Take This uses). A line runs from the button to the group it means. With two such groups in reach there are two buttons, Take These for the nearer and Take Those (H) for the other, and no Take This: take the group first, then its special sheep. There are never more than two; a third group in reach is ignored. Take These makes that group his flock: every command works it alone, the outline goes round it, its sheep give way to him directly and it and the other sheep ignore each other. If a golden ewe is in reach Take This is still offered, and the two buttons sit side by side. Leave These (V) gives him the whole flock back.',
 };
 const leaveThese: Control = {
   cmd: 'leave_these', html: 'leave <span class="w2">these</span>', name: 'Leave these', keys: 'V',
@@ -122,7 +122,7 @@ const leaveThese: Control = {
   text: 'Only offered after Take These. The dog lets go of the group and every command works the whole flock again.',
 };
 
-export const COMMON: Control[] = [thatllDo, heelNip, comeIn, turn, leaveIt, takeThese, leaveThese, battle];
+export const COMMON: Control[] = [thatllDo, heelNip, takeThis, turn, leaveIt, takeThese, leaveThese, battle];
 
 const ARCADE: Pad = {
   id: 'arcade',

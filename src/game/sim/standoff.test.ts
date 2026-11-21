@@ -357,7 +357,7 @@ describe('the stand-off game', () => {
 });
 
 describe('the interaction radius', () => {
-  const KINDS = ['lamb', 'black', 'bell', 'yearling']; // a golden ewe's is started by Come In (below)
+  const KINDS = ['lamb', 'black', 'bell', 'yearling']; // a golden ewe's is started by Take This (below)
   /** duel(), but the sheep in front of the dog is `kind`, not standing, and the dog is `gap` px from it. */
   function meet(kind: string, gap: number) {
     const m = duel();
@@ -414,25 +414,25 @@ describe('the interaction radius', () => {
     expect(sheep.stand).toBe(false);
   });
 
-  it('come in: offered while a golden ewe is inside two thirds of his pressure radius; pressed, he closes on her and the interaction starts', () => {
-    const R = meet('golden', 20).sim.comeInRadius() as number;
+  it('take this: offered while a golden ewe is inside two thirds of his pressure radius; pressed, he closes on her and the interaction starts', () => {
+    const R = meet('golden', 20).sim.takeThisRadius() as number;
     expect(R).toBeCloseTo(((meet('golden', 20).sim.p as { R_flee: number }).R_flee * 2) / 3, 6);
-    expect(meet('golden', R + 10).sim.comeInTarget()).toBe(-1); // outside the disc: no button
-    expect(meet('golden', R + 10).sim.comeIn()).toBe(false);
-    for (const kind of ['ewe', 'black', 'ram']) expect(meet(kind, R - 10).sim.comeInTarget()).toBe(-1); // golden ewes only
+    expect(meet('golden', R + 10).sim.takeThisTarget()).toBe(-1); // outside the disc: no button
+    expect(meet('golden', R + 10).sim.takeThis()).toBe(false);
+    for (const kind of ['ewe', 'black', 'ram']) expect(meet(kind, R - 10).sim.takeThisTarget()).toBe(-1); // golden ewes only
 
     const { sim, sheep, p } = meet('golden', R - 5);
-    expect(sim.comeInTarget()).toBe(0);
+    expect(sim.takeThisTarget()).toBe(0);
     const before = sim.run.commands;
-    expect(sim.comeIn()).toBe(true);
+    expect(sim.takeThis()).toBe(true);
     expect(sim.run.commands).toBe(before + 1);
-    expect(sim.comeInTarget()).toBe(-1); // on his way: no button
+    expect(sim.takeThisTarget()).toBe(-1); // on his way: no button
     expect(sim.nipTarget()).toBe(-1); // she is held for him, not to be nipped
     let k = 0;
     for (; k < 600 && !sim.interaction; k++) sim.step(DT);
     expect(sim.interaction).toMatchObject({ i: 0, kind: 'golden' });
     expect(k * DT).toBeLessThan(3);
-    expect(sim.dog.comeIn).toBeNull();
+    expect(sim.dog.takeThis).toBeNull();
     expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1); // she held where she was
     expect(Math.hypot(sim.dog.pos.x - sheep.pos.x, sim.dog.pos.y - sheep.pos.y)).toBeLessThanOrEqual(p.interactionRadius);
     expect(sim.standoff).toBeNull();
@@ -442,13 +442,13 @@ describe('the interaction radius', () => {
     expect(sim.dog.command).toBe('walk_on'); // his command is untouched
   });
 
-  /** A golden ewe at (600, 400) with her herdlet (three ewes of her group) to the east, the dog to the west; Come In is pressed and the ring is live. */
+  /** A golden ewe at (600, 400) with her herdlet (three ewes of her group) to the east, the dog to the west; Take This is pressed and the ring is live. */
   function turnGame() {
-    const R = meet('golden', 20).sim.comeInRadius() as number;
+    const R = meet('golden', 20).sim.takeThisRadius() as number;
     const m = meet('golden', R - 5);
     const { sim, sheep } = m;
     for (const j of [1, 2, 3]) Object.assign(sim.sheep[j], { group: sheep.group, pos: { x: 700 + j * 8, y: 400 }, vel: { x: 0, y: 0 } });
-    expect(sim.comeIn()).toBe(true);
+    expect(sim.takeThis()).toBe(true);
     for (let k = 0; k < 600 && !sim.goldTurn; k++) sim.step(DT);
     expect(sim.goldTurn).not.toBeNull();
     return { sim, sheep, p: sim.p as { L: number; walkSpeed: number; vMax: number; goldTurnShow: number; goldTurnBoltDur: number; goldTurnTimeout: number } };
@@ -464,7 +464,19 @@ describe('the interaction radius', () => {
     throw new Error(`the marker never reached the ${zone}`);
   }
 
-  it('the turn: the ring is a quarter green, on the side away from her herdlet, and the dog holds in the nearest corner of the shot', () => {
+  it('the turn: her stress drives the marker, twice as fast when she is fully worked up', () => {
+    const { sim, sheep } = turnGame();
+    Object.assign(sheep, { stress: 0, stressAvg: 0 });
+    expect(sim.goldTurnSpeed(sheep)).toBe(1);
+    Object.assign(sheep, { stress: 0.2, stressAvg: 0.5 });
+    expect(sim.goldTurnSpeed(sheep)).toBeCloseTo(1.5, 6); // the higher of now and lately
+    Object.assign(sheep, { stress: 3, stressAvg: 0 });
+    expect(sim.goldTurnSpeed(sheep)).toBe(2);
+    sim.p.goldTurnStressSpeed = 0;
+    expect(sim.goldTurnSpeed(sheep)).toBe(1);
+  });
+
+  it('the turn: 15% of the ring is green, on the side away from her herdlet, and the dog holds in the nearest corner of the shot', () => {
     const { sim, sheep, p } = turnGame();
     const gt = sim.goldTurn;
     expect(Math.cos(gt.green)).toBeLessThan(-0.99); // the herdlet is east of her: away is west
@@ -472,7 +484,7 @@ describe('the interaction radius', () => {
     let green = 0;
     const N = 3600;
     for (let k = 0; k < N; k++) if (sim.goldTurnZone((k / N) * 2 * Math.PI) === 'green') green++;
-    expect(green / N).toBeCloseTo(0.25, 2);
+    expect(green / N).toBeCloseTo(0.15, 2);
     expect(sim.goldTurnZone(gt.green)).toBe('green');
     expect(sim.goldTurnZone(gt.green + Math.PI)).toBe('red'); // the way to the herdlet
     // the corner: on a diagonal of the shot, on the dog's side, inside its circle
@@ -486,31 +498,47 @@ describe('the interaction radius', () => {
     expect(Math.hypot(sim.dog.pos.x - gt.corner.x, sim.dog.pos.y - gt.corner.y)).toBeLessThan(1); // he is there, and holds
     expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1); // she is rooted
     expect(sim.nipTarget()).toBe(-1);
-    expect(sim.comeInTarget()).toBe(-1);
+    expect(sim.takeThisTarget()).toBe(-1);
     expect(sim.heelNip()).toBe(false); // the nip is not this game's press
     expect(sim.goldTurn.phase).toBe('ring');
   });
 
-  it('the turn, on the green: she walks away from her herdlet, and the game ends', () => {
-    const { sim, sheep, p } = turnGame();
+  it('the turn, on the green: the game ends on the spot, and the dog circles round between her and the rest and eases her away from them', () => {
+    const { sim, sheep } = turnGame(); // her herdlet is east of her, the dog came in from the west
     markTo(sim, 'green');
     const before = sim.run.commands, score0 = sim.points;
     expect(sim.turn()).toBe(true);
-    expect(sim.run.commands).toBe(before + 1);
-    expect(sim.goldTurn.phase).toBe('turn');
+    expect(sim.run.commands).toBe(before + 1); // the turn is the player's; the dog's flank that follows is his own
     expect(sim.turn()).toBe(false); // one press a game
     expect(sim.scoreEvents[sim.scoreEvents.length - 1]).toMatchObject({ kind: 'standoff', label: 'TAKE THIS +10000', zone: 'nip' });
     expect(sim.points).toBe(score0 + 10000);
-    const corner = { ...sim.goldTurn.corner };
-    run(sim, p.goldTurnShow + 0.1);
-    expect(sim.goldTurn).toBeNull();
+    expect(sim.goldTurn).toBeNull(); // over at once: the camera is free to go home
     expect(sim.interaction).toBeNull();
-    run(sim, 2);
-    expect(sheep.pos.x).toBeLessThan(600 - 40); // west: away from the herdlet
-    expect(Math.abs(sheep.pos.y - 400)).toBeLessThan(30);
-    expect(Math.hypot(sheep.vel.x, sheep.vel.y)).toBeLessThanOrEqual(Math.min(p.walkSpeed, p.vMax) + 1e-6); // at a walk
-    expect(sim.comeInTarget()).toBe(-1); // not offered again while she is walking off
-    expect(corner.x).toBeLessThan(600);
+    expect(sim.dog.take).toBe(0);
+    expect(['come_by', 'away']).toContain(sim.dog.command); // he flanks round her
+    expect(sim.dog.splitAim).toBe(true);
+    expect(sim.takeThisTarget()).toBe(-1);
+    for (const j of [1, 2, 3]) sim.sheep[j].pos = { x: 700 + j * 8, y: 400 }; // (the others parked where they were)
+    let eased = false;
+    for (let k = 0; k < 60 * 12 && !eased; k++) {
+      sim.step(DT);
+      for (const j of [1, 2, 3]) { sim.sheep[j].pos = { x: 700 + j * 8, y: 400 }; sim.sheep[j].vel = { x: 0, y: 0 }; }
+      eased = sim.dog.command === 'easy';
+    }
+    expect(eased).toBe(true); // …and eases into a slow drive by himself
+    expect(sim.dog.take).toBe(0); // she stayed inside his pressure radius the whole way round
+    expect(sim.dog.pos.x).toBeGreaterThan(sheep.pos.x); // on the side the rest are on
+    const x0 = sheep.pos.x;
+    for (let k = 0; k < 60 * 3; k++) {
+      sim.step(DT);
+      for (const j of [1, 2, 3]) { sim.sheep[j].pos = { x: 700 + j * 8, y: 400 }; sim.sheep[j].vel = { x: 0, y: 0 }; }
+    }
+    expect(sheep.pos.x).toBeLessThan(x0 - 5); // she walks away from him, and from them
+    expect(sim.dog.take).toBe(0);
+    expect(sim.run.commands).toBe(before + 1);
+    sim.setCommand('lie_down'); // the player's next command: the drive line is the pen's again
+    expect(sim.dog.splitAim).toBe(false);
+    expect(sim.dog.take).toBe(0);
   });
 
   it('take this: after a turn on the green every command works her alone, until leave it', () => {
@@ -522,7 +550,7 @@ describe('the interaction radius', () => {
     run(sim, p.goldTurnShow + 0.1);
     expect(sim.goldTurn).toBeNull();
     expect(Math.hypot(sim.gcm.x - sheep.pos.x, sim.gcm.y - sheep.pos.y)).toBeLessThan(2); // his flock is her (the centre is a tick behind her walk)
-    expect(sim.comeInTarget()).toBe(-1); // no Come In while he has one
+    expect(sim.takeThisTarget()).toBe(-1); // no Take This while he has one
     run(sim, 6); // she is near nobody, and still his; near the others would not end it either
     Object.assign(sim.sheep[5], { pos: { x: sheep.pos.x + 10, y: sheep.pos.y } });
     run(sim, 0.5);
@@ -583,7 +611,7 @@ describe('the interaction radius', () => {
     expect(fGive.x).toBeGreaterThan(0); // straight away from him
   });
 
-  it('take this: outside his pressure radius the take is off, and she must be taken again with come in', () => {
+  it('take this: outside his pressure radius the take is off, and she must be taken again with take this', () => {
     const { sim, sheep, p } = turnGame();
     const R = (sim.p as { R_flee: number }).R_flee;
     markTo(sim, 'green');
@@ -599,10 +627,10 @@ describe('the interaction radius', () => {
     expect(sim.dog.work).toBeNull();
     expect(sim.dog.takeLost).toBe(1);
     expect(sim.leaveIt()).toBe(false); // nothing to leave
-    // …and Come In is offered on her again once he is back in reach
+    // …and Take This is offered on her again once he is back in reach
     run(sim, 3);
     Object.assign(sim.dog, { pos: { x: sheep.pos.x - 40, y: sheep.pos.y }, vel: { x: 0, y: 0 } });
-    expect(sim.comeInTarget()).toBe(0);
+    expect(sim.takeThisTarget()).toBe(0);
   });
 
   it('take this ends by itself when she is penned, and a bolt takes nothing', () => {
@@ -657,13 +685,13 @@ describe('the interaction radius', () => {
     }
   });
 
-  it('come in: any command calls it off and lets her go', () => {
+  it('take this: any command calls it off and lets her go', () => {
     const { sim, sheep } = meet('golden', 55);
-    expect(sim.comeIn()).toBe(true);
+    expect(sim.takeThis()).toBe(true);
     run(sim, 0.2);
     expect(sheep.stand).toBe(true);
     sim.setCommand('lie_down');
-    expect(sim.dog.comeIn).toBeNull();
+    expect(sim.dog.takeThis).toBeNull();
     expect(sheep.stand).toBe(false);
     run(sim, 2);
     expect(sim.interaction).toBeNull();
@@ -741,14 +769,14 @@ describe('the one-kind games', () => {
     }
   });
 
-  it('take these: a flocklet within half his pressure radius becomes his flock, until leave these', () => {
+  it('take these: a flocklet inside his take this radius becomes his flock, until leave these', () => {
     const sim = new Session('golden', 42).sim;
     sim.step(DT);
     type S = { pos: { x: number; y: number }; group: number; kind: string };
     const sheep = sim.sheep as S[];
     const by = [0, 1, 2].map((g) => sheep.filter((q) => q.group === g));
     const centre = (qs: S[]) => ({ x: qs.reduce((a, q) => a + q.pos.x, 0) / qs.length, y: qs.reduce((a, q) => a + q.pos.y, 0) / qs.length });
-    const R = (sim.p as { R_flee: number }).R_flee;
+    const R = sim.takeThisRadius() as number; // the same radius the special sheep use
     const beside = (qs: S[], gap: number) => { // the dog `gap` px from the nearest sheep of the group, on the side away from its centre
       const c = centre(qs);
       const far = qs.reduce((a, q) => (Math.hypot(q.pos.x - c.x, q.pos.y - c.y) > Math.hypot(a.pos.x - c.x, a.pos.y - c.y) ? q : a));
@@ -758,10 +786,10 @@ describe('the one-kind games', () => {
     const [large, , small] = by as [S[], S[], S[]];
     beside(large, 20);
     expect(sim.takeTheseTarget()).toBeNull(); // the largest group is the main flock, not a flocklet
-    beside(small, R / 2 + 15);
+    beside(small, R + 15);
     expect(sim.takeTheseTarget()).toBeNull(); // not near enough
     expect(sim.takeThese()).toBe(false);
-    beside(small, R / 2 - 10);
+    beside(small, R - 10);
     const t = sim.takeTheseTarget() as number[];
     expect(t.map((i) => sheep[i]).sort()).toEqual([...small].sort());
 
@@ -782,10 +810,10 @@ describe('the one-kind games', () => {
     expect(side.every((n) => small.includes(sheep[n.j]!))).toBe(true);
     const j = sheep.indexOf(large[0]!);
     expect((sim.ownSide(j, sim.neighborsOf(j)) as { j: number }[]).some((n) => small.includes(sheep[n.j]!))).toBe(false);
-    // come in is still offered on its golden ewe
+    // take this is still offered on its golden ewe
     const gold = small.find((q) => q.kind === 'golden')!;
     Object.assign(sim.dog, { pos: { x: gold.pos.x - 30, y: gold.pos.y }, vel: { x: 0, y: 0 } });
-    expect(sim.comeInTarget()).toBe(sheep.indexOf(gold));
+    expect(sim.takeThisTarget()).toBe(sheep.indexOf(gold));
     run(sim, 5); // it does not end by itself
     expect(sim.dog.these).toBe(true);
 
@@ -796,6 +824,37 @@ describe('the one-kind games', () => {
     expect(Math.hypot(sim.gcm.x - now.x, sim.gcm.y - now.y)).toBeLessThan(1e-6);
     expect(Math.hypot(now.x - whole.x, now.y - whole.y)).toBeLessThan(120); // (the whole flock again; it has moved a little meanwhile)
     expect(sim.leaveThese()).toBe(false);
+  });
+
+  it('take these and take those: two flocklets in reach are both offered, nearer first, and take this is not', () => {
+    const sim = new Session('golden', 42).sim;
+    sim.step(DT);
+    type S = { pos: { x: number; y: number }; vel: { x: number; y: number }; group: number; kind: string };
+    const sheep = sim.sheep as S[];
+    const [large, medium, small] = [0, 1, 2].map((g) => sheep.filter((q) => q.group === g)) as [S[], S[], S[]];
+    // the small group in a tight knot at (300, 300), the medium one at (420, 300), the dog between them nearer the small; the large far off
+    small.forEach((q, k) => { q.pos = { x: 290 + (k % 3) * 8, y: 292 + Math.floor(k / 3) * 8 }; q.vel = { x: 0, y: 0 }; });
+    medium.forEach((q, k) => { q.pos = { x: 420 + (k % 4) * 8, y: 290 + Math.floor(k / 4) * 8 }; q.vel = { x: 0, y: 0 }; });
+    large.forEach((q, k) => { q.pos = { x: 700 + (k % 6) * 8, y: 600 + Math.floor(k / 6) * 8 }; q.vel = { x: 0, y: 0 }; });
+    Object.assign(sim.dog, { pos: { x: 350, y: 300 }, vel: { x: 0, y: 0 } });
+    const t = sim.takeTheseTargets() as number[][];
+    expect(t.length).toBe(2);
+    expect(t[0]!.map((i) => sheep[i]).sort()).toEqual([...small].sort()); // these: the nearer
+    expect(t[1]!.map((i) => sheep[i]).sort()).toEqual([...medium].sort()); // those
+    // golden ewes are in reach, but with two flocklets on offer there is no take this
+    const gold = small.find((q) => q.kind === 'golden')!;
+    expect(Math.hypot(gold.pos.x - 350, gold.pos.y - 300)).toBeLessThan(sim.takeThisRadius());
+    expect(sim.takeThisTarget()).toBe(-1);
+    expect(sim.takeThis()).toBe(false);
+    // the main flock moved into reach as well changes nothing: it is not a flocklet, and there are never more than two
+    expect(sim.takeThese(1)).toBe(true); // take those
+    expect([...sim.dog.work].sort()).toEqual([...medium].sort());
+    expect(sim.dog.these).toBe(true);
+    expect(sim.takeTheseTargets()).toEqual([]);
+    // the flocklet is his: now take this is offered on a golden ewe in reach
+    const g2 = medium.find((q) => q.kind === 'golden')!;
+    Object.assign(sim.dog, { pos: { x: g2.pos.x + 30, y: g2.pos.y + 40 }, vel: { x: 0, y: 0 } });
+    expect(sim.takeThisTarget()).toBeGreaterThanOrEqual(0);
   });
 
   it('gold rush: three groups, one large, one medium, one small, each with one golden ewe, the same for a seed', () => {
