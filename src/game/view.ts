@@ -118,10 +118,15 @@ export class View {
     // the stand-off game: the camera closes in on the dog and the ram, and backs out when it is over
     const ram = sim.standoff ? (sim.sheep[sim.standoff.i] as { pos: { x: number; y: number } } | undefined) : undefined;
     this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, ram ? { a: sim.dog.pos, b: ram.pos } : null);
-    // …and nothing stands in the way of it: trees and rocks on the sight lines are hidden until it has backed out
+    // …and nothing stands in the way of it: trees, rocks, fences and bulls on the sight lines are hidden until it has backed out
     const eye = this.rig.closeUp;
-    if (eye && ram) this.course.clearView(eye, sim.dog.pos, ram.pos);
-    else if (!eye) this.course.clearView(null);
+    if (eye && ram) {
+      this.course.clearView(eye, sim.dog.pos, ram.pos);
+      this.bulls.clearView(sim, eye, sim.dog.pos, ram.pos);
+    } else if (!eye) {
+      this.course.clearView(null);
+      this.bulls.clearView(sim, null);
+    }
   }
 
   /** A sim point (x, y) at `h` above the ground → CSS px in a `w`×`h` stage, or null off-view. */

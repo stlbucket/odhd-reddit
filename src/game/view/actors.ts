@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { FlockSim } from '../sim';
 import { KIND_HEX, kindSize, WOOL_HEX } from '../sheep-kinds';
 import { angleDiff, SETTINGS } from '../sim';
-import type { Course, Pt } from './course';
+import { CLEAR_MARGIN, segDist, type Course, type Pt } from './course';
 import { vcolMaterial, type Models } from './models';
 
 /**
@@ -244,6 +244,8 @@ interface BullRig {
   phase: number;
   amp: number;
   graze: number;
+  /** Taken out of a stand-off close-up it stood in the way of (clearView). */
+  hidden: boolean;
 }
 
 export class Bulls {
@@ -261,12 +263,12 @@ export class Bulls {
       root.userData.kind = 'bull';
       const body = root.children[0]!;
       const [head, tail, ...legs] = groups(body);
-      this.pool.push({ root, head: head!, tail: tail!, legs, yaw: 0, phase: 0, amp: 0, graze: 0 });
+      this.pool.push({ root, head: head!, tail: tail!, legs, yaw: 0, phase: 0, amp: 0, graze: 0, hidden: false });
       this.scene.add(root);
     }
     this.pool.forEach((bm, i) => {
       const b = bulls[i];
-      bm.root.visible = !!b;
+      bm.root.visible = !!b && !bm.hidden;
       if (!b) return;
       const speed = Math.hypot(b.vx, b.vy);
       bm.yaw += angleDiff(b.heading, bm.yaw) * ease(10, dt);
@@ -282,6 +284,20 @@ export class Bulls {
       });
       bm.tail.rotation.z = -0.12;
       bm.tail.rotation.x = Math.sin(time * 1.7 + i * 2.1) * 0.35; // a slow swish
+    });
+  }
+
+  /**
+   * The stand-off close-up: a bull between the camera (`eye`) and the dog or the ram (`a`, `b`) is hidden, and stays
+   * hidden until the close-up is over (`eye` null). The trees, rocks and fences are Course.clearView's.
+   */
+  clearView(sim: FlockSim, eye: { x: number; z: number } | null, a?: Pt, b?: Pt): void {
+    const bulls = sim.bulls || [];
+    this.pool.forEach((bm, i) => {
+      const bull = bulls[i];
+      if (!eye || !a || !b) bm.hidden = false;
+      else if (bull && !bm.hidden) bm.hidden = Math.min(segDist(bull.x, bull.y, eye.x, eye.z, a.x, a.y), segDist(bull.x, bull.y, eye.x, eye.z, b.x, b.y)) <= bull.r + CLEAR_MARGIN;
+      bm.root.visible = !!bull && !bm.hidden;
     });
   }
 }

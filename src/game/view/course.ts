@@ -130,7 +130,7 @@ export function buildWorld(scene: THREE.Scene, models: Models): { hills: THREE.I
 }
 
 /** Everything course-shaped, rebuilt from the sim when the course changes. */
-/** A tree or a rock: its place and radius on the ground (sim px), and its instances with their own matrices. */
+/** A tree, a rock, a fence post, a bay of fence rails or a hurdle panel: its place and radius on the ground (sim px), and its instances with their own matrices. */
 interface Blocker {
   x: number;
   y: number;
@@ -139,7 +139,7 @@ interface Blocker {
   parts: { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }[];
 }
 /** How far clear of a sight line a tree's or rock's edge must be to stay in a stand-off close-up (sim px). */
-const CLEAR_MARGIN = 14;
+export const CLEAR_MARGIN = 14;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Distance from (px, py) to the segment (ax, ay) → (bx, by). */
 export function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
@@ -162,7 +162,7 @@ export class Course {
   /** Extra room the top camera frames round the field (the assault's mortar stations). */
   boundsPad = 30;
   private readonly owned: { dispose(): void }[] = [];
-  /** Every tree and rock: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
+  /** Every tree, rock, fence post, bay of rails and hurdle panel: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
   private blockers: Blocker[] = [];
   private blockersHidden = false;
   private readonly pastureMat: THREE.MeshLambertMaterial;
@@ -218,7 +218,7 @@ export class Course {
   }
 
   /**
-   * The stand-off close-up (owner 2026-11-21): no tree or rock may stand between the camera and the two animals.
+   * The stand-off close-up (owner 2026-11-21): no tree, rock, fence or hurdle may stand between the camera and the two animals.
    * `eye` is where the close-up looks from, `a` and `b` the pair (sim coordinates); anything whose footprint comes
    * near either sight line, or the pair themselves, is hidden, and stays hidden until the close-up is over
    * (`eye` null), when everything comes back.
@@ -322,8 +322,9 @@ export class Course {
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       if (len < 1) return;
       const n = Math.max(1, Math.round(len / gap));
-      for (let i = 0; i <= n; i++) posts.push({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n });
-      rails.push([a, b, len]);
+      const at = (i: number): Pt => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n });
+      for (let i = 0; i <= n; i++) posts.push(at(i));
+      for (let i = 0; i < n; i++) rails.push([at(i), at(i + 1), len / n]); // a rail per bay, so a stand-off close-up can take out only the bays in its way (clearView)
     };
     const sides: [Pt, Pt][] = [
       [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }],
@@ -349,14 +350,20 @@ export class Course {
       if (PW / 2 > along(hi)) run(hi, gw(PW / 2, 0));
     }
     const postMesh = add(own(new THREE.InstancedMesh(M.fence.post, this.postMat, posts.length)), 'fence_posts', 'fence');
-    posts.forEach((pt, i) => postMesh.setMatrixAt(i, m.makeTranslation(pt.x, 0, pt.y)));
+    posts.forEach((pt, i) => {
+      postMesh.setMatrixAt(i, m.makeTranslation(pt.x, 0, pt.y));
+      this.blockers.push({ x: pt.x, y: pt.y, r: 2, hidden: false, parts: [{ mesh: postMesh, i, m: m.clone() }] });
+    });
     const railMesh = add(own(new THREE.InstancedMesh(M.fence.rail, this.railMat, rails.length * 3)), 'fence_rails', 'fence');
     rails.forEach(([a, b, len], i) => {
       q.setFromAxisAngle(AX_Y, -Math.atan2(b.y - a.y, b.x - a.x));
+      const parts: Blocker['parts'] = [];
       for (let k = 0; k < 3; k++) {
         m.compose(new V3((a.x + b.x) / 2, 3 + k * 3, (a.y + b.y) / 2), q, new V3(len, 1.1, 0.7));
         railMesh.setMatrixAt(i * 3 + k, m);
+        parts.push({ mesh: railMesh, i: i * 3 + k, m: m.clone() });
       }
+      this.blockers.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: len / 2, hidden: false, parts });
     });
     for (const im of [postMesh, railMesh]) {
       im.castShadow = im.receiveShadow = true;
@@ -468,14 +475,18 @@ export class Course {
       panels.forEach(([a, b, done], i) => {
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         q.setFromAxisAngle(AX_Y, -Math.atan2(b.y - a.y, b.x - a.x));
+        const parts: Blocker['parts'] = [];
+        this.blockers.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: len / 2, hidden: false, parts });
         for (let k = 0; k < 3; k++) {
           m.compose(new V3((a.x + b.x) / 2, 3.5 + k * 4, (a.y + b.y) / 2), q, new V3(len, 1.5, 1.2));
           bars.setMatrixAt(i * 3 + k, m);
+          parts.push({ mesh: bars, i: i * 3 + k, m: m.clone() });
           bars.setColorAt(i * 3 + k, col.set(done === 1 ? 0x6fcf8c : done === 2 ? 0xffc93c : 0xd9b877));
         }
         [a, b].forEach((pt, k) => {
           m.compose(new V3(pt.x, k ? 7 : 9.5, pt.y), q, new V3(2.4, k ? 14 : 19, 2.4)); // the gap post (a) stands taller
           ends.setMatrixAt(i * 2 + k, m);
+          parts.push({ mesh: ends, i: i * 2 + k, m: m.clone() });
           ends.setColorAt(i * 2 + k, col.set(done === 1 ? 0xeafaef : done === 2 ? (k ? 0xc98a1e : 0xfff1b8) : k ? 0x8a6f48 : 0xf6ecd2));
         });
       });
