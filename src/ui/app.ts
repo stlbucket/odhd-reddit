@@ -15,7 +15,11 @@ import { PadUI, type SpecialId } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
-import { SheepCard } from './sheep-card';
+import { SheepCard, sheepCardHtml } from './sheep-card';
+import { TalkUI } from './talk';
+import { FRIENDS } from '../game/sim/friends';
+import { friendPos, handlerPos } from '../game/view/actors';
+import { HANDLER_HEIGHT } from '../game/view/models';
 import { openSheepGuide } from './sheep-guide';
 
 /**
@@ -65,6 +69,8 @@ export class App {
   private soStompAt = -1;
   /** The picked sheep's attributes, while paused (sheep-card.ts). */
   private readonly sheepCard: SheepCard;
+  /** What the gate friends and One Dude say to each other (talk.ts). */
+  private readonly talk: TalkUI;
 
   constructor(
     private readonly doc: Document,
@@ -144,6 +150,10 @@ export class App {
       ev.preventDefault();
       this.takeThis();
     });
+    this.pad.bigPauseBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.togglePause();
+    });
     this.pad.leaveItBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       this.leaveIt();
@@ -179,6 +189,7 @@ export class App {
       where: (sheep) => game.view.sheepAt(sheep),
       onSelect: (sheep) => (game.view.selected = sheep),
     });
+    this.talk = new TalkUI(stage);
     const canvas = $(doc, 'game');
     let press: { x: number; y: number; id: number } | null = null;
     canvas.addEventListener('pointerdown', (ev) => {
@@ -321,6 +332,48 @@ export class App {
     }
   }
 
+  /** When the face-off cards were last written (performance.now() ms), and what they said. */
+  private faceOffAt = 0;
+  private faceOffHtml = '';
+
+  /**
+   * A confrontation (owner 2026-11-21: the stand-off, the turn, a bellwether's hold; sim `interaction`): the sheep's card and
+   * the dog's are up for as long as it lasts, the sheep's on top, on the side of the stage away from the pad. They are the
+   * paused game's cards (sheep-card.ts), kept live a few times a second.
+   */
+  private faceOffFrame(): void {
+    const el = $(this.doc, 'face-off');
+    const it = this.s.sim.interaction as { i: number } | null;
+    const on = !!it && !this.startOpen;
+    if (el.hidden === on) el.hidden = !on;
+    if (!on) { this.faceOffHtml = ''; return; }
+    const t = performance.now();
+    if (this.faceOffHtml && t - this.faceOffAt < 200) return;
+    this.faceOffAt = t;
+    const html = `<div class="fc">${sheepCardHtml(this.s.sim, it.i)}</div><div class="fc">${sheepCardHtml(this.s.sim, 'dog')}</div>`;
+    if (html !== this.faceOffHtml) { this.faceOffHtml = html; el.innerHTML = html; }
+  }
+
+  /** A taken sheep has gone into the pen: her friend at the gate says her word and One Dude answers a second later (sim `talk`). */
+  private talkFrame(): void {
+    const sim = this.s.sim;
+    const said = sim.talk as { who: string; says: string; reply: string }[];
+    const stage = $(this.doc, 'stage');
+    const over = (at: () => { x: number; y: number }, up: number) => () => {
+      const p = at();
+      return this.game.view.project(p.x, p.y, stage.clientWidth, stage.clientHeight, undefined, up);
+    };
+    while (said.length) {
+      const t = said.shift()!;
+      const fr = FRIENDS.find((f) => f.id === t.who);
+      if (!fr) continue;
+      this.game.view.friends.stay(fr.id, 6); // she is no longer there for a taken sheep: she stays to say it and hear the answer
+      this.talk.say(fr.name, t.says, over(() => friendPos(sim), fr.height + 2));
+      this.talk.say('One Dude', t.reply, over(() => handlerPos(sim), HANDLER_HEIGHT + 2), 1);
+    }
+    this.talk.frame();
+  }
+
   /** The `?` popup: the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
   openGuide(): void {
     const s = this.s;
@@ -391,8 +444,9 @@ export class App {
    * it, unless it is Leave It or Leave These (V): the press that wins a ewe must not also let her go.
    */
   special(shift = false): void {
-    const up = this.specialsUp;
+    const up = this.specialsUp.filter((id) => id !== 'pause'); // the big pause button is P's, never space's
     const press: Record<SpecialId, () => void> = {
+      pause: () => this.togglePause(),
       turn: () => this.turn(),
       nip: () => this.heelNip(),
       takeThis: () => this.takeThis(),
@@ -500,8 +554,14 @@ export class App {
         else if (dog.these) up.push('leaveThese'); // …or a flocklet
       }
     }
+    // a confrontation's game (the turn, the stand-off bar): a big pause button on the far side of its button from the pad
+    if ((gt || so) && (up[0] === 'turn' || up[0] === 'nip')) up.push('pause');
+    const pb = this.pad.bigPauseBtn;
+    const label = this.s.paused ? 'resume' : 'pause';
+    if (pb.dataset.label !== label) { pb.dataset.label = label; pb.textContent = label; pb.classList.toggle('paused', this.s.paused); }
     this.pad.showSpecials(up);
     this.specialsUp = up;
+    this.faceOffFrame();
     this.takeLine('take-line-these', this.pad.takeTheseBtn, flk[0]);
     this.takeLine('take-line-those', this.pad.takeThoseBtn, flk[1]);
     // entering a take (take this: a turn on the green; take these / those): the camera goes straight to the default orbit or top view
@@ -762,6 +822,7 @@ export class App {
     this.score.frame(sim);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();
+    this.talkFrame();
     this.demo.frame();
     this.sound.frame(delta);
   }

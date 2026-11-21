@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Session } from './session';
 import { assault } from './sim';
-import { Bulls, Dog, Flock, Handler, type FlashFn, type SheepFx } from './view/actors';
+import { Bulls, Dog, Flock, Friends, Handler, type FlashFn, type SheepFx } from './view/actors';
 import { AssaultView } from './view/assault';
 import { CameraRig } from './view/camera';
 import { buildWorld, Course } from './view/course';
@@ -30,6 +30,7 @@ export class View {
   readonly dog: Dog;
   readonly bulls: Bulls;
   readonly handler: Handler;
+  readonly friends: Friends;
   readonly overlays: Overlays;
   /** The golden ewe's turn: the ring on the ground round her. */
   readonly turnRing: TurnRing;
@@ -79,6 +80,7 @@ export class View {
     this.dog = new Dog(models, this.scene);
     this.bulls = new Bulls(models, this.scene);
     this.handler = new Handler(models, this.scene);
+    this.friends = new Friends(models, this.scene);
     this.overlays = new Overlays(this.scene);
     this.turnRing = new TurnRing(this.scene);
     this.assault = new AssaultView(models, this.scene, {
@@ -154,6 +156,7 @@ export class View {
     this.dog.update(sim, played, time, s.mode === 'assault' && !!assault.battle && assault.battle.state === 'shoot');
     this.bulls.update(sim, played, time);
     this.handler.update(sim, played);
+    this.friends.update(sim, dt || 1 / 60);
     this.overlays.update(sim);
     if (s.mode === 'assault') this.assault.update(sim, played, time);
     for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
@@ -187,8 +190,8 @@ export class View {
   }
 
   /** A sim point (x, y) at `h` above the ground → CSS px in a `w`×`h` stage, or null off-view. */
-  project(x: number, y: number, width: number, height: number, out = new THREE.Vector3()): { x: number; y: number } | null {
-    out.set(x, 12, y).project(this.camera);
+  project(x: number, y: number, width: number, height: number, out = new THREE.Vector3(), up = 12): { x: number; y: number } | null {
+    out.set(x, up, y).project(this.camera);
     if (out.z > 1 || out.z < -1) return null;
     return { x: (out.x * 0.5 + 0.5) * width, y: (-out.y * 0.5 + 0.5) * height };
   }

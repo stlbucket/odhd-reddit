@@ -87,6 +87,58 @@ export function beastGuide(p: P): GuideEntry[] {
   ];
 }
 
+/** The gate friends' colours (Art/Generators/gate_friends/build.py). */
+const FR = { skin: '#e0b090', crook: '#c8a66a', white: '#f4f2ea', black: '#1d1d22', eye: '#2b2622', blue: '#4f86d9', blond: '#f0d264', sash: '#8fb8e8', eyeBlue: '#2f7fd6', redHair: '#c2401c', jacket: '#c4242b', pants: '#7a5234', gold: '#e2b54a', robe: DUDE.coat, trim: DUDE.trim, modHair: '#e0964a', boot: DUDE.boot };
+const SK = 'stroke="rgba(0,0,0,0.35)" stroke-width="1" paint-order="stroke"';
+
+/** The gate friends (owner 2026-11-21), shown last, in a section of their own: who she is and whose sheep she comes for. */
+export const FRIEND_CAST: GuideEntry[] = [
+  { id: 'mary', name: 'Mary', color: FR.blue, size: 1, look: 'a little girl in a blue dress and bonnet, with a small crook', often: 'at the gate when a lamb is taken', worth: '', text: 'The lambs are hers. Take one and she comes to the gate, across from One Dude, to see it in.' },
+  { id: 'bo', name: 'Bo', color: FR.white, size: 1, look: 'tall and slender, blond, a white dress and a crook', often: 'at the gate when a black sheep is taken', worth: '', text: 'She has lost her black sheep, and she pays One Dude to find them. Take one and she is at the gate for it.' },
+  { id: 'red', name: 'Red', color: FR.jacket, size: 1, look: 'tall and slender, red hair, a red riding jacket, brown breeches and black boots', often: 'at the gate when a yearling is taken', worth: '', text: 'The skittish yearlings are hers, and she thinks the world of them. Take one and she comes to cheer it home.' },
+  { id: 'mod', name: 'Mod', color: FR.robe, size: 1, look: 'reddish-yellow hair and a robe like One Dude\'s, but closed and the belt tied', often: 'at the gate when a golden ewe is taken', worth: '', text: 'She has plans for the golden fleece. Take a golden ewe and she is at the gate, measuring it up.' },
+];
+
+/** A gate friend, side on, facing right, standing on the baseline at (cx, 70), at her height beside the Dude's. */
+function friendShape(id: string, cx: number): string {
+  const f = FR;
+  const head = (y: number, eye = f.eye) => `<rect x="-4" y="${y}" width="10" height="11" rx="2" fill="${f.skin}"/><circle cx="4.200" cy="${y + 5}" r="0.900" fill="${eye}"/>`;
+  const body: Record<string, string> = {
+    mary:
+      `<ellipse cx="1" cy="0" rx="12" ry="3" fill="rgba(0,0,0,0.28)"/><path d="M11 0V-34q0-5 4.500-5t4.500 4.500" fill="none" stroke="${f.crook}" stroke-width="2" stroke-linecap="round"/>` +
+      `<g fill="${f.white}"><rect x="-3" y="-11" width="2.500" height="9"/><rect x="0.500" y="-11" width="2.500" height="9"/></g><g fill="${f.black}"><rect x="-4" y="-3" width="5" height="3" rx="1"/><rect x="0" y="-3" width="5" height="3" rx="1"/></g>` +
+      `<path d="M-3-31H4L9-10H-9Z" fill="${f.blue}" ${SK}/><path d="M-9-10H9" stroke="${f.white}" stroke-width="1.600"/>` +
+      `<path d="M0-28L9-21" fill="none" stroke="${f.blue}" stroke-width="3.500" stroke-linecap="round"/><circle cx="10.500" cy="-20" r="2" fill="${f.skin}"/>` +
+      head(-43) +
+      `<path d="M-5.500-31.500V-41q0-4.500 4.500-4.500h2v14z" fill="${f.blue}"/><rect x="0.300" y="-46.500" width="2.200" height="13.500" rx="1" fill="${f.blue}"/><rect x="0.500" y="-32.500" width="3.500" height="1.600" fill="${f.white}"/>`,
+    bo:
+      `<ellipse cx="1" cy="0" rx="15" ry="3.500" fill="rgba(0,0,0,0.28)"/><path d="M14 0V-55q0-6 5.500-6t5.500 5.500" fill="none" stroke="${f.crook}" stroke-width="2.400" stroke-linecap="round"/>` +
+      `<rect x="3" y="-3" width="7" height="3" rx="1" fill="${f.boot}"/><rect x="-6.500" y="-59" width="5" height="27" rx="2" fill="${f.blond}"/>` +
+      `<path d="M-4-47H5L11-1H-11Z" fill="${f.white}" ${SK}/><rect x="-4.800" y="-37" width="10.800" height="3" fill="${f.sash}"/>` +
+      `<path d="M0-44L12-31" fill="none" stroke="${f.white}" stroke-width="4" stroke-linecap="round"/><circle cx="13.500" cy="-30" r="2.400" fill="${f.skin}"/><rect x="-1" y="-49.500" width="4" height="3" fill="${f.skin}"/>` +
+      head(-60, f.eyeBlue) +
+      `<rect x="-5" y="-62" width="11" height="4" rx="1.500" fill="${f.blond}"/><rect x="-6.500" y="-60" width="4.500" height="12" rx="2" fill="${f.blond}"/><rect x="3" y="-59" width="3" height="2.500" fill="${f.blond}"/>`,
+    red:
+      `<ellipse cx="1" cy="0" rx="13" ry="3.500" fill="rgba(0,0,0,0.28)"/><path d="M-5-52q-5 7-2 19" fill="none" stroke="${f.redHair}" stroke-width="3.500" stroke-linecap="round"/>` +
+      `<g fill="${f.pants}"><rect x="-5.500" y="-31" width="5" height="15"/><rect x="0.500" y="-31" width="5" height="15"/></g>` +
+      `<g fill="${f.black}"><rect x="-5" y="-17" width="4.500" height="15"/><rect x="1" y="-17" width="4.500" height="15"/><rect x="-6" y="-4" width="8" height="4" rx="1"/><rect x="0" y="-4" width="8" height="4" rx="1"/></g>` +
+      `<path d="M-5-47H6L7.500-28H-7Z" fill="${f.jacket}" ${SK}/><rect x="-3" y="-48.500" width="7.500" height="2.500" fill="${f.black}"/>` +
+      [-42, -38, -34].map((y) => `<circle cx="5.300" cy="${y}" r="0.900" fill="${f.gold}"/>`).join('') +
+      `<path d="M0-44L2-30" fill="none" stroke="${f.jacket}" stroke-width="4.200" stroke-linecap="round" ${''}/><circle cx="2.200" cy="-28.500" r="2.400" fill="${f.black}"/><rect x="-1" y="-49.500" width="4" height="2" fill="${f.skin}"/>` +
+      head(-60) +
+      `<rect x="-5" y="-62.500" width="11" height="4.500" rx="1.500" fill="${f.redHair}"/><rect x="-6" y="-60" width="4.500" height="9" rx="2" fill="${f.redHair}"/><rect x="3" y="-59" width="3" height="2.500" fill="${f.redHair}"/>`,
+    mod:
+      `<ellipse cx="1" cy="0" rx="14" ry="3.500" fill="rgba(0,0,0,0.28)"/><g fill="${f.skin}"><rect x="-4" y="-11" width="3" height="9"/><rect x="1" y="-11" width="3" height="9"/></g>` +
+      `<g fill="${f.trim}"><rect x="-5" y="-3" width="7" height="3" rx="1"/><rect x="0" y="-3" width="7" height="3" rx="1"/></g>` +
+      `<path d="M-6-41H6L8-9H-9Z" fill="${f.robe}" ${SK}/><path d="M-8.800-12H7.800L8-9H-9Z" fill="${f.trim}"/><rect x="-7.200" y="-28" width="14.200" height="2.600" fill="${f.trim}"/><rect x="5" y="-27" width="2" height="8.500" fill="${f.trim}"/>` +
+      `<path d="M6-41L3-33" fill="none" stroke="${f.trim}" stroke-width="2"/>` +
+      `<path d="M0-38L4-25" fill="none" stroke="${f.robe}" stroke-width="5" stroke-linecap="round"/><path d="M3.400-27L4-25" fill="none" stroke="${f.trim}" stroke-width="5"/><circle cx="4.400" cy="-23.300" r="2.400" fill="${f.skin}"/><rect x="-1" y="-43.500" width="4" height="3" fill="${f.skin}"/>` +
+      head(-53) +
+      `<rect x="-5.500" y="-56" width="12" height="5" rx="2" fill="${f.modHair}"/><rect x="-6.500" y="-54" width="6" height="12" rx="2" fill="${f.modHair}"/><rect x="2.500" y="-52.500" width="3.500" height="2.500" fill="${f.modHair}"/>`,
+  };
+  return `<g transform="translate(${cx} 70)">${body[id] ?? ''}</g>`;
+}
+
 /** One Dude, side on, facing right, standing on the baseline at (cx, 70) with his crook planted in front of him. */
 function dudeShape(cx: number): string {
   const d = DUDE;
@@ -148,7 +200,7 @@ function sheepShape(cx: number, color: string, size: number, faint = false): str
 /** The card's drawing: One Dude, the dog, a bull, or the sheep at its size on grass; a lamb stands beside a faint ewe so its size reads. */
 export function sheepSvg(e: GuideEntry): string {
   const pair = e.id === 'lamb';
-  const who = e.id === 'dude' ? dudeShape(56) : e.id === 'dog' ? dogShape(60) : e.id === 'bull' ? bullShape(58) : pair ? sheepShape(46, hex(WOOL_HEX), 1, true) + sheepShape(88, e.color, e.size) : sheepShape(60, e.color, e.size);
+  const who = FRIEND_CAST.some((f) => f.id === e.id) ? friendShape(e.id, 54) : e.id === 'dude' ? dudeShape(56) : e.id === 'dog' ? dogShape(60) : e.id === 'bull' ? bullShape(58) : pair ? sheepShape(46, hex(WOOL_HEX), 1, true) + sheepShape(88, e.color, e.size) : sheepShape(60, e.color, e.size);
   return (
     `<svg viewBox="0 0 120 80" role="img" aria-label="${esc(`${e.name}: ${e.look}`)}"><rect width="120" height="80" rx="8" fill="#55803f"/><rect y="62" width="120" height="18" rx="8" fill="#4a7237"/>` +
     who +
@@ -201,13 +253,11 @@ export function guideHtml(p: P, game?: { title: string; count: number }): string
       `<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`
     );
   }
-  const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)]
-    .map(
-      (e) =>
-        `<article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
-        `<p class="look"><i style="background:${e.color}"></i>${esc(e.look)} · ${esc(e.often)}</p><p>${esc(e.text)}</p></div></article>`,
-    )
-    .join('');
+  const card = (e: GuideEntry): string =>
+    `<article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
+    `<p class="look"><i style="background:${e.color}"></i>${esc(e.look)} · ${esc(e.often)}</p><p>${esc(e.text)}</p></div></article>`;
+  // the cast, then the gate friends in a section of their own at the end (owner 2026-11-21)
+  const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)].map(card).join('') + `<h3 class="sect">At the gate</h3>` + FRIEND_CAST.map(card).join('');
   return (
     `<div class="box" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">Who is on the field</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
     `<div class="kinds">${cards}</div></div>`

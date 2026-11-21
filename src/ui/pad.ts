@@ -23,7 +23,7 @@ const USED = 'sheep.controlsUsed.v1';
  * and plays a small animation of what the dog does (preview.ts).
  */
 /** The special buttons beside the pad (Pad.showSpecials). */
-export const SPECIAL_IDS = ['turn', 'nip', 'takeThis', 'takeThese', 'takeThose', 'leaveIt', 'leaveThese'] as const;
+export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'leaveIt', 'leaveThese'] as const;
 export type SpecialId = (typeof SPECIAL_IDS)[number];
 
 export class PadUI {
@@ -47,6 +47,8 @@ export class PadUI {
   readonly takeThisBtn: HTMLButtonElement;
   readonly turnBtn: HTMLButtonElement;
   readonly leaveItBtn: HTMLButtonElement;
+  /** The big pause button beside Turn or the nip while a confrontation's game is on (owner 2026-11-21). */
+  readonly bigPauseBtn: HTMLButtonElement;
   readonly takeTheseBtn: HTMLButtonElement;
   readonly leaveTheseBtn: HTMLButtonElement;
   readonly takeThoseBtn: HTMLButtonElement;
@@ -73,10 +75,11 @@ export class PadUI {
     this.takeThisBtn = doc.getElementById('take-this-btn') as HTMLButtonElement;
     this.turnBtn = doc.getElementById('turn-btn') as HTMLButtonElement;
     this.leaveItBtn = doc.getElementById('leave-it-btn') as HTMLButtonElement;
+    this.bigPauseBtn = doc.getElementById('so-pause-btn') as HTMLButtonElement;
     this.takeTheseBtn = doc.getElementById('take-these-btn') as HTMLButtonElement;
     this.leaveTheseBtn = doc.getElementById('leave-these-btn') as HTMLButtonElement;
     this.takeThoseBtn = doc.getElementById('take-those-btn') as HTMLButtonElement;
-    this.specials = { turn: this.turnBtn, nip: this.nipBtn, takeThis: this.takeThisBtn, takeThese: this.takeTheseBtn, takeThose: this.takeThoseBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
+    this.specials = { turn: this.turnBtn, nip: this.nipBtn, pause: this.bigPauseBtn, takeThis: this.takeThisBtn, takeThese: this.takeTheseBtn, takeThose: this.takeThoseBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;

@@ -1,3 +1,4 @@
+import { friendFor } from './friends';
 import { describe, expect, it } from 'vitest';
 import { GOLD_RUSH_GROUPS, KIND_MIXED, MODE_INFO, MODE_TARGET, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
 import { Session } from '../session';
@@ -492,6 +493,35 @@ describe('the interaction radius', () => {
       expect(sim.dog.work.has(sheep)).toBe(true);
       expect(sim.interaction).toBeNull();
     }
+  });
+
+  it('the gate friends: hers is at the gate while her sheep is taken, and has a word as it is penned', () => {
+    for (const [kind, who, says, reply] of [
+      ['lamb', 'mary', "I'm off to school!", "I'm proud of you"],
+      ['black', 'bo', 'Thank you for finding my sheep.', "It's what you pay me for"],
+      ['yearling', 'red', 'You are a brave little ewe!', 'Oh, you two...'],
+      ['golden', 'mod', 'This will make a lovely rug!', 'The rug is not the issue here.'],
+    ] as const) {
+      const { sim, sheep } = turnGame(kind);
+      expect(sim.friend()).toBe(''); // not until she is taken
+      const cycles = sim.goldTurn.cycles as number;
+      for (let c = 0; c < cycles; c++) { markTo(sim, 'green'); sim.turn(); }
+      expect(sim.dog.take).toBe(0);
+      expect(sim.friend(), kind).toBe(who);
+      expect(sim.talk).toEqual([]);
+      sheep.through = true;
+      sim.onPenned(sheep);
+      expect(sim.talk).toEqual([{ who, says, reply }]);
+      sim.step(DT);
+      expect(sim.friend()).toBe(''); // penned: no longer taken
+    }
+    // a sheep penned that the dog had not taken: nobody is there to say anything
+    const { sim, sheep } = turnGame('lamb');
+    sim.resolveGoldTurn('bolt');
+    sheep.through = true; sim.onPenned(sheep);
+    expect(sim.talk).toEqual([]);
+    expect(friendFor('ewe')).toBeNull();
+    expect(friendFor('bell')).toBeNull();
   });
 
   it('the turn: a miss in any cycle and she bolts, a short bolt that dies away, and nothing is taken', () => {

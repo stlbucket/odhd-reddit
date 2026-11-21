@@ -367,3 +367,67 @@ export class Handler {
     this.root.rotation.y = -this.yaw;
   }
 }
+
+// ---- the gate friends: one stands at the gate across from the handler while her sheep is taken ----
+/** Where a gate friend stands: the handler's place mirrored across the gate's mouth, never nearer its middle than 30 px. */
+export function friendPos(sim: FlockSim): Pt {
+  const h = handlerPos(sim);
+  const g = sim.gate;
+  const v = (h.x - g.x) * g.tx + (h.y - g.y) * g.ty; // how far along the gate line he is from its middle
+  const to = -(v >= 0 ? 1 : -1) * Math.max(Math.abs(v), 30);
+  return { x: h.x + (to - v) * g.tx, y: h.y + (to - v) * g.ty };
+}
+
+export class Friends {
+  private readonly roots = new Map<string, { root: THREE.Group; k: number; yaw: number }>();
+  /** Who was last at the gate, and how much longer she stays after her sheep is gone (s). */
+  private last = '';
+  private stayT = 0;
+  private flock: unknown = null;
+
+  constructor(models: Models, scene: THREE.Object3D) {
+    for (const [id, model] of Object.entries(models.friends)) {
+      const root = new THREE.Group(); // the model keeps its own fit-to-height scale: this one is her coming and going
+      root.name = `friend_${id}`;
+      root.userData.kind = 'friend';
+      root.add(model.clone());
+      root.visible = false;
+      scene.add(root);
+      this.roots.set(id, { root, k: 0, yaw: 0 });
+    }
+  }
+
+  /** Keep `who` at the gate for `secs` more (she has just spoken: her sheep is penned and no longer taken). */
+  stay(who: string, secs: number): void {
+    this.last = who;
+    this.stayT = secs;
+  }
+
+  /** Who is at the gate this frame ('' for nobody). */
+  get who(): string {
+    return this.shown;
+  }
+  private shown = '';
+
+  update(sim: FlockSim, dt: number): void {
+    if (sim.sheep !== this.flock) { this.flock = sim.sheep; this.stayT = 0; } // a new course: nobody lingers
+    const now = sim.friend() as string;
+    if (now) this.last = now;
+    else this.stayT = Math.max(0, this.stayT - dt);
+    this.shown = now || (this.stayT > 0 ? this.last : '');
+    const at = friendPos(sim);
+    const taken = sim.dog.take >= 0 ? (sim.sheep[sim.dog.take] as { pos: Pt } | undefined) : undefined;
+    const look = taken ? taken.pos : handlerPos(sim); // her eye is on her sheep; once it is in, on the Dude
+    for (const [id, f] of this.roots) {
+      const on = id === this.shown;
+      f.k += ((on ? 1 : 0) - f.k) * ease(9, dt);
+      f.root.visible = f.k > 0.02;
+      if (!f.root.visible) continue;
+      const want = Math.atan2(look.y - at.y, look.x - at.x);
+      f.yaw = on && f.k < 0.1 ? want : f.yaw + angleDiff(want, f.yaw) * ease(4, dt);
+      f.root.position.set(at.x, 0, at.y);
+      f.root.rotation.y = -f.yaw;
+      f.root.scale.setScalar(f.k);
+    }
+  }
+}

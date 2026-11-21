@@ -1,3 +1,4 @@
+import { FRIENDS } from '../sim/friends';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadModel, type Loaders } from '../../assets/loaders';
@@ -32,6 +33,8 @@ export interface Models {
   dog: THREE.Object3D;
   bull: THREE.Object3D;
   handler: THREE.Object3D;
+  /** The gate friends (sim/friends.ts), by id, each at her own height. */
+  friends: Record<string, THREE.Object3D>;
   wolf: THREE.Object3D;
   mortar: THREE.Object3D;
   gun: { pin: THREE.BufferGeometry; body: THREE.BufferGeometry; glow: THREE.BufferGeometry; pinMatrix: THREE.Matrix4; swivelY: number };
@@ -154,6 +157,9 @@ function loadTexture(key: AssetKey, renderer: THREE.WebGLRenderer): Promise<THRE
   });
 }
 
+/** The gate friends' models (sim/friends.ts). */
+const FRIEND_MODEL = { mary: 'Mary/Mary.glb', bo: 'Bo/Bo.glb', red: 'Red/Red.glb', mod: 'Mod/Mod.glb' } as const;
+
 /** The handler's height in game units (1 unit = 0.1 m): the prototype's One Dude, Handler v2's size. */
 export const HANDLER_HEIGHT = 20.8;
 
@@ -203,6 +209,7 @@ export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer
     'Sheep/Sheep.glb', 'Dog/Dog.glb', 'Bull/Bull.glb', 'Handler/SM_Handler.glb', 'Wolf/Wolf.glb', 'Mortar/Mortar.glb',
     'LaserGun/LaserGun.glb', 'MortarShell/MortarShell.glb', 'Star/Star.glb', 'FencePanel/FencePanel.glb',
     'PenGate/PenGate.glb', 'Tree/Tree.glb', 'Rock/Rock.glb', 'Hurdle/Hurdle.glb',
+    'Mary/Mary.glb', 'Bo/Bo.glb', 'Red/Red.glb', 'Mod/Mod.glb',
   ] as const satisfies readonly AssetKey[];
   const [scenes, grass, straw] = await Promise.all([
     Promise.all(keys.map((k) => sceneOf(loaders, k))),
@@ -271,6 +278,8 @@ export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer
     dog: rig('Dog/Dog.glb'),
     bull: rig('Bull/Bull.glb'),
     handler: toHeight(turned(rig('Handler/SM_Handler.glb'), HANDLER_YAW), HANDLER_HEIGHT),
+    // built facing +X, as the handler is (Art/Generators/gate_friends)
+    friends: Object.fromEntries(FRIENDS.map((f) => [f.id, toHeight(rig(FRIEND_MODEL[f.id]), f.height)])),
     wolf: rig('Wolf/Wolf.glb', false),
     mortar: rig('Mortar/Mortar.glb'),
     gun: {

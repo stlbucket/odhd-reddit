@@ -100,6 +100,12 @@ body.drawer-closed #controls { position: relative; }
 /* turn: the same place and size, in the green of the ring's arc, while a golden ewe's ring is live */
 #turn-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #1fa64a; border: 1px solid #8df0ad; animation: turn-flash 0.45s ease-in-out infinite alternate; }
 #turn-btn[hidden] { display: none; }
+/* the big pause button: beside Turn or the nip, on the far side from the pad, while a confrontation's game is on */
+#so-pause-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; background: #2b343c; border: 1px solid #7d8b98; }
+#so-pause-btn::before { content: '❚❚'; display: block; font-size: 26px; letter-spacing: 0.1em; line-height: 1.1; }
+#so-pause-btn.paused { background: #8a6a12; border-color: #ffd24a; }
+#so-pause-btn.paused::before { content: '▶'; }
+#so-pause-btn[hidden] { display: none; }
 #turn-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
 @keyframes turn-flash { from { background: #178a3c; box-shadow: none; } to { background: #25c257; box-shadow: 0 0 12px 3px rgba(37, 194, 87, 0.65); } }
 /* leave it: the same place and size, steady (no flash: it is there for as long as he has a ewe taken) */
@@ -490,6 +496,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #sheep-pop .how ol { margin: 0; padding-left: 22px; color: #cdd6df; }
 #sheep-pop .how li { margin-bottom: 6px; }
 #sheep-pop .box.game { width: min(640px, 100%); }
+#sheep-pop .kinds .sect { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #9fb0c0; }
 #sheep-pop .kind svg { display: block; width: 100%; height: auto; }
 #sheep-pop h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
 #sheep-pop h3 b { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #14181c; background: #ffd24a; }
@@ -505,22 +512,36 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 @media (max-width: 640px) { #sheep-pop .kinds { grid-template-columns: 1fr; } }
 @media (max-width: 560px) and (orientation: portrait) { #controls-pop .body { grid-template-columns: 1fr; } #controls-pop .list { max-height: 30vh; } }
 
+/* TALK (talk.ts): a gate friend's word and One Dude's answer, in bubbles over their heads; placed by transform each frame */
+#talk { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+#talk .bubble { position: absolute; left: 0; top: 0; max-width: min(240px, 70vw); padding: 5px 10px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.96); color: #14181c; font-size: 14px; line-height: 1.25; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+#talk .bubble[hidden] { display: none; }
+#talk .bubble b { display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #5a6672; }
+#talk .bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(255, 255, 255, 0.96); }
 /* THE SHEEP CARD (sheep-card.ts): paused, a click on a sheep: a small card beside it with its attributes; placed by transform each frame */
-#sheep-card { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 system-ui, sans-serif; color: #cdd6df; will-change: transform; }
+:is(#sheep-card, #face-off .fc) { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 system-ui, sans-serif; color: #cdd6df; will-change: transform; }
 #sheep-card[hidden] { display: none; }
-#sheep-card .head { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
-#sheep-card .head.plain { grid-template-columns: minmax(0, 1fr) auto; } /* the dog's: no picture */
-#sheep-card svg { display: block; width: 100%; height: auto; }
-#sheep-card h3 { margin: 0; font-size: 14px; color: #fff; }
-#sheep-card h3 b { margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #14181c; background: #ffd24a; }
-#sheep-card p { margin: 0; font-size: 11px; color: #9fb0c0; }
-#sheep-card .x { align-self: start; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #232b32; border: 1px solid #37424c; font: 700 15px/1 system-ui, sans-serif; color: #cdd6df; cursor: pointer; }
-#sheep-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
-#sheep-card dt { color: #9fb0c0; white-space: nowrap; }
-#sheep-card dd { margin: 0; color: #fff; text-align: right; }
-#sheep-card dd.good { color: #7fd79a; } #sheep-card dd.warn { color: #ffd24a; } #sheep-card dd.bad { color: #ff8f80; }
-#sheep-card .bar { display: block; height: 3px; margin-top: 2px; border-radius: 2px; background: #2c353d; overflow: hidden; }
-#sheep-card .bar i { display: block; height: 100%; margin-left: auto; background: currentColor; }
+:is(#sheep-card, #face-off .fc) .head { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+:is(#sheep-card, #face-off .fc) .head.plain { grid-template-columns: minmax(0, 1fr) auto; } /* the dog's: no picture */
+:is(#sheep-card, #face-off .fc) svg { display: block; width: 100%; height: auto; }
+:is(#sheep-card, #face-off .fc) h3 { margin: 0; font-size: 14px; color: #fff; }
+:is(#sheep-card, #face-off .fc) h3 b { margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #14181c; background: #ffd24a; }
+:is(#sheep-card, #face-off .fc) p { margin: 0; font-size: 11px; color: #9fb0c0; }
+:is(#sheep-card, #face-off .fc) .x { align-self: start; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #232b32; border: 1px solid #37424c; font: 700 15px/1 system-ui, sans-serif; color: #cdd6df; cursor: pointer; }
+:is(#sheep-card, #face-off .fc) dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
+:is(#sheep-card, #face-off .fc) dt { color: #9fb0c0; white-space: nowrap; }
+:is(#sheep-card, #face-off .fc) dd { margin: 0; color: #fff; text-align: right; }
+:is(#sheep-card, #face-off .fc) dd.good { color: #7fd79a; } :is(#sheep-card, #face-off .fc) dd.warn { color: #ffd24a; } :is(#sheep-card, #face-off .fc) dd.bad { color: #ff8f80; }
+:is(#sheep-card, #face-off .fc) .bar { display: block; height: 3px; margin-top: 2px; border-radius: 2px; background: #2c353d; overflow: hidden; }
+:is(#sheep-card, #face-off .fc) .bar i { display: block; height: 100%; margin-left: auto; background: currentColor; }
+/* THE FACE-OFF (app.ts faceOffFrame): in a confrontation the sheep's card over the dog's, on the side away from the pad; the look is the sheep card's */
+#face-off { position: absolute; left: 8px; top: 50%; z-index: 6; display: flex; flex-direction: column; gap: 6px; transform: translateY(-50%); transform-origin: left center; pointer-events: none; }
+#face-off[hidden] { display: none; }
+#face-off .fc { position: static; }
+#face-off .fc .x { display: none; }
+body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center; }
+@media (max-height: 620px) { #face-off { transform: translateY(-50%) scale(0.78); } }
+@media (max-height: 460px) { #face-off { transform: translateY(-50%) scale(0.56); } }
 @media (max-height: 420px) { #sheep-card { width: 190px; padding: 6px 8px; font-size: 11px; } #sheep-card dl { gap: 1px 8px; } #sheep-card .head { grid-template-columns: 44px minmax(0, 1fr) auto; margin-bottom: 4px; } }
 
 /* SETTINGS — the gear's popup (src/ui/settings.ts): a small box, the game runs on behind it so the volume is set by ear */

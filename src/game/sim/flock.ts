@@ -1,6 +1,7 @@
 // Ported from web/sheep/lib/sheep-sim.js (§1 SIM: COMMANDS + FlockSim) (the prototype, a classic script) to an ES module.
 // Behaviour is byte-for-byte the prototype's: only `export`, imports and type annotations were added.
 import { angleDiff, clampLen, coneKFromDeg, convexHull, distToHull, distToSeg, makePRNG, smoothstep, vec2 } from './math';
+import { friendFor } from './friends';
 import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } from './settings';
 // The dog's command vocabulary (POC-v6: `easy` replaced `stand`). §3 issues
 // these; anything else is treated as a recall. POC-v10: the C11/D4 variants
@@ -80,6 +81,7 @@ export class FlockSim {
     this.points = 0
     this.tally = {}
     this.scoreEvents = []
+    this.talk = [] // the gate friends' words as their sheep are penned ({ who, says, reply }): the page drains it (onPenned)
     this.sideObjectives = []
   }
 
@@ -235,6 +237,10 @@ export class FlockSim {
     const p = this.p, run = this.run, g = this.gate
     s.penT = run.t
     if (run.finished) return
+    if (this.dog.take >= 0 && this.sheep[this.dog.take] === s) { // a taken sheep goes in: her friend at the gate has a word, and One Dude answers (the page times it)
+      const fr = friendFor(s.kind)
+      if (fr) { this.talk.push({ who: fr.id, says: fr.says, reply: fr.reply }); if (this.talk.length > 8) this.talk.shift() }
+    }
     // THE TARGET GAMES (owner 2026-11-21: Gold Rush, The Nursery, Black Sheep Row, Skittish Flats): only the target
     // kind is wanted in the pen. Any other sheep that goes in still pays its crossing, and costs targetStrayCost.
     const tk = this.targetKind()
@@ -3714,6 +3720,14 @@ export class FlockSim {
     if (run.strikes === run.waveStrikes) m *= p.multClean
     if (run.tiers.rushed === run.waveRushed) m *= p.multAllCalm
     this.award('mult', (this.points - run.wavePoints) * (m - 1), g.x, g.y, 'WAVE ×' + (+m.toFixed(2)))
+  }
+
+  // THE GATE FRIENDS (owner 2026-11-21, sim/friends.ts): while the dog has a sheep taken, the one whose kind it is
+  // stands at the gate across from One Dude. Her id, or '' when nobody is there. The view draws her.
+  friend() {
+    const d = this.dog, s = d.take >= 0 ? this.sheep[d.take] : null
+    const fr = s ? friendFor(s.kind) : null
+    return fr ? fr.id : ''
   }
 
   // The kind a target game is after (sim `targetKind`), or '' in every other game.

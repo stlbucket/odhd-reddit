@@ -4,7 +4,8 @@ import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
 import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
-import { beastGuide, CAST, gameGuide, guideHtml, sheepGuide } from './sheep-guide';
+import { FRIENDS } from '../game/sim/friends';
+import { beastGuide, CAST, FRIEND_CAST, gameGuide, guideHtml, sheepGuide } from './sheep-guide';
 import { MODE_INFO, MODES, modeParams } from '../game/modes';
 import { Session } from '../game/session';
 import { SPECIAL_KINDS } from '../game/sim';
@@ -290,8 +291,13 @@ describe('sheep guide', () => {
     expect(by.golden!.worth).toBe('×5');
     expect(by.golden!.often).toBe('35% of courses, one at most');
     const html = guideHtml(modeParams('pasture', 1));
-    expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 1);
-    expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 1);
+    expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 1 + FRIEND_CAST.length);
+    expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 1 + FRIEND_CAST.length);
+    // the gate friends come last, in a section of their own, one for each kind that has a friend
+    const ids = [...html.matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
+    expect(ids.slice(-4)).toEqual(['mary', 'bo', 'red', 'mod']);
+    expect(html.indexOf('At the gate')).toBeGreaterThan(html.indexOf('kind bull'));
+    expect(FRIEND_CAST.map((f) => f.id)).toEqual(FRIENDS.map((f) => f.id));
   });
   it('a target game\'s popup is how that game is played, not the cast', () => {
     for (const [mode, kind] of [['golden', 'golden'], ['lamb', 'lamb'], ['black', 'black'], ['yearling', 'yearling']] as const) {
@@ -319,7 +325,7 @@ describe('sheep guide', () => {
   });
   it('ends on the bulls, with no card for the wolves, and says where the bulls turn up', () => {
     const ids = [...guideHtml(modeParams('assault', 1)).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
-    expect(ids.at(-1)).toBe('bull');
+    expect(ids.at(-1 - FRIEND_CAST.length)).toBe('bull'); // (the gate friends' section comes after)
     expect(ids).not.toContain('wolf');
     expect(beastGuide(modeParams('pasture', 1))[0]!.often).toBe('up to 3 on a field');
     expect(beastGuide(modeParams('competition', 1))[0]!.often).toBe('not on this course');
