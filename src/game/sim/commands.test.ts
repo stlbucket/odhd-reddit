@@ -330,6 +330,63 @@ describe('Get out and Steady', () => {
     expect(s.setCommand('steady')).toBe(false);
     expect(s.dog.command).toBe('lie_down');
   });
+
+  it('walk on and stand come on over the eye fade-in, and lie down never out-presses walk on', () => {
+    // a dog lying 60 px behind a tight flock, then told `cmd`: the flock's summed pressure tick by tick
+    const rise = (cmd: string, over: Record<string, unknown> = {}) => {
+      const s = mkc({ seed: 3, sheepCount: 10, ...over });
+      const g = s.computeGCM();
+      s.sheep.forEach((a: { pos: V }, i: number) => (a.pos = { x: g.x + (i % 5) * 14, y: g.y + (i > 4 ? 14 : 0) }));
+      s.dog.pos = { x: g.x - 70, y: g.y + 7 };
+      s.setCommand('lie_down');
+      steps(s, 1);
+      const sum = () => s.sheep.reduce((n: number, a: { stress: number }) => n + a.stress, 0);
+      const lying = sum();
+      s.setCommand(cmd);
+      const out: number[] = [];
+      steps(s, 0.5, () => out.push(sum()));
+      return { lying, first: out[0]!, last: out[out.length - 1]! };
+    };
+    for (const cmd of ['walk_on', 'stand']) {
+      const sharp = rise(cmd, { eyeFadeIn: 0 }), soft = rise(cmd);
+      expect(sharp.first, cmd).toBeGreaterThan(sharp.lying + 0.5); // without the fade the whole step lands in one tick
+      expect(soft.first - soft.lying, cmd).toBeLessThan(0.5 * (sharp.first - sharp.lying)); // with it the first tick is a fraction of that:
+      expect(soft.first - soft.lying, cmd).toBeLessThanOrEqual(10 * DT / 0.5 + 1e-9); // no sheep's share may rise faster than 1 per eyeFadeIn (0.5 s)
+      expect(soft.last, cmd).toBeGreaterThan(soft.first + 0.3); // …and it keeps coming on
+    }
+    // the sheep straight ahead of a lying dog feels no more than under walk on (it did at lieDownBlock 1.4)
+    const peak = (cmd: string) => {
+      const s = mkc({ seed: 3, sheepCount: 10, eyeFadeIn: 0 });
+      const g = s.computeGCM();
+      s.sheep.forEach((a: { pos: V }) => (a.pos = { x: g.x, y: g.y }));
+      s.dog.pos = { x: g.x - 60, y: g.y };
+      s.setCommand(cmd);
+      s.step(DT);
+      return Math.max(...s.sheep.map((a: { stress: number }) => a.stress));
+    };
+    expect(peak('lie_down')).toBeLessThan(peak('walk_on'));
+    expect(peak('lie_down')).toBeLessThan((buildParams(SETTINGS) as Record<string, number>).panicThreshold!);
+  });
+
+  it('steady is a little slower than easy, on a drive and on a flank', () => {
+    // the dog's top speed over a few seconds of `first` then `then`
+    const top = (first: string, then: string, opts: Record<string, unknown> = {}) => {
+      const s = mkc({ seed: 3, sheepCount: 10 });
+      s.step(DT);
+      s.setCommand(first, opts);
+      s.setCommand(then, opts);
+      let v = 0;
+      steps(s, 3, () => (v = Math.max(v, Math.hypot(s.dog.vel.x, s.dog.vel.y))));
+      return v;
+    };
+    const p = buildParams(SETTINGS) as Record<string, number>;
+    const walk = Math.min(p.walkSpeed!, p.vMax!);
+    expect(p.steadySpeedFrac).toBeLessThan(1);
+    expect(top('walk_on', 'easy')).toBeCloseTo(walk * p.easySpeedFrac!, 3);
+    expect(top('walk_on', 'steady')).toBeCloseTo(walk * p.easySpeedFrac! * p.steadySpeedFrac!, 3);
+    expect(top('away', 'away', { easy: true })).toBeCloseTo(p.dogVMax! * p.flankEasySpeedFrac!, 3);
+    expect(top('away', 'steady')).toBeCloseTo(p.dogVMax! * p.flankEasySpeedFrac! * p.steadySpeedFrac!, 3);
+  });
 });
 
 describe('Stay there', () => {

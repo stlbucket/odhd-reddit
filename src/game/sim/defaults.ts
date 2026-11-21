@@ -71,7 +71,7 @@ export const SHEEP_DEFAULTS: Record<string, any> = {
   "leanDecay": 0.5,
   "R_driveMin": 55,
   "lieDownIntensity": 0.3,
-  "lieDownBlock": 1.4,
+  "lieDownBlock": 1,
   "walkOnSpeedFrac": 0.85,
   "easySpeedFrac": 0.5,
   "flankEasySpeedFrac": 0.5,

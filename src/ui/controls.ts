@@ -163,15 +163,15 @@ const SHEPHERD: Pad = {
     },
     {
       cmd: 'steady', html: 'steady', name: 'Steady', keys: '⇧↑',
-      what: 'slower and further off (offered once he is on easy)',
-      text: 'Traditionally also "take time". It takes the place of the Easy button while he is on easy. Slower like easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. The button then gives way to two circles, and stand and lie down add a third, red one.',
+      what: 'slower still and further off (offered once he is on easy)',
+      text: 'Traditionally also "take time". It takes the place of the Easy button while he is on easy. A little slower than easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. The button then gives way to two circles, and stand and lie down add a third, red one.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY'], [4.6, 'steady']], secs: 13 }, // the Easy animation, taken one step further
       cell: 3,
     },
     {
       cmd: 'stand', html: 'stand', name: 'Stand', keys: '⇧↓',
       what: 'stop on his feet and lean on them',
-      text: 'The dog stops on his feet and holds his spot with a longer, harder stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
+      text: 'The dog stops on his feet and holds his spot with a longer stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
     },
     {

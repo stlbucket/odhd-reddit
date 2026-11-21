@@ -3,6 +3,15 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-20: Pressure pass: lie down, stand and the eye fade-in
+- Context: a sheep straight ahead of the dog at the drive gap (60 px) felt 0.84 under lie down and 0.91 under stand, against 0.69 under walk on; panic is 0.7. Walk on and stand also landed at full strength in one tick (the flock's total pressure doubled off an easy, rose about tenfold off a lie down).
+- Decision (Kevin, on Claude's proposal): `lieDownBlock` 1.4 → 1 (0.60 at the gap), `standPress` 1.25 → 1 (0.75 at the gap: his longer reach is what is left of stand), and a new `eyeFadeIn` (0.5 s): after a command changes, what a sheep feels from his eye may only rise at 1 / eyeFadeIn per second. Falls are immediate. The arcade push, bark, shove and the heel nip are not faded.
+- Consequences: the golden replay (`test/golden-replay.json`) was recorded before this, so its test sets `lieDownBlock: 1.4, eyeFadeIn: 0` and must still match bit for bit. The `dogPresence` lever's lie-down range is now 0.6 / 1 / 1.6.
+
+## 2026-11-20: Steady is slower than easy
+- Decision (Kevin): steady goes a little slower than easy.
+- Decision (Claude): a new setting, `steadySpeedFrac` (0.8 × easy's pace), on a steady drive (24 px/s, easy is 30) and a steady flank (44 px/s, the gentle flank is 55). It also slows the drive governor's closing rate the same way. Steady's eye on the sheep is unchanged: it is still easy's.
+
 ## 2026-11-20: Keys: ⇧↑ steady off an easy, ⇧↓ stand, J K L
 - Decision (Kevin): on the keyboard ⇧↑ sends steady when the dog is on easy, ↓ is still lie down, ⇧↓ is always stand, and J / K / L are get out / get back / look back.
 - Decision (Claude): ⇧↑ also sends steady when he is already steady (the sim ignores the repeat) so it never drops him back to easy. U (get out) is gone, L no longer stands him, and Y still sends steady. The rule holds on both pads.

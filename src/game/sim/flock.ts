@@ -46,6 +46,7 @@ export class FlockSim {
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
       steady: false,                //   steady: slowed and given ground (lights the pad)
+      eyeFade: 0,                   //   seconds left in which his eye may only come on gradually (eyeFadeIn), set by a command change
       work: null,                   //   look back: the Set of sheep he is working instead of the whole flock (null = all)
     }
     this.faceFlock()      // F1: never spawn staring at a fence
@@ -459,6 +460,7 @@ export class FlockSim {
     }
     // STEADY (owner 2026-11-20): slower AND further off. A flank turns gentle
     // and wide; a drive drops to easy and gives half a get-back of ground.
+    // Either way he then moves at steadySpeedFrac × easy's pace (stepDog).
     if (cmd === 'steady') {
       if (flanking) {
         if (!d.steady) this.countCommand(cmd)
@@ -552,6 +554,7 @@ export class FlockSim {
     d.command = cmd
     if (steadied) { d.steady = true; this.giveGround(0.5) }
     if (was !== cmd + '|' + d.flankEasy + '|' + d.lieSide) { // SC19 Quiet Hand — repeats of the live command are free
+      d.eyeFade = 2 * this.p.eyeFadeIn // the new eye comes on over eyeFadeIn (flee); twice that covers a rise past 1
       this.countCommand(cmd)
       if (cmd === 'lie_down') { this.run.lieDowns++; this.setObjective('on_feet', 'lost') }                 // Never Sat
       if ((cmd === 'come_by' || cmd === 'away') && !d.flankEasy) this.run.fullFlanks++                       // Steady Away
@@ -1770,6 +1773,7 @@ export class FlockSim {
     const p = this.p, d = this.dog, g = this.gcm
     const faceGCM = Math.atan2(g.y - d.pos.y, g.x - d.pos.x)
     d.intensity = 1                              // default; lie_down lowers it
+    if (d.eyeFade > 0) d.eyeFade -= dt
     d.impulseFactor = 1                          // default; an easy impulse (E3) raises it
 
     switch (d.command) {
@@ -1799,7 +1803,7 @@ export class FlockSim {
         const near = d.flankWaypoint ? 0 : onPoint ? 1 : 0.35
         // C11 (POC-v10): a gentle flank runs at flankEasySpeedFrac × dogVMax;
         // the advance cap tracks the slowed dog so the point cannot lap him.
-        const flankV = d.flankEasy ? p.dogVMax * p.flankEasySpeedFrac : p.dogVMax
+        const flankV = d.flankEasy ? p.dogVMax * p.flankEasySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) : p.dogVMax // steady: a little slower than the gentle flank
         const advCap = 0.9 * flankV / Math.max(1, d.flankR || 1)
         if (!d.flankParked) d.flankAngle += sign * Math.min(p.flankAdvance, advCap) * near * dt
         // C8 (POC-v6): the flank point PARKS ON THE GATE LINE — since the
@@ -1949,7 +1953,7 @@ export class FlockSim {
         // on the ring, so the close rate, not dogVMax, paces his approach,
         // and at the old fixed 25 px/s easy and walk-on closed at the same
         // speed from the gate line (tune pass, Family 1).
-        const pace = easy ? p.easySpeedFrac / p.walkOnSpeedFrac : 1 // easy : walk-on speed ratio
+        const pace = easy ? p.easySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) / p.walkOnSpeedFrac : 1 // easy (or steady) : walk-on speed ratio
         if (d.backHold > 0) d.backHold -= dt     // get back / steady: the ground he gave is held for a while
         else if (nearest > p.driveTrailGap + 15) d.driveDist = Math.max(p.R_driveMin, d.driveDist - p.driveCloseRate * pace * dt)
         else if (nearest < p.driveTrailGap) d.driveDist = Math.min(Math.max(p.R_drive, d.driveDist), d.driveDist + p.driveBackoffRate * pace * dt)
@@ -2101,12 +2105,13 @@ export class FlockSim {
     // walkOnSpeedFrac × vMax (= the flock's pace), easy at easySpeedFrac × vMax
     // (half). Flanks and the recall keep dogVMax.
     const walk = Math.min(p.walkSpeed, p.vMax) // the sheep's walk — he drives at their pace (POC-v13)
+    const steady = d.steady ? p.steadySpeedFrac : 1 // steady (owner 2026-11-20): a little slower than easy, on a drive and on a flank
     const vmax = nipping ? p.dogVMax * 1.5 // the dive
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
-               : d.command === 'easy'    ? walk * p.easySpeedFrac
-               : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac // C11 (POC-v10)
+               : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
+               : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
     const speed = dist < arriveR && !nipping ? vmax * (dist / arriveR) : vmax
     const dir = dist > 0.5 && this.solids().length ? this.dogDetour(d.pos, vec2.norm(to), dist) : vec2.norm(to)
@@ -2210,8 +2215,9 @@ export class FlockSim {
     const sp = this.blackPanic ? this.spookOn(a) : null // FO8: spooked by a panicking black sheep
     if ((dist >= reach && !(bk > 0)) || dist < 1e-6) {
       if (a.protest > 0) a.protest -= dt
+      a.eyeT = 0
       if (sp) { a.stress = sp.t; if (sp.t > p.panicThreshold) a.panic = true; return { x: sp.x * sp.t, y: sp.y * sp.t } }
-      a.stress = 0; return { x: 0, y: 0 }
+      a.stress = 0; a.eyeT = 0; return { x: 0, y: 0 }
     }
     const dir = { x: to.x / dist, y: to.y / dist }            // flee away from dog
     // D4 (POC-v10): an offset down swings the whole directional term — the eye
@@ -2242,6 +2248,11 @@ export class FlockSim {
     if (T > 0 && p.obstacleCover > 0 && this.solids().length) T *= 1 - p.obstacleCover * this.coverBetween(d.pos, a.pos)
     if (a.kind === 'ram') T *= p.ramFleeScale // FO6: he feels less of the dog
     else if (a.kind === 'black') T *= p.blackThreatScale // FO8: she feels more of him
+    // EYE FADE-IN (owner 2026-11-20): for a moment after a command change the eye's pressure on a sheep
+    // may only RISE at 1 / eyeFadeIn per second from what she felt last tick, so walk on (off an easy or a
+    // lie down) and stand come on over about half a second, not in one tick. A fall is never slowed.
+    if (d.eyeFade > 0 && p.eyeFadeIn > 0) T = Math.min(T, (a.eyeT || 0) + dt / p.eyeFadeIn)
+    a.eyeT = T
     if (bk > 0) T += bk                     // Bark: a sound — no cover, no ram discount
     if (sp) T += sp.t
     a.stress = T

@@ -19,7 +19,9 @@ function mkc(over: Record<string, unknown>): FlockSim {
 
 describe('golden replay', () => {
   it.each([3, 1337, 90210])('SC-18 seed %i replays the recorded 40 s run exactly', (seed) => {
-    const a = mkc({ seed, sheepCount: 40, obstacleFreq: 3 });
+    // The recording predates the 2026-11-20 pressure pass (lie-down block 1.4 → 1, the eye fade-in): with those
+    // two settings put back the physics must still match it bit for bit.
+    const a = mkc({ seed, sheepCount: 40, obstacleFreq: 3, lieDownBlock: 1.4, eyeFadeIn: 0 });
     const cmds = ['away', 'walk_on', 'come_by', 'easy', 'lie_down', 'walk_on'];
     for (let k = 0; k < 60 * 40; k++) {
       if (k % 240 === 0) a.setCommand(cmds[(k / 240) % 6]);
