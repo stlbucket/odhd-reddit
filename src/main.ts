@@ -7,6 +7,7 @@ import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
+import { installDiag } from './ui/diag';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
 
@@ -36,6 +37,7 @@ async function start(): Promise<void> {
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
   installMobile(document);
   installPrompt(document);
+  installDiag(document);
   console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

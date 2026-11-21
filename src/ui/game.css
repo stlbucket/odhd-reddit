@@ -339,6 +339,14 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 #install-pop .btns { display: flex; justify-content: flex-end; gap: 8px; }
 #install-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #install-pop #install-yes { border-color: #7fd79a; color: #7fd79a; }
+#diag-btn { padding: 0 6px; border: 1px solid #3a4650; border-radius: 4px; background: none; color: #7b8894; font: inherit; font-size: 11px; cursor: pointer; }
+#diag-pop[hidden] { display: none; }
+#diag-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+#diag-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 760px; height: 100%; max-height: 640px; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+#diag-pop textarea { flex: 1 1 auto; min-height: 0; resize: none; padding: 8px; border: 1px solid #232b32; border-radius: 6px; background: #14181c; color: #cdd6df; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; -webkit-user-select: text; user-select: text; }
+#diag-pop .btns { display: flex; justify-content: flex-end; gap: 8px; }
+#diag-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
+#diag-pop #diag-copy { border-color: #7fd79a; color: #7fd79a; }
 #start-menu .versions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1100px; }
 #start-menu .card { display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left; background: #101418; border: 1px solid #232b32; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
 #start-menu .card:hover, #start-menu .card:focus-visible { border-color: #7fd79a; transform: translateY(-2px); outline: none; }

@@ -3,6 +3,9 @@
  * read as a double-tap), two thumbs on the buttons is not a pinch, and in landscape the page keeps
  * clear of the notch / Dynamic Island on whichever side it sits (html.island-left / .island-right).
  */
+/** Each time the island's side was worked out: what the phone reported and the gap that resulted. Read by the diagnostics page (src/ui/diag.ts). */
+export const islandLog: string[] = [];
+
 export function installMobile(doc: Document): void {
   for (const t of ['gesturestart', 'gesturechange', 'dblclick']) doc.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   doc.addEventListener(
@@ -23,12 +26,9 @@ export function installMobile(doc: Document): void {
   const probe = doc.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
   root.appendChild(probe);
-  const diag = doc.createElement('div');
-  diag.style.cssText = 'position:absolute;left:0;right:0;bottom:2px;text-align:center;font:9px/1.2 ui-monospace,Menlo,monospace;color:#9fb0c0;pointer-events:none';
-  const islandSide = () => {
+  const islandSide = (why: string) => {
     const legacy = (window as unknown as { orientation?: unknown }).orientation;
     const a = typeof legacy === 'number' ? legacy : (screen.orientation?.angle ?? 0);
-    const type = screen.orientation?.type;
     const landscape = matchMedia('(orientation: landscape)').matches;
     let left = a === 90; // turned anticlockwise: the top of the phone is on the left
     let right = a === -90 || a === 270;
@@ -44,24 +44,18 @@ export function installMobile(doc: Document): void {
     const reported = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
     if (installed && iphone && notched && landscape && reported === 0) root.style.setProperty('--island-fallback', '59px');
     else root.style.removeProperty('--island-fallback');
-    // TEMPORARY: what the installed iPhone app sees, printed on the start menu, to find out why it
-    // leaves the island no room. Remove once that is fixed.
-    if (installed && iphone) {
-      const menu = doc.getElementById('start-menu');
-      if (menu && !diag.parentElement) menu.appendChild(diag);
-      const build = /index-([\w-]{4})/.exec(doc.querySelector<HTMLScriptElement>('script[src*="bundle/index-"]')?.src ?? '')?.[1] ?? '?';
-      const dm = ['standalone', 'fullscreen', 'browser'].filter((m) => matchMedia(`(display-mode: ${m})`).matches).join('+');
-      const app = doc.getElementById('app');
-      const pad = app ? getComputedStyle(app) : null;
-      diag.textContent =
-        `dbg ${build} sa:${String(nav.standalone)} dm:${dm} wo:${String(legacy)} so:${screen.orientation?.angle ?? '-'}/${type ?? '-'} ls:${landscape ? 1 : 0} ` +
-        `env:${cs.paddingLeft}/${cs.paddingRight} pad:${pad?.paddingLeft ?? '-'}/${pad?.paddingRight ?? '-'} win:${innerWidth}x${innerHeight} scr:${screen.width}x${screen.height} fs:${doc.fullscreenElement ? 1 : 0}`;
-    }
+    const app = doc.getElementById('app');
+    const pad = app ? getComputedStyle(app) : null;
+    islandLog.push(
+      `${(performance.now() / 1000).toFixed(1)}s ${why}: angle ${String(legacy)} | ${screen.orientation?.angle ?? '-'} ${screen.orientation?.type ?? '-'}, ${landscape ? 'landscape' : 'portrait'}, ` +
+        `env L/R ${cs.paddingLeft}/${cs.paddingRight}, app pad L/R ${pad?.paddingLeft ?? '-'}/${pad?.paddingRight ?? '-'}, window ${innerWidth}x${innerHeight}`,
+    );
+    if (islandLog.length > 30) islandLog.shift();
   };
-  islandSide();
-  for (const ms of [300, 1000, 3000]) setTimeout(islandSide, ms); // the values can settle after launch
-  window.addEventListener('orientationchange', islandSide);
-  window.addEventListener('resize', islandSide);
-  window.addEventListener('pageshow', islandSide);
-  screen.orientation?.addEventListener?.('change', islandSide);
+  islandSide('load');
+  for (const ms of [300, 1000, 3000]) setTimeout(() => islandSide(`+${ms}ms`), ms); // the values can settle after launch
+  window.addEventListener('orientationchange', () => islandSide('orientationchange'));
+  window.addEventListener('resize', () => islandSide('resize'));
+  window.addEventListener('pageshow', () => islandSide('pageshow'));
+  screen.orientation?.addEventListener?.('change', () => islandSide('screen.orientation change'));
 }

@@ -1,0 +1,173 @@
+/**
+ * The diagnostics page: the start menu's "diagnostics" button opens a text report of what this
+ * device and browser tell the page (screen, safe areas, orientation, how it was opened, the layout
+ * that resulted, graphics) with a copy button, so a player can paste it into a bug report.
+ * No player data: nothing here identifies a person beyond the browser's user agent string.
+ */
+import { islandLog } from './mobile';
+
+const px = (v: number): string => `${Math.round(v * 10) / 10}`;
+
+function rect(doc: Document, sel: string): string {
+  const el = doc.querySelector<HTMLElement>(sel);
+  if (!el) return 'missing';
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  return `x ${px(r.left)} y ${px(r.top)} w ${px(r.width)} h ${px(r.height)}, padding ${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}${el.hidden ? ' (hidden)' : ''}`;
+}
+
+/** Lengths the browser resolves for CSS values a script cannot read directly (safe areas, viewport units). */
+function measure(doc: Document, values: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  const probe = doc.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;height:0;visibility:hidden;pointer-events:none';
+  doc.documentElement.appendChild(probe);
+  for (const [name, value] of Object.entries(values)) {
+    probe.style.width = '';
+    probe.style.width = value;
+    out[name] = probe.style.width ? `${px(probe.getBoundingClientRect().width)}px` : 'unsupported';
+  }
+  probe.remove();
+  return out;
+}
+
+function graphics(doc: Document): string[] {
+  try {
+    const gl = doc.createElement('canvas').getContext('webgl2');
+    if (!gl) return ['webgl2: not available'];
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const lines = [
+      `webgl2: ${String(gl.getParameter(gl.VERSION))}`,
+      `renderer: ${String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))}`,
+      `max texture: ${String(gl.getParameter(gl.MAX_TEXTURE_SIZE))}`,
+    ];
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return lines;
+  } catch (e) {
+    return [`webgl2: error ${String(e)}`];
+  }
+}
+
+export function diagnostics(doc: Document, win: Window = window): string {
+  const nav = win.navigator as Navigator & { standalone?: boolean; deviceMemory?: number };
+  const scr = win.screen;
+  const mq = (q: string): boolean => win.matchMedia(q).matches;
+  const which = (feature: string, values: string[]): string => values.filter((v) => mq(`(${feature}: ${v})`)).join(' + ') || 'none';
+  const meta = (name: string): string => doc.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? 'missing';
+  const m = measure(doc, {
+    top: 'env(safe-area-inset-top, 0px)',
+    right: 'env(safe-area-inset-right, 0px)',
+    bottom: 'env(safe-area-inset-bottom, 0px)',
+    left: 'env(safe-area-inset-left, 0px)',
+    vw: '100vw',
+    vh: '100vh',
+    dvh: '100dvh',
+    svh: '100svh',
+    lvh: '100lvh',
+  });
+  const root = doc.documentElement;
+  const vv = win.visualViewport;
+  const bundle = /bundle\/(index-[\w-]+)\.js/.exec(doc.querySelector<HTMLScriptElement>('script[src*="bundle/index-"]')?.src ?? '')?.[1] ?? 'dev server';
+  let storage = 'ok';
+  try {
+    win.localStorage.getItem('odhd.diag');
+  } catch {
+    storage = 'blocked';
+  }
+  const legacy = (win as unknown as { orientation?: unknown }).orientation;
+  return [
+    'ODHD diagnostics',
+    `time: ${new Date().toISOString()} (page open ${(performance.now() / 1000).toFixed(1)}s)`,
+    `build: ${bundle}`,
+    `url: ${win.location.pathname}${win.location.search}`,
+    '',
+    '-- device and browser',
+    `user agent: ${nav.userAgent}`,
+    `platform: ${nav.platform}, touch points: ${nav.maxTouchPoints}, cores: ${nav.hardwareConcurrency ?? '?'}, memory: ${nav.deviceMemory ?? '?'} GB`,
+    `pointer: ${which('pointer', ['coarse', 'fine', 'none'])}, hover: ${which('hover', ['hover', 'none'])}`,
+    `local storage: ${storage}`,
+    '',
+    '-- how it was opened',
+    `navigator.standalone: ${String(nav.standalone)}`,
+    `display-mode: ${which('display-mode', ['fullscreen', 'standalone', 'minimal-ui', 'browser'])}`,
+    `full screen element: ${doc.fullscreenElement ? doc.fullscreenElement.tagName.toLowerCase() : 'none'}, full screen allowed: ${String(doc.fullscreenEnabled)}`,
+    `viewport meta: ${meta('viewport')}`,
+    `status bar style: ${meta('apple-mobile-web-app-status-bar-style')}`,
+    `manifest: ${doc.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href') ?? 'missing'}`,
+    '',
+    '-- orientation',
+    `window.orientation: ${String(legacy)}`,
+    `screen.orientation: ${scr.orientation ? `${scr.orientation.angle} ${scr.orientation.type}` : 'missing'}`,
+    `media orientation: ${which('orientation', ['landscape', 'portrait'])}`,
+    '',
+    '-- sizes (CSS px)',
+    `window inner: ${win.innerWidth}x${win.innerHeight}, outer: ${win.outerWidth}x${win.outerHeight}`,
+    `document: ${root.clientWidth}x${root.clientHeight}`,
+    `visual viewport: ${vv ? `${px(vv.width)}x${px(vv.height)} offset ${px(vv.offsetLeft)},${px(vv.offsetTop)} scale ${px(vv.scale)}` : 'missing'}`,
+    `screen: ${scr.width}x${scr.height}, available: ${scr.availWidth}x${scr.availHeight}, pixel ratio: ${win.devicePixelRatio}`,
+    `100vw: ${m.vw}, 100vh: ${m.vh}, 100dvh: ${m.dvh}, 100svh: ${m.svh}, 100lvh: ${m.lvh}`,
+    '',
+    '-- safe areas and the island',
+    `safe area insets: top ${m.top}, right ${m.right}, bottom ${m.bottom}, left ${m.left}`,
+    `html classes: ${root.className || 'none'}`,
+    `island fallback: ${root.style.getPropertyValue('--island-fallback') || 'not set'}`,
+    `body classes: ${doc.body.className || 'none'}, mode: ${doc.body.dataset.mode ?? '-'}`,
+    '',
+    '-- layout',
+    `#app: ${rect(doc, '#app')}`,
+    `#stage: ${rect(doc, '#stage')}`,
+    `canvas: ${rect(doc, '#game')}`,
+    `#side: ${rect(doc, '#side')}`,
+    `#controls: ${rect(doc, '#controls')}`,
+    `#center-stack: ${rect(doc, '#center-stack')}`,
+    `#start-menu: ${rect(doc, '#start-menu')}`,
+    '',
+    '-- island log (each time the side was worked out)',
+    ...(islandLog.length ? islandLog : ['empty']),
+    '',
+    '-- graphics',
+    ...graphics(doc),
+  ].join('\n');
+}
+
+export function installDiag(doc: Document, win: Window = window): void {
+  const btn = doc.getElementById('diag-btn');
+  const pop = doc.getElementById('diag-pop');
+  const out = pop?.querySelector<HTMLTextAreaElement>('textarea');
+  const copy = pop?.querySelector<HTMLButtonElement>('#diag-copy');
+  const refresh = pop?.querySelector<HTMLButtonElement>('#diag-refresh');
+  const close = pop?.querySelector<HTMLButtonElement>('#diag-close');
+  if (!btn || !pop || !out || !copy || !refresh || !close) return;
+
+  const fill = () => {
+    pop.hidden = true; // measure the page as the player sees it, not with this on top
+    out.value = diagnostics(doc, win);
+    pop.hidden = false;
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fill();
+  });
+  refresh.addEventListener('click', fill);
+  close.addEventListener('click', () => {
+    pop.hidden = true;
+  });
+  copy.addEventListener('click', () => {
+    const done = (ok: boolean) => {
+      copy.textContent = ok ? 'copied' : 'select the text and copy it';
+      setTimeout(() => (copy.textContent = 'copy'), 2500);
+    };
+    const byHand = () => {
+      out.focus();
+      out.select();
+      out.setSelectionRange(0, out.value.length);
+      try {
+        done(doc.execCommand('copy'));
+      } catch {
+        done(false);
+      }
+    };
+    if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(out.value).then(() => done(true), byHand);
+    else byHand();
+  });
+}

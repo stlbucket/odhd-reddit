@@ -87,7 +87,7 @@
       <button type="button" id="install-btn" hidden title="add ODHD to your home screen: it then opens full screen">install pwa app</button>
       <header>
         <h1>🐑 ODHD</h1>
-        <p>Work the dog, gather the flock, pen it through the gate. Pick a mode.</p>
+        <p>Work the dog, gather the flock, pen it through the gate. Pick a mode. <button type="button" id="diag-btn" title="what this device and browser report to the game, to copy into a bug report">diagnostics</button></p>
       </header>
       <main class="versions"></main>
       <footer>same controls everywhere — <kbd>←</kbd> come by · <kbd>↑</kbd> walk on · <kbd>→</kbd> away · <kbd>↓</kbd> lie down · <kbd>⏎</kbd> that'll do · <kbd>A</kbd> demo · the <b>controls</b> button explains every command</footer>
@@ -98,6 +98,16 @@
         <div class="btns">
           <button type="button" id="install-no">cancel</button>
           <button type="button" id="install-yes">install</button>
+        </div>
+      </div>
+    </div>
+    <div id="diag-pop" hidden>
+      <div class="box" role="dialog" aria-modal="true" aria-label="diagnostics">
+        <textarea readonly spellcheck="false" aria-label="diagnostics report"></textarea>
+        <div class="btns">
+          <button type="button" id="diag-close">close</button>
+          <button type="button" id="diag-refresh">refresh</button>
+          <button type="button" id="diag-copy">copy</button>
         </div>
       </div>
     </div>
