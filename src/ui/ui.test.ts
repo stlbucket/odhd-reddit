@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMON, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
-import { guideHtml, sheepGuide } from './sheep-guide';
+import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
 import { modeParams } from '../game/modes';
 import { SPECIAL_KINDS } from '../game/sim';
 import { bandOf, isTuned, Records, snapshotDefaults, type KV, type RunScore } from './records';
@@ -272,8 +272,23 @@ describe('sheep guide', () => {
     expect(by.golden!.worth).toBe('×5');
     expect(by.golden!.often).toBe('35% of courses, one at most');
     const html = guideHtml(modeParams('pasture', 1));
-    expect(html.match(/<article/g)).toHaveLength(g.length);
-    expect(html.match(/<svg/g)).toHaveLength(g.length);
+    expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 2);
+    expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 2);
+  });
+  it('shows the Dude and his dog before any sheep', () => {
+    const ids = [...guideHtml(modeParams('competition', 1)).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
+    expect(ids.slice(0, 3)).toEqual(['dude', 'dog', 'ewe']);
+    expect(CAST[1]!.text).toContain('nice varmint');
+  });
+  it('ends on the bulls and the wolves, and says where each turns up', () => {
+    const ids = [...guideHtml(modeParams('assault', 1), true).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
+    expect(ids.slice(-2)).toEqual(['bull', 'wolf']);
+    const [bull, wolf] = beastGuide(modeParams('pasture', 1), false);
+    expect(bull!.often).toBe('up to 3 on a field');
+    expect(wolf!.often).toBe('Assault only');
+    expect(wolf!.worth).toBe('+300');
+    expect(beastGuide(modeParams('competition', 1), false)[0]!.often).toBe('not on this course');
+    expect(beastGuide(modeParams('assault', 1), true)[1]!.often).toBe('from 30 seconds in');
   });
   it('says how many each mode carries', () => {
     expect(sheepGuide(modeParams('jerky', 1))[1]!.often).toBe('2–3 in every flock');

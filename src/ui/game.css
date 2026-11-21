@@ -389,7 +389,7 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
   #controls-pop canvas, #controls-pop .none { width: auto; height: min(42vh, 170px); margin: 0 auto; }
   #controls-pop h3 { margin-top: 5px; font-size: 14px; }
 }
-/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards, one per kind of sheep */
+/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: the Dude, his dog, one per kind of sheep, then the bulls and the wolves */
 #sheep-pop .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
 #sheep-pop .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
 #sheep-pop .kind svg { display: block; width: 100%; height: auto; }

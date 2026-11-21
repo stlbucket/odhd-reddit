@@ -127,7 +127,7 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      openSheepGuide(doc, { params: () => session.params, isPaused: () => session.paused, togglePause: () => this.togglePause() });
+      openSheepGuide(doc, { params: () => session.params, assault: () => session.mode === 'assault', isPaused: () => session.paused, togglePause: () => this.togglePause() });
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
