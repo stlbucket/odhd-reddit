@@ -369,8 +369,8 @@ export class App {
     const el = this.doc.documentElement;
     if (!matchMedia('(pointer: coarse)').matches || !el.requestFullscreen) return;
     const goFull = (ev: Event) => {
-      // not from the install line: asking for full screen uses up the tap the install prompt needs
-      if (this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install')) return;
+      // not from the install button or its dialog: asking for full screen uses up the tap the install prompt needs
+      if (this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop')) return;
       el.requestFullscreen({ navigationUI: 'hide' })
         .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}))
         .catch(() => {});
