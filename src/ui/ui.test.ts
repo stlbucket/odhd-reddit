@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMON, litFor, PADS } from './controls';
+import { COMMON, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { bandOf, isTuned, Records, snapshotDefaults, type KV, type RunScore } from './records';
@@ -60,6 +60,8 @@ describe('format', () => {
     expect(padCommand('lie_down', { command: 'walk_on' })).toBe('lie_down');
     expect(padCommand('lie_down', { command: 'lie_down', lieSide: 1 })).toBe('lie_down_right'); // a repeat keeps his side
     expect(padCommand('walk_on', { command: 'come_by' })).toBe('walk_on');
+    expect(padCommand('walk_on', { command: 'easy' })).toBe('walk_on_drive'); // the full drive, not the arcade pad's push
+    expect(commandLabel('easy', 'walk_on', { push: false })).toBe('WALK ON');
     expect(litButtons('come_by_easy')).toEqual(['come_by', 'easy']);
     expect(litButtons('lie_down_right')).toEqual(['away', 'lie_down']);
     expect(litButtons('walk_on')).toEqual(['walk_on']);
@@ -152,12 +154,16 @@ describe('the two pads', () => {
   it('arcade is the three rows of three; shepherd carries every traditional command', () => {
     expect(PADS.arcade.controls.map((c) => c.cmd)).toEqual(['come_by', 'walk_on', 'away', 'come_by_easy', 'easy', 'away_easy', 'lie_down_left', 'lie_down', 'lie_down_right']);
     const shepherd = PADS.shepherd.controls.map((c) => c.cmd).concat(COMMON.map((c) => c.cmd));
-    // sheepdog-training.com's ten: come-bye, away, lie-down (stand), that'll do, walk-up, steady, get back, get out, look back, stay there
-    for (const cmd of ['come_by', 'away', 'lie_down', 'stand', 'that_ll_do', 'walk_on', 'steady', 'get_back', 'get_out', 'look_back', 'stay_there']) expect(shepherd).toContain(cmd);
+    // sheepdog-training.com's ten, less stay there (off the pad 2026-11-20): come-bye, away, lie-down (stand), that'll do, walk-up, steady, get back, get out, look back
+    for (const cmd of ['come_by', 'away', 'lie_down', 'stand', 'that_ll_do', 'walk_on', 'steady', 'get_back', 'get_out', 'look_back']) expect(shepherd).toContain(cmd);
+    expect(shepherd).not.toContain('stay_there');
+    expect(PADS.shepherd.areas[1]).toBe('c3 c4 c5');
+    expect(PADS.shepherd.controls.slice(3, 6).map((c) => c.cmd)).toEqual(['easy', 'stand', 'lie_down']); // the pressure row at rest
+    expect(PADS.shepherd.controls.find((c) => c.cmd === 'steady')?.cell).toBe(PADS.shepherd.pressureCell); // steady stands where easy was
     for (const pad of Object.values(PADS)) {
       const areas = new Set(pad.areas.join(' ').split(' '));
       pad.controls.forEach((c, i) => {
-        expect(areas.has(`c${i}`)).toBe(true); // every button has a place in the grid
+        expect(areas.has(`c${c.cell ?? i}`)).toBe(true); // every button has a place in the grid
         expect(c.text.length).toBeGreaterThan(40);
       });
     }
@@ -174,6 +180,48 @@ describe('the two pads', () => {
     expect(litFor('shepherd', { command: 'walk_on', work: new Set([1]), shove: { t: 0 } })).toEqual(['walk_on', 'look_back', 'shove']);
     expect(litFor('arcade', { command: 'walk_on', shove: { t: 0 } })).toEqual(['walk_on']); // no shove button: the command stays lit
     expect(litFor('shepherd', { command: 'walk_on' }, true)).toEqual(['battle_stations']);
+  });
+
+  it('the pressure row mirrors the dog: full pace, easy, steady, stopped', () => {
+    expect(pressureOf({ command: 'that_ll_do' })).toBe(0);
+    expect(pressureOf({ command: 'walk_on' })).toBe(0);
+    expect(pressureOf({ command: 'come_by' })).toBe(0);
+    expect(pressureOf({ command: 'easy' })).toBe(1); // given, or eased into by himself
+    expect(pressureOf({ command: 'away', flankEasy: true })).toBe(1);
+    expect(pressureOf({ command: 'easy', steady: true })).toBe(2);
+    expect(pressureOf({ command: 'away', flankEasy: true, flankWide: true, steady: true })).toBe(2);
+    for (const stop of ['lie_down', 'stand', 'stay_there']) expect(pressureOf({ command: stop })).toBe(3);
+    expect(pressureOf({ command: 'easy' }, true)).toBe(0); // battle stations
+    // on a real sim: easy, steady, a stop, then any other command clears it
+    const pv = new Preview({ dog: 'behind', steps: [], secs: 1 });
+    const sim = pv.sim;
+    const level = () => pressureOf(sim.dog);
+    sim.setCommand('walk_on');
+    sim.setCommand('easy');
+    expect(level()).toBe(1);
+    sim.setCommand('steady');
+    expect(level()).toBe(2);
+    sim.setCommand('stand');
+    expect(level()).toBe(3);
+    sim.setCommand('lie_down');
+    expect(level()).toBe(3);
+    sim.setCommand('come_by');
+    expect(level()).toBe(0);
+    sim.setCommand('come_by', { easy: true });
+    sim.setCommand('steady');
+    expect(level()).toBe(2);
+    sim.setCommand('get_out');
+    expect(level()).toBe(0);
+    sim.setCommand('easy');
+    sim.setCommand('steady');
+    sim.setCommand('get_back');
+    expect([level(), sim.dog.command]).toEqual([0, 'walk_on']);
+    sim.setCommand('easy');
+    sim.setCommand('walk_on', { push: false }); // the shepherd pad's walk on: the drive, never the push
+    expect([level(), sim.dog.command, sim.dog.impulse]).toEqual([0, 'walk_on', null]);
+    sim.setCommand('easy');
+    sim.setCommand('that_ll_do');
+    expect(level()).toBe(0);
   });
 
   it('every control\'s animation plays its scene on a real sim and loops', () => {

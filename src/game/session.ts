@@ -13,7 +13,8 @@ import { assault, assaultBattleStations, assaultReset, assaultStandDown, assault
  */
 
 /** Pad buttons that are not plain sim verbs: [verb, setCommand opts] (3d.html §3 VARIANTS). */
-export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number }]> = {
+export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number; push?: boolean }]> = {
+  walk_on_drive: ['walk_on', { push: false }], // the shepherd pad's walk on off an easy: the full drive, never the short push
   come_by_easy: ['come_by', { easy: true }],
   away_easy: ['away', { easy: true }],
   lie_down_left: ['lie_down', { side: -1 }],
@@ -27,6 +28,8 @@ export interface CommandOpts {
   easy?: boolean;
   side?: number;
   impulse?: Flavor;
+  /** False: a walk on given on easy is the full drive, not the short push. */
+  push?: boolean;
 }
 
 /** Called with every command that reaches the dog (player and demo alike), before it lands. */

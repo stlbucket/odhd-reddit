@@ -47,7 +47,7 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 
 /* THE DOG PAD */
 #controls { --pad-g: 6px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pad-g); }
-#controls > button[data-cmd="that_ll_do"], #controls > #nip-btn { width: calc((100% - var(--pad-g) * 2) / 3); }
+#controls > button[data-cmd="that_ll_do"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3 * 2 + var(--pad-g)); border-color: #6b4a3a; color: #f0c9b0; }
 #controls > button[data-cmd="battle_stations"][hidden] { display: none; }
 #controls > button[data-cmd="battle_stations"].active { background: #7a2f26; border-color: #b0503f; color: #ffece4; }
@@ -58,12 +58,26 @@ body.drawer-closed #controls { position: relative; }
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #controls button kbd { opacity: 0.55; font-size: 10px; margin-left: 3px; }
+/* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
+#controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
+#controls .pressure { align-self: stretch; container-type: size; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; }
+#controls .pressure i { display: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); background: #e5402e; transition: transform 0.15s ease-out; animation: pressure-in 0.15s ease-out; }
+#controls .pressure i:nth-child(1) { background: linear-gradient(90deg, #35c94f, #f2df3a); }
+#controls .pressure i:nth-child(2) { background: linear-gradient(90deg, #f2df3a, #e5402e); }
+#controls .pad[data-pressure="1"] .pressure i:nth-child(1), #controls .pad[data-pressure="2"] .pressure i:nth-child(-n + 2), #controls .pad[data-pressure="3"] .pressure i { display: block; }
+#controls .pad[data-pressure="1"] .pressure i:nth-child(1) { transform: translate(calc(-50cqw + 7px), calc(-50cqh + 4px)) scale(0.75); } /* the badge on steady's corner */
+@keyframes pressure-in { from { opacity: 0; scale: 0.4; } }
+/* heel nip: floats just off the left of the grid's third row while a nip can happen (pad.ts places it) */
+#nip-btn { position: fixed; z-index: 7; transform: translateX(calc(-100% - 6px)); box-sizing: border-box; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 16px; white-space: nowrap; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
+#nip-btn[hidden] { display: none; }
+#nip-btn kbd { opacity: 0.75; font-size: 10px; margin-left: 3px; }
+@keyframes nip-flash { from { background: #8a4410; box-shadow: none; } to { background: #ff8a1f; box-shadow: 0 0 12px 3px rgba(255, 138, 31, 0.65); } }
 #controls .herd, #controls .obst { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; }
 #controls .herd label, #controls .obst label { color: #7b8894; }
 #controls .herd input, #controls .obst input { flex: 1 1 auto; min-width: 0; }
 #controls .herd #herd-size-out { color: #9fb0c0; min-width: 3ch; text-align: right; }
 #controls .obst #obst-freq-out { color: #9fb0c0; min-width: 9ch; text-align: right; white-space: nowrap; }
-/* drawer closed: that'll do stays under the middle column, heel nip under the right one (not on the assault, where battle stations takes the row) */
+/* drawer closed: that'll do stays under the middle column (not on the assault, where battle stations takes the row) */
 body:not([data-mode="assault"]).drawer-closed #controls > button[data-cmd="that_ll_do"] { margin-left: calc((100% - var(--pad-g) * 2) / 3 + var(--pad-g) - 1px); }
 
 /* END CARD */
@@ -104,7 +118,9 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #controls button { font-size: 10px; line-height: 1.1; height: 30px; padding: 1px 3px; border-radius: 15px; white-space: normal; }
   #controls .w2 { display: block; }
   #controls { --pad-g: 3px; }
-  #controls button kbd, #cam-hint { display: none; }
+  #controls button kbd, #nip-btn kbd, #cam-hint { display: none; }
+  #controls .pressure { gap: 3px; } #controls .pressure i { width: 13px; height: 13px; }
+  #nip-btn { font-size: 10px; padding: 1px 8px; transform: translateX(calc(-100% - 3px)); }
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */

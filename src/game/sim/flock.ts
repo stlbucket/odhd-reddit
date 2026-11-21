@@ -443,6 +443,7 @@ export class FlockSim {
     if (cmd === 'get_back') {
       if (d.command === 'that_ll_do') return false
       d.back = { t: 0 }; d.shove = null; d.nip = null
+      this.fullPace()
       if (driving) this.giveGround(1)
       this.countCommand(cmd)
       return
@@ -451,8 +452,9 @@ export class FlockSim {
     // (perimeterMargin × flankWideMult) until it ends. Only a flank can go wider.
     if (cmd === 'get_out') {
       if (!flanking) return false
-      if (!d.flankWide) this.countCommand(cmd)
+      if (!d.flankWide || d.flankEasy) this.countCommand(cmd)
       d.flankWide = true
+      this.fullPace()
       return
     }
     // STEADY (owner 2026-11-20): slower AND further off. A flank turns gentle
@@ -488,13 +490,15 @@ export class FlockSim {
       d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.flankWaypoint = false; d.parkT = 0; d.handoff = null
       d.driveDist = p.R_drive; d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
       d.back = null; d.shove = null; d.nip = null
+      this.fullPace()
       this.countCommand(cmd)
       return
     }
     // E3: walk-on while EASY = a pressure IMPULSE, not a command change —
     // the dog fires a brief envelope and stays in easy (POC-v6 I4; was
     // stand). Flavor named by the caller (§3 modifiers): shove / bark / lean.
-    if (cmd === 'walk_on' && d.command === 'easy') {
+    // The shepherd pad's walk on is always the full drive: it sends {push: false} (owner 2026-11-20).
+    if (cmd === 'walk_on' && d.command === 'easy' && opts.push !== false) {
       const f = opts.impulse || 'shove'
       const K: any = ({ shove: ['shoveMult', 'shoveDur', 'shoveDecay'],
                   bark: ['barkMult', 'barkDur', 'barkDecay'],
@@ -552,6 +556,15 @@ export class FlockSim {
       if (cmd === 'lie_down') { this.run.lieDowns++; this.setObjective('on_feet', 'lost') }                 // Never Sat
       if ((cmd === 'come_by' || cmd === 'away') && !d.flankEasy) this.run.fullFlanks++                       // Steady Away
     }
+  }
+
+  // Get back, get out and look back put him back to full pace (owner 2026-11-20: every command
+  // but easy, steady and the stops clears the pad's pressure circles): an easy drive is a walk on
+  // again, a gentle or steady flank a plain one. A stopped dog stays stopped.
+  fullPace() {
+    const d = this.dog
+    d.steady = false; d.flankEasy = false
+    if (d.command === 'easy') { d.command = 'walk_on'; d.stallT = 0; d.fwdEMA = this.p.stallSpeed * 3 }
   }
 
   // Get back / steady on a drive: `k` get-back steps more standoff, held for backHold.

@@ -28,13 +28,14 @@ export interface FlashOpts {
   easy?: boolean;
   side?: number;
   impulse?: string;
+  push?: boolean;
 }
 
 /** The pad's own words for a command just given (verb + opts); `current` is the dog's command before it. */
 export function commandLabel(current: string, cmd: string, opts: FlashOpts = {}): string {
   if (cmd === 'battle_stations') return 'BATTLE STATIONS';
   if (cmd === 'bark' || cmd === 'shove' || cmd === 'stand') return cmd.toUpperCase(); // the verbs of their own (owner 2026-11-19); the shepherd's COMMAND_LINES keys
-  if (cmd === 'walk_on' && current === 'easy') return ({ bark: 'BARK', lean: 'LEAN' } as Record<string, string>)[opts.impulse ?? ''] ?? 'SHOVE'; // E3: walk-on from easy is an impulse
+  if (cmd === 'walk_on' && current === 'easy' && opts.push !== false) return ({ bark: 'BARK', lean: 'LEAN' } as Record<string, string>)[opts.impulse ?? ''] ?? 'SHOVE'; // E3: walk-on from easy is an impulse
   if (cmd === 'come_by') return opts.easy ? 'COME EASY' : 'COME BY';
   if (cmd === 'away') return opts.easy ? 'AWAY EASY' : 'AWAY';
   if (cmd === 'lie_down') return (opts.side ?? 0) < 0 ? 'LEFT DOWN' : (opts.side ?? 0) > 0 ? 'RIGHT DOWN' : 'LIE DOWN';
@@ -44,11 +45,13 @@ export function commandLabel(current: string, cmd: string, opts: FlashOpts = {})
 /**
  * What the SHEPHERD pad's Easy and Lie Down buttons (and their keys) send, given the dog's live command (owner 2026-11-20):
  * Easy on a come by / away keeps the flank and makes it gentle; Lie Down off a flank drops him turned
- * to that side (come by = left), and a repeat while he is down keeps the side he has.
+ * to that side (come by = left), and a repeat while he is down keeps the side he has; Walk On off an
+ * easy is the full drive (the arcade pad's short push is not on this pad).
  */
 export function padCommand(cmd: string, dog: { command: string; lieSide?: number }): string {
   const flank = dog.command === 'come_by' || dog.command === 'away';
   if (cmd === 'easy' && flank) return `${dog.command}_easy`;
+  if (cmd === 'walk_on' && dog.command === 'easy') return 'walk_on_drive';
   if (cmd === 'lie_down') {
     const side = flank ? (dog.command === 'come_by' ? -1 : 1) : dog.command === 'lie_down' ? (dog.lieSide ?? 0) : 0;
     if (side) return side < 0 ? 'lie_down_left' : 'lie_down_right';

@@ -7,7 +7,7 @@ import type { Session } from '../game/session';
 import { SETTINGS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
-import { litFor, REFUSED } from './controls';
+import { litFor, pressureOf, REFUSED } from './controls';
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI } from './pad';
@@ -116,10 +116,9 @@ export class App {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-cmd]');
       if (b) this.issue(b.dataset.cmd!, flavorOf(ev));
     });
-    const nip = $(doc, 'nip-btn');
-    nip.addEventListener('click', () => {
+    this.pad.nipBtn.addEventListener('click', () => {
       this.heelNip();
-      nip.blur();
+      this.pad.nipBtn.blur();
     });
     $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
 
@@ -239,7 +238,7 @@ export class App {
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
     // the shepherd pad's Easy and Lie Down follow the flank he is on; the arcade pad's are what they say
     const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
-    this.sayAs = sent === cmd ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    this.sayAs = sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor);
     this.sayAs = null;
     if (!ok && REFUSED[cmd]) this.pad.flash(REFUSED[cmd]);
@@ -307,6 +306,7 @@ export class App {
   private updateStrip(): void {
     const lit = litFor(this.pad.id, this.s.sim.dog, this.s.battle);
     for (const b of this.pad.buttons) b.classList.toggle('active', lit.includes(b.dataset.cmd!));
+    this.pad.setPressure(pressureOf(this.s.sim.dog, this.s.battle));
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
@@ -333,15 +333,13 @@ export class App {
         d: () => this.toggleDrawer(),
         p: () => this.togglePause(),
         n: () => this.heelNip(),
-        w: () => this.issue('bark'), // W: woof (owner 2026-11-19: Bark, Shove, Lean — docs/gdd.md §4)
-        s: () => this.issue('shove'),
+        // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         l: () => this.issue('stand'), // L: stand (was lean, renamed 2026-11-20)
         // the traditional verbs of the shepherd pad (owner 2026-11-20); the keys work on either pad
         k: () => this.issue('get_back'),
         u: () => this.issue('get_out'),
         y: () => this.issue('steady'),
         j: () => this.issue('look_back'),
-        t: () => this.issue('stay_there'),
         o: () => this.toggleOverlays(),
         c: () => rig.next(),
       };
@@ -383,7 +381,7 @@ export class App {
       this.fpsFrames = 0;
     }
     this.updateStrip();
-    $(doc, 'nip-btn').style.visibility = sim.nipTarget() >= 0 ? '' : 'hidden';
+    this.pad.showNip(sim.nipTarget() >= 0);
     const d = sim.dog;
     const p = s.params;
     const sheep = sim.sheep as { trot: boolean; stress: number }[];

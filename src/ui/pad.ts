@@ -11,7 +11,9 @@ const PAD_KEY = 'sheep.pad.v1';
  *  2 every command GIVEN — pad, key or demo — flashes its name under the camera row
  *  3 a row of icon buttons under the camera row: home (the start menu), pause, and scoring, which
  *    brings back a dismissed end card and only shows while there is one
- *  4 the heel-nip button is only up while a nip can happen
+ *  4 the heel-nip button is only up while a nip can happen: it floats just off the left of the grid's
+ *    third row, flashing orange (owner 2026-11-20), on both pads
+ *  5 the shepherd pad's pressure row: easy gives way to steady, then to circles (controls.ts `pressureOf`)
  * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
@@ -26,6 +28,10 @@ export class PadUI {
   /** Every command button now on the page (the grid's and the static ones under it). */
   buttons: HTMLButtonElement[] = [];
   private pop: HTMLElement | null = null;
+  readonly nipBtn: HTMLButtonElement;
+  /** The first button of the grid's third row: heel nip sits to its left. */
+  private nipAnchor: HTMLElement | null = null;
+  private nipAt = '';
 
   constructor(
     private readonly doc: Document,
@@ -43,6 +49,7 @@ export class PadUI {
     this.scoreBtn = doc.getElementById('score-btn') as HTMLButtonElement;
     this.scoreBtn.addEventListener('click', () => opts.reopenScore());
     this.padEl = doc.querySelector('#controls .pad') as HTMLElement;
+    this.nipBtn = doc.getElementById('nip-btn') as HTMLButtonElement;
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -59,8 +66,15 @@ export class PadUI {
     this.doc.body.dataset.pad = id;
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
     this.padEl.innerHTML = pad.controls
-      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" style="grid-area: c${i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
+      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
       .join('');
+    if (pad.pressureCell === undefined) delete this.padEl.dataset.pressure;
+    else {
+      this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
+      this.padEl.dataset.pressure = '0';
+    }
+    this.nipAnchor = this.padEl.querySelector<HTMLElement>('button[style*="c6"]');
+    this.nipAt = '';
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     if (!save) return;
     try {
@@ -189,6 +203,26 @@ export class PadUI {
     });
     show(this.id);
     raf = requestAnimationFrame(frame);
+  }
+
+  /** The pressure row's level (controls.ts `pressureOf`); the CSS swaps easy, steady and the circles on it. */
+  setPressure(level: number): void {
+    if (this.padEl.dataset.pressure === undefined || this.padEl.dataset.pressure === String(level)) return;
+    this.padEl.dataset.pressure = String(level);
+  }
+
+  /** Heel nip is only up while a nip can happen, just off the left of the grid's third row. */
+  showNip(on: boolean): void {
+    const btn = this.nipBtn;
+    btn.hidden = !on;
+    const r = on ? this.nipAnchor?.getBoundingClientRect() : null;
+    if (!r) return;
+    const at = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.height)}`;
+    if (at === this.nipAt) return;
+    this.nipAt = at;
+    btn.style.left = `${Math.round(r.left)}px`;
+    btn.style.top = `${Math.round(r.top)}px`;
+    btn.style.height = `${Math.round(r.height)}px`;
   }
 
   flash(text: string): void {
