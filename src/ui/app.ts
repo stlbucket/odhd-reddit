@@ -140,6 +140,13 @@ export class App {
     game.view.rig.onChange((mode) => {
       for (const b of this.camButtons) b.classList.toggle('active', b.dataset.cam === mode);
       $(doc, 'cam-hint').textContent = CAM_HINTS[mode];
+      // top view (owner 2026-11-20): the first line (daily / waves / demo / controls) goes (game.css) and
+      // the icon row joins the camera line; any other view puts it back underneath
+      doc.body.dataset.cam = mode;
+      const bar = $(doc, 'cam-bar');
+      const sys = doc.querySelector('#center-stack .sys');
+      if (sys && mode === 'top') bar.appendChild(sys);
+      else if (sys) bar.after(sys);
     });
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {

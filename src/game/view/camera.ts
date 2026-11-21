@@ -142,9 +142,13 @@ export class CameraRig {
       const bb = bounds;
       const tanH = Math.tan(((cam.fov / 2) * Math.PI) / 180);
       const h = Math.max((bb.y1 - bb.y0) / 2 / tanH, (bb.x1 - bb.x0) / 2 / (tanH * cam.aspect)) * 1.1; // margin clears the camera bar
+      // the field sits at the LEFT of the screen (owner 2026-11-20), with the margin it has top and bottom:
+      // the pad and the score (bottom right in this view) get whatever width a wide screen has to spare
+      const gap = h * tanH - (bb.y1 - bb.y0) / 2;
+      const cx = (bb.x0 + bb.x1) / 2 + Math.max(0, h * tanH * cam.aspect - (bb.x1 - bb.x0) / 2 - gap);
       cam.up.set(0, 0, -1);
-      cam.position.set((bb.x0 + bb.x1) / 2, h, (bb.y0 + bb.y1) / 2);
-      cam.lookAt((bb.x0 + bb.x1) / 2, 0, (bb.y0 + bb.y1) / 2);
+      cam.position.set(cx, h, (bb.y0 + bb.y1) / 2);
+      cam.lookAt(cx, 0, (bb.y0 + bb.y1) / 2);
       return;
     }
     if (this.mode === 'handler') {
