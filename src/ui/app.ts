@@ -213,6 +213,7 @@ export class App {
     this.startOpen = true;
     $(this.doc, 'start-menu').hidden = false;
     this.doc.body.classList.add('start-open');
+    this.sound.setHeld('menu', true); // no sound behind the start menu
     this.doc.querySelector<HTMLButtonElement>(`#start-menu button[data-mode="${this.s.mode}"]`)?.focus();
     console.info('[ui] start menu');
   }
@@ -222,6 +223,7 @@ export class App {
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
     this.doc.body.classList.remove('start-open');
+    this.sound.setHeld('menu', false);
     this.s.setMode(mode, seed);
     this.syncMode();
     this.score.setPage(PAGE_KEY[mode]);
