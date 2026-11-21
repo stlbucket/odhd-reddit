@@ -45,4 +45,15 @@ describe('SoundBackend holds', () => {
     be.setHeld('pause', false);
     expect(calls).toEqual(['suspend', 'resume']);
   });
+
+  it('restarts a context that says it is running on the first tap after the page was left', async () => {
+    const { be, calls } = backendWith('running');
+    (be as unknown as { away: boolean }).away = true;
+    be.unlock();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(calls).toEqual(['suspend', 'resume']);
+    be.unlock(); // the next tap leaves it alone
+    expect(calls).toEqual(['suspend', 'resume']);
+  });
 });

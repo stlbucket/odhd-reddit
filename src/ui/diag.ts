@@ -4,6 +4,7 @@
  * that resulted, graphics) with a copy button, so a player can paste it into a bug report.
  * No player data: nothing here identifies a person beyond the browser's user agent string.
  */
+import { soundDiag } from '../game/audio/backend';
 import { islandLog } from './mobile';
 
 const px = (v: number): string => `${Math.round(v * 10) / 10}`;
@@ -125,6 +126,9 @@ export function diagnostics(doc: Document, win: Window = window): string {
     '',
     '-- island log (each time the side was worked out)',
     ...(islandLog.length ? islandLog : ['empty']),
+    '',
+    '-- sound',
+    ...soundDiag.report(),
     '',
     '-- graphics',
     ...graphics(doc),

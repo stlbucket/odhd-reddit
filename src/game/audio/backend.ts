@@ -57,6 +57,9 @@ export interface Place {
   side: number;
 }
 
+/** The audio context's state and what it did, for the diagnostics page (set once the sound boots). */
+export const soundDiag = { report: (): string[] => ['the sound has not started'] };
+
 export class SoundBackend {
   ctx: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -69,6 +72,9 @@ export class SoundBackend {
   /** Why the sound is held (the pause button, the pause menu); a hidden page holds it too. */
   private readonly holds = new Set<string>();
   private ext: string | null = null;
+  /** The page was hidden since the last tap: that tap restarts the context (see `unlock`). */
+  private away = false;
+  private readonly events: string[] = [];
 
   constructor(
     private readonly rng: Rng,
@@ -105,14 +111,50 @@ export class SoundBackend {
       vg.connect(this.out);
       this.verb = verb;
       for (const key of Object.keys(FILES)) this.takes(key).forEach((u) => void this.load(u));
-      document.addEventListener('visibilitychange', () => this.hold());
+      const seen = (what: string) => () => {
+        if (document.hidden) this.away = true;
+        this.logEvent(`${what} ${document.hidden ? 'hidden' : 'visible'}`);
+        this.hold();
+      };
+      document.addEventListener('visibilitychange', seen('visibilitychange'));
+      window.addEventListener('pagehide', () => {
+        this.away = true;
+        this.logEvent('pagehide');
+      });
+      window.addEventListener('pageshow', seen('pageshow'));
+      ctx.addEventListener?.('statechange', () => this.logEvent('statechange'));
+      soundDiag.report = () => [
+        `context: ${ctx.state}, clock ${ctx.currentTime.toFixed(2)}s, ${ctx.sampleRate} Hz, held: ${this.held ? [...this.holds, document.hidden ? 'hidden' : ''].filter(Boolean).join(' + ') : 'no'}, away: ${String(this.away)}, sounds started: ${this.played.length}`,
+        ...this.events,
+      ];
     }
   }
 
   /** A user gesture: make (or resume) the audio context, unless the sound is held. */
   unlock(): void {
     this.boot();
+    const ctx = this.ctx;
+    if (ctx && this.away && !this.held) {
+      // The first tap after the page was left (another app, the home screen, a locked phone):
+      // an iPhone can come back with a context that says it is running and plays nothing, or one
+      // that only a tap can resume. Stop it and start it again from this tap.
+      this.away = false;
+      this.logEvent('tap after away: restart');
+      const again = () => {
+        if (!this.held) ctx.resume().then(() => this.logEvent('resumed'), (e) => this.logEvent(`resume refused: ${String(e)}`));
+      };
+      if (ctx.state === 'running') ctx.suspend().then(again, again);
+      else again();
+      return;
+    }
     this.hold();
+  }
+
+  /** What the audio context did and when (the diagnostics page, src/ui/diag.ts). */
+  private logEvent(what: string): void {
+    const t = typeof performance === 'undefined' ? 0 : performance.now() / 1000;
+    this.events.push(`${t.toFixed(1)}s ${what}: ${this.ctx?.state ?? 'no context'}, clock ${(this.ctx?.currentTime ?? 0).toFixed(2)}s`);
+    if (this.events.length > 40) this.events.shift();
   }
 
   /** Hold every sound (`on`) for `why`, or let it go; suspended while any hold is on or the page is hidden. */
