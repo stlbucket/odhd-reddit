@@ -486,6 +486,10 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 /* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: One Dude, his dog, one per kind of sheep, then the bulls */
 #sheep-pop .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
 #sheep-pop .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
+#sheep-pop .how { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; } /* a target game's popup: its sheep, then its rules */
+#sheep-pop .how ol { margin: 0; padding-left: 22px; color: #cdd6df; }
+#sheep-pop .how li { margin-bottom: 6px; }
+#sheep-pop .box.game { width: min(640px, 100%); }
 #sheep-pop .kind svg { display: block; width: 100%; height: auto; }
 #sheep-pop h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
 #sheep-pop h3 b { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #14181c; background: #ffd24a; }

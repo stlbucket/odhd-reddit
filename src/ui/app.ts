@@ -3,7 +3,7 @@ import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { DOG_PICK } from '../game/view';
-import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
+import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/modes';
 import type { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
@@ -201,7 +201,7 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      openSheepGuide(doc, { params: () => session.params, isPaused: () => session.paused, togglePause: () => this.togglePause() });
+      this.openGuide();
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -313,10 +313,45 @@ export class App {
     this.game.view.update(0, 0);
     this.game.view.startIntro();
     console.info(`[scene] mode ${mode} seed ${this.s.seed}`);
+    // a target game says how it is played the first time it is entered, whatever else is going on; the welcome waits for the next start
+    if (this.gameGuideOnce(mode)) return;
     if (!this.welcomed) {
       this.welcomed = true;
       this.demo.welcome();
     }
+  }
+
+  /** The `?` popup: the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
+  openGuide(): void {
+    const s = this.s;
+    openSheepGuide(this.doc, {
+      params: () => s.params,
+      isPaused: () => s.paused,
+      togglePause: () => this.togglePause(),
+      game: () => {
+        const kind = MODE_TARGET[s.mode];
+        return kind ? { title: MODE_INFO[s.mode].title, count: (s.sim.sheep as { kind: string }[]).filter((q) => q.kind === kind).length } : undefined;
+      },
+    });
+  }
+
+  /** Target games whose popup has opened by itself since the page loaded (the fallback when storage is refused). */
+  private readonly guided = new Set<Mode>();
+
+  /** Open a target game's popup the first time this player enters it (kept in localStorage, one key per game). True: it opened. */
+  private gameGuideOnce(mode: Mode): boolean {
+    if (!MODE_TARGET[mode] || this.guided.has(mode)) return false;
+    this.guided.add(mode);
+    const kv = browserStorage();
+    const key = `odhd.gameguide.${mode}`;
+    try {
+      if (kv?.getItem(key)) return false;
+      kv?.setItem(key, '1');
+    } catch {
+      /* storage refused: once per page load */
+    }
+    this.openGuide();
+    return true;
   }
 
   /** Show what only some modes have (battle stations, the assault's status). */
@@ -326,6 +361,9 @@ export class App {
     $(this.doc, 'battle-btn').hidden = !assault;
     $(this.doc, 'side-assault').hidden = !assault;
     document.title = `ODHD · ${MODE_INFO[this.s.mode].title}`;
+    const q = $(this.doc, 'sheep-btn');
+    q.title = MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field: One Dude, his dog, every kind of sheep and the bulls';
+    q.setAttribute('aria-label', MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field');
   }
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {

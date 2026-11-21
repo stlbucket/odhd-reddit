@@ -1,6 +1,6 @@
 import { KIND_HEX, kindSize, WOOL_HEX } from '../game/sheep-kinds';
 import { SPECIAL_KINDS } from '../game/sim';
-import { esc } from './format';
+import { esc, fmt } from './format';
 
 /**
  * The sheep guide (owner 2026-11-20): the `?` button's popup. One Dude and his dog come first (CAST),
@@ -8,6 +8,10 @@ import { esc } from './format';
  * drawing in the colour and at the size the field shows it, how often this course carries it, what
  * it is worth and how it behaves. The numbers are read from the live params, so the cards stay true
  * in every mode (Sheep Jerky's two or three of each, a competition flock of plain ewes).
+ *
+ * In a TARGET GAME (owner 2026-11-21: Gold Rush, The Nursery, Black Sheep Row, Skittish Flats; sim `targetKind`)
+ * the popup is not the cast but how that game is played (`gameGuide`): the sheep it is after and its rules, with
+ * the numbers read from the live params. The page opens it by itself the first time a player enters each of them.
  */
 export interface GuideEntry {
   id: string;
@@ -39,8 +43,10 @@ export function sheepGuide(p: P): GuideEntry[] {
   const one = typeof p.flockKind === 'string' && p.flockKind !== 'mixed' ? p.flockKind : '';
   /** Gold Rush (sim `goldenPerGroup`): that many golden ewes in every group, and no other special. */
   const perGroup = Math.round(num(p, 'goldenPerGroup'));
+  /** …or only this many of it, among ordinary ewes (sim `flockKindCount`); 0: all of it. */
+  const few = one && one !== 'lamb' ? Math.round(num(p, 'flockKindCount')) : 0;
   const often = (chance: string): string =>
-    perGroup > 0 && !one ? (chance === 'goldenChance' ? `${perGroup === 1 ? 'one' : perGroup} in every group` : 'not on this course') : one ? (chance === `${one}Chance` ? (one === 'lamb' ? 'one beside every ewe' : 'every sheep in the flock') : 'not on this course') : off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
+    perGroup > 0 && !one ? (chance === 'goldenChance' ? `${perGroup === 1 ? 'one' : perGroup} in every group` : 'not on this course') : one ? (chance === `${one}Chance` ? (one === 'lamb' ? 'one beside every ewe' : few > 0 ? `${few} among the ewes` : 'every sheep in the flock') : 'not on this course') : off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
   const about: Record<string, { look: string; chance: string; mult: string; text: (m: string) => string }> = {
     golden: { look: 'gold wool', chance: 'goldenChance', mult: 'goldenMult', text: (m) => `Worth ${m} an ordinary sheep, on top of the calm and chain multipliers. She behaves like any other ewe, so the only trick is to pen her quietly.` },
     lamb: { look: 'ordinary wool, much smaller, beside its mother', chance: 'lambChance', mult: 'lambMult', text: (m) => `Stays close to its mother and follows her in. Worth ${m} when it goes through the gate right behind her, so move the ewe and the lamb comes too.` },
@@ -50,7 +56,7 @@ export function sheepGuide(p: P): GuideEntry[] {
     yearling: { look: 'pale peach wool, slight', chance: 'yearlingChance', mult: 'yearlingMult', text: (m) => `Skittish. She moves off from much further away than the others, so she is easy to rush. Worth ${m}, but only if she is penned CALM or PERFECT.` },
   };
   const out: GuideEntry[] = [
-    { id: 'ewe', name: 'Ewe', color: hex(WOOL_HEX), size: 1, look: 'off-white wool', often: one === 'lamb' ? 'half the flock, a lamb beside each' : one ? 'not on this course' : 'the rest of the flock', worth: '', text: 'The ordinary sheep. She moves away from the dog, keeps with her neighbours and pays the flock\'s base value, more if she is penned calm.' },
+    { id: 'ewe', name: 'Ewe', color: hex(WOOL_HEX), size: 1, look: 'off-white wool', often: one === 'lamb' ? 'half the flock, a lamb beside each' : few > 0 ? 'the rest of the flock' : one ? 'not on this course' : 'the rest of the flock', worth: '', text: 'The ordinary sheep. She moves away from the dog, keeps with her neighbours and pays the flock\'s base value, more if she is penned calm.' },
   ];
   for (const k of SPECIAL_KINDS as { id: string; label: string }[]) {
     const a = about[k.id];
@@ -150,7 +156,51 @@ export function sheepSvg(e: GuideEntry): string {
   );
 }
 
-export function guideHtml(p: P): string {
+/** What a target game's popup says: who it is after and how it is played. */
+export interface GameGuide {
+  /** The kind the game is after, as its card in the cast. */
+  target: GuideEntry;
+  /** The rules, in the order a player meets them. */
+  rules: string[];
+}
+
+/** The kinds a target game can be after (sim `turnSpec`). */
+const TARGETS = ['golden', 'lamb', 'black', 'yearling'];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n: number): string => WORDS[n] ?? String(n);
+
+/** The game guide for these params, or null when they are not a target game's. `count`: how many of the kind are on the field. */
+export function gameGuide(p: P, count: number): GameGuide | null {
+  const kind = typeof p.targetKind === 'string' ? p.targetKind : '';
+  const target = sheepGuide(p).find((e) => e.id === kind);
+  if (!TARGETS.includes(kind) || !target) return null;
+  const them = kind === 'golden' ? 'golden ewes' : kind === 'lamb' ? 'lambs' : kind === 'black' ? 'black sheep' : 'yearlings';
+  const one = kind === 'golden' ? 'a golden ewe' : kind === 'lamb' ? 'a lamb' : kind === 'black' ? 'a black sheep' : 'a yearling';
+  const her = kind === 'lamb' ? 'it' : 'her';
+  const cost = fmt(num(p, 'targetStrayCost'));
+  const rules = [
+    `Pen the ${word(count)} ${them}. The game is over the moment the last one is in the pen.`,
+    `Leave the rest out. Every other sheep that goes into the pen costs ${cost}.`,
+    `To get ${one} on ${kind === 'lamb' ? 'its' : 'her'} own, take ${her}.`,
+  ];
+  if (kind === 'lamb') rules.push('A lamb left alone goes after its mother, and a mother in the pen costs you: take the lamb and work it away from her.');
+  if (kind === 'black') rules.push('She is nervous: she feels the dog more than the ewes do, and when she panics she spooks the sheep round her.');
+  if (kind === 'yearling') rules.push(`She moves off from much further away than the ewes, and only pays her ${target.worth} if she is penned calm.`);
+  return { target, rules };
+}
+
+/** `game`: a target game's popup (its title, how many of its kind are on the field); without it, or in any other game, the cast. */
+export function guideHtml(p: P, game?: { title: string; count: number }): string {
+  const g = game ? gameGuide(p, game.count) : null;
+  if (g && game) {
+    const e = g.target;
+    return (
+      `<div class="box game" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">${esc(game.title)}: how to play</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="how"><article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
+      `<p class="look"><i style="background:${e.color}"></i>${esc(e.look)} · ${esc(e.often)}</p><p>${esc(e.text)}</p></div></article>` +
+      `<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`
+    );
+  }
   const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)]
     .map(
       (e) =>
@@ -165,13 +215,13 @@ export function guideHtml(p: P): string {
 }
 
 /** Open the popup. The course holds still while it is up, and it owns the keyboard (esc closes). */
-export function openSheepGuide(doc: Document, opts: { params(): P; isPaused(): boolean; togglePause(): void }): void {
+export function openSheepGuide(doc: Document, opts: { params(): P; isPaused(): boolean; togglePause(): void; game?(): { title: string; count: number } | undefined }): void {
   if (doc.getElementById('sheep-pop')) return;
   const held = !opts.isPaused();
   if (held) opts.togglePause();
   const pop = doc.createElement('div');
   pop.id = 'sheep-pop';
-  pop.innerHTML = guideHtml(opts.params());
+  pop.innerHTML = guideHtml(opts.params(), opts.game?.());
   doc.body.appendChild(pop);
   const close = () => {
     window.removeEventListener('keydown', key, true);

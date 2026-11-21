@@ -10,7 +10,7 @@ import { buildParams, SETTINGS } from './sim';
  *   golden       Gold Rush (owner 2026-11-21): the pasture with three groups of sheep, one large, one medium, one small, and one golden ewe in each
  *   lamb, black, bell, yearling
  *                the same shape as standoff for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
- *                (lamb: ten ewes, a lamb beside each). Each is to get a game of its own, as the rams have the stand-off.
+ *                (lamb: ten ewes, a lamb beside each; black and yearling: five of the kind mixed into a flock of thirty, KIND_MIXED). Each is to get a game of its own, as the rams have the stand-off.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
 export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'] as const;
@@ -50,10 +50,14 @@ export interface ModeInfo {
   main?: boolean;
 }
 
-/** The one-kind games: the special sheep the whole flock is (sim `flockKind`). */
+/** The one-kind games: the special sheep the flock is, or has mixed in (sim `flockKind`, `flockKindCount`). */
 export const MODE_KIND: Partial<Record<Mode, string>> = { standoff: 'ram', lamb: 'lamb', black: 'black', bell: 'bell', yearling: 'yearling' };
+/** The target games (owner 2026-11-21): over when every sheep of this kind is penned; any other sheep penned costs `targetStrayCost` (sim `targetKind`). */
+export const MODE_TARGET: Partial<Record<Mode, string>> = { golden: 'golden', lamb: 'lamb', black: 'black', yearling: 'yearling' };
 /** How many sheep a one-kind game's flock has. */
 export const KIND_FLOCK = 20;
+/** Black Sheep Row and Skittish Flats (owner 2026-11-21): a flock of ordinary ewes with this many of the kind mixed in, not a flock of nothing else. */
+export const KIND_MIXED: Partial<Record<Mode, { flock: number; few: number }>> = { black: { flock: 30, few: 5 }, yearling: { flock: 30, few: 5 } };
 /** Gold Rush: the sizes of its three groups, large, medium and small. Each has one golden ewe in it. */
 export const GOLD_RUSH_GROUPS = [24, 12, 6] as const;
 
@@ -95,19 +99,19 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   golden: {
     icon: '🪙',
     title: 'Gold Rush',
-    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Take This on one and time the Turn on the ring round her: green and she walks away from her group, red and she bolts through it.',
+    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Take This on one and time the Turn on the ring round her: green and she walks away from her group, red and she bolts through it. Pen the three golden ewes and the game is over; every other sheep that goes in costs 10,000.',
     go: 'play Gold Rush →',
   },
   lamb: {
     icon: '🍼',
     title: 'The Nursery',
-    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Take This on a lamb and hit the Turn twice running to take it: 50,000.',
+    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Take This on a lamb and hit the Turn twice running to take it: 50,000. Pen the ten lambs and the game is over; every ewe that goes in costs 10,000.',
     go: 'play The Nursery →',
   },
   black: {
     icon: '🌑',
     title: 'Black Sheep Row',
-    blurb: 'Twenty nervous black sheep, and each one that panics spooks her neighbours. Go easy. Take This on one and hit the Turn three times running to take her: 100,000.',
+    blurb: 'Five nervous black sheep among twenty-five ewes, and each one that panics spooks her neighbours. Go easy. Take This on one and hit the Turn three times running to take her: 100,000. Pen the five and the game is over; every ewe that goes in costs 10,000.',
     go: 'play Black Sheep Row →',
   },
   bell: {
@@ -119,7 +123,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   yearling: {
     icon: '🌾',
     title: 'Skittish Flats',
-    blurb: 'Twenty yearlings that bolt from much further off than any other sheep. They only pay penned calm. Take This on one and hit the Turn four times running to take her: 200,000.',
+    blurb: 'Five yearlings among twenty-five ewes, bolting from much further off than the rest. They only pay penned calm. Take This on one and hit the Turn four times running to take her: 200,000. Pen the five and the game is over; every ewe that goes in costs 10,000.',
     go: 'play Skittish Flats →',
   },
 };
@@ -130,10 +134,17 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   p.seed = seed >>> 0;
   p.randomSeedOnLoad = false;
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
+  if (mode !== 'pasture') p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now
+  if (MODE_TARGET[mode]) p.targetKind = MODE_TARGET[mode];
   const kind = MODE_KIND[mode];
   if (kind) {
     p.sheepCount = KIND_FLOCK;
     p.flockKind = kind;
+    const mixed = KIND_MIXED[mode];
+    if (mixed) {
+      p.sheepCount = mixed.flock;
+      p.flockKindCount = mixed.few;
+    }
   }
   if (mode === 'standoff') {
     // Standoff City is there to test the stand-off game (owner 2026-11-21): every ram is a loner and stands the dog off readily.

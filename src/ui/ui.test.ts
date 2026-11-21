@@ -4,7 +4,7 @@ import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
 import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
-import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
+import { beastGuide, CAST, gameGuide, guideHtml, sheepGuide } from './sheep-guide';
 import { MODE_INFO, MODES, modeParams } from '../game/modes';
 import { Session } from '../game/session';
 import { SPECIAL_KINDS } from '../game/sim';
@@ -292,6 +292,25 @@ describe('sheep guide', () => {
     const html = guideHtml(modeParams('pasture', 1));
     expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 1);
     expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 1);
+  });
+  it('a target game\'s popup is how that game is played, not the cast', () => {
+    for (const [mode, kind] of [['golden', 'golden'], ['lamb', 'lamb'], ['black', 'black'], ['yearling', 'yearling']] as const) {
+      const p = modeParams(mode, 1);
+      const g = gameGuide(p, 5)!;
+      expect(g.target.id).toBe(kind);
+      expect(g.rules[0]).toContain('Pen the five');
+      expect(g.rules[1]).toContain('costs 10,000');
+      expect(g.rules[2]).toMatch(/^To get a .* own, take (her|it)\.$/);
+      expect(g.rules.length).toBe(kind === 'golden' ? 3 : 4); // the three rules, and a word on the kind where there is one
+      const html = guideHtml(p, { title: 'The Game', count: 5 });
+      expect(html).toContain('The Game: how to play');
+      expect(html.match(/<article/g)).toHaveLength(1); // the sheep it is after, and nobody else
+      expect(html).not.toContain('One Dude');
+      expect(html.match(/<li>/g)!.length).toBe(g.rules.length);
+    }
+    expect(gameGuide(modeParams('pasture', 1), 5)).toBeNull();
+    expect(guideHtml(modeParams('pasture', 1), { title: 'Pasture', count: 0 })).toContain('Who is on the field');
+    expect(guideHtml(modeParams('bell', 1), { title: 'Bell Town', count: 20 })).toContain('Who is on the field');
   });
   it('shows One Dude and his dog before any sheep', () => {
     const ids = [...guideHtml(modeParams('competition', 1)).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);

@@ -624,7 +624,7 @@ export class ScoreUI {
     }
     while (sim.scoreEvents.length) {
       const ev = sim.scoreEvents.shift() as ScoreEvent;
-      if (ev.points > 0 || ev.kind === 'standoff') this.addPop(ev, sim);
+      if (ev.points > 0 || ev.kind === 'standoff' || ev.kind === 'stray') this.addPop(ev, sim); // (a target game's unwanted sheep: its cost is shown)
       this.eventBanner(ev, sim);
     }
     this.stepPops();

@@ -40,6 +40,24 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Kevin): all the secondary buttons are 10% larger.
 - Decision (Claude): "secondary" is every button in the line beside the camera buttons (the icons, demo, controls, and settings / capture in dev mode); the two camera buttons keep their size and sit centred on the taller line. One factor, `--cs2` in `src/ui/game.css`, scales their width, height, icons and text.
 
+## 2026-11-21: A target game's `?` popup says how it is played, and opens on first entry
+- Decision (Kevin): for the question-mark menu on each of those games (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats), replace the cast with a description of that particular game. The popup should occur the first time they enter the game no matter what.
+- Decision (Claude): `gameGuide` in `src/ui/sheep-guide.ts`: the target kind's card, then the rules as a numbered list, with the counts, points and costs read from the live params and field. The cast is not shown in those four games; every other game's `?` is unchanged.
+- Decision (Kevin, later the same day, on seeing it): leave out the rules on the Turn, the miss and working a taken sheep, and keep only the first sentence of the one on taking her. The list is now three rules (pen them all, leave the rest out, take her to get her on her own), plus Claude's one line on the kind for the lamb, black sheep and yearling.
+- Decision (Claude): "the first time" is once per browser per game (`odhd.gameguide.<mode>` in localStorage; once per page load where storage is refused). It opens whether the game was picked from the start menu or by `?mode=`, and holds the course while it is up. When it opens, the first-visit welcome is put off to the next start so the two popups never stack.
+
+## 2026-11-21: The target games end when their kind is penned
+- Decision (Kevin): golden ewe, black sheep, skittish and nursery: each of these games is over when all of the sheep of the target type are penned. −10000 for each regular sheep that is also penned.
+- Decision (Kevin, later the same day): none of these games has any side objectives; then, wider: only the pasture has side objectives for now (`sideObjectiveCount` 0 in `modeParams` for every other mode, competition and assault included).
+- Decision (Claude): sim `targetKind` (`MODE_TARGET` in `src/game/modes.ts`: golden, lamb, black, yearling) and `targetStrayCost` (10000). The run is won the tick every target still on its feet is through the gate (a down or lost one does not hold it open; with none penned the ordinary rule applies). The cost is taken at the gate as each other sheep crosses (`onPenned`, kind `stray`, its own line on the end card); that sheep still pays its ordinary crossing and counts in the chain.
+- Decision (Claude): "regular sheep" is read as every sheep that is not the target kind. In The Nursery that is the mothers, so a lamb has to be taken from its mother and penned without her, and the lamb's old bonus for following her in now costs more than it pays.
+- Decision (Claude): the rank's reference run for these games is the target sheep alone, penned calm in one chain; the end card's "Full flock" multiplier reads "Every one of them penned".
+- Consequences: the demo handler still drives the whole flock in, so a demo of these four games scores badly.
+
+## 2026-11-21: Black Sheep Row and Skittish Flats are mixed flocks
+- Decision (Kevin): the black sheep and skittish games should have individuals mixed in with regular ewes, not big flocks of the target type.
+- Decision (Claude): five of the kind among twenty-five ewes (`KIND_MIXED` in `src/game/modes.ts`; sim `flockKindCount`, 0 = the whole flock as before), picked at random by the seed, so they are scattered through the spawn groups. Standoff City, Bell Town and The Nursery are unchanged.
+
 ## 2026-11-21: The lamb, the black sheep and the yearling have the turn, with more cycles
 - Decision (Kevin): these special sheep games work the same as the golden ewe's except: lamb, two Take This cycles (on the first hit the slider reverses and the target area moves at random), capture 50000; black sheep, three cycles, reversing after each, capture 100000; yearling, four cycles, a random slider direction for each, capture 200000. Every cycle must succeed or the sheep bolts with a quick decay.
 - Decision (Claude): one table, `FlockSim.turnSpec(kind)`: cycles, points (`lambTurnPoints`, `blackTurnPoints`, `yearlingTurnPoints`), how the marker turns, and whether the bolt is the quick one. Take This is offered on any kind in it (`takeThisTarget`), and those kinds no longer start a hold by walking into the interaction radius; only the bellwether still does. `goldTurn` has `cycle` and `cycles`; `turn()` on the green with cycles to go calls `nextTurnCycle`.

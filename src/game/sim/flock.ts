@@ -235,6 +235,10 @@ export class FlockSim {
     const p = this.p, run = this.run, g = this.gate
     s.penT = run.t
     if (run.finished) return
+    // THE TARGET GAMES (owner 2026-11-21: Gold Rush, The Nursery, Black Sheep Row, Skittish Flats): only the target
+    // kind is wanted in the pen. Any other sheep that goes in still pays its crossing, and costs targetStrayCost.
+    const tk = this.targetKind()
+    if (tk && s.kind !== tk) this.fine('stray', p.targetStrayCost, s.pos.x, s.pos.y, 'NOT THAT ONE −' + Math.round(p.targetStrayCost), this.sheep.indexOf(s))
     const tier = this.penTier(s), rushed = tier === 'rushed'
     const base = this.penBase(tier)
     const first = run.crossings === 0
@@ -1554,6 +1558,14 @@ export class FlockSim {
           s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
           this.pushOut(s.pos, 3)
         }
+        return
+      }
+      const few = Math.round(p.flockKindCount || 0)
+      if (few > 0 && few < n) { // …or only `flockKindCount` of them, picked at random among plain ewes (owner 2026-11-21: Black Sheep Row, Skittish Flats)
+        const rnd = makePRNG((seed ^ 0x2545f491) >>> 0), left = this.sheep.map((_: any, i: any) => i), picked: any[] = []
+        for (let c = 0; c < few; c++) picked.push(left.splice(Math.floor(rnd() * left.length) % left.length, 1)[0])
+        for (const i of picked) this.sheep[i].kind = p.flockKind
+        if (p.flockKind === 'bell') { this.bellIdxs = picked; this.bellIdx = picked[0] }
         return
       }
       for (const s of this.sheep) s.kind = p.flockKind
@@ -3677,6 +3689,12 @@ export class FlockSim {
     let penned = 0, down = 0
     for (const s of this.sheep) { if (s.through) penned++; else if (s.down) down++ }
     const full = n > 0 && penned >= n - down
+    const tk = this.targetKind()
+    if (tk) { // a target game is over when every one of its kind still on its feet is penned (the rest stay out, if the player can keep them out)
+      let got = 0, left = 0
+      for (const s of this.sheep) if (s.kind === tk) { if (s.through) got++; else if (!s.down && !s.lost) left++ }
+      if (got > 0 && left === 0) { run.won = true; this.finish(penned); return }
+    }
     if (p.mode === 'waves') {                              // RM5 / RM6
       if (full) {
         if (penned > 0) this.payWave()
@@ -3697,6 +3715,9 @@ export class FlockSim {
     if (run.tiers.rushed === run.waveRushed) m *= p.multAllCalm
     this.award('mult', (this.points - run.wavePoints) * (m - 1), g.x, g.y, 'WAVE ×' + (+m.toFixed(2)))
   }
+
+  // The kind a target game is after (sim `targetKind`), or '' in every other game.
+  targetKind() { const k = this.p.targetKind; return k && k !== 'none' && this.p.mode !== 'waves' ? k : '' }
 
   // The player (or a bust, or the wave clock) ends the run without a full pen.
   finishRun() {
@@ -3753,7 +3774,7 @@ export class FlockSim {
   endMultipliers(penned: any, oneGo: any) {
     const p = this.p, run = this.run, n = this.sheep.length, list: any[] = []
     const add = (key: any, label: any, mult: any) => { if (mult > 0 && Math.abs(mult - 1) > 1e-9) list.push({ key, label, mult }) }
-    if (run.won) add('flock', 'Full flock', p.multFullFlock)
+    if (run.won) add('flock', this.targetKind() ? 'Every one of them penned' : 'Full flock', p.multFullFlock)
     else if (penned > 0 && n > 0) add('flock', `Part of the flock (${penned}/${n})`, 1 + (p.multFullFlock - 1) * penned / n) // SC20
     if (run.won && run.strikes === 0) add('clean', 'Clean run', p.multClean)
     if (penned > 0 && run.tiers.rushed === 0 && (run.won || penned >= n / 2)) add('calm', 'All calm', p.multAllCalm)
@@ -3771,6 +3792,12 @@ export class FlockSim {
   referenceScore() {
     const p = this.p, n = this.sheep.length
     if (p.mode === 'waves' || n === 0) return 0
+    const tk = this.targetKind()
+    if (tk) { // a target game's textbook run pens its kind and nothing else
+      let m = 0, w = 0
+      for (const s of this.sheep) if (s.kind === tk) { m++; w += this.kindWorth(s) }
+      return m ? Math.round(p.penCalmPoints * (w / m) * (m * (m + 1) / 2) * p.multFullFlock * p.multClean * p.multAllCalm) : 0
+    }
     let k = 0
     for (const s of this.sheep) k += this.kindWorth(s)
     const G = this.compPath ? this.driveGates.length : 0 // CC: the required gates are part of a textbook run — their points, and their multiplier on every crossing
@@ -3824,11 +3851,12 @@ export class FlockSim {
       L('gate', 'Drive gates'),
       L('wolf', 'Wolves routed'),
       L('standoff', 'Stand-offs'),
+      L('stray', 'Sheep penned that were not wanted'),
       L('file', 'Perfect file'),
       L('finisher', 'Last sheep'),
       L('mult', waves ? `Wave multipliers (${run.wave} wave${run.wave === 1 ? '' : 's'})` : `Run multiplier ×${+run.endMult.toFixed(2)}`),
       L('time', `Time bonus (${Math.floor(Math.max(0, par - run.t))}s under par)`),
-    ].filter((l) => l.points > 0 || l.key === 'pen' || (l.key === 'standoff' && l.points < 0))
+    ].filter((l) => l.points > 0 || l.key === 'pen' || ((l.key === 'standoff' || l.key === 'stray') && l.points < 0))
     const rank = this.rank(), win = run.comboLive ? this.comboWindowNow() : 0
     return {
       total: this.points, lines, awards: run.awards.slice(), awardList: run.awardList.slice(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOLD_RUSH_GROUPS, MODE_INFO, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
+import { GOLD_RUSH_GROUPS, KIND_MIXED, MODE_INFO, MODE_TARGET, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
 import { Session } from '../session';
 import { duelPose, topShotPose } from '../view/camera';
 import { AutoHandler, buildParams, FlockSim, SETTINGS } from './index';
@@ -795,13 +795,18 @@ describe('standoff city', () => {
 });
 
 describe('the one-kind games', () => {
-  it('every special kind has a mode whose flock of twenty is all that kind (lambs: ten ewes, a lamb beside each), the same for a seed', () => {
+  it('every special kind has a mode whose flock of twenty is all that kind (lambs: ten ewes, a lamb beside each; black sheep and yearlings: five among twenty-five ewes), the same for a seed', () => {
     expect(Object.values(MODE_KIND).sort()).toEqual(['bell', 'black', 'lamb', 'ram', 'yearling']);
     for (const [mode, kind] of Object.entries(MODE_KIND) as [Mode, string][]) {
       expect(parseMode(mode)).toBe(mode);
       expect(MODE_INFO[mode].main).toBeFalsy();
       const sheep = new Session(mode, 42).sim.sheep as { kind: string; mother: number; pos: { x: number; y: number } }[];
-      expect(sheep.length).toBe(20);
+      const mixed = KIND_MIXED[mode];
+      expect(sheep.length).toBe(mixed ? mixed.flock : 20);
+      if (mixed) { // black sheep and yearlings: a few among ordinary ewes
+        expect(sheep.filter((q) => q.kind === kind).length).toBe(mixed.few);
+        expect(sheep.filter((q) => q.kind === 'ewe').length).toBe(mixed.flock - mixed.few);
+      }
       if (kind === 'lamb') {
         expect(sheep.filter((q) => q.kind === 'lamb').length).toBe(10);
         for (const q of sheep.filter((x) => x.kind === 'lamb')) {
@@ -809,7 +814,7 @@ describe('the one-kind games', () => {
           expect(mum.kind).toBe('ewe');
           expect(Math.hypot(q.pos.x - mum.pos.x, q.pos.y - mum.pos.y)).toBeLessThan(40);
         }
-      } else expect(sheep.every((q) => q.kind === kind)).toBe(true);
+      } else if (!mixed) expect(sheep.every((q) => q.kind === kind)).toBe(true);
       const again = new Session(mode, 42).sim.sheep as typeof sheep;
       expect(again.map((q) => `${q.kind}@${q.pos.x.toFixed(2)}`)).toEqual(sheep.map((q) => `${q.kind}@${q.pos.x.toFixed(2)}`));
       const s = new Session(mode, 42);
@@ -817,6 +822,39 @@ describe('the one-kind games', () => {
       s.runTicks(600); // plays without a throw
       expect(s.tick).toBe(600);
     }
+  });
+
+  it('only the pasture has side objectives', () => {
+    for (const mode of MODES) expect(new Session(mode, 42).sim.sideObjectives.length > 0, mode).toBe(mode === 'pasture');
+  });
+
+  it('the target games: over when every sheep of the kind is penned, and any other sheep penned costs 10000', () => {
+    expect(MODE_TARGET).toEqual({ golden: 'golden', lamb: 'lamb', black: 'black', yearling: 'yearling' });
+    for (const [mode, kind] of Object.entries(MODE_TARGET) as [Mode, string][]) {
+      const sim = new Session(mode, 42).sim;
+      sim.step(DT);
+      const sheep = sim.sheep as { kind: string; through: boolean }[];
+      const other = sheep.find((q) => q.kind !== kind)!;
+      const before = sim.points as number;
+      other.through = true;
+      sim.onPenned(other);
+      expect(sim.tally.stray, mode).toBe(-10000);
+      expect(sim.points).toBeLessThan(before - 9000); // it still pays its own crossing
+      const targets = sheep.filter((q) => q.kind === kind);
+      for (const q of targets.slice(1)) { q.through = true; sim.onPenned(q); }
+      expect(sim.tally.stray).toBe(-10000); // the wanted ones cost nothing
+      sim.step(DT);
+      expect(sim.run.finished, mode).toBe(false); // one still out
+      targets[0]!.through = true;
+      sim.onPenned(targets[0]);
+      sim.step(DT);
+      expect(sim.run).toMatchObject({ finished: true, won: true });
+      expect(sheep.some((q) => !q.through)).toBe(true); // the rest are still on the field
+    }
+    const plain = new Session('pasture', 42).sim;
+    const q = plain.sheep[0];
+    q.through = true; plain.onPenned(q);
+    expect(plain.tally.stray).toBeUndefined();
   });
 
   it('take these: a flocklet inside his take this radius becomes his flock, until leave these', () => {
