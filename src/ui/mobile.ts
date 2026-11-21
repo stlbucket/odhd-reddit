@@ -26,13 +26,13 @@ export function installMobile(doc: Document): void {
   const islandSide = () => {
     const legacy = (window as unknown as { orientation?: unknown }).orientation;
     const a = typeof legacy === 'number' ? legacy : (screen.orientation?.angle ?? 0);
-    const type = screen.orientation?.type;
     const landscape = matchMedia('(orientation: landscape)').matches;
-    let left = a === 90 || type === 'landscape-primary'; // turned anticlockwise: the top of the phone is on the left
-    let right = a === -90 || a === 270 || type === 'landscape-secondary';
-    // Opened from the home screen, an iPhone can report no rotation, or a stale one, while it is
-    // held sideways (and send no event), so the side is not to be trusted: keep clear on both.
-    if (landscape && (installed || (!left && !right))) left = right = true;
+    let left = a === 90; // turned anticlockwise: the top of the phone is on the left
+    let right = a === -90 || a === 270;
+    // In a browser tab the angle is right, so only the island's side is kept clear. Opened from
+    // the home screen, an iPhone can report no rotation, or a stale one, while it is held
+    // sideways (and send no event), so there the side is not trusted: keep clear on both.
+    if (installed && landscape) left = right = true;
     root.classList.toggle('island-left', left);
     root.classList.toggle('island-right', right);
     // The installed app can also report side insets of zero until the phone is next turned:
