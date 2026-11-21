@@ -26,16 +26,17 @@ export function installMobile(doc: Document): void {
   const probe = doc.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
   root.appendChild(probe);
+  // the installed app runs edge to edge, so it keeps the whole safe area clear (src/ui/game.css)
+  root.classList.toggle('installed', installed);
   const islandSide = (why: string) => {
     const legacy = (window as unknown as { orientation?: unknown }).orientation;
     const a = typeof legacy === 'number' ? legacy : (screen.orientation?.angle ?? 0);
     const landscape = matchMedia('(orientation: landscape)').matches;
     let left = a === 90; // turned anticlockwise: the top of the phone is on the left
     let right = a === -90 || a === 270;
-    // In a browser tab the angle is right, so only the island's side is kept clear. Opened from
-    // the home screen, an iPhone can report no rotation, or a stale one, while it is held
-    // sideways (and send no event), so there the side is not trusted: keep clear on both.
-    if (installed && landscape) left = right = true;
+    // Opened from the home screen, an iPhone can be sideways while the angle still says upright
+    // (the rotation event comes a moment after the resize, or not at all): then keep clear on both.
+    if (installed && landscape && !left && !right) left = right = true;
     // What the browser reports the side insets to be, and how much narrower than the screen the page already is.
     const cs = getComputedStyle(probe);
     const reported = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);

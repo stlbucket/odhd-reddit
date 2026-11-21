@@ -141,9 +141,11 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
-html { --il: 0px; --ir: 0px; }
-html.island-left { --il: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), var(--island-fallback, 0px)) * 0.45); }
-html.island-right { --ir: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), var(--island-fallback, 0px)) * 0.45); }
+/* How much of the safe area is kept clear: part of it in a browser tab (the long-standing look there); all of it in the installed app, where the page runs edge to edge under the island. */
+html { --il: 0px; --ir: 0px; --island-k: 0.45; }
+html.installed { --island-k: 1; }
+html.island-left { --il: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), var(--island-fallback, 0px)) * var(--island-k)); }
+html.island-right { --ir: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), var(--island-fallback, 0px)) * var(--island-k)); }
 #app { padding-left: max(10px, var(--il)); padding-right: max(10px, var(--ir)); }
 body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 @media (pointer: coarse) and (max-height: 600px) {
