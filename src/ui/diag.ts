@@ -162,17 +162,25 @@ export function installDiag(doc: Document, win: Window = window): void {
       copy.textContent = ok ? 'copied' : 'select the text and copy it';
       setTimeout(() => (copy.textContent = 'copy'), 2500);
     };
-    const byHand = () => {
+    // The browser's own copy command first (it runs inside the tap; iPhones need the text box
+    // editable for it to select anything), then the clipboard API.
+    const byHand = (): boolean => {
+      out.readOnly = false;
       out.focus();
       out.select();
       out.setSelectionRange(0, out.value.length);
+      let ok: boolean;
       try {
-        done(doc.execCommand('copy'));
+        ok = doc.execCommand('copy');
       } catch {
-        done(false);
+        ok = false;
       }
+      out.readOnly = true;
+      out.blur();
+      return ok;
     };
-    if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(out.value).then(() => done(true), byHand);
-    else byHand();
+    if (byHand()) done(true);
+    else if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(out.value).then(() => done(true), () => done(false));
+    else done(false);
   });
 }

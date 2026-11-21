@@ -60,6 +60,9 @@ export interface Place {
 /** The audio context's state and what it did, for the diagnostics page (set once the sound boots). */
 export const soundDiag = { report: (): string[] => ['the sound has not started'] };
 
+/** How long a running context's clock may stand still before it counts as stalled, ms. */
+const STALL_MS = 300;
+
 export class SoundBackend {
   ctx: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -75,6 +78,11 @@ export class SoundBackend {
   /** The page was hidden since the last tap: that tap restarts the context (see `unlock`). */
   private away = false;
   private readonly events: string[] = [];
+  private markClock = 0;
+  private markAt = 0;
+  private rebuilt = 0;
+  /** Runs after a stalled context was replaced: every voice on the old one is gone. */
+  onRebuild: (() => void) | null = null;
 
   constructor(
     private readonly rng: Rng,
@@ -87,47 +95,93 @@ export class SoundBackend {
    * browser keeps the context suspended until the first one, and then the background is ready.
    */
   boot(): void {
-    if (!this.ctx) {
-      if (typeof window === 'undefined') return;
-      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      const shared = this.gameAudio()?.context ?? null; // one context with the audio runtime when it is up
-      if (!shared && !AC) return;
-      const ctx = shared ?? new AC!();
-      this.ctx = ctx;
-      this.out = ctx.createGain();
-      this.out.connect(ctx.destination);
-      // a small synthetic room for distance: far sounds get more of it
-      const verb = ctx.createConvolver();
-      const n = Math.floor(ctx.sampleRate * 2.2);
-      const ir = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const d = ir.getChannelData(c);
-        for (let i = 0; i < n; i++) d[i] = (this.rng.next() * 2 - 1) * Math.pow(1 - i / n, 3);
-      }
-      verb.buffer = ir;
-      const vg = ctx.createGain();
-      vg.gain.value = 0.5;
-      verb.connect(vg);
-      vg.connect(this.out);
-      this.verb = verb;
-      for (const key of Object.keys(FILES)) this.takes(key).forEach((u) => void this.load(u));
-      const seen = (what: string) => () => {
-        if (document.hidden) this.away = true;
-        this.logEvent(`${what} ${document.hidden ? 'hidden' : 'visible'}`);
-        this.hold();
-      };
-      document.addEventListener('visibilitychange', seen('visibilitychange'));
-      window.addEventListener('pagehide', () => {
-        this.away = true;
-        this.logEvent('pagehide');
-      });
-      window.addEventListener('pageshow', seen('pageshow'));
-      ctx.addEventListener?.('statechange', () => this.logEvent('statechange'));
-      soundDiag.report = () => [
-        `context: ${ctx.state}, clock ${ctx.currentTime.toFixed(2)}s, ${ctx.sampleRate} Hz, held: ${this.held ? [...this.holds, document.hidden ? 'hidden' : ''].filter(Boolean).join(' + ') : 'no'}, away: ${String(this.away)}, sounds started: ${this.played.length}`,
-        ...this.events,
-      ];
+    if (this.ctx || typeof window === 'undefined') return;
+    const shared = this.gameAudio()?.context ?? null; // one context with the audio runtime when it is up
+    const ctx = shared ?? this.fresh();
+    if (!ctx) return;
+    this.build(ctx);
+    for (const key of Object.keys(FILES)) this.takes(key).forEach((u) => void this.load(u));
+    const seen = (what: string) => () => {
+      if (document.hidden) this.away = true;
+      this.logEvent(`${what} ${document.hidden ? 'hidden' : 'visible'}`);
+      this.hold();
+    };
+    document.addEventListener('visibilitychange', seen('visibilitychange'));
+    window.addEventListener('pagehide', () => {
+      this.away = true;
+      this.logEvent('pagehide');
+    });
+    window.addEventListener('pageshow', seen('pageshow'));
+    soundDiag.report = () => [
+      `context: ${this.ctx?.state ?? 'none'}, clock ${(this.ctx?.currentTime ?? 0).toFixed(2)}s, ${this.ctx?.sampleRate ?? 0} Hz, held: ${this.held ? [...this.holds, document.hidden ? 'hidden' : ''].filter(Boolean).join(' + ') : 'no'}, away: ${String(this.away)}, contexts made after a stall: ${this.rebuilt}, sounds started: ${this.played.length}`,
+      ...this.events,
+    ];
+  }
+
+  private fresh(): AudioContext | null {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    return AC ? new AC() : null;
+  }
+
+  /** The output and the room on `ctx`, which becomes the context every sound plays on. */
+  private build(ctx: AudioContext): void {
+    this.ctx = ctx;
+    this.out = ctx.createGain();
+    this.out.connect(ctx.destination);
+    // a small synthetic room for distance: far sounds get more of it
+    const verb = ctx.createConvolver();
+    const n = Math.floor(ctx.sampleRate * 2.2);
+    const ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (this.rng.next() * 2 - 1) * Math.pow(1 - i / n, 3);
     }
+    verb.buffer = ir;
+    const vg = ctx.createGain();
+    vg.gain.value = 0.5;
+    verb.connect(vg);
+    vg.connect(this.out);
+    this.verb = verb;
+    ctx.addEventListener?.('statechange', () => {
+      if (ctx !== this.ctx) return;
+      this.logEvent('statechange');
+      this.mark(); // the clock only counts from when it last started running
+    });
+    this.mark();
+  }
+
+  /** Remember the clock now, to see later whether it moved (`stalled`). */
+  private mark(): void {
+    this.markClock = this.ctx?.currentTime ?? 0;
+    this.markAt = performance.now();
+  }
+
+  /**
+   * The context says it is running and its clock has stood still for 0.3 s or more: nothing plays.
+   * Chrome on iPhone does this after the app was left (seen 2026-11-20: resumed, running, clock
+   * frozen until the page was reloaded).
+   */
+  private stalled(): boolean {
+    const ctx = this.ctx;
+    if (!ctx || this.held || ctx.state !== 'running' || performance.now() - this.markAt < STALL_MS) return false;
+    const stuck = ctx.currentTime === this.markClock;
+    this.mark();
+    return stuck;
+  }
+
+  /** A stalled context never plays again: carry on with a new one, made from this tap. */
+  private rebuild(): void {
+    const old = this.ctx;
+    const next = this.fresh();
+    if (!old || !next) return;
+    this.logEvent('clock stalled: new context');
+    this.rebuilt++;
+    // the first context is the audio runtime's too, so it is only stopped; our own are closed
+    if (old === this.gameAudio()?.context) void old.suspend().catch(() => {});
+    else void old.close().catch(() => {});
+    this.build(next);
+    void next.resume().then(() => this.logEvent('new context resumed'), () => {});
+    this.onRebuild?.();
   }
 
   /** A user gesture: make (or resume) the audio context, unless the sound is held. */
@@ -140,6 +194,7 @@ export class SoundBackend {
       // that only a tap can resume. Stop it and start it again from this tap.
       this.away = false;
       this.logEvent('tap after away: restart');
+      if (this.out) this.out.gain.value = 1;
       const again = () => {
         if (!this.held) ctx.resume().then(() => this.logEvent('resumed'), (e) => this.logEvent(`resume refused: ${String(e)}`));
       };
@@ -147,6 +202,7 @@ export class SoundBackend {
       else again();
       return;
     }
+    if (this.stalled()) return this.rebuild();
     this.hold();
   }
 
@@ -171,6 +227,8 @@ export class SoundBackend {
   private hold(): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    // silent at once, before the context stops: leaving the app with sound still going out buzzed on iPhones
+    if (this.out) this.out.gain.value = this.held ? 0 : 1;
     if (this.held) {
       if (ctx.state === 'running') void ctx.suspend();
     } else if (ctx.state !== 'running' && ctx.state !== 'closed') {

@@ -11,6 +11,7 @@ function backendWith(state: string) {
   };
   const be = new SoundBackend(new Rng(1), () => null);
   be.ctx = ctx as unknown as AudioContext;
+  (be as unknown as { markAt: number }).markAt = performance.now(); // just started: not a stalled clock
   return { be, calls };
 }
 

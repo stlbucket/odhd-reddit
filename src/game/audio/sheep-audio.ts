@@ -81,8 +81,18 @@ export class SheepAudio {
   constructor(private readonly o: SheepAudioOpts) {
     this.rng = new Rng(o.seed ^ 0x5eed);
     this.backend = new SoundBackend(this.rng, o.gameAudio);
+    this.backend.onRebuild = () => this.dropVoices();
     this.bleats = new BleatScheduler(this.rng);
     this.slips = new Slips(this.rng);
+  }
+
+  /** The audio context was replaced (backend.ts `rebuild`): forget every voice on the old one; `sfxTick` starts them again. */
+  private dropVoices(): void {
+    for (const v of [this.bedV, this.pantV, ...[...this.rustle.values()].map((r) => r.v)]) if (v?.timer) clearInterval(v.timer);
+    this.bedV = this.pantV = this.speaking = null;
+    this.rustle.clear();
+    for (const l of [...this.live]) l.v.onend?.(); // each takes itself off `live` and tells the bleat scheduler
+    this.live.clear();
   }
 
   unlockOn(target: Window): void {
