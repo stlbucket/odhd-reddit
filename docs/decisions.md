@@ -37,6 +37,9 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Kevin): the `?` popup opens on the Dude and his dog ("a nice varmint"), and also shows the bulls and the wolves.
 - Decision (Claude): the order is the Dude, his dog, the sheep, the bull, the wolves. The wolves' card is in every mode and says `Assault only` outside Assault, as a special sheep's card says `not on this course`. The popup's heading is now `Who is on the field`. The drawings are SVG in the Art palette's colours, not renders of the models.
 
+## 2026-11-21: New game is a text button before demo
+- Decision (Kevin): the new field icon is out of the icon row. It is a text button, `new`, before `demo` (new, demo, controls). This replaces its place in the entry below.
+
 ## 2026-11-20: Two camera buttons; overlays and new field are icons
 - Context: the centre stack had grown to three rows of text buttons over the field.
 - Decision (Kevin): the handler and dog view buttons are gone, overlays is an icon toggle before new field, and new field is an icon between it and pause (home, overlays, new field, pause). The pad in use is named in green beside the `controls` button, which pulses green by the demo button's rules.
