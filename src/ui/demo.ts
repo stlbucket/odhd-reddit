@@ -27,8 +27,8 @@ export class DemoUI {
     private readonly session: Session,
     private readonly kv: KV | null,
     private readonly pause: { isPaused(): boolean; toggle(): void },
-    /** Opens the controls popup (pad.ts): the welcome popup's green button. */
-    private readonly openControls: () => void = () => {},
+    /** The controls popup (pad.ts): the welcome popup's green button opens it, `maybe later` pulses its button too. */
+    private readonly controls: { open(): void; burst(): void } = { open: () => {}, burst: () => {} },
   ) {
     try {
       this.used = kv?.getItem(USED) === '1';
@@ -142,8 +142,11 @@ export class DemoUI {
       window.removeEventListener('keydown', key, true);
       if (held && this.pause.isPaused()) this.pause.toggle();
       if (then === 'demo') this.set(true);
-      else if (then === 'controls') this.openControls(); // it holds the course itself while it is up
-      else this.burst();
+      else if (then === 'controls') this.controls.open(); // it holds the course itself while it is up
+      else {
+        this.burst();
+        this.controls.burst();
+      }
     };
     const key = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {

@@ -4,6 +4,7 @@ import { drawPreview, Preview } from './preview';
 import type { KV } from './records';
 
 const PAD_KEY = 'sheep.pad.v1';
+const USED = 'sheep.controlsUsed.v1';
 
 /**
  * The dog pad's look (web/sheep/lib/sheep-pad-ui.js):
@@ -14,6 +15,8 @@ const PAD_KEY = 'sheep.pad.v1';
  *  4 the heel-nip button is only up while a nip can happen: it floats just off the left of the grid's
  *    third row, flashing orange (owner 2026-11-20), on both pads
  *  5 the shepherd pad's pressure row: easy gives way to steady, then to circles (controls.ts `pressureOf`)
+ *  6 until the controls popup has been opened once in this browser the `controls` button pulses green,
+ *    and `maybe later` on the welcome popup pulses it five times: the demo button's rules (demo.ts), in green
  * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
@@ -28,6 +31,8 @@ export class PadUI {
   /** Every command button now on the page (the grid's and the static ones under it). */
   buttons: HTMLButtonElement[] = [];
   private pop: HTMLElement | null = null;
+  private controlsBtn: HTMLButtonElement | null = null;
+  private used = false;
   readonly nipBtn: HTMLButtonElement;
   /** The first button of the grid's third row: heel nip sits to its left. */
   private nipAnchor: HTMLElement | null = null;
@@ -99,16 +104,42 @@ export class PadUI {
       btn.blur();
       this.openControls();
     });
+    try {
+      this.used = this.kv?.getItem(USED) === '1';
+    } catch {
+      this.used = false;
+    }
+    if (!this.used) btn.classList.add('hint');
     aux.appendChild(btn);
+    this.controlsBtn = btn;
   }
 
   get controlsOpen(): boolean {
     return !!this.pop;
   }
 
+  /** Five quick green pulses on the `controls` button (the welcome popup's `maybe later`). */
+  burstControls(): void {
+    const btn = this.controlsBtn;
+    if (!btn) return;
+    btn.classList.add('burst');
+    const done = () => btn.classList.remove('burst');
+    btn.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 5500);
+  }
+
   /** The popup: pick a pad; every control with its keys, its description and a live animation. */
   openControls(): void {
     if (this.pop) return;
+    if (!this.used) {
+      this.used = true;
+      try {
+        this.kv?.setItem(USED, '1');
+      } catch {
+        /* storage refused: the hint stops for this session only */
+      }
+      this.controlsBtn?.classList.remove('hint');
+    }
     const doc = this.doc;
     const held = !this.opts.isPaused(); // the course holds still while the popup is up
     if (held) this.opts.togglePause();
