@@ -64,6 +64,8 @@ export const soundDiag = { report: (): string[] => ['the sound has not started']
 const STALL_MS = 300;
 /** How long the output is silent before a held context is stopped, ms: stopping an iPhone's audio while sound is going out makes a short buzz. */
 const QUIET_MS = 80;
+/** The mute's time constant, s: the output is down 40 dB by the time the context stops. */
+const FADE_TAU = 0.015;
 
 export class SoundBackend {
   ctx: AudioContext | null = null;
@@ -83,6 +85,7 @@ export class SoundBackend {
   private markClock = 0;
   private markAt = 0;
   private rebuilt = 0;
+  private faded: 0 | 1 = 1;
   /** Runs after a stalled context was replaced: every voice on the old one is gone. */
   onRebuild: (() => void) | null = null;
 
@@ -119,7 +122,7 @@ export class SoundBackend {
     if (window.matchMedia?.('(pointer: coarse)').matches) {
       window.addEventListener('blur', () => {
         this.logEvent('blur');
-        if (this.out) this.out.gain.value = 0;
+        this.fade(0);
       });
       window.addEventListener('focus', () => {
         this.logEvent('focus');
@@ -141,6 +144,7 @@ export class SoundBackend {
   private build(ctx: AudioContext): void {
     this.ctx = ctx;
     this.out = ctx.createGain();
+    this.faded = 1;
     this.out.connect(ctx.destination);
     // a small synthetic room for distance: far sounds get more of it
     const verb = ctx.createConvolver();
@@ -208,7 +212,7 @@ export class SoundBackend {
       // that only a tap can resume. Stop it and start it again from this tap.
       this.away = false;
       this.logEvent('tap after away: restart');
-      if (this.out) this.out.gain.value = 1;
+      this.fade(1);
       const again = () => {
         if (!this.held) ctx.resume().then(() => this.logEvent('resumed'), (e) => this.logEvent(`resume refused: ${String(e)}`));
       };
@@ -218,6 +222,17 @@ export class SoundBackend {
     }
     if (this.stalled()) return this.rebuild();
     this.hold();
+  }
+
+  /** The whole output to silence (0) or back (1) over a few hundredths of a second: a jump straight to silence clicks. */
+  private fade(to: 0 | 1): void {
+    const g = this.out?.gain;
+    if (!g || this.faded === to) return;
+    this.faded = to;
+    const t = this.now;
+    g.cancelScheduledValues?.(t);
+    if (g.setTargetAtTime) g.setTargetAtTime(to, t, FADE_TAU);
+    else g.value = to;
   }
 
   /** What the audio context did and when (the diagnostics page, src/ui/diag.ts). */
@@ -242,7 +257,7 @@ export class SoundBackend {
     const ctx = this.ctx;
     if (!ctx) return;
     // silent at once, before the context stops: leaving the app with sound still going out buzzed on iPhones
-    if (this.out) this.out.gain.value = this.held ? 0 : 1;
+    this.fade(this.held ? 0 : 1);
     if (this.held) {
       // ... and stopped a moment later, once that silence has reached the speaker
       setTimeout(() => {
