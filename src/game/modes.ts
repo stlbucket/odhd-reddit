@@ -53,7 +53,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   assault: {
     icon: '🐺',
     title: 'Assault',
-    blurb: 'The pasture under fire: two-wolf mortar teams come over the hills and shell the flock while you pen it.',
+    blurb: 'The wolves are on the hunt.',
     go: 'coming soon',
     soon: true,
   },
