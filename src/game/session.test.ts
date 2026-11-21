@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commandLabel } from '../ui/format';
 import { commandKey } from './audio/rules';
-import { modeParams, parseMode } from './modes';
+import { MODES, modeParams, parseMode, SMALL_FIELD } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
 import { homePose } from './view/camera';
@@ -176,6 +176,22 @@ describe('Session', () => {
 });
 
 describe('view maths', () => {
+  it('the special sheep games have a field of about half the area, and the camera closes in to match', () => {
+    const full = modeParams('pasture', 1) as { canvasW: number; canvasH: number };
+    expect(SMALL_FIELD).toEqual(['standoff', 'golden', 'lamb', 'black', 'bell', 'yearling']);
+    for (const mode of MODES) {
+      const p = modeParams(mode, 1) as { canvasW: number; canvasH: number };
+      const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
+      if (!SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; }
+      expect(share, mode).toBeGreaterThan(0.45);
+      expect(share, mode).toBeLessThan(0.55);
+      expect(p.canvasW / p.canvasH, mode).toBeCloseTo(full.canvasW / full.canvasH, 1); // the same shape
+      const far = homePose(full.canvasW, full.canvasH, 50, 16 / 9), near = homePose(p.canvasW, p.canvasH, 50, 16 / 9);
+      expect(near.pos[1] / far.pos[1], mode).toBeCloseTo(p.canvasH / full.canvasH, 1); // the camera's height follows the field
+      const sim = new Session(mode, 3).sim, r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
+      for (const q of sim.sheep as { pos: { x: number; y: number } }[]) expect(q.pos.x >= r.x0 && q.pos.x <= r.x1 && q.pos.y >= r.y0 && q.pos.y <= r.y1, mode).toBe(true);
+    }
+  });
   it('frames the field from the south, wider screens closer', () => {
     const wide = homePose(1120, 720, 45, 16 / 9);
     const narrow = homePose(1120, 720, 45, 4 / 3);

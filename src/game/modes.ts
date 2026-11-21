@@ -128,6 +128,14 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   },
 };
 
+/**
+ * The special sheep games are played on a field of about half the area (owner 2026-11-21): 0.7 of the pasture's width
+ * and height. The cameras frame whatever field the sim has (view/camera.ts homePose, the top view), so everything on it
+ * is drawn that much bigger. Sheep Jerky is the pasture with characters in the flock, and keeps the full field.
+ */
+export const SMALL_FIELD: readonly Mode[] = ['standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'];
+export const SMALL_FIELD_SCALE = 0.7;
+
 /** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed. */
 export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   const p = buildParams(SETTINGS) as Record<string, unknown>;
@@ -135,6 +143,10 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   p.randomSeedOnLoad = false;
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
   if (mode !== 'pasture') p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now
+  if (SMALL_FIELD.includes(mode)) {
+    p.canvasW = Math.round((Number(p.canvasW) * SMALL_FIELD_SCALE) / 10) * 10;
+    p.canvasH = Math.round((Number(p.canvasH) * SMALL_FIELD_SCALE) / 10) * 10;
+  }
   if (MODE_TARGET[mode]) p.targetKind = MODE_TARGET[mode];
   const kind = MODE_KIND[mode];
   if (kind) {
@@ -162,7 +174,7 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
     p.sheepCount = GOLD_RUSH_GROUPS.reduce((a, b) => a + b, 0);
     p.goldenPerGroup = 1;
     p.spawnLayout = 'whole-pasture'; // anywhere in the field: the other layouts huddle the groups together
-    p.clusterMinGap = 260; // the three stand well apart, so they read as three
+    p.clusterMinGap = 180; // the three stand well apart, so they read as three (260 on the full field; this one is 0.7 of it each way)
     p.wandererFrac = 0; // nobody drifts off: a group stays a group until the dog works it
   }
   if (mode === 'jerky') {
