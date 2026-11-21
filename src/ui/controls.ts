@@ -155,7 +155,7 @@ const SHEPHERD: Pad = {
     walkOn,
     away,
     {
-      cmd: 'easy', html: 'Easy', name: 'Easy', keys: '⇧↑',
+      cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
       what: 'slower: a gentle flank or the slow drive',
       text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk (both buttons stay lit). Otherwise it is the slow drive: walk on at about half pace. While he is on easy the button gives way to steady, with a green and yellow circle on its corner; walk on, a flank or any other command puts him back to full pace.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
@@ -167,7 +167,7 @@ const SHEPHERD: Pad = {
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
     },
     {
-      cmd: 'lie_down', html: 'Lie <span class="w2">Down</span>', name: 'Lie down', keys: '↓',
+      cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',
       what: 'stop and drop; off a flank, turned to that side',
       text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by he drops with his eye turned left, on an away turned right (that flank\'s button stays lit with it), so he blocks the side he was heading for. Given again while he is down, he keeps the side he has.',
       scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },

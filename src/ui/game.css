@@ -54,10 +54,10 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 body.drawer-closed #controls { position: relative; }
 /* the grid's areas and its buttons come from the pad in use (src/ui/controls.ts, laid out by pad.ts) */
 #controls .pad { --pad-row: 32px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--pad-row); gap: 6px; align-items: center; justify-items: stretch; }
-#controls button { font: inherit; font-size: 12px; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 16px; padding: 4px 6px; height: 32px; white-space: nowrap; cursor: pointer; }
+#controls button { font: inherit; font-size: 11px; text-transform: lowercase; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 16px; padding: 4px 6px; height: 32px; white-space: nowrap; cursor: pointer; }
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
-#controls button kbd { opacity: 0.55; font-size: 10px; margin-left: 3px; }
+#controls button kbd { opacity: 0.55; font-size: 9px; margin-left: 3px; text-transform: none; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
 #controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
 #controls .pressure { align-self: stretch; container-type: size; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; }
@@ -68,9 +68,9 @@ body.drawer-closed #controls { position: relative; }
 #controls .pad[data-pressure="1"] .pressure i:nth-child(1) { transform: translate(calc(-50cqw + 7px), calc(-50cqh + 4px)) scale(0.75); } /* the badge on steady's corner */
 @keyframes pressure-in { from { opacity: 0; scale: 0.4; } }
 /* heel nip: floats just off the left of the grid's third row while a nip can happen (pad.ts places it) */
-#nip-btn { position: fixed; z-index: 7; transform: translateX(calc(-100% - 6px)); box-sizing: border-box; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 16px; white-space: nowrap; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
+#nip-btn { position: fixed; z-index: 7; transform: translateX(calc(-100% - 6px)); box-sizing: border-box; font: inherit; font-size: 11px; text-transform: lowercase; padding: 4px 10px; border-radius: 16px; white-space: nowrap; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
 #nip-btn[hidden] { display: none; }
-#nip-btn kbd { opacity: 0.75; font-size: 10px; margin-left: 3px; }
+#nip-btn kbd { opacity: 0.75; font-size: 9px; margin-left: 3px; text-transform: none; }
 @keyframes nip-flash { from { background: #8a4410; box-shadow: none; } to { background: #ff8a1f; box-shadow: 0 0 12px 3px rgba(255, 138, 31, 0.65); } }
 #controls .herd, #controls .obst { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; }
 #controls .herd label, #controls .obst label { color: #7b8894; }
@@ -115,12 +115,11 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   body.drawer-closed #side { top: 6px; right: 6px; width: 186px; max-height: calc(100% - 12px); }
   body.drawer-closed #side-dog { padding: 0; background: none; border: none; pointer-events: none; }
   #controls .pad { --pad-row: 30px; gap: 3px; }
-  #controls button { font-size: 10px; line-height: 1.1; height: 30px; padding: 1px 3px; border-radius: 15px; white-space: normal; }
-  #controls .w2 { display: block; }
+  #controls button { font-size: 9px; height: 30px; padding: 1px 2px; border-radius: 15px; }
   #controls { --pad-g: 3px; }
   #controls button kbd, #nip-btn kbd, #cam-hint { display: none; }
   #controls .pressure { gap: 3px; } #controls .pressure i { width: 13px; height: 13px; }
-  #nip-btn { font-size: 10px; padding: 1px 8px; transform: translateX(calc(-100% - 3px)); }
+  #nip-btn { font-size: 9px; padding: 1px 8px; transform: translateX(calc(-100% - 3px)); }
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
