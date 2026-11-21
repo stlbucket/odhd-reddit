@@ -58,7 +58,7 @@ export class App {
   ) {
     const session = game.session;
     this.s = session;
-    this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-bar button[data-cam]'));
+    this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
     const kv = browserStorage();
 
@@ -140,13 +140,18 @@ export class App {
     game.view.rig.onChange((mode) => {
       for (const b of this.camButtons) b.classList.toggle('active', b.dataset.cam === mode);
       $(doc, 'cam-hint').textContent = CAM_HINTS[mode];
-      // top view (owner 2026-11-20): the first line (daily / waves / demo / controls) goes (game.css) and
-      // the icon row joins the camera line; any other view puts it back underneath
+      // the camera buttons stay at the stage's top left in every view (index.html #cam-group). Top view
+      // (owner 2026-11-20): the two rows of the stack become one line beside them (icons, then daily / waves /
+      // demo / controls); any other view stacks them again in the middle (game.css)
       doc.body.dataset.cam = mode;
       const bar = $(doc, 'cam-bar');
       const sys = doc.querySelector('#center-stack .sys');
-      if (sys && mode === 'top') bar.appendChild(sys);
-      else if (sys) bar.after(sys);
+      const aux = doc.querySelector('#center-stack .aux');
+      if (mode === 'top') bar.append(...[sys, aux].filter((el): el is Element => !!el));
+      else {
+        if (aux) bar.before(aux);
+        if (sys) bar.after(sys);
+      }
     });
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {
