@@ -4,7 +4,7 @@ import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { MODE_INFO, MODES, PAGE_KEY, type Mode } from '../game/modes';
 import type { Session } from '../game/session';
-import { SETTINGS } from '../game/sim';
+import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED } from './controls';
@@ -295,7 +295,11 @@ export class App {
     if (el.hidden === on) el.hidden = !on;
     this.pad.showNip(so ? on && so.phase === 'bar' : sim.nipTarget() >= 0);
     if (!so) {
-      this.soPhase = '';
+      // a special sheep with no game of its own yet, inside the dog's interaction radius: the close-up says who she is
+      const it = sim.interaction as { kind: string } | null;
+      const phase = it ? `meet:${it.kind}` : '';
+      if (it && phase !== this.soPhase) this.pad.flash(((SPECIAL_KINDS as { id: string; label: string }[]).find((k) => k.id === it.kind)?.label ?? it.kind).toUpperCase());
+      this.soPhase = phase;
       return;
     }
     const value = so.phase === 'bar' ? (sim.standoffValue() as number) : so.at;

@@ -115,8 +115,8 @@ export class View {
     this.overlays.update(sim);
     if (s.mode === 'assault') this.assault.update(sim, played, time);
     for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
-    // the stand-off game: the camera closes in on the dog and the ram, and backs out when it is over
-    const ram = sim.standoff ? (sim.sheep[sim.standoff.i] as { pos: { x: number; y: number } } | undefined) : undefined;
+    // an interaction (a special sheep inside the dog's interaction radius; the ram's is the stand-off game): the camera closes in on the pair, and backs out when it is over
+    const ram = sim.interaction ? (sim.sheep[sim.interaction.i] as { pos: { x: number; y: number } } | undefined) : undefined;
     this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, ram ? { a: sim.dog.pos, b: ram.pos } : null);
     // …and nothing stands in the way of it: trees, rocks, fences and bulls on the sight lines are hidden until it has backed out
     const eye = this.rig.closeUp;

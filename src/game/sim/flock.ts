@@ -589,21 +589,31 @@ export class FlockSim {
   nipTarget() {
     const p = this.p, d = this.dog
     if (this.run.finished || d.nip) return -1
+    if (this.interaction && !this.standoff) return -1 // a special sheep with no game of its own is being met: nothing to nip
     let best = -1, bestD = p.heelNipReach
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
       if (!(s.stand || s.defy) || s.through || s.down || s.lost) continue
       if (s.kind === 'ram' && this.standoffCool > 0) continue // a ram is the stand-off game's: no quick nip in the gap between two games
       const dd = vec2.dist(s.pos, d.pos)
-      if (s.kind === 'ram' && p.standoffPeriod > 0 && dd > p.R_flee) continue // …nor from outside the pressure zone, where his game cannot start yet
+      if (s.kind === 'ram' && p.standoffPeriod > 0 && dd > p.interactionRadius) continue // …nor from outside the dog's interaction radius, where his game cannot start yet
       if (dd <= bestD) { bestD = dd; best = i }
     }
     return best
   }
 
+  // THE INTERACTION RADIUS (owner 2026-11-21): a special sheep (any kind but
+  // 'ewe') inside interactionRadius of the dog triggers its interaction with him.
+  // `interaction` is null between them: { i: the sheep, kind, t: s so far }. The
+  // view closes in on the pair while it is set. The ram's interaction is the
+  // stand-off game below. The other kinds have no game yet: the sheep is rooted
+  // facing him (`stand`) and the dog holds with his eye on her for
+  // interactionHold; she is then `met`, and triggers nothing more until she has
+  // been outside the radius again. standoffGap separates any two interactions.
+  //
   // THE STAND-OFF GAME (owner 2026-11-21): a RAM standing the dog off (his stand,
-  // or holding his ground for standOffWait) inside heelNipReach AND the dog's
-  // pressure zone (R_flee) starts it. A dog nearer than standoffStartLens body
+  // or holding his ground for standOffWait) inside the dog's interactionRadius
+  // starts it. A dog nearer than standoffStartLens body
   // lengths is put back to that distance as it starts. He then creeps in on the
   // ram at standoffCreep, crouched (`crouch`, for the view), until he is
   // standoffCreepLens from him; the ram is rooted, and a bar sweeps
@@ -640,11 +650,26 @@ export class FlockSim {
     }
     return true
   }
-  endStandoff() { this.standoff = null; this.standoffCool = this.p.standoffGap }
+  endStandoff() { // ends the interaction, whichever kind it was
+    const it = this.interaction, s = it && !this.standoff ? this.sheep[it.i] : null
+    if (s) { s.stand = false; s.met = true }
+    this.standoff = null; this.interaction = null; this.standoffCool = this.p.standoffGap
+  }
   updateStandoff(dt: any) {
     const p = this.p, d = this.dog, so = this.standoff
     if (this.standoffCool > 0) this.standoffCool -= dt
+    const R = p.interactionRadius
+    for (const s of this.sheep) if (s.met && vec2.dist(s.pos, d.pos) > R) s.met = false // out of the radius: she can trigger again
+    const it = this.interaction
+    if (it && !so) { // a special sheep with no game of its own yet: held, close up
+      const s = this.sheep[it.i]
+      if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
+      it.t += dt; s.stand = true
+      if (it.t >= p.interactionHold) this.endStandoff()
+      return
+    }
     if (so) {
+      if (it) it.t += dt
       const s = this.sheep[so.i]
       if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
       so.pt += dt
@@ -663,17 +688,20 @@ export class FlockSim {
       }
       return
     }
-    if (this.standoffCool > 0 || this.run.finished || d.nip || !(p.standoffPeriod > 0)) return
-    let best = -1, bestD = Math.min(p.heelNipReach, p.R_flee) // …and not before he is inside the dog's pressure zone
+    if (this.standoffCool > 0 || this.run.finished || d.nip) return
+    let best = -1, bestD = R // nothing starts before the sheep is inside the dog's interaction radius
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (s.kind !== 'ram' || !(s.stand || s.defy) || s.through || s.down || s.lost) continue
+      if (s.kind === 'ewe' || s.through || s.down || s.lost) continue
+      if (s.kind === 'ram' ? !(p.standoffPeriod > 0) || !(s.stand || s.defy) : s.met) continue // the ram must be standing him off; the rest must have left since last time
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
     }
     if (best < 0) return
     const s = this.sheep[best]
     s.stand = true; s.standLie = 0; s.standFace = 0
+    this.interaction = { i: best, kind: s.kind, t: 0 }
+    if (s.kind !== 'ram') return
     const start = p.standoffStartLens * p.L
     if (bestD < start) { // too close for a stand-off: he is put back to its starting distance, on the line he came in on
       const back = bestD > 1e-6 ? vec2.scale(vec2.sub(d.pos, s.pos), 1 / bestD) : { x: -Math.cos(d.facing), y: -Math.sin(d.facing) }
@@ -807,7 +835,7 @@ export class FlockSim {
     }                               // inherit the previous drive (bit the v5 P6 harness)
     this.run.commands = 0           // …and that recall is not the player's
     this.blackPanic = null          // FO8: where a panicking black sheep stands (last tick), or null
-    this.standoff = null; this.standoffCool = 0 // the stand-off game (updateStandoff)
+    this.standoff = null; this.interaction = null; this.standoffCool = 0 // the dog's interaction radius and the stand-off game (updateStandoff)
   }
 
   // FO1–FO3 (POC-v14): optional DRIVE GATES — a pair of short hurdle panels
@@ -1736,6 +1764,7 @@ export class FlockSim {
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
         holdT: 0,                          // standing him off: seconds it has held its ground under a working dog's pressure
+        met: false,                        // a special sheep that has had its interaction with the dog and not left his interactionRadius since (updateStandoff)
         defy: false,                       //   …for standOffWait: it can be heel-nipped (the view turns it to face him)
         penT: 0,                           // run time at which it crossed into the pen
         lost: false,                       // killed by the assault — out of the flock (SC11)
@@ -2201,17 +2230,18 @@ export class FlockSim {
         nipping = true
       }
     }
-    // The stand-off game: eye on the ram, he creeps in on him until he is
-    // standoffCreepLens away, then holds there until it is settled (his command
-    // is untouched, and takes him on again afterwards).
+    // An interaction (updateStandoff): he holds with his eye on the sheep. In
+    // the stand-off game he creeps in on the ram until he is standoffCreepLens
+    // away, then holds there until it is settled (his command is untouched, and
+    // takes him on again afterwards).
     let creeping = false
-    if (this.standoff && !nipping) {
-      const so = this.standoff, s = this.sheep[so.i]
+    if (this.interaction && !nipping) {
+      const so = this.standoff, s = this.sheep[this.interaction.i]
       d.target = { x: d.pos.x, y: d.pos.y }
       if (s) {
         d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepLens * p.L
-        if ((so.phase === 'bar' || so.phase === 'stomp') && gap > stop) {
+        if (so && (so.phase === 'bar' || so.phase === 'stomp') && gap > stop) {
           creeping = true
           d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap))
         }
@@ -3255,7 +3285,7 @@ export class FlockSim {
     this.computeHull()                 // herd perimeter (same set) → flank track (C8)
     if (this.compPath) this.updateAim() // CC6: the dog's current objective (next gate / pen)
     if (this.bulls.length) this.stepBulls(dt) // B4: the bulls wander on their own, before anyone reacts to them
-    this.updateStandoff(dt)            // the stand-off game (a ram standing him off) → stepDog holds him, flee keeps the ram rooted
+    this.updateStandoff(dt)            // the dog's interaction radius: a special sheep inside it, the stand-off game (a ram standing him off) → stepDog holds him, flee keeps the ram rooted
     this.stepDog(dt)                   // dog moves first → sheep react to it
     this.updateTrot(dt)                // T1–T7 trot state (POC-v9, v13) → integrate reads it
     this.updateGateCone(dt)            // G5 gate cone (POC-v13) → integrate + overlays read it

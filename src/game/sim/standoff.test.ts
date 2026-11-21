@@ -7,7 +7,7 @@ import { AutoHandler, buildParams, FlockSim, SETTINGS } from './index';
 // The stand-off game (owner 2026-11-21): a ram standing the dog off starts a timing game on the heel nip.
 const DT = 1 / 60;
 
-/** A quiet course with one ram on his stand 60 px in front of a dog on a walk-on; the rest of the flock is parked far away. */
+/** A quiet course with one ram on his stand 38 px in front of a dog (inside his interaction radius) on a walk-on; the rest of the flock is parked far away. */
 function duel(over: Record<string, unknown> = {}) {
   const p = buildParams(SETTINGS) as { standoffPeriod: number; standoffNipAt: number; standoffStompAt: number; standoffShow: number; standoffTimeout: number };
   Object.assign(p, { seed: 42, randomSeedOnLoad: false, sheepCount: 12, specials: false, driveGateMax: 0, sideObjectiveCount: 0, obstacleRandom: false, obstacleFreq: 0, bullMax: 0 }, over);
@@ -17,7 +17,7 @@ function duel(over: Record<string, unknown> = {}) {
   const ram = sim.sheep[0];
   Object.assign(ram, { kind: 'ram', pos: { x: 600, y: 400 }, stand: true, standCool: 0 });
   sim.setCommand('walk_on');
-  Object.assign(sim.dog, { pos: { x: 540, y: 400 }, vel: { x: 0, y: 0 } });
+  Object.assign(sim.dog, { pos: { x: 562, y: 400 }, vel: { x: 0, y: 0 } });
   sim.step(DT);
   return { sim, ram, p };
 }
@@ -61,28 +61,31 @@ describe('the stand-off game', () => {
   it('the dog creeps in crouched until he is a body length from the ram, then holds there standing', () => {
     const { sim, ram } = duel({ standoffTimeout: 60 });
     const L = (sim.p as { L: number }).L;
-    run(sim, 12); // 60 px at 6 px/s is well under this
+    run(sim, 12); // 38 px at 6 px/s is well under this
     expect(Math.hypot(sim.dog.pos.x - ram.pos.x, sim.dog.pos.y - ram.pos.y)).toBeCloseTo(L, 0);
     expect(sim.standoff).toMatchObject({ phase: 'bar', crouch: false });
     expect(Math.hypot(sim.dog.vel.x, sim.dog.vel.y)).toBeLessThan(0.5);
   });
 
-  it('does not start until the ram is inside the pressure zone, and a dog nearer than three body lengths is put back to that', () => {
-    const p = buildParams(SETTINGS) as { R_flee: number; L: number; standoffStartLens: number };
+  it('does not start until the ram is inside the interaction radius (a third of the pressure zone), and a dog nearer than three body lengths is put back to that', () => {
+    const p = buildParams(SETTINGS) as { R_flee: number; L: number; standoffStartLens: number; interactionRadius: number };
+    expect(p.interactionRadius).toBeCloseTo(p.R_flee / 3, 5);
     const far = duel();
-    far.sim.standoff = null; far.sim.standoffCool = 0;
-    Object.assign(far.sim.dog, { pos: { x: 600 - p.R_flee - 10, y: 400 }, vel: { x: 0, y: 0 } });
+    far.sim.standoff = null; far.sim.interaction = null; far.sim.standoffCool = 0;
+    Object.assign(far.sim.dog, { pos: { x: 600 - p.interactionRadius - 5, y: 400 }, vel: { x: 0, y: 0 } });
     far.ram.stand = true;
     far.sim.updateStandoff(DT);
     expect(far.sim.standoff).toBeNull();
+    expect(far.sim.interaction).toBeNull();
     expect(far.sim.nipTarget()).toBe(-1); // …and no quick nip on him from out there either
-    far.sim.dog.pos = { x: 600 - p.R_flee + 5, y: 400 };
+    far.sim.dog.pos = { x: 600 - p.interactionRadius + 2, y: 400 };
     far.sim.updateStandoff(DT);
     expect(far.sim.standoff).toMatchObject({ i: 0, phase: 'bar', crouch: true });
-    expect(far.sim.dog.pos.x).toBeCloseTo(600 - p.R_flee + 5, 5); // not moved: he was further off than three lengths
+    expect(far.sim.interaction).toMatchObject({ i: 0, kind: 'ram' });
+    expect(far.sim.dog.pos.x).toBeCloseTo(600 - p.interactionRadius + 2, 5); // not moved: he was further off than three lengths
 
     const near = duel();
-    near.sim.standoff = null; near.sim.standoffCool = 0;
+    near.sim.standoff = null; near.sim.interaction = null; near.sim.standoffCool = 0;
     Object.assign(near.sim.dog, { pos: { x: 600, y: 400 - 10 }, vel: { x: 0, y: 30 } });
     near.ram.stand = true;
     near.sim.updateStandoff(DT);
@@ -152,7 +155,7 @@ describe('the stand-off game', () => {
     expect(sim.heelNip()).toBe(true);
     expect(sim.dog.nip).toMatchObject({ i: 0 });
     const e = duel();
-    e.sim.standoff = null; e.ram.kind = 'ewe'; e.ram.stand = true;
+    e.sim.standoff = null; e.sim.interaction = null; e.ram.kind = 'ewe'; e.ram.stand = true;
     e.sim.step(DT);
     expect(e.sim.standoff).toBeNull();
     expect(e.sim.nipTarget()).toBe(0);
@@ -169,6 +172,64 @@ describe('the stand-off game', () => {
       bitten = ram.nipT > 0;
     }
     expect(bitten).toBe(true);
+  });
+});
+
+describe('the interaction radius', () => {
+  const KINDS = ['golden', 'lamb', 'black', 'bell', 'yearling'];
+  /** duel(), but the sheep in front of the dog is `kind`, not standing, and the dog is `gap` px from it. */
+  function meet(kind: string, gap: number) {
+    const m = duel();
+    m.sim.standoff = null; m.sim.interaction = null; m.sim.standoffCool = 0;
+    Object.assign(m.ram, { kind, stand: false, defy: false });
+    Object.assign(m.sim.dog, { pos: { x: 600 - gap, y: 400 }, vel: { x: 0, y: 0 } });
+    return { sim: m.sim, sheep: m.ram, p: m.sim.p as { interactionRadius: number; interactionHold: number; standoffGap: number } };
+  }
+
+  it('every special kind inside it triggers an interaction: rooted, the dog holds, no bar, and it ends after the hold', () => {
+    for (const kind of KINDS) {
+      const out = meet(kind, 45);
+      out.sim.step(DT);
+      expect(out.sim.interaction).toBeNull(); // outside the radius: nothing
+
+      const { sim, sheep, p } = meet(kind, 38);
+      sim.step(DT);
+      expect(sim.interaction).toMatchObject({ i: 0, kind });
+      expect(sim.standoff).toBeNull(); // the bar game is the ram's
+      expect(sheep.stand).toBe(true);
+      expect(sim.nipTarget()).toBe(-1);
+      expect(sim.heelNip()).toBe(false);
+      const dog0 = { ...sim.dog.pos };
+      run(sim, p.interactionHold - 0.1);
+      expect(sim.interaction).toMatchObject({ i: 0, kind });
+      expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1);
+      expect(Math.hypot(sim.dog.pos.x - dog0.x, sim.dog.pos.y - dog0.y)).toBeLessThan(1);
+      run(sim, 0.2);
+      expect(sim.interaction).toBeNull();
+      expect(sheep.stand).toBe(false);
+      expect(sim.dog.command).toBe('walk_on');
+    }
+  });
+
+  it('a sheep that has had its interaction triggers no other until it has been outside the radius', () => {
+    const { sim, sheep, p } = meet('golden', 38);
+    sim.step(DT);
+    for (let k = 0; k < 600 && sim.interaction; k++) sim.step(DT);
+    expect(sim.interaction).toBeNull();
+    expect(sheep.met).toBe(true);
+    const park = (gap: number) => { Object.assign(sheep, { pos: { x: 600, y: 400 }, vel: { x: 0, y: 0 } }); Object.assign(sim.dog, { pos: { x: 600 - gap, y: 400 }, vel: { x: 0, y: 0 } }); };
+    for (let k = 0; k < Math.round((p.standoffGap + 1) / DT); k++) { park(30); sim.updateStandoff(DT); }
+    expect(sim.interaction).toBeNull(); // still inside: nothing new
+    park(p.interactionRadius + 10); sim.updateStandoff(DT);
+    expect(sheep.met).toBe(false);
+    park(30); sim.updateStandoff(DT);
+    expect(sim.interaction).toMatchObject({ i: 0, kind: 'golden' });
+  });
+
+  it('an ordinary ewe triggers nothing', () => {
+    const { sim } = meet('ewe', 20);
+    sim.step(DT);
+    expect(sim.interaction).toBeNull();
   });
 });
 
@@ -206,7 +267,7 @@ describe('standoff city', () => {
       return { games, penned: s.sim.score().penned, tick: s.tick, dog: s.state().dog };
     };
     const a = play();
-    expect(a.games).toBeGreaterThan(40); // four minutes: 71 with loners who stand readily, 31 before
+    expect(a.games).toBeGreaterThan(12); // four minutes: 21 now a game starts only inside the interaction radius (40 px); 71 when it started anywhere in the pressure zone (120 px)
     expect(a.penned).toBeGreaterThan(0);
     expect(play()).toEqual(a);
   }, 120_000);

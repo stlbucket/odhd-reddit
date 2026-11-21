@@ -3,6 +3,11 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-21: The dog's interaction radius
+- Decision (Kevin): the furthest a stand-off can start from is a third of what it was. The dog gets a new radius, the interaction radius, which triggers the interaction between him and his target, for every special kind. Until the other kinds have games of their own, theirs is the trigger and the close-up: the camera closes in and the sheep is rooted for a moment; only the ram gets the bar game.
+- Decision (Claude): `interactionRadius` is 40 px, a third of the flee radius (120 px), which was the old limit. A special sheep inside it sets `FlockSim.interaction` (`{ i, kind, t }`), the one hook the view's close-up reads and the later games can start from. The ram must still be standing the dog off as well (his stand, or `defy`), and his quick heel nip is locked outside the radius, as it was outside the pressure zone. The other five kinds trigger on distance alone, are held for `interactionHold` (1.5 s) with the dog's eye on them, then are `met`: they trigger nothing more until they have been outside the radius again. `standoffGap` separates any two interactions. The pad flashes the kind's name; there is no nip during one.
+- Consequences: stand-offs are rarer, since the dog has to get within 40 px of a standing ram: the Standoff City demo run meets 21 in four minutes, where it met 71. The dog is still put back to 3 body lengths (36 px) when a game starts nearer than that, so the creep is now 36 to 40 px down to 12.
+
 ## 2026-11-21: Secondary buttons a tenth larger
 - Decision (Kevin): all the secondary buttons are 10% larger.
 - Decision (Claude): "secondary" is every button in the line beside the camera buttons (the icons, demo, controls, and settings / capture in dev mode); the two camera buttons keep their size and sit centred on the taller line. One factor, `--cs2` in `src/ui/game.css`, scales their width, height, icons and text.
