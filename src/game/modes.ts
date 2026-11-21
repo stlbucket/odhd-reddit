@@ -6,8 +6,13 @@ import { buildParams, SETTINGS } from './sim';
  *   competition  3d-competition.html: a clean field, 4–6 numbered gates in order, a small flock
  *   assault      3d-assault.html: the pasture plus wolf-mortar teams (sim/assault.ts)
  *   jerky        Sheep Jerky (owner 2026-11-20): the pasture with two or three of every special sheep in the flock
+ *   standoff     Standoff City (owner 2026-11-21): the pasture with a flock of twenty rams and nothing else, so the stand-off game comes round all the time
+ *   golden, lamb, black, bell, yearling
+ *                the same shape for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
+ *                (lamb: ten ewes, a lamb beside each). Each is to get a game of its own, as the rams have the stand-off.
+ * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
-export const MODES = ['pasture', 'competition', 'assault', 'jerky'] as const;
+export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function isMode(v: unknown): v is Mode {
@@ -25,6 +30,12 @@ export const PAGE_KEY: Record<Mode, string> = {
   competition: 'competition-3d',
   assault: 'assault-3d',
   jerky: 'jerky-3d',
+  standoff: 'standoff-3d',
+  golden: 'golden-3d',
+  lamb: 'lamb-3d',
+  black: 'black-3d',
+  bell: 'bell-3d',
+  yearling: 'yearling-3d',
 };
 
 export interface ModeInfo {
@@ -34,7 +45,14 @@ export interface ModeInfo {
   go: string;
   /** Not playable yet: its start-menu card is greyed out and cannot be picked (`?mode=` still opens it, for development). */
   soon?: boolean;
+  /** One of the two main games: a big card at the top of the start menu. The rest sit below, three to a row. */
+  main?: boolean;
 }
+
+/** The one-kind games: the special sheep the whole flock is (sim `flockKind`). */
+export const MODE_KIND: Partial<Record<Mode, string>> = { standoff: 'ram', golden: 'golden', lamb: 'lamb', black: 'black', bell: 'bell', yearling: 'yearling' };
+/** How many sheep a one-kind game's flock has. */
+export const KIND_FLOCK = 20;
 
 /** The start menu's cards (web/sheep/index.html, without the 2D page). */
 export const MODE_INFO: Record<Mode, ModeInfo> = {
@@ -43,12 +61,14 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     title: 'Pasture',
     blurb: 'Work the dog round the flock and pen every sheep through the gate.',
     go: 'play Pasture →',
+    main: true,
   },
   competition: {
     icon: '🏁',
     title: 'Competition',
     blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then into the pen. Press the demo button to watch the dog run it.',
     go: 'play Competition →',
+    main: true,
   },
   assault: {
     icon: '🐺',
@@ -63,6 +83,42 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     blurb: 'The pasture with a flock full of characters: two or three each of the golden ewe, lamb, stubborn ram, black sheep, bellwether and skittish yearling.',
     go: 'play Sheep Jerky →',
   },
+  standoff: {
+    icon: '🐏',
+    title: 'Standoff City',
+    blurb: 'Twenty stubborn rams and not one ewe. Every ram that faces the dog down is a stand-off: time the heel nip on the bar to send him running.',
+    go: 'play Standoff City →',
+  },
+  golden: {
+    icon: '🪙',
+    title: 'Gold Rush',
+    blurb: 'Twenty golden ewes, every one worth five ordinary sheep. Pen them quietly. Their own game is on its way.',
+    go: 'play Gold Rush →',
+  },
+  lamb: {
+    icon: '🍼',
+    title: 'The Nursery',
+    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Their own game is on its way.',
+    go: 'play The Nursery →',
+  },
+  black: {
+    icon: '🌑',
+    title: 'Black Sheep Row',
+    blurb: 'Twenty nervous black sheep, and each one that panics spooks her neighbours. Go easy. Their own game is on its way.',
+    go: 'play Black Sheep Row →',
+  },
+  bell: {
+    icon: '🔔',
+    title: 'Bell Town',
+    blurb: 'Twenty bellwethers: all leaders, no followers. Their own game is on its way.',
+    go: 'play Bell Town →',
+  },
+  yearling: {
+    icon: '🌾',
+    title: 'Skittish Flats',
+    blurb: 'Twenty yearlings that bolt from much further off than any other sheep. They only pay penned calm. Their own game is on its way.',
+    go: 'play Skittish Flats →',
+  },
 };
 
 /** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed. */
@@ -70,7 +126,12 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   const p = buildParams(SETTINGS) as Record<string, unknown>;
   p.seed = seed >>> 0;
   p.randomSeedOnLoad = false;
-  if (mode === 'pasture' || mode === 'jerky') p.driveGateMax = 0;
+  if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
+  const kind = MODE_KIND[mode];
+  if (kind) {
+    p.sheepCount = KIND_FLOCK;
+    p.flockKind = kind;
+  }
   if (mode === 'jerky') {
     p.specials = true;
     p.specialsEachMin = 2;

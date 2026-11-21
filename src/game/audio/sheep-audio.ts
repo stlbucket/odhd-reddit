@@ -281,6 +281,13 @@ export class SheepAudio {
     return this.grainBufs.get(key) ?? null;
   }
 
+  /** A heel nip that landed (the stand-off game): the bitten sheep squeals (a high, loud alarm bleat until Sheep.Squeal has a sound). */
+  squeal(s: AudioSheep): void {
+    const be = this.backend;
+    const b = this.bleats.startle(s, be.now);
+    this.bleat(s, be.has('Sheep.Squeal') ? 'Sheep.Squeal' : b.key, b.gainDb + 2, b.rate * 1.15, 1);
+  }
+
   private bleat(s: AudioSheep, key: string, gainDb: number, rate: number, distScale: number): void {
     const be = this.backend;
     const v = be.oneShot(key, gainDb, this.where(s.pos, distScale), { rate });

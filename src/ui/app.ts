@@ -57,6 +57,9 @@ export class App {
   private sayAs: string | null = null;
   /** Sheep in the pen at the last frame: one more is a buzz on a phone. */
   private pennedSeen = 0;
+  /** The stand-off game's phase last frame ('' between games), and whether this nip's squeal has been played. */
+  private soPhase = '';
+  private soSquealed = false;
 
   constructor(
     private readonly doc: Document,
@@ -131,6 +134,11 @@ export class App {
       this.heelNip();
       this.pad.nipBtn.blur();
     });
+    // the stand-off game: the whole panel is the button, and it answers on the press, not the release (it is a timing game)
+    $(doc, 'standoff').addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.heelNip();
+    });
     $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
 
     // ---- centre stack + drawer --------------------------------------------------------------------
@@ -199,11 +207,13 @@ export class App {
 
     // ---- start menu ------------------------------------------------------------------------------
     const menu = $(doc, 'start-menu');
-    menu.querySelector('.versions')!.innerHTML = MODES.map(
-      (m) =>
-        `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
-        `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`,
-    ).join('');
+    const card = (m: Mode): string =>
+      `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
+      `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`;
+    // the two main games on top; the rest below them, three to a row on smaller cards (what is not playable yet goes last)
+    const more = MODES.filter((m) => !MODE_INFO[m].main);
+    menu.querySelector('.versions')!.innerHTML = MODES.filter((m) => MODE_INFO[m].main).map(card).join('');
+    menu.querySelector('.more')!.innerHTML = [...more.filter((m) => !MODE_INFO[m].soon), ...more.filter((m) => MODE_INFO[m].soon)].map(card).join('');
     menu.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-mode]');
       if (b && !MODE_INFO[b.dataset.mode as Mode].soon) this.startMode(b.dataset.mode as Mode);
@@ -269,8 +279,47 @@ export class App {
   }
 
   heelNip(): void {
+    const game = !!this.s.sim.standoff;
     const bit = this.s.heelNip();
+    if (game) return; // the stand-off game says what the press was (standoffFrame)
     this.pad.flash(bit ? 'HEEL NIP' : 'NOTHING TO NIP');
+  }
+
+  /** The stand-off game's bar: shown while a ram stands the dog off, the marker where the sim's bar is; each result is called out, a nip that lands squeals. */
+  private standoffFrame(): void {
+    const sim = this.s.sim;
+    const so = sim.standoff as { i: number; phase: 'bar' | 'nip' | 'stomp' | 'feint'; stomps: number; at: number } | null;
+    const el = $(this.doc, 'standoff');
+    const on = !!so && !this.startOpen;
+    if (el.hidden === on) el.hidden = !on;
+    this.pad.showNip(!so && sim.nipTarget() >= 0);
+    if (!so) {
+      this.soPhase = '';
+      return;
+    }
+    const value = so.phase === 'bar' ? (sim.standoffValue() as number) : so.at;
+    el.querySelector<HTMLElement>('.so-mark')!.style.left = `${value.toFixed(1)}%`;
+    if (so.phase !== this.soPhase) {
+      const p = this.s.params as { standoffNipAt: number; standoffStompAt: number };
+      el.querySelector<HTMLElement>('.feint')!.style.width = `${p.standoffStompAt}%`;
+      el.querySelector<HTMLElement>('.stomp')!.style.width = `${p.standoffNipAt - p.standoffStompAt}%`;
+      el.querySelector<HTMLElement>('.nip')!.style.width = `${100 - p.standoffNipAt}%`;
+      el.dataset.phase = so.phase;
+      const said = { bar: so.stomps ? 'again' : 'stand-off', nip: 'nip!', stomp: 'stomp: near miss', feint: 'feint' }[so.phase];
+      el.querySelector('.so-title')!.textContent = said;
+      if (so.phase !== 'bar') {
+        this.pad.flash({ nip: 'NIP!', stomp: 'STOMP', feint: 'FEINT' }[so.phase]);
+        if (so.phase === 'stomp') this.settings.buzz([40, 40, 40]);
+      }
+      this.soPhase = so.phase;
+      this.soSquealed = false;
+    }
+    const ram = sim.sheep[so.i] as (AudioSim['sheep'][number] & { nipT: number }) | undefined;
+    if (so.phase === 'nip' && !this.soSquealed && ram && ram.nipT > 0) {
+      this.soSquealed = true;
+      this.sound.squeal(ram); // bitten: he squeals and runs
+      this.settings.buzz(60);
+    }
   }
 
   restartRun(): void {
@@ -342,6 +391,10 @@ export class App {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     const k = ev.key.toLowerCase();
     const rig = this.game.view.rig;
+    if (k === ' ' && this.s.sim.standoff) {
+      ev.preventDefault(); // the stand-off game: space presses the nip too
+      return this.heelNip();
+    }
     // battle stations: ⌘⇧B (Ctrl⇧B off the Mac); a browser may keep that chord, so plain B works too
     if (this.s.mode === 'assault' && k === 'b' && !ev.altKey && (ev.metaKey || ev.ctrlKey ? ev.shiftKey : true)) {
       ev.preventDefault();
@@ -406,7 +459,7 @@ export class App {
       this.fpsFrames = 0;
     }
     this.updateStrip();
-    this.pad.showNip(sim.nipTarget() >= 0);
+    this.standoffFrame();
     const d = sim.dog;
     const p = s.params;
     const sheep = sim.sheep as { trot: boolean; stress: number }[];

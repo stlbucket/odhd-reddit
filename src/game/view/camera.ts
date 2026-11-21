@@ -12,6 +12,9 @@ import type { Rect } from './course';
  *   dog     behind the dog, down his eye
  * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
+ * The stand-off game (owner 2026-11-21) borrows whichever camera is live: it eases in to a close side
+ * view of the dog and the ram, and when the game is over eases back out, to the default orbit view
+ * or to the top / handler / dog view it came from.
  */
 /** How far below centre the top view draws the field, in screen pixels: space under the button row. */
 const TOP_DROP_PX = 6;
@@ -27,6 +30,33 @@ export const CAM_HINTS: Record<CamMode, string> = {
 export const isCam = (v: unknown): v is CamMode => typeof v === 'string' && (CAMS as readonly string[]).includes(v);
 
 const INTRO = { hold: 1, pan: 1.5 };
+/** The stand-off close-up: seconds to ease in and out, how far down it looks, how much of the view's width the pair fills. */
+const DUEL = { in: 0.7, out: 0.9, pitch: (17 * Math.PI) / 180, fill: 0.62, margin: 22, min: 62, maxSep: 220 };
+
+/** The two the stand-off close-up frames: the dog (`a`) and the ram (`b`), in sim coordinates. */
+export interface Duel {
+  a: { x: number; y: number };
+  b: { x: number; y: number };
+}
+
+/**
+ * The stand-off close-up: the pair in profile from `side` (+1 / -1) of the line between them, far enough back
+ * that both fit the view's width (so a portrait phone stands further off). Pure, so it is tested.
+ */
+export function duelPose(duel: Duel, side: number, fovDeg: number, aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
+  const dx = duel.b.x - duel.a.x;
+  const dz = duel.b.y - duel.a.y;
+  const sep = Math.hypot(dx, dz) || 1;
+  const mx = (duel.a.x + duel.b.x) / 2;
+  const mz = (duel.a.y + duel.b.y) / 2;
+  const tanH = Math.tan(((fovDeg / 2) * Math.PI) / 180);
+  const half = Math.min(sep, DUEL.maxSep) / 2 + DUEL.margin;
+  const d = Math.max(DUEL.min, half / (tanH * Math.max(aspect, 0.4) * DUEL.fill));
+  const nx = (-dz / sep) * side;
+  const nz = (dx / sep) * side;
+  const flat = d * Math.cos(DUEL.pitch);
+  return { pos: [mx + nx * flat, 7 + d * Math.sin(DUEL.pitch), mz + nz * flat], target: [mx, 7, mz] };
+}
 const V3 = THREE.Vector3;
 
 /**
@@ -52,6 +82,11 @@ export class CameraRig {
   private snap = true;
   private readonly intro = { t: -1, pos: new V3(), look: new V3() };
   private readonly want = { pos: new V3(), look: new V3() };
+  /** Where the handler / dog view's camera is (eased towards `want`), apart from the stand-off close-up laid over it. */
+  private readonly at = new V3();
+  /** The stand-off close-up: `k` 0 (the live camera) … 1 (close in), the pose it eases to, and for the orbit camera where it came from / goes back to. */
+  private readonly duel = { on: false, live: false, k: 0, side: 1, pos: new V3(), look: new V3(), fromPos: new V3(), fromLook: new V3() };
+  private readonly up = new V3();
   private readonly listeners: ((mode: CamMode) => void)[] = [];
 
   constructor(
@@ -99,6 +134,7 @@ export class CameraRig {
     this.intro.pos.set(mx + Math.cos(yaw) * 70, 21, my + Math.sin(yaw) * 70);
     this.intro.t = 0;
     this.controls.enabled = false;
+    Object.assign(this.duel, { on: false, live: false, k: 0 }); // a new run: any close-up is dropped
   }
 
   private stepIntro(dt: number): void {
@@ -125,6 +161,12 @@ export class CameraRig {
     this.controls.enabled = mode === 'orbit';
     this.camera.up.set(0, 1, 0);
     if (mode === 'orbit') this.controls.update();
+    if (this.duel.live && mode === 'orbit') {
+      // switched to orbit during a stand-off close-up: it eases back to this view when the game is over
+      this.duel.fromPos.copy(this.camera.position);
+      this.duel.fromLook.copy(this.controls.target);
+      this.controls.enabled = false;
+    }
     for (const fn of this.listeners) fn(mode);
   }
 
@@ -132,15 +174,68 @@ export class CameraRig {
     this.set(CAMS[(CAMS.indexOf(this.mode) + 1) % CAMS.length]!);
   }
 
-  /** `played`: 0 while the game is paused (the intro holds). */
-  update(sim: FlockSim, bounds: Rect, dt: number, played: number): void {
+  /** Ease the stand-off close-up in (a game is on) or out, and aim it at the pair. Returns the blend, 0 … 1 (smoothed). */
+  private stepDuel(duel: Duel | null, dt: number): number {
+    const du = this.duel;
     const cam = this.camera;
+    const want = !!duel && this.intro.t < 0;
+    if (want && duel) {
+      if (!du.on) {
+        // from the side of the pair the camera is already on: the shorter swing
+        const mx = (duel.a.x + duel.b.x) / 2;
+        const mz = (duel.a.y + duel.b.y) / 2;
+        const cross = (duel.b.x - duel.a.x) * (cam.position.z - mz) - (duel.b.y - duel.a.y) * (cam.position.x - mx);
+        du.side = cross >= 0 ? 1 : -1;
+      }
+      const p = duelPose(duel, du.side, cam.fov, cam.aspect);
+      const k = du.live ? ease(4, dt) : 1; // follows the pair (the dive, the ram running off) without jumping
+      du.pos.lerp(this.want.pos.set(...p.pos), k);
+      du.look.lerp(this.want.look.set(...p.target), k);
+    }
+    if (want && !du.on) {
+      du.on = true;
+      if (!du.live && this.mode === 'orbit') {
+        du.fromPos.copy(cam.position);
+        du.fromLook.copy(this.controls.target);
+      }
+      du.live = true;
+      if (this.mode === 'orbit') this.controls.enabled = false;
+    } else if (!want && du.on) {
+      du.on = false;
+      if (this.mode === 'orbit') {
+        // back out to the default orbit view, not to wherever the player had dragged it
+        const h = this.home();
+        du.fromPos.copy(h.pos);
+        du.fromLook.copy(h.target);
+      }
+    }
+    du.k = Math.min(1, Math.max(0, du.k + (du.on ? dt / DUEL.in : -dt / DUEL.out)));
+    return du.k * du.k * (3 - 2 * du.k);
+  }
+
+  /** `played`: 0 while the game is paused (the intro holds). `duel`: the dog and the ram of a live stand-off game. */
+  update(sim: FlockSim, bounds: Rect, dt: number, played: number, duel: Duel | null = null): void {
+    const cam = this.camera;
+    const du = this.duel;
+    const e = this.stepDuel(duel, dt);
     if (this.mode === 'orbit') {
       if (this.intro.t >= 0) this.stepIntro(played);
-      else this.controls.update();
+      else if (!du.live) this.controls.update();
+      else {
+        cam.position.lerpVectors(du.fromPos, du.pos, e);
+        this.controls.target.lerpVectors(du.fromLook, du.look, e);
+        cam.lookAt(this.controls.target);
+        if (!du.on && du.k <= 0) {
+          du.live = false;
+          this.controls.enabled = true;
+          this.controls.update();
+        }
+      }
       return;
     }
+    if (!du.on && du.k <= 0) du.live = false;
     const { pos, look } = this.want;
+    const up = this.up.set(0, 1, 0);
     if (this.mode === 'top') {
       const bb = bounds;
       const tanH = Math.tan(((cam.fov / 2) * Math.PI) / 180);
@@ -152,30 +247,39 @@ export class CameraRig {
       // and a few pixels LOWER than centred, for room under the button row (owner 2026-11-20)
       const px = this.controls.domElement?.clientHeight ?? 0;
       const cz = (bb.y0 + bb.y1) / 2 - (px > 0 ? (TOP_DROP_PX * 2 * h * tanH) / px : 0);
-      cam.up.set(0, 0, -1);
-      cam.position.set(cx, h, cz);
-      cam.lookAt(cx, 0, cz);
-      return;
-    }
-    if (this.mode === 'handler') {
-      const h = handlerPos(sim);
-      const g = sim.gcm;
-      const dx = g.x - h.x;
-      const dy = g.y - h.y;
-      const d = Math.hypot(dx, dy) || 1;
-      pos.set(h.x - (dx / d) * 66, 40, h.y - (dy / d) * 66);
-      look.set(h.x + dx * 0.6, 2, h.y + dy * 0.6);
+      up.set(0, 0, -1);
+      this.at.set(cx, h, cz);
+      this.look.set(cx, 0, cz);
     } else {
-      const d = sim.dog;
-      const fx = Math.cos(d.facing);
-      const fy = Math.sin(d.facing);
-      pos.set(d.pos.x - fx * 78, 38, d.pos.y - fy * 78);
-      look.set(d.pos.x + fx * 55, 4, d.pos.y + fy * 55);
+      if (this.mode === 'handler') {
+        const h = handlerPos(sim);
+        const g = sim.gcm;
+        const dx = g.x - h.x;
+        const dy = g.y - h.y;
+        const d = Math.hypot(dx, dy) || 1;
+        pos.set(h.x - (dx / d) * 66, 40, h.y - (dy / d) * 66);
+        look.set(h.x + dx * 0.6, 2, h.y + dy * 0.6);
+      } else {
+        const d = sim.dog;
+        const fx = Math.cos(d.facing);
+        const fy = Math.sin(d.facing);
+        pos.set(d.pos.x - fx * 78, 38, d.pos.y - fy * 78);
+        look.set(d.pos.x + fx * 55, 4, d.pos.y + fy * 55);
+      }
+      const k = this.snap ? 1 : ease(this.mode === 'dog' ? 3.5 : 2.5, dt);
+      this.at.lerp(pos, k);
+      this.look.lerp(look, k);
+      this.snap = false;
     }
-    const k = this.snap ? 1 : ease(this.mode === 'dog' ? 3.5 : 2.5, dt);
-    cam.position.lerp(pos, k);
-    this.look.lerp(look, k);
-    cam.lookAt(this.look);
-    this.snap = false;
+    // the mode's own view, with the stand-off close-up laid over it
+    if (e > 0) {
+      cam.position.lerpVectors(this.at, du.pos, e);
+      cam.up.copy(up).lerp(pos.set(0, 1, 0), e).normalize();
+      cam.lookAt(look.lerpVectors(this.look, du.look, e));
+    } else {
+      cam.up.copy(up);
+      cam.position.copy(this.at);
+      cam.lookAt(this.look);
+    }
   }
 }

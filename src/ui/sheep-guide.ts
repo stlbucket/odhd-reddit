@@ -35,18 +35,20 @@ export function sheepGuide(p: P): GuideEntry[] {
   const lo = Math.round(num(p, 'specialsEachMin'));
   const hi = Math.round(num(p, 'specialsEachMax'));
   const off = p.course === 'competition' || p.specials === false;
+  /** A one-kind game (sim `flockKind`): the flock is all this kind. */
+  const one = typeof p.flockKind === 'string' && p.flockKind !== 'mixed' ? p.flockKind : '';
   const often = (chance: string): string =>
-    off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
+    one ? (chance === `${one}Chance` ? (one === 'lamb' ? 'one beside every ewe' : 'every sheep in the flock') : 'not on this course') : off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
   const about: Record<string, { look: string; chance: string; mult: string; text: (m: string) => string }> = {
     golden: { look: 'gold wool', chance: 'goldenChance', mult: 'goldenMult', text: (m) => `Worth ${m} an ordinary sheep, on top of the calm and chain multipliers. She behaves like any other ewe, so the only trick is to pen her quietly.` },
     lamb: { look: 'ordinary wool, much smaller, beside its mother', chance: 'lambChance', mult: 'lambMult', text: (m) => `Stays close to its mother and follows her in. Worth ${m} when it goes through the gate right behind her, so move the ewe and the lamb comes too.` },
-    ram: { look: 'tan wool, the biggest sheep', chance: 'ramChance', mult: 'ramMult', text: (m) => `Stubborn. He feels less of the dog, walks slower, and will turn to face the dog and stand his ground. Break his stand with a heel nip, a bark, or by lying the dog down for a couple of seconds. Worth ${m}.` },
+    ram: { look: 'tan wool, the biggest sheep', chance: 'ramChance', mult: 'ramMult', text: (m) => `Stubborn. He feels less of the dog, walks slower, and will turn to face the dog and stand his ground. When he does, the camera closes in for the stand-off: time the heel nip on the bar to send him running. Worth ${m}.` },
     black: { look: 'near-black wool', chance: 'blackChance', mult: 'blackMult', text: (m) => `Nervous. She feels the dog more than the rest, and when she panics she spooks the sheep around her. Give her room and go easy. Worth ${m}.` },
     bell: { look: 'light blue wool, a little larger', chance: 'bellChance', mult: 'bellMult', text: (m) => `The leader. Sheep within earshot tend to go where she goes, so steering her steers them. Worth ${m} if she is the first sheep through the pen gate.` },
     yearling: { look: 'pale peach wool, slight', chance: 'yearlingChance', mult: 'yearlingMult', text: (m) => `Skittish. She moves off from much further away than the others, so she is easy to rush. Worth ${m}, but only if she is penned CALM or PERFECT.` },
   };
   const out: GuideEntry[] = [
-    { id: 'ewe', name: 'Ewe', color: hex(WOOL_HEX), size: 1, look: 'off-white wool', often: 'the rest of the flock', worth: '', text: 'The ordinary sheep. She moves away from the dog, keeps with her neighbours and pays the flock\'s base value, more if she is penned calm.' },
+    { id: 'ewe', name: 'Ewe', color: hex(WOOL_HEX), size: 1, look: 'off-white wool', often: one === 'lamb' ? 'half the flock, a lamb beside each' : one ? 'not on this course' : 'the rest of the flock', worth: '', text: 'The ordinary sheep. She moves away from the dog, keeps with her neighbours and pays the flock\'s base value, more if she is penned calm.' },
   ];
   for (const k of SPECIAL_KINDS as { id: string; label: string }[]) {
     const a = about[k.id];

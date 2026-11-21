@@ -85,7 +85,7 @@ const thatllDo: Control = {
 const heelNip: Control = {
   cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'N',
   what: 'dive at a sheep that is standing him off',
-  text: 'Only offered while a sheep (usually a stubborn ram) has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row.',
+  text: 'Only offered while a sheep has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row. A stubborn ram makes a game of it: the camera closes in on the two of them and a bar sweeps from feint to nip and back. Press with the marker in the green and the dog nips his heel: he squeals and runs. In the thin red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram turns and trots off.',
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
 };
 const battle: Control = {

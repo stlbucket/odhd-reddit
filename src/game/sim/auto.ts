@@ -83,6 +83,8 @@ export class AutoHandler {
   }
 
   step(sim: any, dt: any) {
+    // the stand-off game (owner 2026-11-21): he presses heel nip, the pad's own button, once the bar is well into the nip zone
+    if (sim.standoff && sim.standoff.phase === 'bar' && sim.standoffValue() >= (sim.p.standoffNipAt + 100) / 2) sim.heelNip()
     this.heldT += dt
     this.thinkT -= dt
     if (this.downT > 0) this.downT -= dt

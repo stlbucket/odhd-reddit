@@ -19,7 +19,7 @@ Written 2026-11-20. Compares the game's command set (after the pad changes of th
 | Stand (was Lean) | holds his spot on his feet with a longer, stronger eye; the sheep in front ease away slowly. Held, like lie down | button (left third of the Lie Down row) | ⇧↓ |
 | Lie down | stops and drops. Off a come by he drops turned left, off an away turned right; a repeat keeps the side | button (right two thirds) | ↓ |
 | That'll do | recall: leaves the sheep and returns to the handler | button | ⏎ |
-| Heel nip | dives at the heels of a sheep that is standing him off, then goes back to his command. Not counted as a command | button, shown only while a nip is possible | N |
+| Heel nip | dives at the heels of a sheep that is standing him off, then goes back to his command. Not counted as a command. A ram standing him off starts the stand-off game instead (2026-11-21): the press is timed on a bar | button, shown only while a nip is possible; the bar's own button in a stand-off | N |
 | Battle stations | Assault only: runs to a fence gun that bears on a wolf | button (Assault) | B, ⌘⇧B, Ctrl⇧B |
 
 ### Hidden

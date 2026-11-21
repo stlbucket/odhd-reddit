@@ -115,7 +115,9 @@ export class View {
     this.overlays.update(sim);
     if (s.mode === 'assault') this.assault.update(sim, played, time);
     for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
-    this.rig.update(sim, this.course.bounds, dt || 1 / 60, played);
+    // the stand-off game: the camera closes in on the dog and the ram, and backs out when it is over
+    const ram = sim.standoff ? (sim.sheep[sim.standoff.i] as { pos: { x: number; y: number } } | undefined) : undefined;
+    this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, ram ? { a: sim.dog.pos, b: ram.pos } : null);
   }
 
   /** A sim point (x, y) at `h` above the ground → CSS px in a `w`×`h` stage, or null off-view. */

@@ -593,12 +593,91 @@ export class FlockSim {
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
       if (!(s.stand || s.defy) || s.through || s.down || s.lost) continue
+      if (s.kind === 'ram' && this.standoffCool > 0) continue // a ram is the stand-off game's: no quick nip in the gap between two games
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
     }
     return best
   }
+
+  // THE STAND-OFF GAME (owner 2026-11-21): a RAM standing the dog off (his stand,
+  // or holding his ground for standOffWait) inside heelNipReach starts it. The dog
+  // holds where he is, eye on the ram, the ram is rooted, and a bar sweeps
+  // feint (0) → nip (100) and back every standoffPeriod. The heel-nip press reads
+  // the bar:
+  //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram runs flat out (heelNipDur)
+  //   ≥ standoffStompAt  STOMP  a near miss: the ram stamps, and the bar starts again
+  //   below              FEINT  the ram turns and trots off (ramYieldDur)
+  // No press for standoffTimeout is a feint. Each result is held for standoffShow
+  // (the view stays close), and no new game starts for standoffGap after one ends.
+  // The rest of the field carries on; commands given meanwhile land, but the dog
+  // only moves on them once the game is over. `standoff` is null between games:
+  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'feint', pt: s in the phase, stomps, at: the bar when pressed }
+  standoffValue() {
+    const so = this.standoff, per = this.p.standoffPeriod
+    if (!so || !(per > 0)) return 0
+    const u = (so.t / per) % 1
+    return 100 * (u < 0.5 ? 2 * u : 2 - 2 * u)
+  }
+  standoffZone(v: any) {
+    const p = this.p
+    return v >= p.standoffNipAt ? 'nip' : v >= p.standoffStompAt ? 'stomp' : 'feint'
+  }
+  resolveStandoff(result: any) {
+    const so = this.standoff, p = this.p
+    if (!so || so.phase !== 'bar') return false
+    const s = this.sheep[so.i]
+    so.at = this.standoffValue(); so.phase = result; so.pt = 0; so.bit = 0
+    if (result === 'nip') this.dog.nip = { i: so.i, t: 0, sure: true }
+    else if (result === 'stomp') so.stomps++
+    else { // feint: he turns and trots off, as he does for a walk-on held on him
+      s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false
+      s.yieldT = p.ramYieldDur; s.standCool = p.ramYieldDur + p.ramStandWait
+    }
+    return true
+  }
+  endStandoff() { this.standoff = null; this.standoffCool = this.p.standoffGap }
+  updateStandoff(dt: any) {
+    const p = this.p, d = this.dog, so = this.standoff
+    if (this.standoffCool > 0) this.standoffCool -= dt
+    if (so) {
+      const s = this.sheep[so.i]
+      if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
+      so.pt += dt
+      if (so.phase === 'bar') {
+        so.t += dt; s.stand = true
+        if (so.pt >= p.standoffTimeout) this.resolveStandoff('feint')
+      } else if (so.phase === 'stomp') {
+        s.stand = true
+        if (so.pt >= p.standoffShow) { so.phase = 'bar'; so.t = 0; so.pt = 0 }
+      } else if (so.phase === 'feint') {
+        if (so.pt >= p.standoffShow) this.endStandoff()
+      } else if (!d.nip) { // nip: the dive is over (bitten, or he could not get there)
+        so.bit += dt
+        if (so.bit >= p.standoffShow) this.endStandoff()
+      }
+      return
+    }
+    if (this.standoffCool > 0 || this.run.finished || d.nip || !(p.standoffPeriod > 0)) return
+    let best = -1, bestD = p.heelNipReach
+    for (let i = 0; i < this.sheep.length; i++) {
+      const s = this.sheep[i]
+      if (s.kind !== 'ram' || !(s.stand || s.defy) || s.through || s.down || s.lost) continue
+      const dd = vec2.dist(s.pos, d.pos)
+      if (dd <= bestD) { bestD = dd; best = i }
+    }
+    if (best < 0) return
+    const s = this.sheep[best]
+    s.stand = true; s.standLie = 0; s.standFace = 0
+    this.standoff = { i: best, t: 0, phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0 }
+  }
+
   heelNip() {
+    if (this.standoff) { // the stand-off game: the press reads the bar
+      if (this.standoff.phase !== 'bar') return false
+      this.countCommand('heel_nip')
+      return this.resolveStandoff(this.standoffZone(this.standoffValue()))
+    }
     const best = this.nipTarget()
     if (best < 0) return false
     this.dog.nip = { i: best, t: 0 }
@@ -715,6 +794,7 @@ export class FlockSim {
     }                               // inherit the previous drive (bit the v5 P6 harness)
     this.run.commands = 0           // …and that recall is not the player's
     this.blackPanic = null          // FO8: where a panicking black sheep stands (last tick), or null
+    this.standoff = null; this.standoffCool = 0 // the stand-off game (updateStandoff)
   }
 
   // FO1–FO3 (POC-v14): optional DRIVE GATES — a pair of short hurdle panels
@@ -955,6 +1035,21 @@ export class FlockSim {
     const p = this.p, n = this.sheep.length
     for (const s of this.sheep) { s.kind = 'ewe'; s.mother = -1 }
     this.bellIdx = -1; this.bellIdxs = null // bellIdxs: every bellwether, when a flock has several (assignSpecialsEach)
+    if (p.flockKind && p.flockKind !== 'mixed') { // the one-kind games (owner 2026-11-21): the whole flock is that special
+      if (p.flockKind === 'lamb') { // …a lamb is nothing without its mother: every ewe has one beside her
+        const rnd = makePRNG((seed ^ 0x2545f491) >>> 0), r = this.playRect()
+        for (let l = 1; l < n; l += 2) {
+          const mum = this.sheep[l - 1], s = this.sheep[l], a = rnd() * Math.PI * 2
+          s.kind = 'lamb'; s.mother = l - 1; s.group = mum.group; s.wanderer = false; mum.wanderer = false
+          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
+          this.pushOut(s.pos, 3)
+        }
+        return
+      }
+      for (const s of this.sheep) s.kind = p.flockKind
+      if (p.flockKind === 'bell') { this.bellIdxs = this.sheep.map((_: any, i: any) => i); this.bellIdx = 0 }
+      return
+    }
     if (!p.specials || n < 4 || this.compPath) return // CC1: a competition flock is plain ewes
     const rnd = makePRNG((seed ^ 0x2545f491) >>> 0)
     if (p.specialsEachMax > 0) return this.assignSpecialsEach(rnd)
@@ -2082,7 +2177,7 @@ export class FlockSim {
     if (d.nip) {
       const s = this.sheep[d.nip.i]
       d.nip.t += dt
-      if (!s || s.through || s.down || s.lost || d.nip.t > 1.5) d.nip = null
+      if (!s || s.through || s.down || s.lost || d.nip.t > (d.nip.sure ? 4 : 1.5)) d.nip = null
       else if (vec2.dist(d.pos, s.pos) <= p.L) {
         s.stand = false; s.standLie = 0; s.standFace = 0; s.yieldT = 0; s.protest = 0; s.holdT = 0; s.defy = false
         s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait
@@ -2092,6 +2187,13 @@ export class FlockSim {
         d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         nipping = true
       }
+    }
+    // The stand-off game: he holds where he is, eye on the ram, until it is settled
+    // (his command is untouched, and takes him on again afterwards).
+    if (this.standoff && !nipping) {
+      const s = this.sheep[this.standoff.i]
+      d.target = { x: d.pos.x, y: d.pos.y }
+      if (s) d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
     }
 
     // Obstacles: a target that falls inside a stand / rock moves to its edge,
@@ -2190,7 +2292,9 @@ export class FlockSim {
     // without this a challenged ram never moved again).
     if (a.kind === 'ram') {
       if (a.standCool > 0) a.standCool -= dt
-      if (a.stand) {
+      const so = this.standoff
+      if (a.stand && so && so.i === i && so.phase !== 'feint') { a.standLie = 0; a.standFace = 0 } // the stand-off game settles this stand, nothing else
+      else if (a.stand) {
         a.standLie = lying ? a.standLie + dt : 0
         a.standFace = d.command === 'walk_on' || shoving ? a.standFace + dt : 0
         if (bk > 0) { a.stand = false; a.yieldT = p.ramYieldDur; a.standCool = p.ramYieldDur + p.ramStandWait } // Bark: startled out of his stand, he trots off
@@ -3128,6 +3232,7 @@ export class FlockSim {
     this.computeHull()                 // herd perimeter (same set) → flank track (C8)
     if (this.compPath) this.updateAim() // CC6: the dog's current objective (next gate / pen)
     if (this.bulls.length) this.stepBulls(dt) // B4: the bulls wander on their own, before anyone reacts to them
+    this.updateStandoff(dt)            // the stand-off game (a ram standing him off) → stepDog holds him, flee keeps the ram rooted
     this.stepDog(dt)                   // dog moves first → sheep react to it
     this.updateTrot(dt)                // T1–T7 trot state (POC-v9, v13) → integrate reads it
     this.updateGateCone(dt)            // G5 gate cone (POC-v13) → integrate + overlays read it
