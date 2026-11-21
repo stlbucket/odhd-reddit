@@ -10,7 +10,7 @@ import type { Rect } from './course';
  *   top     straight down, north up — the 2D page's view
  *   handler over the handler's shoulder: the view a trial is actually run from
  *   dog     behind the dog, down his eye
- * and the run-start intro: play opens on the dude and his dog seen from the front, holds a second,
+ * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
  */
 /** How far below centre the top view draws the field, in screen pixels: space under the button row. */

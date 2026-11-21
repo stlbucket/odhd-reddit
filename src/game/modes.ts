@@ -32,6 +32,8 @@ export interface ModeInfo {
   title: string;
   blurb: string;
   go: string;
+  /** Not playable yet: its start-menu card is greyed out and cannot be picked (`?mode=` still opens it, for development). */
+  soon?: boolean;
 }
 
 /** The start menu's cards (web/sheep/index.html, without the 2D page). */
@@ -39,7 +41,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   pasture: {
     icon: '🏞️',
     title: 'Pasture',
-    blurb: 'Work the dog round the flock and pen every sheep through the gate. Orbit, top, handler and dog cameras.',
+    blurb: 'Work the dog round the flock and pen every sheep through the gate.',
     go: 'play Pasture →',
   },
   competition: {
@@ -52,7 +54,8 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     icon: '🐺',
     title: 'Assault',
     blurb: 'The pasture under fire: two-wolf mortar teams come over the hills and shell the flock while you pen it.',
-    go: 'play Assault →',
+    go: 'coming soon',
+    soon: true,
   },
   jerky: {
     icon: '🥩',

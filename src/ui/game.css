@@ -368,6 +368,8 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #start-menu .card .go { margin-top: 6px; font-size: 13px; color: #7fd79a; }
 #start-menu .card.assault:hover, #start-menu .card.assault:focus-visible { border-color: #e0a98a; }
 #start-menu .card.assault .go { color: #e0a98a; }
+#start-menu .card.soon, #start-menu .card.soon:hover { opacity: 0.45; cursor: default; transform: none; border-color: #232b32; }
+#start-menu .card.soon .go { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
 #start-menu footer { margin-top: 24px; font-size: 12px; color: #7b8894; text-align: center; }
 #start-menu kbd { padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; font: inherit; font-size: 11px; color: #9fb0c0; }
 @media (pointer: coarse) and (max-height: 600px) {
@@ -418,7 +420,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
   #controls-pop canvas, #controls-pop .none { width: auto; height: min(42vh, 170px); margin: 0 auto; }
   #controls-pop h3 { margin-top: 5px; font-size: 14px; }
 }
-/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: the Dude, his dog, one per kind of sheep, then the bulls and the wolves */
+/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: One Dude, his dog, one per kind of sheep, then the bulls */
 #sheep-pop .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
 #sheep-pop .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
 #sheep-pop .kind svg { display: block; width: 100%; height: auto; }

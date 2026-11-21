@@ -154,7 +154,7 @@ function loadTexture(key: AssetKey, renderer: THREE.WebGLRenderer): Promise<THRE
   });
 }
 
-/** The handler's height in game units (1 unit = 0.1 m): the prototype's Dude, Handler v2's size. */
+/** The handler's height in game units (1 unit = 0.1 m): the prototype's One Dude, Handler v2's size. */
 export const HANDLER_HEIGHT = 20.8;
 
 /**

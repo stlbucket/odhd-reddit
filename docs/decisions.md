@@ -3,6 +3,9 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-20: He is "One Dude", never "the Dude"
+- Decision (Kevin): nothing says "the Dude"; the handler is "One Dude" everywhere (the `?` popup's card, tooltips, docs). Older entries below keep the wording they were written with.
+
 ## 2026-11-20: Pressure pass: lie down, stand and the eye fade-in
 - Context: a sheep straight ahead of the dog at the drive gap (60 px) felt 0.84 under lie down and 0.91 under stand, against 0.69 under walk on; panic is 0.7. Walk on and stand also landed at full strength in one tick (the flock's total pressure doubled off an easy, rose about tenfold off a lie down).
 - Decision (Kevin, on Claude's proposal): `lieDownBlock` 1.4 → 1 (0.60 at the gap), `standPress` 1.25 → 1 (0.75 at the gap: his longer reach is what is left of stand), and a new `eyeFadeIn` (0.5 s): after a command changes, what a sheep feels from his eye may only rise at 1 / eyeFadeIn per second. Falls are immediate. The arcade push, bark, shove and the heel nip are not faded.

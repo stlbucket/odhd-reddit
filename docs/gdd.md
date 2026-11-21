@@ -27,7 +27,7 @@ rushing, scattering and over-commanding cost you. On top sits an arcade layer: c
 jackpots, awards and shepherd ranks, daily courses and waves. Built phone-first, played on a
 one-thumb command pad. (`v_qx6np`)
 
-- Key image: the Dude and his dog at the gate; every run opens on them, then pulls out to the
+- Key image: One Dude and his dog at the gate; every run opens on them, then pulls out to the
   pasture (`v_bskne`, in game).
 - The original prototype stays playable at https://function-bucket.com/web/sheep/ and in
   `web/sheep/` as the reference (`v_y8xxj`).
@@ -160,7 +160,7 @@ replay test); the prototype's tuning page (`web/sheep/2d.html`) still holds the 
 - **Procedural, seeded courses** (`v_6ny99`, in game).
 
 ### Characters
-- **The Dude** (`v_j7dec`, in game): the handler in a long coat and shades, at his post by the gate,
+- **One Dude** (`v_j7dec`, in game): the handler in a long coat and shades, at his post by the gate,
   with a crook. He speaks every command.
 - **The dog** (`v_fqfkw`, in game): a border collie; his body follows his travel while his head
   holds his eye on the flock.
@@ -171,16 +171,16 @@ replay test); the prototype's tuning page (`web/sheep/2d.html`) still holds the 
 - Models: the 16 asset-library models in `public/assets/` (placed by hand; see `docs/decisions.md`).
 
 ### Story
-**decided: light flavour, no campaign and no cutscenes.** The Dude's trial season, told only in
+**decided: light flavour, no campaign and no cutscenes.** One Dude's trial season, told only in
 short lines: the shepherd's commands, end-card and rank text, maybe a commentator or
-rivals. (proposed: who speaks besides the Dude, and where the lines appear.) (`v_nze9j`)
+rivals. (proposed: who speaks besides One Dude, and where the lines appear.) (`v_nze9j`)
 
 ## 7. Art direction
 
 **decided: the low-poly toy diorama is the final look; polish it, don't replace it.**
 
 A sunny, toy-like British pasture in flat-shaded low poly: faceted round trees, layered hills fading
-into haze, chunky box-built sheep, a black-and-white collie and the Dude in his long coat. It must
+into haze, chunky box-built sheep, a black-and-white collie and One Dude in his long coat. It must
 read from high above on a phone: a white flock on green grass, warm earth at the pen, red flags on
 the gate. Cheerful, calm and a little comic.
 
@@ -272,7 +272,7 @@ Exit criteria:
   Bark and Shove stay costly and Lean stays the calm choice (pillar 3).
 - **The neighbour event:** how often, what he scatters, whether chasing him fast scores.
 - **Music placement:** menus and end card only, or under runs too (Jason).
-- **Story lines:** who besides the Dude speaks (a commentator? rivals?), and where.
+- **Story lines:** who besides One Dude speaks (a commentator? rivals?), and where.
 - **References:** suggested at kickoff, not reviewed.
 - **Assault demo:** the demo handler ignores the mortars and busts; fine for a side mode, but the
   demo should not look broken.

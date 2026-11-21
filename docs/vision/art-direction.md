@@ -4,7 +4,7 @@ Codename: `Sheep`.
 
 The art bible: what every image, model and screen of the game follows. Agents put the style words first in image prompts and the avoid list in negative prompts; critics check work against the do and don't rules. `art-direction.toml` has the same, machine-readable.
 
-A sunny, toy-like British pasture in flat-shaded low poly: faceted round trees, layered hills fading into haze, chunky box-built sheep, a black-and-white collie and the Dude in his long coat. It must read from high above on a phone: a white flock on green grass, warm earth at the pen, red flags on the gate. Cheerful, calm and a little comic.
+A sunny, toy-like British pasture in flat-shaded low poly: faceted round trees, layered hills fading into haze, chunky box-built sheep, a black-and-white collie and One Dude in his long coat. It must read from high above on a phone: a white flock on green grass, warm earth at the pen, red flags on the gate. Cheerful, calm and a little comic.
 
 ## Style words
 
@@ -52,7 +52,7 @@ photorealistic, gritty, night or dark scenes, neon, heavy outlines, busy texture
 - **Current look: pasture overview** (`v_x5fnf`)
   Default orbit camera, HUD hidden. The fenced field, the sandy paddock pen, stands of trees and a black bull. The palette is almost all greens, with warm earth for the pen and gate mouth.
   Files: 25-art-pen.png
-- **Key image: the Dude and his dog** (`v_bskne`)
+- **Key image: One Dude and his dog** (`v_bskne`)
   Every 3D run opens on the handler and his collie at the gate, then pulls out to the pasture.
   Files: 24-art-intro.png
 

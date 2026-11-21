@@ -137,7 +137,7 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      openSheepGuide(doc, { params: () => session.params, assault: () => session.mode === 'assault', isPaused: () => session.paused, togglePause: () => this.togglePause() });
+      openSheepGuide(doc, { params: () => session.params, isPaused: () => session.paused, togglePause: () => this.togglePause() });
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -201,12 +201,12 @@ export class App {
     const menu = $(doc, 'start-menu');
     menu.querySelector('.versions')!.innerHTML = MODES.map(
       (m) =>
-        `<button type="button" class="card ${m}" data-mode="${m}"><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
+        `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
         `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`,
     ).join('');
     menu.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-mode]');
-      if (b) this.startMode(b.dataset.mode as Mode);
+      if (b && !MODE_INFO[b.dataset.mode as Mode].soon) this.startMode(b.dataset.mode as Mode);
     });
 
     this.fullscreenOnTouch();
@@ -224,7 +224,7 @@ export class App {
     $(this.doc, 'start-menu').hidden = false;
     this.doc.body.classList.add('start-open');
     this.sound.setHeld('menu', true); // no sound behind the start menu
-    this.doc.querySelector<HTMLButtonElement>(`#start-menu button[data-mode="${this.s.mode}"]`)?.focus();
+    this.doc.querySelector<HTMLButtonElement>(`#start-menu button[data-mode="${this.s.mode}"]:not(:disabled)`)?.focus();
     console.info('[ui] start menu');
   }
 
