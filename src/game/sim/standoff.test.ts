@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODE_INFO, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
+import { GOLD_RUSH_GROUPS, MODE_INFO, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
 import { Session } from '../session';
 import { duelPose } from '../view/camera';
 import { AutoHandler, buildParams, FlockSim, SETTINGS } from './index';
@@ -310,7 +310,7 @@ describe('the stand-off game', () => {
 });
 
 describe('the interaction radius', () => {
-  const KINDS = ['golden', 'lamb', 'black', 'bell', 'yearling'];
+  const KINDS = ['lamb', 'black', 'bell', 'yearling']; // a golden ewe's is started by Come In (below)
   /** duel(), but the sheep in front of the dog is `kind`, not standing, and the dog is `gap` px from it. */
   function meet(kind: string, gap: number) {
     const m = duel();
@@ -346,7 +346,7 @@ describe('the interaction radius', () => {
   });
 
   it('a sheep that has had its interaction triggers no other until it has been outside the radius', () => {
-    const { sim, sheep, p } = meet('golden', 38);
+    const { sim, sheep, p } = meet('black', 38);
     sim.step(DT);
     for (let k = 0; k < 600 && sim.interaction; k++) sim.step(DT);
     expect(sim.interaction).toBeNull();
@@ -357,7 +357,54 @@ describe('the interaction radius', () => {
     park(p.interactionRadius + 10); sim.updateStandoff(DT);
     expect(sheep.met).toBe(false);
     park(30); sim.updateStandoff(DT);
+    expect(sim.interaction).toMatchObject({ i: 0, kind: 'black' });
+  });
+
+  it('a golden ewe inside the radius triggers nothing by herself', () => {
+    const { sim, sheep } = meet('golden', 20);
+    run(sim, 1);
+    expect(sim.interaction).toBeNull();
+    expect(sheep.stand).toBe(false);
+  });
+
+  it('come in: offered while a golden ewe is inside two thirds of his pressure radius; pressed, he closes on her and the interaction starts', () => {
+    const R = meet('golden', 20).sim.comeInRadius() as number;
+    expect(R).toBeCloseTo(((meet('golden', 20).sim.p as { R_flee: number }).R_flee * 2) / 3, 6);
+    expect(meet('golden', R + 10).sim.comeInTarget()).toBe(-1); // outside the disc: no button
+    expect(meet('golden', R + 10).sim.comeIn()).toBe(false);
+    for (const kind of ['ewe', 'black', 'ram']) expect(meet(kind, R - 10).sim.comeInTarget()).toBe(-1); // golden ewes only
+
+    const { sim, sheep, p } = meet('golden', R - 5);
+    expect(sim.comeInTarget()).toBe(0);
+    const before = sim.run.commands;
+    expect(sim.comeIn()).toBe(true);
+    expect(sim.run.commands).toBe(before + 1);
+    expect(sim.comeInTarget()).toBe(-1); // on his way: no button
+    expect(sim.nipTarget()).toBe(-1); // she is held for him, not to be nipped
+    let k = 0;
+    for (; k < 600 && !sim.interaction; k++) sim.step(DT);
     expect(sim.interaction).toMatchObject({ i: 0, kind: 'golden' });
+    expect(k * DT).toBeLessThan(3);
+    expect(sim.dog.comeIn).toBeNull();
+    expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1); // she held where she was
+    expect(Math.hypot(sim.dog.pos.x - sheep.pos.x, sim.dog.pos.y - sheep.pos.y)).toBeLessThanOrEqual(p.interactionRadius);
+    expect(sim.standoff).toBeNull();
+    run(sim, p.interactionHold + 0.1);
+    expect(sim.interaction).toBeNull();
+    expect(sheep.stand).toBe(false);
+    expect(sim.dog.command).toBe('walk_on'); // his command is untouched
+  });
+
+  it('come in: any command calls it off and lets her go', () => {
+    const { sim, sheep } = meet('golden', 55);
+    expect(sim.comeIn()).toBe(true);
+    run(sim, 0.2);
+    expect(sheep.stand).toBe(true);
+    sim.setCommand('lie_down');
+    expect(sim.dog.comeIn).toBeNull();
+    expect(sheep.stand).toBe(false);
+    run(sim, 2);
+    expect(sim.interaction).toBeNull();
   });
 
   it('an ordinary ewe triggers nothing', () => {
@@ -409,7 +456,7 @@ describe('standoff city', () => {
 
 describe('the one-kind games', () => {
   it('every special kind has a mode whose flock of twenty is all that kind (lambs: ten ewes, a lamb beside each), the same for a seed', () => {
-    expect(Object.values(MODE_KIND).sort()).toEqual(['bell', 'black', 'golden', 'lamb', 'ram', 'yearling']);
+    expect(Object.values(MODE_KIND).sort()).toEqual(['bell', 'black', 'lamb', 'ram', 'yearling']);
     for (const [mode, kind] of Object.entries(MODE_KIND) as [Mode, string][]) {
       expect(parseMode(mode)).toBe(mode);
       expect(MODE_INFO[mode].main).toBeFalsy();
@@ -430,6 +477,34 @@ describe('the one-kind games', () => {
       s.runTicks(600); // plays without a throw
       expect(s.tick).toBe(600);
     }
+  });
+
+  it('gold rush: three groups, one large, one medium, one small, each with one golden ewe, the same for a seed', () => {
+    expect(parseMode('golden')).toBe('golden');
+    expect(modeParams('golden', 7)).toMatchObject({ sheepCount: 42, goldenPerGroup: 1, driveGateMax: 0 });
+    type Q = { kind: string; group: number; wanderer: boolean; pos: { x: number; y: number } };
+    for (const seed of [1, 2, 3, 7, 42, 99]) {
+      const sheep = new Session('golden', seed).sim.sheep as Q[];
+      const groups = [...new Set(sheep.map((q) => q.group))].map((g) => sheep.filter((q) => q.group === g));
+      expect(groups.map((g) => g.length), `seed ${seed}`).toEqual([...GOLD_RUSH_GROUPS]);
+      const mid = (g: Q[]) => ({ x: g.reduce((a, q) => a + q.pos.x, 0) / g.length, y: g.reduce((a, q) => a + q.pos.y, 0) / g.length });
+      const mids = groups.map(mid);
+      groups.forEach((g, k) => {
+        expect(g.filter((q) => q.kind === 'golden').length, `seed ${seed} group ${k}`).toBe(1);
+        expect(g.every((q) => q.kind === 'golden' || q.kind === 'ewe')).toBe(true);
+        expect(g.every((q) => !q.wanderer)).toBe(true);
+        // the three stand apart: every sheep is nearer its own group's middle than any other's
+        for (const q of g) for (let j = 0; j < 3; j++) if (j !== k) expect(Math.hypot(q.pos.x - mids[k]!.x, q.pos.y - mids[k]!.y), `seed ${seed}`).toBeLessThan(Math.hypot(q.pos.x - mids[j]!.x, q.pos.y - mids[j]!.y));
+      });
+      const again = new Session('golden', seed).sim.sheep as Q[];
+      expect(again.map((q) => `${q.kind}@${q.pos.x.toFixed(2)}`)).toEqual(sheep.map((q) => `${q.kind}@${q.pos.x.toFixed(2)}`));
+    }
+    const s = new Session('golden', 42);
+    s.setDemo(true);
+    s.runTicks(600); // plays without a throw
+    expect(s.tick).toBe(600);
+    // the ordinary pasture is untouched: no fixed groups, no golden ewe per group
+    expect(modeParams('pasture', 7)).toMatchObject({ spawnGroupLarge: 0, spawnGroupMedium: 0, spawnGroupSmall: 0, goldenPerGroup: 0 });
   });
 
   it('the start menu has two main games', () => {

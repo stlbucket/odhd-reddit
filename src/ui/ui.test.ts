@@ -51,7 +51,7 @@ describe('format', () => {
   it('labels commands as the pad flashes them', () => {
     expect(commandLabel('away', 'come_by', {})).toBe('COME BY');
     expect(commandLabel('away', 'come_by', { easy: true })).toBe('COME EASY');
-    expect(commandLabel('easy', 'walk_on', {})).toBe('SHOVE');
+    expect(commandLabel('easy', 'walk_on', {})).toBe('WALK ON'); // the shove went 2026-11-21: a plain walk on from easy is a walk on
     expect(commandLabel('easy', 'walk_on', { impulse: 'bark' })).toBe('BARK');
     expect(commandLabel('walk_on', 'walk_on', { impulse: 'bark' })).toBe('WALK ON');
     expect(commandLabel('x', 'lie_down', { side: -1 })).toBe('LEFT DOWN');
@@ -313,6 +313,8 @@ describe('sheep guide', () => {
   it('says how many each mode carries', () => {
     expect(sheepGuide(modeParams('jerky', 1))[1]!.often).toBe('2–3 in every flock');
     expect(sheepGuide(modeParams('competition', 1))[1]!.often).toBe('not on this course');
+    expect(sheepGuide(modeParams('golden', 1))[1]!.often).toBe('one in every group');
+    expect(sheepGuide(modeParams('golden', 1))[2]!.often).toBe('not on this course');
   });
 });
 

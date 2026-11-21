@@ -37,8 +37,10 @@ export function sheepGuide(p: P): GuideEntry[] {
   const off = p.course === 'competition' || p.specials === false;
   /** A one-kind game (sim `flockKind`): the flock is all this kind. */
   const one = typeof p.flockKind === 'string' && p.flockKind !== 'mixed' ? p.flockKind : '';
+  /** Gold Rush (sim `goldenPerGroup`): that many golden ewes in every group, and no other special. */
+  const perGroup = Math.round(num(p, 'goldenPerGroup'));
   const often = (chance: string): string =>
-    one ? (chance === `${one}Chance` ? (one === 'lamb' ? 'one beside every ewe' : 'every sheep in the flock') : 'not on this course') : off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
+    perGroup > 0 && !one ? (chance === 'goldenChance' ? `${perGroup === 1 ? 'one' : perGroup} in every group` : 'not on this course') : one ? (chance === `${one}Chance` ? (one === 'lamb' ? 'one beside every ewe' : 'every sheep in the flock') : 'not on this course') : off ? 'not on this course' : hi > 0 ? `${Math.min(lo, hi) === hi ? hi : `${Math.min(lo, hi)}–${hi}`} in every flock` : `${Math.round(num(p, chance) * 100)}% of courses, one at most`;
   const about: Record<string, { look: string; chance: string; mult: string; text: (m: string) => string }> = {
     golden: { look: 'gold wool', chance: 'goldenChance', mult: 'goldenMult', text: (m) => `Worth ${m} an ordinary sheep, on top of the calm and chain multipliers. She behaves like any other ewe, so the only trick is to pen her quietly.` },
     lamb: { look: 'ordinary wool, much smaller, beside its mother', chance: 'lambChance', mult: 'lambMult', text: (m) => `Stays close to its mother and follows her in. Worth ${m} when it goes through the gate right behind her, so move the ewe and the lamb comes too.` },

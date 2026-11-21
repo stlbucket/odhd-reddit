@@ -35,7 +35,7 @@ export interface FlashOpts {
 export function commandLabel(current: string, cmd: string, opts: FlashOpts = {}): string {
   if (cmd === 'battle_stations') return 'BATTLE STATIONS';
   if (cmd === 'bark' || cmd === 'shove' || cmd === 'stand') return cmd.toUpperCase(); // the verbs of their own (owner 2026-11-19); the shepherd's COMMAND_LINES keys
-  if (cmd === 'walk_on' && current === 'easy' && opts.push !== false) return ({ bark: 'BARK', lean: 'LEAN' } as Record<string, string>)[opts.impulse ?? ''] ?? 'SHOVE'; // E3: walk-on from easy is an impulse
+  if (cmd === 'walk_on' && current === 'easy' && opts.push !== false && opts.impulse) return ({ bark: 'BARK', lean: 'LEAN' } as Record<string, string>)[opts.impulse] ?? 'SHOVE'; // E3: a flavoured walk-on from easy is an impulse; a plain one is a walk on (the shove went 2026-11-21)
   if (cmd === 'come_by') return opts.easy ? 'COME EASY' : 'COME BY';
   if (cmd === 'away') return opts.easy ? 'AWAY EASY' : 'AWAY';
   if (cmd === 'lie_down') return (opts.side ?? 0) < 0 ? 'LEFT DOWN' : (opts.side ?? 0) > 0 ? 'RIGHT DOWN' : 'LIE DOWN';

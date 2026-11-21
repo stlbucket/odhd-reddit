@@ -201,6 +201,12 @@ export class Session {
     return !!this.sim.heelNip();
   }
 
+  /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius) and meets her. False: there is none. */
+  comeIn(): boolean {
+    if (this.mode === 'assault') assaultStandDown();
+    return !!this.sim.comeIn();
+  }
+
   /** Battle stations is live (assault). */
   get battle(): boolean {
     return this.mode === 'assault' && !!assault.battle;

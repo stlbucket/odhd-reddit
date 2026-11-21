@@ -139,6 +139,10 @@ export class App {
       ev.preventDefault();
       this.heelNip();
     });
+    this.pad.comeInBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.comeIn();
+    });
     // the stand-off game: the whole panel is the button, and it answers on the press, not the release (it is a timing game)
     $(doc, 'standoff').addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -314,6 +318,11 @@ export class App {
     this.pad.flash(bit ? 'HEEL NIP' : 'NOTHING TO NIP');
   }
 
+  /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius). */
+  comeIn(): void {
+    if (this.s.comeIn()) this.pad.flash('COME IN');
+  }
+
   /** The stand-off game's bar: shown while a ram stands the dog off, the marker where the sim's bar is; each result is called out, a nip that lands squeals. */
   private standoffFrame(): void {
     const sim = this.s.sim;
@@ -321,7 +330,9 @@ export class App {
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
-    this.pad.showNip(so ? on && so.phase === 'bar' : sim.nipTarget() >= 0);
+    const nip = so ? on && so.phase === 'bar' : sim.nipTarget() >= 0;
+    this.pad.showNip(nip);
+    this.pad.showComeIn(!nip && !this.startOpen && sim.comeInTarget() >= 0); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
     if (!so) {
       // a special sheep with no game of its own yet, inside the dog's interaction radius: the close-up says who she is
       const it = sim.interaction as { kind: string } | null;
@@ -455,6 +466,7 @@ export class App {
         p: () => this.togglePause(),
         m: () => this.settings.toggleMute(),
         n: () => this.heelNip(),
+        i: () => this.comeIn(),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
         // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).

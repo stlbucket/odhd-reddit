@@ -42,6 +42,7 @@ export class FlockSim {
       impulse: null, impulseFactor: 1, nip: null,
       flankEasy: false, lieSide: 0, // POC-v10 variants: C11 gentle flank / D4 offset down
       avoidSide: 0,                 // which way round the obstacle he is currently skirting (0 = clear)
+      comeIn: null,                 // owner 2026-11-21: Come In ({i: the golden ewe, t}), null when none
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
@@ -439,6 +440,7 @@ export class FlockSim {
   setCommand(cmd: any, opts: any = {}) {
     const d = this.dog, g = this.gcm, p = this.p
     if (!COMMANDS.has(cmd)) cmd = 'that_ll_do'  // unknown verb (e.g. the retired 'stand') → recall, never a phantom state
+    if (cmd !== 'bark') this.dropComeIn() // any other command calls a Come In off
     // BARK (owner 2026-11-19): a one-shot startle burst — every sheep within
     // barkRadius feels a barkSpike of threat fading over barkBurst (flee()),
     // eye cone or not. The dog keeps doing what he was doing.
@@ -521,7 +523,9 @@ export class FlockSim {
     // the dog fires a brief envelope and stays in easy (POC-v6 I4; was
     // stand). Flavor named by the caller (§3 modifiers): shove / bark / lean.
     // The shepherd pad's walk on is always the full drive: it sends {push: false} (owner 2026-11-20).
-    if (cmd === 'walk_on' && d.command === 'easy' && opts.push !== false) {
+    // Owner 2026-11-21: the shove is gone from the game. A plain walk on from easy is the full drive on
+    // either pad; only a caller that names a flavour (`opts.impulse`) still fires the envelope.
+    if (cmd === 'walk_on' && d.command === 'easy' && opts.push !== false && opts.impulse) {
       const f = opts.impulse || 'shove'
       const K: any = ({ shove: ['shoveMult', 'shoveDur', 'shoveDecay'],
                   bark: ['barkMult', 'barkDur', 'barkDecay'],
@@ -609,7 +613,7 @@ export class FlockSim {
   // has held its ground for standOffWait under a working dog (`defy`, flee()).
   nipTarget() {
     const p = this.p, d = this.dog
-    if (this.run.finished || d.nip) return -1
+    if (this.run.finished || d.nip || d.comeIn) return -1 // (a golden ewe held for a Come In is his to meet, not to nip)
     if (this.interaction && !this.standoff) return -1 // a special sheep with no game of its own is being met: nothing to nip
     let best = -1, bestD = p.heelNipReach
     for (let i = 0; i < this.sheep.length; i++) {
@@ -723,6 +727,40 @@ export class FlockSim {
     const r = this.playRect()
     s.pos.x = Math.max(r.x0, Math.min(r.x1, s.pos.x)); s.pos.y = Math.max(r.y0, Math.min(r.y1, s.pos.y))
   }
+  // COME IN (owner 2026-11-21): a golden ewe no longer triggers her interaction
+  // by being inside interactionRadius. While one is inside comeInRadius() of him
+  // (two thirds of his pressure radius: R_flee × comeInRadiusFrac; the view draws it as a
+  // gold ring) the pad offers Come In: comeInTarget() is the nearest such ewe (-1: none). Pressed, she
+  // turns to face him and holds, he goes straight in on her at comeInSpeed
+  // (stepDog), and at interactionRadius the interaction starts as before
+  // (updateStandoff). Any command calls it off, and so does comeInTimeout.
+  comeInRadius() { return this.p.R_flee * this.p.comeInRadiusFrac }
+  comeInTarget() {
+    const d = this.dog
+    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.comeIn) return -1
+    let best = -1, bestD = this.comeInRadius()
+    for (let i = 0; i < this.sheep.length; i++) {
+      const s = this.sheep[i]
+      if (s.kind !== 'golden' || s.through || s.down || s.lost) continue
+      const dd = vec2.dist(s.pos, d.pos)
+      if (dd <= bestD) { bestD = dd; best = i }
+    }
+    return best
+  }
+  comeIn() {
+    const i = this.comeInTarget()
+    if (i < 0) return false
+    const d = this.dog, s = this.sheep[i]
+    s.stand = true; s.standLie = 0; s.standFace = 0
+    d.comeIn = { i, t: 0 }; d.shove = null; d.back = null; d.impulse = null
+    this.countCommand('come_in') // Quiet Hand / Few words: a command like any other
+    return true
+  }
+  dropComeIn() {
+    const c = this.dog.comeIn, s = c ? this.sheep[c.i] : null
+    if (s) s.stand = false
+    this.dog.comeIn = null
+  }
   endStandoff() { // ends the interaction, whichever kind it was
     const it = this.interaction, s = it && !this.standoff ? this.sheep[it.i] : null
     if (s) { s.stand = false; s.met = true }
@@ -786,11 +824,22 @@ export class FlockSim {
       }
       return
     }
+    if (d.comeIn) { // Come In: the golden ewe holds while he closes; inside the radius her interaction starts
+      const c = d.comeIn, s = this.sheep[c.i]
+      c.t += dt
+      if (this.run.finished || !s || s.through || s.down || s.lost || c.t > p.comeInTimeout) return this.dropComeIn()
+      s.stand = true
+      if (vec2.dist(s.pos, d.pos) <= R) {
+        d.comeIn = null; s.standLie = 0; s.standFace = 0
+        this.interaction = { i: c.i, kind: s.kind, t: 0 }
+      }
+      return
+    }
     if (this.standoffCool > 0 || this.run.finished || d.nip) return
     let best = -1, bestD = R // nothing starts before the sheep is inside the dog's interaction radius
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (s.kind === 'ewe' || s.through || s.down || s.lost) continue
+      if (s.kind === 'ewe' || s.kind === 'golden' || s.through || s.down || s.lost) continue // (a golden ewe's is started by Come In)
       if (s.kind === 'ram' ? !(p.standoffPeriod > 0) || !(s.stand || s.defy) : s.met) continue // the ram must be standing him off; the rest must have left since last time
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
@@ -1174,6 +1223,17 @@ export class FlockSim {
     const p = this.p, n = this.sheep.length
     for (const s of this.sheep) { s.kind = 'ewe'; s.mother = -1 }
     this.bellIdx = -1; this.bellIdxs = null // bellIdxs: every bellwether, when a flock has several (assignSpecialsEach)
+    if (p.goldenPerGroup > 0 && !this.compPath) { // Gold Rush (owner 2026-11-21): every spawn group has its golden ewes, the rest are plain
+      const rnd = makePRNG((seed ^ 0x2545f491) >>> 0), groups = new Map()
+      this.sheep.forEach((s: any, i: any) => { if (!groups.has(s.group)) groups.set(s.group, []); groups.get(s.group).push(i) })
+      for (const members of groups.values()) {
+        for (let c = 0; c < p.goldenPerGroup && members.length; c++) {
+          const s = this.sheep[members.splice(Math.floor(rnd() * members.length) % members.length, 1)[0]]
+          s.kind = 'golden'; s.wanderer = false // she stays with her group
+        }
+      }
+      return
+    }
     if (p.flockKind && p.flockKind !== 'mixed') { // the one-kind games (owner 2026-11-21): the whole flock is that special
       if (p.flockKind === 'lamb') { // …a lamb is nothing without its mother: every ewe has one beside her
         const rnd = makePRNG((seed ^ 0x2545f491) >>> 0), r = this.playRect()
@@ -1719,9 +1779,13 @@ export class FlockSim {
 
   spawn(count?: any, keepRun?: any) {
     const r = this.playRect()
-    const p = this.p, n = count === undefined ? p.sheepCount : Math.max(1, Math.round(count))
-    const gt = this.gate
+    const p = this.p
     const comp = this.compPath
+    // Gold Rush (owner 2026-11-21): the flock is exactly the fixed groups (large, medium, small), not a draw
+    // from sheepCount. A wave (an explicit count) and a competition flock keep the ordinary draw.
+    const fixed = count === undefined && !comp ? [p.spawnGroupLarge, p.spawnGroupMedium, p.spawnGroupSmall].map((v: any) => Math.round(v || 0)).filter((v: any) => v > 0) : []
+    const n = fixed.length ? fixed.reduce((a: any, b: any) => a + b, 0) : count === undefined ? p.sheepCount : Math.max(1, Math.round(count))
+    const gt = this.gate
     this.layout = comp ? 'competition' : this.pickLayout()
     const sampler: any = comp ? { sample: () => ({ x: comp.start.x, y: comp.start.y }), ok: () => true, start: () => ({ x: comp.start.x, y: comp.start.y }) } : this.makeSampler(this.layout)
     if (comp) { this.holes = []; this.focus = null }
@@ -1737,6 +1801,7 @@ export class FlockSim {
     // from sheepCount (draw until the herd is exhausted).
     const sizes = []
     if (comp) sizes.push(n) // CC5: one group
+    else if (fixed.length) sizes.push(...fixed) // no draw: the sizes are given
     else for (let left = n; left > 0;) {
       const s = 1 + Math.floor(this.rng() * Math.min(p.clusterSizeMax, left))
       sizes.push(s); left -= s
@@ -1762,7 +1827,9 @@ export class FlockSim {
     }
     this.sheep = []
     for (let g = 0; g < sizes.length; g++) {
-      for (let m = 0; m < sizes[g]; m++) this.spawnSheep(seeds[g], g, p, r)
+      // a fixed group bigger than the ordinary ten stands on a wider disc, so its sheep are no closer packed
+      const spread = fixed.length ? p.clusterSpread * Math.max(1, Math.sqrt(sizes[g] / 10)) : p.clusterSpread
+      for (let m = 0; m < sizes[g]; m++) this.spawnSheep(seeds[g], g, p, r, spread)
     }
     // ideal path (line axis): start → gate mouth → pen center. Start is the
     // archetype's own vertex (beside-gate: spawn-region center) or, when the
@@ -1807,12 +1874,12 @@ export class FlockSim {
     s.idle = true
   }
 
-  spawnSheep(seed: any, group: any, p: any, r: any) {
+  spawnSheep(seed: any, group: any, p: any, r: any, spread: any = p.clusterSpread) {
     const clamp = (v: any, lo: any, hi: any) => Math.max(lo, Math.min(hi, v))
     const boldness = clamp(this.gauss(p.boldMean, p.boldSd), 0, 1)
     // uniform disc jitter — bounded (≤ clusterSpread), so adjacent groups can't
     // chain into one cluster the way gaussian tails would
-    const jAng = this.rng() * Math.PI * 2, jRad = p.clusterSpread * Math.sqrt(this.rng())
+    const jAng = this.rng() * Math.PI * 2, jRad = spread * Math.sqrt(this.rng())
     const pos = {
       x: clamp(seed.x + Math.cos(jAng) * jRad, r.x0, r.x1),
       y: clamp(seed.y + Math.sin(jAng) * jRad, r.y0, r.y1),
@@ -2359,6 +2426,19 @@ export class FlockSim {
     }
 
     // Obstacles: a target that falls inside a stand / rock moves to its edge,
+    // Come In (owner 2026-11-21): straight in on the golden ewe, to just inside
+    // his interaction radius, where her interaction starts (updateStandoff).
+    let coming = false
+    if (d.comeIn && !nipping && !this.interaction) {
+      const s = this.sheep[d.comeIn.i]
+      if (s) {
+        const gap = vec2.dist(d.pos, s.pos), stop = p.interactionRadius * 0.9
+        d.target = gap > stop ? vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap)) : { x: d.pos.x, y: d.pos.y }
+        d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+        d.atHeel = false
+        coming = true
+      }
+    }
     // and the heading below bends round whatever blocks the way there.
     if (this.solids().length) this.pushOut(d.target, p.L + 2)
     // arrive-seek: slow within arriveR so the orbit doesn't jitter / overshoot
@@ -2373,13 +2453,14 @@ export class FlockSim {
     const vmax = nipping ? p.dogVMax * 1.5 // the dive
                : creeping ? p.standoffCreep // the stand-off game: the slow creep in
                : soMove > 0 ? soMove // …and after a stomp, off the ram and back on to him
+               : coming ? p.comeInSpeed // Come In: straight in on the golden ewe
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
-    const speed = dist < arriveR && !nipping && !creeping && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
+    const speed = dist < arriveR && !nipping && !creeping && !coming && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
     const dir = dist > 0.5 && this.solids().length ? this.dogDetour(d.pos, vec2.norm(to), dist) : vec2.norm(to)
     d.vel = dist > 0.5 ? vec2.scale(dir, Math.min(speed, dist / dt))
                        : { x: 0, y: 0 }

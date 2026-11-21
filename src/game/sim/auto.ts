@@ -141,12 +141,6 @@ export class AutoHandler {
         return this.issue(sim, o.penCmd, null, 'they are filing in — ' + (o.penCmd === 'lie_down' ? 'lie down' : 'that\'ll do') + ', let them walk')
       }
       if (atPen(o.easyFromPen)) return this.issue(sim, 'easy', null, 'at the pen — easy')
-      // from easy, walk-on is the E3 shove (the sim resumes walk-on by itself if the shove got them moving) — the same tap a player gives
-      if (d.command === 'easy') {
-        if (d.impulse) { this.say = 'shove — get them moving'; return }
-        sim.setCommand('walk_on'); this.heldT = 0; this.issued++; this.say = 'behind them — walk on to ' + what
-        return
-      }
       return this.issue(sim, 'walk_on', null, 'behind them — walk on to ' + what)
     }
 

@@ -93,6 +93,11 @@ body.drawer-closed #controls { position: relative; }
 /* heel nip: floats just off the left of the grid's third row while a nip can happen (pad.ts places it) */
 #nip-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
 #nip-btn[hidden] { display: none; }
+/* come in: the nip button's place and size, in gold, while a golden ewe is inside his Come In ring (two thirds of his pressure radius) */
+#come-in-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #2a1c00; background: #d9a514; border: 1px solid #ffe28a; animation: come-in-flash 0.45s ease-in-out infinite alternate; }
+#come-in-btn[hidden] { display: none; }
+#come-in-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+@keyframes come-in-flash { from { background: #b88a0c; box-shadow: none; } to { background: #f5c230; box-shadow: 0 0 12px 3px rgba(245, 194, 48, 0.65); } }
 #nip-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
 @keyframes nip-flash { from { background: #8a4410; box-shadow: none; } to { background: #ff8a1f; box-shadow: 0 0 12px 3px rgba(255, 138, 31, 0.65); } }
 /* the stand-off game: the feint → nip bar, bottom centre, while a ram stands the dog off (app.ts moves the marker) */
@@ -158,9 +163,9 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #controls .pad { --pad-row: 30px; gap: 3px; }
   #controls button { font-size: 9px; height: 30px; padding: 1px 2px; border-radius: 15px; }
   #controls { --pad-g: 3px; }
-  #controls button kbd, #nip-btn kbd, #cam-hint { display: none; }
+  #controls button kbd, #nip-btn kbd, #come-in-btn kbd, #cam-hint { display: none; }
   #controls .pressure { gap: 3px; } #controls .pressure i { width: 13px; height: 13px; }
-  #nip-btn { font-size: 16px; border-radius: 14px; }
+  #nip-btn, #come-in-btn { font-size: 16px; border-radius: 14px; }
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
@@ -168,7 +173,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
    The dog pad sits a little in from the top and the far edge: flush against them its top row is in the screen's edge-swipe strip and rounded corner, and cannot be hit. */
 html.installed :is(#cam-group, #center-stack, #side, #start-menu > *, #install-pop .box, #diag-pop .box) { zoom: var(--ui-zoom, 1); }
-html.installed #nip-btn { font-size: calc(22px * var(--ui-zoom, 1)); }
+html.installed :is(#nip-btn, #come-in-btn) { font-size: calc(22px * var(--ui-zoom, 1)); }
 /* How much of the safe area is kept clear: part of it in a browser tab (the long-standing look there); all of it in the installed app, where the page runs edge to edge under the island. */
 html { --il: 0px; --ir: 0px; --island-k: 0.45; }
 html.installed { --island-k: 1; }

@@ -88,6 +88,11 @@ const heelNip: Control = {
   text: 'Only offered while a sheep has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row. A stubborn ram makes a game of it: the camera closes in on the two of them and a bar sweeps from feint to nip and back. Press with the marker in the green and the dog nips his heel: he squeals and runs. In the thin red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram turns and trots off.',
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
 };
+const comeIn: Control = {
+  cmd: 'come_in', html: 'come <span class="w2">in</span>', name: 'Come in', keys: 'I',
+  what: 'go in on a golden ewe and meet her',
+  text: 'Only offered while a golden ewe is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and the camera closes in on the pair. Any other command calls it off. The button only appears while there is a golden ewe in reach: it flashes gold where the nip button shows.',
+};
 const battle: Control = {
   cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
   what: 'Assault only: man a fence gun',
@@ -95,7 +100,7 @@ const battle: Control = {
 };
 
 /** Under the grid on both pads (static buttons in index.html). */
-export const COMMON: Control[] = [thatllDo, heelNip, battle];
+export const COMMON: Control[] = [thatllDo, heelNip, comeIn, battle];
 
 const ARCADE: Pad = {
   id: 'arcade',
@@ -115,7 +120,7 @@ const ARCADE: Pad = {
     {
       cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
       what: 'the slow drive',
-      text: 'Walk on at about half pace. The dog still pushes the flock toward the pen, but slowly, which keeps stress down and stops a rush at the gate. Tap walk on while he is on easy for a short push without leaving easy.',
+      text: 'Walk on at about half pace. The dog still pushes the flock toward the pen, but slowly, which keeps stress down and stops a rush at the gate.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'easy']], secs: 9 },
     },
     {

@@ -39,7 +39,9 @@ export class PadUI {
   readonly nipBtn: HTMLButtonElement;
   /** A command button of the grid (the first of its third row): the nip button is sized from it. */
   private nipAnchor: HTMLElement | null = null;
-  private nipAt = '';
+  /** Come In: in the nip button's place while a golden ewe is inside his Come In ring (two thirds of his pressure radius). */
+  readonly comeInBtn: HTMLButtonElement;
+  private readonly placed = new Map<HTMLElement, string>();
 
   constructor(
     private readonly doc: Document,
@@ -58,6 +60,7 @@ export class PadUI {
     this.scoreBtn.addEventListener('click', () => opts.reopenScore());
     this.padEl = doc.querySelector('#controls .pad') as HTMLElement;
     this.nipBtn = doc.getElementById('nip-btn') as HTMLButtonElement;
+    this.comeInBtn = doc.getElementById('come-in-btn') as HTMLButtonElement;
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -83,7 +86,7 @@ export class PadUI {
     }
     const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
-    this.nipAt = '';
+    this.placed.clear();
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     if (!save) return;
@@ -255,7 +258,15 @@ export class PadUI {
 
   /** The nip button is only up while a nip can happen: two command buttons wide and two high, beside the grid on the side away from the screen's edge, bottoms level. */
   showNip(on: boolean): void {
-    const btn = this.nipBtn;
+    this.place(this.nipBtn, on);
+  }
+
+  /** Come In takes the nip button's place and size (the two are never up together: app.ts gives the nip the place). */
+  showComeIn(on: boolean): void {
+    this.place(this.comeInBtn, on);
+  }
+
+  private place(btn: HTMLButtonElement, on: boolean): void {
     btn.hidden = !on;
     const cell = on ? this.nipAnchor?.getBoundingClientRect() : null;
     if (!cell) return;
@@ -269,8 +280,8 @@ export class PadUI {
     const x = Math.round(padLeft ? grid.right + gapX : grid.left - gapX - w);
     const y = Math.round(grid.bottom - h);
     const at = `${x},${y},${w},${h}`;
-    if (at === this.nipAt) return;
-    this.nipAt = at;
+    if (at === this.placed.get(btn)) return;
+    this.placed.set(btn, at);
     btn.style.left = `${x}px`;
     btn.style.top = `${y}px`;
     btn.style.width = `${w}px`;

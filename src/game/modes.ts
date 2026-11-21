@@ -7,8 +7,9 @@ import { buildParams, SETTINGS } from './sim';
  *   assault      3d-assault.html: the pasture plus wolf-mortar teams (sim/assault.ts)
  *   jerky        Sheep Jerky (owner 2026-11-20): the pasture with two or three of every special sheep in the flock
  *   standoff     Standoff City (owner 2026-11-21): the pasture with a flock of twenty rams and nothing else, there to test the stand-off game: every ram is a loner and stands the dog off readily
- *   golden, lamb, black, bell, yearling
- *                the same shape for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
+ *   golden       Gold Rush (owner 2026-11-21): the pasture with three groups of sheep, one large, one medium, one small, and one golden ewe in each
+ *   lamb, black, bell, yearling
+ *                the same shape as standoff for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
  *                (lamb: ten ewes, a lamb beside each). Each is to get a game of its own, as the rams have the stand-off.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
@@ -50,9 +51,11 @@ export interface ModeInfo {
 }
 
 /** The one-kind games: the special sheep the whole flock is (sim `flockKind`). */
-export const MODE_KIND: Partial<Record<Mode, string>> = { standoff: 'ram', golden: 'golden', lamb: 'lamb', black: 'black', bell: 'bell', yearling: 'yearling' };
+export const MODE_KIND: Partial<Record<Mode, string>> = { standoff: 'ram', lamb: 'lamb', black: 'black', bell: 'bell', yearling: 'yearling' };
 /** How many sheep a one-kind game's flock has. */
 export const KIND_FLOCK = 20;
+/** Gold Rush: the sizes of its three groups, large, medium and small. Each has one golden ewe in it. */
+export const GOLD_RUSH_GROUPS = [24, 12, 6] as const;
 
 /** The start menu's cards (web/sheep/index.html, without the 2D page). */
 export const MODE_INFO: Record<Mode, ModeInfo> = {
@@ -92,7 +95,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   golden: {
     icon: '🪙',
     title: 'Gold Rush',
-    blurb: 'Twenty golden ewes, every one worth five ordinary sheep. Pen them quietly. Their own game is on its way.',
+    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Their own game is on its way.',
     go: 'play Gold Rush →',
   },
   lamb: {
@@ -141,6 +144,15 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
     p.ramStandRelease = 200;
     p.ramStandWait = 1; // ready to stand again sooner after a game
     p.standoffGap = 1;
+  }
+  if (mode === 'golden') {
+    // Gold Rush (owner 2026-11-21): three groups, one large, one medium, one small, and one golden ewe in each.
+    [p.spawnGroupLarge, p.spawnGroupMedium, p.spawnGroupSmall] = GOLD_RUSH_GROUPS;
+    p.sheepCount = GOLD_RUSH_GROUPS.reduce((a, b) => a + b, 0);
+    p.goldenPerGroup = 1;
+    p.spawnLayout = 'whole-pasture'; // anywhere in the field: the other layouts huddle the groups together
+    p.clusterMinGap = 260; // the three stand well apart, so they read as three
+    p.wandererFrac = 0; // nobody drifts off: a group stays a group until the dog works it
   }
   if (mode === 'jerky') {
     p.specials = true;
