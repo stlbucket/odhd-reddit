@@ -42,6 +42,7 @@ export class FlockSim {
       impulse: null, impulseFactor: 1, nip: null,
       flankEasy: false, lieSide: 0, // POC-v10 variants: C11 gentle flank / D4 offset down
       avoidSide: 0,                 // which way round the obstacle he is currently skirting (0 = clear)
+      take: -1,                     // owner 2026-11-21: Take this (the golden ewe he works alone, her index), -1 when none
       comeIn: null,                 // owner 2026-11-21: Come In ({i: the golden ewe, t}), null when none
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
@@ -499,7 +500,7 @@ export class FlockSim {
     // flanks and drives are computed round (step) — until it rejoins the rest
     // or he is told to look back again. False: nobody is left behind.
     if (cmd === 'look_back') {
-      if (d.work) d.work = null
+      if (d.work) { d.work = null; d.take = -1 }
       else {
         const idx: any[] = []
         this.sheep.forEach((s: any, i: any) => { if (!s.through && !s.down && !s.lost) idx.push(i) })
@@ -509,13 +510,7 @@ export class FlockSim {
         if (pick < 0) return false
         d.work = new Set(idx.filter((i: any) => labels.get(i) === pick).map((i: any) => this.sheep[i]))
       }
-      this.gcm = this.computeGCM(); this.computeHull()
-      const ng = this.gcm
-      d.flankAngle = Math.atan2(d.pos.y - ng.y, d.pos.x - ng.x) // a live flank picks the new flock up from where he stands
-      d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.flankWaypoint = false; d.parkT = 0; d.handoff = null
-      d.driveDist = p.R_drive; d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
-      d.back = null; d.shove = null; d.nip = null
-      this.fullPace()
+      this.reworkFlock()
       this.countCommand(cmd)
       return
     }
@@ -621,36 +616,40 @@ export class FlockSim {
       if (!(s.stand || s.defy) || s.through || s.down || s.lost) continue
       if (s.kind === 'ram' && this.standoffCool > 0) continue // a ram is the stand-off game's: no quick nip in the gap between two games
       const dd = vec2.dist(s.pos, d.pos)
-      if (s.kind === 'ram' && p.standoffPeriod > 0 && dd > p.interactionRadius) continue // …nor from outside the dog's interaction radius, where his game cannot start yet
+      if (s.kind === 'ram' && p.standoffPeriod > 0 && dd > this.ramReach()) continue // …nor from further off than his game starts (startsRam)
       if (dd <= bestD) { bestD = dd; best = i }
     }
     return best
   }
 
-  // THE INTERACTION RADIUS (owner 2026-11-21): a special sheep (any kind but
-  // 'ewe') inside interactionRadius of the dog triggers its interaction with him.
+  // THE INTERACTION (owner 2026-11-21): a special sheep (any kind but 'ewe')
+  // triggers its confrontation with the dog by its kind's OWN rule (WHAT STARTS A
+  // CONFRONTATION, below: startsRam, startsLamb, …; the golden ewe's is Come In).
   // `interaction` is null between them: { i: the sheep, kind, t: s so far }. The
   // view closes in on the pair while it is set. The ram's interaction is the
-  // stand-off game below. The other kinds have no game yet: the sheep is rooted
+  // stand-off game below, the golden ewe's is the turn. The other kinds have no game yet: the sheep is rooted
   // facing him (`stand`) and the dog holds with his eye on her for
   // interactionHold; she is then `met`, and triggers nothing more until she has
   // been outside the radius again. standoffGap separates any two interactions.
   //
   // THE STAND-OFF GAME (owner 2026-11-21): a RAM standing the dog off (his stand,
-  // or holding his ground for standOffWait) inside the dog's interactionRadius
-  // starts it. A dog nearer than standoffStartLens body
-  // lengths is put back to that distance as it starts. He then creeps in on the
+  // or holding his ground for standOffWait) inside half the dog's pressure radius
+  // (R_flee × standoffStartFrac, startsRam) starts it. The dog first closes quickly
+  // to standoffStartLens body lengths of him (phase 'close': no bar yet, the ram
+  // rooted), and the ceremony begins there. A dog nearer than that is put back to
+  // that distance as it starts. He then creeps in on the
   // ram at standoffCreep, crouched (`crouch`, for the view), until he is
   // standoffCreepTo px from him, and stays crouched there; the ram is rooted, and a bar sweeps
   // feint (0) → nip (100) and back every standoffPeriod. It starts at a random
   // point of that sweep each time (standoffRandomStart). The heel-nip press reads
   // the bar:
-  //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram runs flat out (heelNipDur); +standoffNipPoints when the bite lands
+  //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram BOLTS if the stomp band was already rushing (the dog all the way in), or goes off at a FAST TROT if the nip was early (driveOff); +standoffNipPoints when the bite lands
   //   ≥ so.stompAt       STOMP  a near miss (the ram never hits him); −standoffStompCost. The dog gets off him,
   //                             back to standoffBackoff px outside the radius ('stomp'), and walks straight back
   //                             on to him ('walk'). At the radius, standoffRematch of the time the ram stands
   //                             him off again (a new bar); otherwise he bolts, flat out ('bolt')
-  //   below              FEINT  the ram turns and trots off (ramYieldDur); −standoffFeintCost
+  //   below              FEINT  the ram turns and goes off at a SLOW TROT (driveOff); −standoffFeintCost
+  // All three die away fast, and each halves that ram's boldness (driveOff).
   // The stomp band grows as the dog creeps in: so.stompAt is standoffStompAt at
   // the distance the game started from (so.gap0) and standoffStompNear once he
   // has stopped. The nip band does not move. Once he has stopped (so.there) the
@@ -665,7 +664,7 @@ export class FlockSim {
   // (the view stays close), and no new game starts for standoffGap after one ends.
   // The rest of the field carries on; commands given meanwhile land, but the dog
   // only moves on them once the game is over. `standoff` is null between games:
-  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'walk'|'bolt'|'feint', pt: s in the phase, stomps, at: the bar when pressed, rear, hop: the ram's stomp (above), crouch: the dog is low to the ground (creeping in, then holding there), gap0: px between them at the start, stompAt: where the stomp band starts now }
+  //   { i: the ram, t: s of this sweep, phase: 'close'|'bar'|'nip'|'stomp'|'walk'|'bolt'|'feint', pt: s in the phase, stomps, at: the bar when pressed, rear, hop: the ram's stomp (above), crouch: the dog is low to the ground (creeping in, then holding there), gap0: px between them at the start, stompAt: where the stomp band starts now }
   // Each bar starts somewhere else (owner 2026-11-21): a random point of the sweep, going either way.
   standoffStart() { return this.p.standoffRandomStart && this.p.standoffPeriod > 0 ? this.rng() * this.p.standoffPeriod : 0 }
   standoffValue() {
@@ -697,7 +696,8 @@ export class FlockSim {
     if (!so || so.phase !== 'bar') return false
     const s = this.sheep[so.i]
     so.at = this.standoffValue(); so.phase = result; so.pt = 0; so.bit = 0; so.crouch = false
-    if (result === 'nip') this.dog.nip = { i: so.i, t: 0, sure: true }
+    so.early = !so.there // pressed while the dog was still creeping in, before the stomp band began its rush down the bar
+    if (result === 'nip') this.dog.nip = { i: so.i, t: 0, sure: true, early: so.early }
     else if (result === 'stomp') {
       so.stomps++; so.rear = 0; so.hop = 0
       const g = vec2.dist(this.dog.pos, s.pos) // the jump's line: at the dog, as he stands now
@@ -707,9 +707,25 @@ export class FlockSim {
       const m = this.standoffAt(s)
       this.fine('standoff', p.standoffFeintCost, m.x, m.y, 'FEINT −' + Math.round(p.standoffFeintCost), so.i, { zone: 'feint' }) // feint: he turns and trots off, as he does for a walk-on held on him
       s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false
-      s.yieldT = p.ramYieldDur; s.standCool = p.ramYieldDur + p.ramStandWait
+      this.driveOff(s, 'slow')
     }
     return true
+  }
+  // HOW A STAND-OFF SENDS THE RAM OFF (owner 2026-11-21). Three ways, by what the press was:
+  //   'bolt'  a nip once the stomp band is rushing down the bar (the dog has crept all the way in): the panic sprint
+  //   'fast'  an early nip, while the dog is still creeping in: the full trot
+  //   'slow'  a feint (or no press): the slow trot
+  // Each is a burst straight away from the dog that dies away fast: `offV` (px/s) starts at that pace and halves
+  // every standoffRunHalf, and it is over once it is under half a walk (flee(), and the speed cap in the step).
+  // Whichever it was, it takes the fight out of him: his boldness is multiplied by standoffBoldLoss (a half),
+  // for the rest of the run.
+  driveOff(s: any, kind: any) {
+    const p = this.p, full = p.vMax * p.trotSpeedMult
+    s.offKind = kind
+    s.offV = kind === 'bolt' ? p.vMax * p.panicMult : kind === 'fast' ? full : Math.min(full, p.trotSlowSpeed)
+    s.boldness *= p.standoffBoldLoss
+    s.yieldT = 0; s.nipT = 0; s.protest = 0
+    s.standCool = p.heelNipDur + p.ramStandWait
   }
   // The ram's stomp: up on his hind legs for the first 30% of standoffStompJumpT,
   // then the jump (eased), coming down on to all four as it ends.
@@ -737,11 +753,11 @@ export class FlockSim {
   comeInRadius() { return this.p.R_flee * this.p.comeInRadiusFrac }
   comeInTarget() {
     const d = this.dog
-    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.comeIn) return -1
+    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.comeIn || d.take >= 0) return -1 // (not while he has one taken)
     let best = -1, bestD = this.comeInRadius()
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (s.kind !== 'golden' || s.through || s.down || s.lost) continue
+      if (s.kind !== 'golden' || s.through || s.down || s.lost || s.turnT > 0 || s.boltT > 0) continue // (not while she is walking off or bolting from the last one)
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
     }
@@ -761,10 +777,156 @@ export class FlockSim {
     if (s) s.stand = false
     this.dog.comeIn = null
   }
+  // His working flock (`d.work`) has changed (look back, take this, leave it): the centre and
+  // perimeter are taken again, and whatever he was on picks the new flock up from where he stands.
+  reworkFlock() {
+    const p = this.p, d = this.dog
+    this.gcm = this.computeGCM(); this.computeHull()
+    const ng = this.gcm
+    d.flankAngle = Math.atan2(d.pos.y - ng.y, d.pos.x - ng.x) // a live flank picks the new flock up from where he stands
+    d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.flankWaypoint = false; d.parkT = 0; d.handoff = null
+    d.driveDist = p.R_drive; d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
+    d.back = null; d.shove = null; d.nip = null
+    this.fullPace()
+  }
+  // TAKE THIS (owner 2026-11-21): a golden ewe turned on the green is his to work alone. `d.take` is her
+  // index (-1: none) and `d.work` is her and nobody else, so every command is computed round her: the
+  // flanks circle her, the drives come in behind her, as look back does for a group left behind. Unlike
+  // look back it does not end when she is near the others again: it lasts until LEAVE IT (leaveIt(), the
+  // pad's button in the nip button's place), a look back, or she is penned, down or lost (pruneWork).
+  // No Come In is offered meanwhile. Leave it gives him the whole flock back.
+  takeThis(i: any) {
+    const d = this.dog, s = this.sheep[i]
+    if (!s || s.through || s.down || s.lost) return false
+    d.take = i; d.work = new Set([s])
+    this.reworkFlock()
+    return true
+  }
+  leaveIt() {
+    const d = this.dog
+    if (!(d.take >= 0)) return false
+    d.take = -1; d.work = null
+    this.reworkFlock()
+    this.countCommand('leave_it') // Quiet Hand / Few words: a command like any other
+    return true
+  }
+  // THE TURN (owner 2026-11-21): the golden ewe's confrontation, started by Come In
+  // (above) when he reaches interactionRadius. The view goes over the top of her,
+  // goldTurnShotLens body lengths of ground each way (about two dog lengths; north up, as the top camera).
+  // The dog moves to the corner of that shot nearest him and holds there (stepDog),
+  // his eye on her; she is rooted. A ring lies round her: goldTurnGreenFrac of it is
+  // green, centred on the way AWAY from her herdlet (the rest of her group; with no
+  // group left, the rest of the flock; with no flock, the dog), the rest is red. A
+  // marker goes round it once every goldTurnPeriod, from a random point, either way.
+  // turn() (the pad's Turn button) reads the marker:
+  //   green  TURN  she walks away from her herdlet for goldTurnWalkDur (turnT, flee()), and the dog takes her (TAKE THIS, above); +goldTurnPoints
+  //   red    BOLT  she bolts at her herdlet and on through it, flat out, for goldTurnBoltDur
+  //                (boltT); the herd does what it does by its own rules; −goldTurnCost
+  // No press for goldTurnTimeout is a bolt. The result is held for goldTurnShow, then
+  // the interaction ends. `goldTurn` is null between games:
+  //   { i: the ewe, pos: where she stood (the shot's and the ring's centre), r: the shot's radius (px), corner: where the dog holds,
+  //     green: the angle the green arc is centred on (rad, sim axes), a0: the marker's start, dir: ±1, t: s of sweep,
+  //     phase: 'ring'|'turn'|'bolt', pt: s in the phase, at: the marker's angle when it was settled }
+  herdletOf(i: any) { // the centre of the rest of sheep i's group still on the field, or null
+    const me = this.sheep[i]
+    let x = 0, y = 0, n = 0
+    for (let j = 0; j < this.sheep.length; j++) {
+      const q = this.sheep[j]
+      if (j === i || q.group !== me.group || q.through || q.down || q.lost) continue
+      x += q.pos.x; y += q.pos.y; n++
+    }
+    if (!n) for (let j = 0; j < this.sheep.length; j++) { // the last of her group: the rest of the flock is her herd
+      const q = this.sheep[j]
+      if (j === i || q.through || q.down || q.lost) continue
+      x += q.pos.x; y += q.pos.y; n++
+    }
+    return n ? { x: x / n, y: y / n } : null
+  }
+  startGoldTurn(i: any) {
+    const p = this.p, d = this.dog, s = this.sheep[i]
+    const h = this.herdletOf(i) || d.pos
+    const off = vec2.sub(s.pos, h)
+    const green = vec2.len(off) > 1e-6 ? Math.atan2(off.y, off.x) : this.rng() * 2 * Math.PI
+    const r = p.goldTurnShotLens * p.L, c = r * 0.72 // the corner: inside the shot's circle, a dog's length clear of the ring
+    const corner = { x: s.pos.x + (d.pos.x >= s.pos.x ? c : -c), y: s.pos.y + (d.pos.y >= s.pos.y ? c : -c) }
+    if (this.solids().length) this.pushOut(corner, p.L + 2)
+    const pr = this.playRect()
+    corner.x = Math.max(pr.x0, Math.min(pr.x1, corner.x)); corner.y = Math.max(pr.y0, Math.min(pr.y1, corner.y))
+    this.goldTurn = { i, pos: { x: s.pos.x, y: s.pos.y }, r, corner, green, a0: this.rng() * 2 * Math.PI, dir: this.rng() < 0.5 ? 1 : -1, t: 0, phase: 'ring', pt: 0, at: 0 }
+  }
+  goldTurnAngle() { // where the marker is on the ring (rad, sim axes)
+    const gt = this.goldTurn, per = this.p.goldTurnPeriod
+    if (!gt) return 0
+    return gt.phase !== 'ring' ? gt.at : gt.a0 + gt.dir * 2 * Math.PI * (per > 0 ? gt.t / per : 0)
+  }
+  goldTurnZone(a: any) { // 'green' | 'red': the arc angle `a` is on
+    const gt = this.goldTurn
+    if (!gt) return 'red'
+    let dv = (a - gt.green) % (2 * Math.PI)
+    if (dv > Math.PI) dv -= 2 * Math.PI
+    if (dv < -Math.PI) dv += 2 * Math.PI
+    return Math.abs(dv) <= Math.PI * this.p.goldTurnGreenFrac ? 'green' : 'red'
+  }
+  resolveGoldTurn(result: any) { // 'turn' | 'bolt'
+    const gt = this.goldTurn, p = this.p
+    if (!gt || gt.phase !== 'ring') return false
+    const s = this.sheep[gt.i]
+    gt.at = this.goldTurnAngle(); gt.phase = result; gt.pt = 0
+    s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false; s.protest = 0
+    if (result === 'turn') { // away from her herdlet, at a walk
+      s.turnDir = { x: Math.cos(gt.green), y: Math.sin(gt.green) }; s.turnT = p.goldTurnWalkDur
+      const n0 = this.scoreEvents.length
+      this.award('standoff', p.goldTurnPoints, s.pos.x, s.pos.y, 'TAKE THIS +' + Math.round(p.goldTurnPoints), gt.i)
+      if (this.scoreEvents.length > n0) this.scoreEvents[this.scoreEvents.length - 1].zone = 'nip'
+      else this.note('standoff', 'TAKE THIS', s.pos.x, s.pos.y, { zone: 'nip', i: gt.i })
+      this.takeThis(gt.i)
+    } else { // at her herdlet and on through it, flat out
+      s.turnDir = { x: -Math.cos(gt.green), y: -Math.sin(gt.green) }; s.boltT = p.goldTurnBoltDur
+      if (p.goldTurnCost >= 0.5) this.fine('standoff', p.goldTurnCost, s.pos.x, s.pos.y, 'BOLTS −' + Math.round(p.goldTurnCost), gt.i, { zone: 'stomp' })
+      else this.note('standoff', 'BOLTS', s.pos.x, s.pos.y, { zone: 'stomp', i: gt.i })
+    }
+    return true
+  }
+  turn() { // the pad's Turn button: reads the marker
+    const gt = this.goldTurn
+    if (!gt || gt.phase !== 'ring') return false
+    this.countCommand('turn') // Quiet Hand / Few words: a command like any other
+    return this.resolveGoldTurn(this.goldTurnZone(this.goldTurnAngle()) === 'green' ? 'turn' : 'bolt')
+  }
+  // WHAT STARTS A CONFRONTATION (owner 2026-11-21): every special kind has its own rule, kept apart from the
+  // others so one can change without touching the rest. `s` is the sheep, `dd` its distance from the dog (px).
+  // updateStandoff asks the rule of each sheep's kind and takes the nearest that says yes.
+  // RAM (owner 2026-11-21): he must be standing the dog off (his stand, or holding his ground for standOffWait),
+  // inside standoffStartFrac of the dog's pressure radius (half of R_flee: 60 px) and his heel nip reach. The dog
+  // then closes quickly to standoffStartLens body lengths (the 'close' phase) and the ceremony begins there.
+  // It has nothing to do with the interaction radius.
+  ramReach() { return Math.min(this.p.heelNipReach, this.p.R_flee * this.p.standoffStartFrac) }
+  startsRam(s: any, dd: any) { return this.p.standoffPeriod > 0 && (s.stand || s.defy) && dd <= this.ramReach() }
+  // GOLDEN EWE: never by distance. Come In starts hers (comeIn, and the Come In branch of updateStandoff).
+  startsGolden(_s: any, _dd: any) { return false }
+  // LAMB: inside the dog's interaction radius, once it has been out of it since its last one.
+  startsLamb(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  // BLACK SHEEP: inside the dog's interaction radius, once she has been out of it since her last one.
+  startsBlack(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  // BELLWETHER: inside the dog's interaction radius, once she has been out of it since her last one.
+  startsBell(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  // YEARLING: inside the dog's interaction radius, once she has been out of it since her last one.
+  startsYearling(s: any, dd: any) { return !s.met && dd <= this.p.interactionRadius }
+  confrontStarts(s: any, dd: any) {
+    switch (s.kind) {
+      case 'ram': return this.startsRam(s, dd)
+      case 'golden': return this.startsGolden(s, dd)
+      case 'lamb': return this.startsLamb(s, dd)
+      case 'black': return this.startsBlack(s, dd)
+      case 'bell': return this.startsBell(s, dd)
+      case 'yearling': return this.startsYearling(s, dd)
+      default: return false
+    }
+  }
   endStandoff() { // ends the interaction, whichever kind it was
     const it = this.interaction, s = it && !this.standoff ? this.sheep[it.i] : null
     if (s) { s.stand = false; s.met = true }
-    this.standoff = null; this.interaction = null; this.standoffCool = this.p.standoffGap
+    this.standoff = null; this.goldTurn = null; this.interaction = null; this.standoffCool = this.p.standoffGap
   }
   updateStandoff(dt: any) {
     const p = this.p, d = this.dog, so = this.standoff
@@ -772,6 +934,17 @@ export class FlockSim {
     const R = p.interactionRadius
     for (const s of this.sheep) if (s.met && vec2.dist(s.pos, d.pos) > R) s.met = false // out of the radius: she can trigger again
     const it = this.interaction
+    const gt = this.goldTurn
+    if (it && gt) { // the golden ewe's turn: the marker goes round until it is pressed, then the result is held
+      const s = this.sheep[gt.i]
+      if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
+      it.t += dt; gt.pt += dt
+      if (gt.phase === 'ring') {
+        gt.t += dt; s.stand = true
+        if (gt.pt >= p.goldTurnTimeout) this.resolveGoldTurn('bolt')
+      } else if (gt.pt >= p.goldTurnShow) this.endStandoff()
+      return
+    }
     if (it && !so) { // a special sheep with no game of its own yet: held, close up
       const s = this.sheep[it.i]
       if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
@@ -785,6 +958,11 @@ export class FlockSim {
       if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
       so.pt += dt
       const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepTo
+      if (so.phase === 'close') { // closing on the ram, quickly (stepDog): at standoffStartLens body lengths the ceremony begins
+        s.stand = true
+        if (gap <= p.standoffStartLens * p.L + 0.5 || so.pt >= 3) Object.assign(so, { phase: 'bar', t: this.standoffStart(), pt: 0, gap0: gap, stompAt: this.standoffBand(s, p.standoffStompAt) })
+        else return
+      }
       so.crouch = so.phase === 'bar' // crouched creeping in, and still crouched once he is there (owner 2026-11-21)
       if (so.phase === 'bar') { // the stomp band grows as he creeps in (a press freezes it for the result)
         const end = stop + 0.5 // he settles half a pixel short of the stop: the band is full there
@@ -832,17 +1010,17 @@ export class FlockSim {
       if (vec2.dist(s.pos, d.pos) <= R) {
         d.comeIn = null; s.standLie = 0; s.standFace = 0
         this.interaction = { i: c.i, kind: s.kind, t: 0 }
+        this.startGoldTurn(c.i)
       }
       return
     }
     if (this.standoffCool > 0 || this.run.finished || d.nip) return
-    let best = -1, bestD = R // nothing starts before the sheep is inside the dog's interaction radius
+    let best = -1, bestD = Infinity // the nearest special sheep whose own rule (startsRam, startsLamb, …) says its confrontation starts
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (s.kind === 'ewe' || s.kind === 'golden' || s.through || s.down || s.lost) continue // (a golden ewe's is started by Come In)
-      if (s.kind === 'ram' ? !(p.standoffPeriod > 0) || !(s.stand || s.defy) : s.met) continue // the ram must be standing him off; the rest must have left since last time
+      if (s.kind === 'ewe' || s.through || s.down || s.lost) continue
       const dd = vec2.dist(s.pos, d.pos)
-      if (dd <= bestD) { bestD = dd; best = i }
+      if (dd <= bestD && this.confrontStarts(s, dd)) { bestD = dd; best = i }
     }
     if (best < 0) return
     const s = this.sheep[best]
@@ -856,6 +1034,11 @@ export class FlockSim {
       if (this.solids().length) this.pushOut(d.pos, p.L * 0.5)
       const r = this.playRect()
       d.pos.x = Math.max(r.x0, Math.min(r.x1, d.pos.x)); d.pos.y = Math.max(r.y0, Math.min(r.y1, d.pos.y))
+    }
+    const gap0 = vec2.dist(d.pos, s.pos)
+    if (gap0 > start + p.L / 2) { // further off than the ceremony's distance: he closes on the ram first, quickly; the bar starts when he is there
+      this.standoff = { i: best, t: 0, phase: 'close', pt: 0, stomps: 0, at: 0, bit: 0, rear: 0, hop: 0, crouch: false, there: false, gap0, stompAt: this.standoffBand(s, p.standoffStompAt) }
+      return
     }
     this.standoff = { i: best, t: this.standoffStart(), phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0, rear: 0, hop: 0, crouch: true, there: false, gap0: vec2.dist(d.pos, s.pos), stompAt: this.standoffBand(s, p.standoffStompAt) }
   }
@@ -982,7 +1165,8 @@ export class FlockSim {
     }                               // inherit the previous drive (bit the v5 P6 harness)
     this.run.commands = 0           // …and that recall is not the player's
     this.blackPanic = null          // FO8: where a panicking black sheep stands (last tick), or null
-    this.standoff = null; this.interaction = null; this.standoffCool = 0 // the dog's interaction radius and the stand-off game (updateStandoff)
+    if (this.dog) { this.dog.take = -1; this.dog.work = null } // a new course: nothing is taken, nobody is left behind
+    this.standoff = null; this.goldTurn = null; this.interaction = null; this.standoffCool = 0 // the dog's interaction radius and the stand-off game (updateStandoff)
   }
 
   // FO1–FO3 (POC-v14): optional DRIVE GATES — a pair of short hurdle panels
@@ -1927,6 +2111,8 @@ export class FlockSim {
         standCool: 0,                      //   …seconds before he may stand again
         standFace: 0,                      //   …how long a walk-on dog has faced him down (s)
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
+        offV: 0, offKind: '',              // sent off by a stand-off (driveOff): the pace of the burst now (px/s, 0: none) and which it was ('bolt' | 'fast' | 'slow')
+        turnT: 0, boltT: 0, turnDir: null, // the golden ewe's turn (updateStandoff): seconds left of her walk away from her herdlet / her bolt through it, and which way
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
         holdT: 0,                          // standing him off: seconds it has held its ground under a working dog's pressure
         met: false,                        // a special sheep that has had its interaction with the dog and not left his interactionRadius since (updateStandoff)
@@ -2387,7 +2573,8 @@ export class FlockSim {
       if (!s || s.through || s.down || s.lost || d.nip.t > (d.nip.sure ? 4 : 1.5)) d.nip = null
       else if (vec2.dist(d.pos, s.pos) <= p.L) {
         s.stand = false; s.standLie = 0; s.standFace = 0; s.yieldT = 0; s.protest = 0; s.holdT = 0; s.defy = false
-        s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait
+        if (d.nip.sure) this.driveOff(s, d.nip.early ? 'fast' : 'bolt') // the stand-off game's nip: a fast trot if it was early, a bolt once the band was rushing
+        else { s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait }
         if (d.nip.sure) { // the stand-off game's nip landed
           const m = this.standoffAt(s), n0 = this.scoreEvents.length
           this.award('standoff', p.standoffNipPoints, m.x, m.y, 'NIP +' + Math.round(p.standoffNipPoints), d.nip.i)
@@ -2412,7 +2599,10 @@ export class FlockSim {
       if (s) {
         d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepTo
-        if (so && so.phase === 'bar' && gap > stop) {
+        if (so && so.phase === 'close' && gap > 1e-6) { // the stand-off game's approach: quickly, to its starting distance
+          soMove = p.dogVMax
+          d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), (p.standoffStartLens * p.L) / gap))
+        } else if (so && so.phase === 'bar' && gap > stop) {
           creeping = true
           d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap))
         } else if (so && so.phase === 'stomp' && gap > 1e-6) { // stomped at: off him, out past the radius
@@ -2421,6 +2611,11 @@ export class FlockSim {
         } else if (so && so.phase === 'walk') { // …and straight back on to him
           soMove = walk0 * p.walkOnSpeedFrac
           d.target = { x: s.pos.x, y: s.pos.y }
+        }
+        const gt = this.goldTurn
+        if (gt) { // the golden ewe's turn: to his corner of the shot, and he holds there with his eye on her
+          d.target = { x: gt.corner.x, y: gt.corner.y }
+          if (vec2.dist(d.pos, gt.corner) > 0.5) soMove = p.comeInSpeed
         }
       }
     }
@@ -2535,6 +2730,14 @@ export class FlockSim {
     // him for ramYieldWait also breaks the challenge — he turns and slow-trots
     // away from the dog for ramYieldDur (walk-on stops short of the flock, so
     // without this a challenged ram never moved again).
+    if (a.offV > 0) {                         // sent off by a stand-off (driveOff): straight away from the dog, in a burst that dies away fast
+      a.offV *= Math.pow(0.5, dt / Math.max(p.standoffRunHalf, 1e-3))
+      if (a.offV < 0.5 * Math.min(p.walkSpeed, p.vMax)) { a.offV = 0; a.offKind = '' }
+      if (a.standCool > 0) a.standCool -= dt
+      if (a.protest > 0) a.protest -= dt
+      a.stress = Math.max(a.stress, p.trotPressMin)
+      return dist > 1e-6 ? { x: 3 * to.x / dist, y: 3 * to.y / dist } : { x: 0, y: 0 }
+    }
     if (a.kind === 'ram') {
       if (a.standCool > 0) a.standCool -= dt
       const so = this.standoff
@@ -2554,6 +2757,18 @@ export class FlockSim {
         a.stress = Math.max(a.stress, p.trotPressMin)
         return dist > 1e-6 ? { x: 2 * to.x / dist, y: 2 * to.y / dist } : { x: 0, y: 0 } // ×2: enough push to reach the slow trot
       }
+    }
+    if (a.boltT > 0) {                        // the golden ewe's turn, red: flat out at her herdlet and on through it
+      a.boltT -= dt
+      if (a.protest > 0) a.protest -= dt
+      a.stress = Math.max(a.stress, p.trotPressMin)
+      return { x: 3 * a.turnDir.x, y: 3 * a.turnDir.y }
+    }
+    if (a.turnT > 0) {                        // …green: she walks away from her herdlet, whatever she feels
+      a.turnT -= dt
+      if (a.protest > 0) a.protest -= dt
+      a.stress = 0
+      return { x: 2 * a.turnDir.x, y: 2 * a.turnDir.y }
     }
     if (a.nipT > 0) {                         // heel nip: bitten — flat out, straight away from the dog
       a.nipT -= dt
@@ -2763,7 +2978,7 @@ export class FlockSim {
       if (dm > gap + 1e-4) fLamb = vec2.scale(vec2.norm(to), smoothstep(gap, gap + p.idleCohRadius, dm))
     }
     const lambFar = vec2.len(fLamb) > 0.5
-    if (s.stress > 0 || s.gatePullNext > 0 || s.trot || s.trotEase > 0 || lambFar || s.stand || s.yieldT > 0 || s.nipT > 0) { // threat, the gate's draw (G2), a trot (T2), a lamb after its mother or a standing ram keeps a sheep alert
+    if (s.stress > 0 || s.gatePullNext > 0 || s.trot || s.trotEase > 0 || lambFar || s.stand || s.yieldT > 0 || s.nipT > 0 || s.turnT > 0 || s.boltT > 0 || s.offV > 0) { // threat, the gate's draw (G2), a trot (T2), a lamb after its mother or a standing ram keeps a sheep alert
       s.idle = false
       s.calmT = 0
     } else if (!s.idle) {
@@ -2878,7 +3093,8 @@ export class FlockSim {
     if (idle) vmax = Math.min(vmax, p.idleSpeedCap)
     if (s.kind === 'ram') vmax *= p.ramSpeedScale // FO6
     if (s.yieldT > 0) vmax = Math.max(vmax, p.trotSlowSpeed) // …but a yielding ram leaves at the slow trot
-    if (s.nipT > 0) vmax = Math.max(vmax, p.vMax) // a nipped sheep runs flat out (ram included)
+    if (s.offV > 0) vmax = s.offV // sent off by a stand-off: exactly the pace of the burst as it dies away (driveOff)
+    if (s.nipT > 0 || s.boltT > 0) vmax = Math.max(vmax, p.vMax) // a nipped sheep runs flat out (ram included), and so does a golden ewe that bolts
     s.vel = clampLen(vec2.scale(vec2.add(s.vel, vec2.scale(accel, dt)), p.damping), vmax)
     s.pos = vec2.add(s.pos, vec2.scale(s.vel, dt))
     if (this.solids().length) this.pushOut(s.pos, 2, s.vel) // obstacles (and bulls) are solid
@@ -3200,6 +3416,11 @@ export class FlockSim {
   // nobody else is left, or one of its sheep is back within clusterDist of the rest.
   pruneWork() {
     const d = this.dog, w = d.work, d2 = this.p.clusterDist * this.p.clusterDist
+    if (d.take >= 0) { // take this: his until leave it, or she is gone
+      const s = this.sheep[d.take]
+      if (!s || s.through || s.down || s.lost) { d.take = -1; d.work = null }
+      return
+    }
     const mine: any[] = [], rest: any[] = []
     for (const s of this.sheep) {
       if (s.through || s.down || s.lost) { w.delete(s); continue }

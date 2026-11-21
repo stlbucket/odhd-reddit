@@ -8,6 +8,7 @@ import { buildWorld, Course } from './view/course';
 import type { Models } from './view/models';
 import { Overlays } from './view/overlays';
 import { pickBall } from './view/pick';
+import { TurnRing, type TurnState } from './view/turn-ring';
 
 /**
  * The three.js side of web/sheep/3d*.html §2 RENDER, drawn with the asset library's models: lights,
@@ -25,6 +26,8 @@ export class View {
   readonly bulls: Bulls;
   readonly handler: Handler;
   readonly overlays: Overlays;
+  /** The golden ewe's turn: the ring on the ground round her. */
+  readonly turnRing: TurnRing;
   readonly assault: AssaultView;
   readonly sun: THREE.DirectionalLight;
   /** The score flash on a sheep's wool (ScoreUI plugs it in). */
@@ -72,6 +75,7 @@ export class View {
     this.bulls = new Bulls(models, this.scene);
     this.handler = new Handler(models, this.scene);
     this.overlays = new Overlays(this.scene);
+    this.turnRing = new TurnRing(this.scene);
     this.assault = new AssaultView(models, this.scene, {
       camera: this.camera,
       groundHeight: (x, y) => this.hillHeight(x, y),
@@ -153,7 +157,10 @@ export class View {
     }
     // an interaction (a special sheep inside the dog's interaction radius; the ram's is the stand-off game): the camera closes in on the pair, and backs out when it is over
     const ram = sim.interaction ? (sim.sheep[sim.interaction.i] as { pos: { x: number; y: number } } | undefined) : undefined;
-    this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, ram ? { a: sim.dog.pos, b: ram.pos } : null);
+    // the golden ewe's turn is seen from over the top of her instead, with its ring round her
+    const gt = sim.goldTurn as (TurnState & { r: number }) | null;
+    this.turnRing.update(gt, sim.p.L as number, (sim.p as { goldTurnGreenFrac: number }).goldTurnGreenFrac, gt ? (sim.goldTurnAngle() as number) : 0);
+    this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, gt ? { top: gt.pos, r: gt.r } : ram ? { a: sim.dog.pos, b: ram.pos } : null);
     // …and nothing stands in the way of it: trees, rocks, hurdles and bulls on the sight lines are hidden (the fence stays up) until it has backed out
     const eye = this.rig.closeUp;
     if (eye && ram) {

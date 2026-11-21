@@ -41,6 +41,8 @@ export class PadUI {
   private nipAnchor: HTMLElement | null = null;
   /** Come In: in the nip button's place while a golden ewe is inside his Come In ring (two thirds of his pressure radius). */
   readonly comeInBtn: HTMLButtonElement;
+  readonly turnBtn: HTMLButtonElement;
+  readonly leaveItBtn: HTMLButtonElement;
   private readonly placed = new Map<HTMLElement, string>();
 
   constructor(
@@ -61,6 +63,8 @@ export class PadUI {
     this.padEl = doc.querySelector('#controls .pad') as HTMLElement;
     this.nipBtn = doc.getElementById('nip-btn') as HTMLButtonElement;
     this.comeInBtn = doc.getElementById('come-in-btn') as HTMLButtonElement;
+    this.turnBtn = doc.getElementById('turn-btn') as HTMLButtonElement;
+    this.leaveItBtn = doc.getElementById('leave-it-btn') as HTMLButtonElement;
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -264,6 +268,16 @@ export class PadUI {
   /** Come In takes the nip button's place and size (the two are never up together: app.ts gives the nip the place). */
   showComeIn(on: boolean): void {
     this.place(this.comeInBtn, on);
+  }
+
+  /** Turn has the same place and size while a golden ewe's ring is live (neither of the other two is up then). */
+  showTurn(on: boolean): void {
+    this.place(this.turnBtn, on);
+  }
+
+  /** Leave it has the place while the dog has a golden ewe taken (app.ts gives a nip the place when one can happen). */
+  showLeaveIt(on: boolean): void {
+    this.place(this.leaveItBtn, on);
   }
 
   private place(btn: HTMLButtonElement, on: boolean): void {

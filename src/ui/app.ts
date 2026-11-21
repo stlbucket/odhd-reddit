@@ -143,6 +143,15 @@ export class App {
       ev.preventDefault();
       this.comeIn();
     });
+    this.pad.leaveItBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.leaveIt();
+    });
+    // the golden ewe's turn is a timing press too
+    this.pad.turnBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.turn();
+    });
     // the stand-off game: the whole panel is the button, and it answers on the press, not the release (it is a timing game)
     $(doc, 'standoff').addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -237,6 +246,11 @@ export class App {
     // ---- keys ------------------------------------------------------------------------------------
     window.addEventListener('keydown', (ev) => this.onKeyCapture(ev), true);
     window.addEventListener('keydown', (ev) => this.onKey(ev));
+    // space is the special action (special()): its release must not also click whichever button was clicked last and still has the focus
+    window.addEventListener('keyup', (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (ev.key === ' ' && !this.startOpen && !this.pad.controlsOpen && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('#welcome, #settings-pop')))) ev.preventDefault();
+    });
 
     // ---- start menu ------------------------------------------------------------------------------
     const menu = $(doc, 'start-menu');
@@ -318,21 +332,62 @@ export class App {
     this.pad.flash(bit ? 'HEEL NIP' : 'NOTHING TO NIP');
   }
 
+  /**
+   * The space bar (owner 2026-11-21): the one key for whatever special action is on offer, and the press that reads a
+   * gamelet's timer. In order: Turn while a golden ewe's ring is live, the nip on a stand-off's bar, a heel nip when
+   * there is something to nip, Come In when a golden ewe is in reach. Leave It is not on it (V): the press that
+   * wins a ewe must not also let her go.
+   */
+  special(): void {
+    const sim = this.s.sim;
+    const gt = sim.goldTurn as { phase: string } | null;
+    if (gt) {
+      if (gt.phase === 'ring') this.turn();
+    } else if (sim.standoff || sim.nipTarget() >= 0) this.heelNip();
+    else if (sim.comeInTarget() >= 0) this.comeIn();
+  }
+
   /** Come In: the dog goes in on the golden ewe inside his Come In ring (two thirds of his pressure radius). */
   comeIn(): void {
     if (this.s.comeIn()) this.pad.flash('COME IN');
   }
 
+  /** Turn: the press in the golden ewe's game; the sim reads the marker going round her (standoffFrame calls out what it was). */
+  turn(): void {
+    this.s.turn();
+  }
+
+  /** Leave it: the dog lets go of the golden ewe he took, and the commands work the whole flock again. */
+  leaveIt(): void {
+    if (!this.s.leaveIt()) return;
+    this.pad.flash('LEAVE IT');
+    this.sound.command('LEAVE IT');
+  }
+
   /** The stand-off game's bar: shown while a ram stands the dog off, the marker where the sim's bar is; each result is called out, a nip that lands squeals. */
   private standoffFrame(): void {
     const sim = this.s.sim;
-    const so = sim.standoff as { i: number; phase: 'bar' | 'nip' | 'stomp' | 'walk' | 'bolt' | 'feint'; stomps: number; at: number; stompAt: number } | null;
+    const so = sim.standoff as { i: number; phase: 'close' | 'bar' | 'nip' | 'stomp' | 'walk' | 'bolt' | 'feint'; stomps: number; at: number; stompAt: number } | null;
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
     const nip = so ? on && so.phase === 'bar' : sim.nipTarget() >= 0;
     this.pad.showNip(nip);
     this.pad.showComeIn(!nip && !this.startOpen && sim.comeInTarget() >= 0); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
+    const gt = sim.goldTurn as { phase: 'ring' | 'turn' | 'bolt' } | null;
+    this.pad.showTurn(!!gt && gt.phase === 'ring' && !this.startOpen); // the golden ewe's ring is live
+    this.pad.showLeaveIt(!nip && !(gt && gt.phase === 'ring') && !this.startOpen && (sim.dog as { take: number }).take >= 0); // he has a golden ewe taken
+    if (gt) {
+      // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); each result is called out
+      const phase = `turn:${gt.phase}`;
+      if (phase !== this.soPhase) {
+        this.pad.flash({ ring: 'GOLDEN EWE', turn: 'TAKE THIS', bolt: 'SHE BOLTS' }[gt.phase]);
+        if (gt.phase === 'turn') this.sound.command('TAKE THIS'); // turned: the shepherd gives her to the dog
+        if (gt.phase !== 'ring') this.settings.buzz(gt.phase === 'turn' ? 60 : [40, 40, 40]);
+      }
+      this.soPhase = phase;
+      return;
+    }
     if (!so) {
       // a special sheep with no game of its own yet, inside the dog's interaction radius: the close-up says who she is
       const it = sim.interaction as { kind: string } | null;
@@ -354,17 +409,17 @@ export class App {
     }
     if (so.phase !== this.soPhase) {
       el.dataset.phase = so.phase;
-      const said = { bar: so.stomps ? 'again' : 'stand-off', nip: 'nip!', stomp: 'stomp: near miss', walk: 'walk on', bolt: 'he bolts', feint: 'feint' }[so.phase];
+      const said = { close: 'stand-off', bar: so.stomps ? 'again' : 'stand-off', nip: 'nip!', stomp: 'stomp: near miss', walk: 'walk on', bolt: 'he bolts', feint: 'feint' }[so.phase];
       el.querySelector('.so-title')!.textContent = said;
-      if (so.phase !== 'bar' && so.phase !== 'walk') {
+      if (so.phase !== 'close' && so.phase !== 'bar' && so.phase !== 'walk') {
         this.pad.flash({ nip: 'NIP!', stomp: 'STOMP', bolt: 'HE BOLTS', feint: 'FEINT' }[so.phase]);
         if (so.phase === 'stomp') this.settings.buzz([40, 40, 40]);
       }
       this.soPhase = so.phase;
       this.soSquealed = false;
     }
-    const ram = sim.sheep[so.i] as (AudioSim['sheep'][number] & { nipT: number }) | undefined;
-    if (so.phase === 'nip' && !this.soSquealed && ram && ram.nipT > 0) {
+    const ram = sim.sheep[so.i] as (AudioSim['sheep'][number] & { offV: number }) | undefined;
+    if (so.phase === 'nip' && !this.soSquealed && ram && ram.offV > 0) {
       this.soSquealed = true;
       this.sound.squeal(ram); // bitten: he squeals and runs
       this.settings.buzz(60);
@@ -448,9 +503,10 @@ export class App {
     const k = ev.key.toLowerCase();
     const rig = this.game.view.rig;
     if (k === 'escape' && this.sheepCard.isOpen) return this.sheepCard.close();
-    if (k === ' ' && this.s.sim.standoff) {
-      ev.preventDefault(); // the stand-off game: space presses the nip too
-      return this.heelNip();
+    if (k === ' ') {
+      ev.preventDefault(); // never the page's scroll
+      if (!ev.repeat) this.special(); // a held key is one press
+      return;
     }
     // battle stations: ⌘⇧B (Ctrl⇧B off the Mac); a browser may keep that chord, so plain B works too
     if (this.s.mode === 'assault' && k === 'b' && !ev.altKey && (ev.metaKey || ev.ctrlKey ? ev.shiftKey : true)) {
@@ -467,6 +523,8 @@ export class App {
         m: () => this.settings.toggleMute(),
         n: () => this.heelNip(),
         i: () => this.comeIn(),
+        t: () => this.turn(),
+        v: () => this.leaveIt(),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
         // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).

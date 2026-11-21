@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GOLD_RUSH_GROUPS, MODE_INFO, MODE_KIND, MODES, modeParams, parseMode, type Mode } from '../modes';
 import { Session } from '../session';
-import { duelPose } from '../view/camera';
+import { duelPose, topShotPose } from '../view/camera';
 import { AutoHandler, buildParams, FlockSim, SETTINGS } from './index';
 
 // The stand-off game (owner 2026-11-21): a ram standing the dog off starts a timing game on the heel nip.
@@ -133,22 +133,28 @@ describe('the stand-off game', () => {
     expect(sim.points - pts).toBe(-10000);
   });
 
-  it('does not start until the ram is inside the interaction radius (a third of the pressure zone), and a dog nearer than three body lengths is put back to that', () => {
+  it('the ram\'s own start: inside half the pressure radius, the dog closes quickly to three body lengths and the bar starts there; a dog nearer than that is put back to it', () => {
     const p = buildParams(SETTINGS) as { R_flee: number; L: number; standoffStartLens: number; interactionRadius: number };
     expect(p.interactionRadius).toBeCloseTo(p.R_flee / 3, 5);
     const far = duel();
     far.sim.standoff = null; far.sim.interaction = null; far.sim.standoffCool = 0;
-    Object.assign(far.sim.dog, { pos: { x: 600 - p.interactionRadius - 5, y: 400 }, vel: { x: 0, y: 0 } });
+    Object.assign(far.sim.dog, { pos: { x: 600 - p.R_flee / 2 - 5, y: 400 }, vel: { x: 0, y: 0 } });
     far.ram.stand = true;
     far.sim.updateStandoff(DT);
     expect(far.sim.standoff).toBeNull();
     expect(far.sim.interaction).toBeNull();
     expect(far.sim.nipTarget()).toBe(-1); // …and no quick nip on him from out there either
-    far.sim.dog.pos = { x: 600 - p.interactionRadius + 2, y: 400 };
+    far.sim.dog.pos = { x: 600 - p.R_flee / 2 + 2, y: 400 }; // 58 px: inside half the pressure radius, well outside the interaction radius
     far.sim.updateStandoff(DT);
-    expect(far.sim.standoff).toMatchObject({ i: 0, phase: 'bar', crouch: true });
+    expect(far.sim.standoff).toMatchObject({ i: 0, phase: 'close', crouch: false }); // no bar yet: he closes first
     expect(far.sim.interaction).toMatchObject({ i: 0, kind: 'ram' });
-    expect(far.sim.dog.pos.x).toBeCloseTo(600 - p.interactionRadius + 2, 5); // not moved: he was further off than three lengths
+    expect(far.sim.heelNip()).toBe(false); // nothing to press yet
+    let k = 0;
+    for (; k < 300 && far.sim.standoff.phase === 'close'; k++) far.sim.step(DT);
+    expect(k * DT).toBeLessThan(0.6); // quickly
+    expect(far.sim.standoff).toMatchObject({ phase: 'bar', crouch: true });
+    expect(Math.hypot(far.sim.dog.pos.x - far.ram.pos.x, far.sim.dog.pos.y - far.ram.pos.y)).toBeLessThanOrEqual(p.standoffStartLens * p.L + 1); // within three sheep lengths
+    expect(Math.hypot(far.ram.pos.x - 600, far.ram.pos.y - 400)).toBeLessThan(1); // the ram held
 
     const near = duel();
     near.sim.standoff = null; near.sim.interaction = null; near.sim.standoffCool = 0;
@@ -161,7 +167,7 @@ describe('the stand-off game', () => {
     expect(near.sim.dog.vel).toEqual({ x: 0, y: 0 });
   });
 
-  it('a press in the nip zone: the dog bites, the ram runs flat out, the game ends and leaves a gap', () => {
+  it('a press in the nip zone: the dog bites, the ram is sent off, the game ends and leaves a gap', () => {
     const { sim, ram, p } = duel();
     const cmds = sim.run.commands, pts = sim.points;
     barTo(sim, p.standoffNipAt, 101);
@@ -172,7 +178,7 @@ describe('the stand-off game', () => {
     expect(sim.heelNip()).toBe(false); // one press per sweep
     expect(sim.run.commands - cmds).toBe(1);
     let bitten = false;
-    for (let k = 0; k < 120 && !bitten; k++) { sim.step(DT); bitten = ram.nipT > 0; }
+    for (let k = 0; k < 120 && !bitten; k++) { sim.step(DT); bitten = ram.offV > 0; }
     expect(bitten).toBe(true);
     expect(sim.points - pts).toBe(5000);
     expect(sim.score().lines.find((l: { key: string }) => l.key === 'standoff')).toMatchObject({ points: 5000 });
@@ -261,6 +267,46 @@ describe('the stand-off game', () => {
     expect(duel({ standoffRandomStart: false }).sim.standoffValue()).toBeLessThan(2);
   });
 
+  it('how he goes: a nip once the band is rushing is a bolt, an early nip a fast trot, a feint a slow trot; each dies away fast and halves his boldness', () => {
+    const go = (when: 'early' | 'late' | 'feint') => {
+      const { sim, ram } = duel({ standoffStompRush: 0 }); // the band does not rush on to the auto-stomp, so the press can wait
+      const pp = sim.p as { vMax: number; panicMult: number; trotSpeedMult: number; trotSlowSpeed: number; walkSpeed: number };
+      const bold0 = ram.boldness;
+      if (when === 'late') for (let k = 0; k < 900 && !sim.standoff.there; k++) sim.step(DT);
+      expect(sim.standoff.there).toBe(when === 'late'); // there: the dog has crept all the way in, where the band starts its rush
+      if (when === 'feint') barTo(sim, 5, 30); else barTo(sim, 96, 101);
+      expect(sim.heelNip()).toBe(true);
+      let top = 0, secs = 0, started = false;
+      for (let k = 0; k < 600; k++) {
+        sim.step(DT);
+        if (ram.offV > 0) started = true;
+        else if (started) break;
+        if (started) { secs += DT; top = Math.max(top, Math.hypot(ram.vel.x, ram.vel.y)); }
+      }
+      expect(started).toBe(true);
+      expect(ram.offV).toBe(0); // it is over
+      expect(ram.boldness).toBeCloseTo(bold0 / 2, 9);
+      return { top, secs, pp, moved: ram.pos.x - 600 };
+    };
+    const kindOf = (when: 'early' | 'late' | 'feint') => {
+      const { sim, ram } = duel({ standoffStompRush: 0 });
+      if (when === 'late') for (let k = 0; k < 900 && !sim.standoff.there; k++) sim.step(DT);
+      if (when === 'feint') barTo(sim, 5, 30); else barTo(sim, 96, 101);
+      sim.heelNip();
+      for (let k = 0; k < 300 && !(ram.offV > 0); k++) sim.step(DT);
+      return ram.offKind;
+    };
+    expect([kindOf('late'), kindOf('early'), kindOf('feint')]).toEqual(['bolt', 'fast', 'slow']);
+    const bolt = go('late'), fast = go('early'), slow = go('feint');
+    expect(bolt.top).toBeGreaterThan(fast.top + 5); // the panic sprint
+    expect(fast.top).toBeGreaterThan(slow.top + 5); // the full trot against the slow trot
+    expect(slow.top).toBeGreaterThan(bolt.pp.walkSpeed); // still a trot
+    for (const r of [bolt, fast, slow]) {
+      expect(r.secs).toBeLessThan(1.6); // rapid: a second or so
+      expect(r.moved).toBeGreaterThan(15); // away from the dog (he is west of him)
+    }
+  });
+
   it('a press below that is a feint: the ram turns and trots off; so is no press at all', () => {
     const a = duel();
     const pts = a.sim.points;
@@ -269,7 +315,8 @@ describe('the stand-off game', () => {
     expect(a.sim.standoff.phase).toBe('feint');
     expect(a.sim.points - pts).toBe(-1000);
     expect(a.ram.stand).toBe(false);
-    expect(a.ram.yieldT).toBeGreaterThan(0);
+    expect(a.ram.offKind).toBe('slow'); // a slow trot that dies away
+    expect(a.ram.yieldT).toBe(0);
     run(a.sim, a.p.standoffShow + 1);
     expect(a.sim.standoff).toBeNull();
     expect(a.ram.pos.x - 600).toBeGreaterThan(20);
@@ -303,7 +350,7 @@ describe('the stand-off game', () => {
     for (let k = 0; k < 300 && !bitten; k++) {
       if (sim.standoff) auto.step(sim, DT);
       sim.step(DT);
-      bitten = ram.nipT > 0;
+      bitten = ram.offV > 0;
     }
     expect(bitten).toBe(true);
   });
@@ -389,10 +436,162 @@ describe('the interaction radius', () => {
     expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1); // she held where she was
     expect(Math.hypot(sim.dog.pos.x - sheep.pos.x, sim.dog.pos.y - sheep.pos.y)).toBeLessThanOrEqual(p.interactionRadius);
     expect(sim.standoff).toBeNull();
+    expect(sim.goldTurn).toMatchObject({ i: 0, phase: 'ring' }); // her own game: the turn (below)
     run(sim, p.interactionHold + 0.1);
-    expect(sim.interaction).toBeNull();
-    expect(sheep.stand).toBe(false);
+    expect(sim.interaction).not.toBeNull(); // it is not the plain hold any more
     expect(sim.dog.command).toBe('walk_on'); // his command is untouched
+  });
+
+  /** A golden ewe at (600, 400) with her herdlet (three ewes of her group) to the east, the dog to the west; Come In is pressed and the ring is live. */
+  function turnGame() {
+    const R = meet('golden', 20).sim.comeInRadius() as number;
+    const m = meet('golden', R - 5);
+    const { sim, sheep } = m;
+    for (const j of [1, 2, 3]) Object.assign(sim.sheep[j], { group: sheep.group, pos: { x: 700 + j * 8, y: 400 }, vel: { x: 0, y: 0 } });
+    expect(sim.comeIn()).toBe(true);
+    for (let k = 0; k < 600 && !sim.goldTurn; k++) sim.step(DT);
+    expect(sim.goldTurn).not.toBeNull();
+    return { sim, sheep, p: sim.p as { L: number; walkSpeed: number; vMax: number; goldTurnShow: number; goldTurnBoltDur: number; goldTurnTimeout: number } };
+  }
+  /** Step until the marker is on the wanted arc, a little way in from its edge. */
+  function markTo(sim: any, zone: 'green' | 'red') {
+    const edge = 0.15;
+    for (let k = 0; k < 400; k++) {
+      const a = sim.goldTurnAngle();
+      if (sim.goldTurn.phase === 'ring' && [a - edge, a, a + edge].every((v) => sim.goldTurnZone(v) === zone)) return;
+      sim.step(DT);
+    }
+    throw new Error(`the marker never reached the ${zone}`);
+  }
+
+  it('the turn: the ring is a quarter green, on the side away from her herdlet, and the dog holds in the nearest corner of the shot', () => {
+    const { sim, sheep, p } = turnGame();
+    const gt = sim.goldTurn;
+    expect(Math.cos(gt.green)).toBeLessThan(-0.99); // the herdlet is east of her: away is west
+    expect(gt.r).toBeCloseTo(3.5 * p.L, 6); // about two dog lengths
+    let green = 0;
+    const N = 3600;
+    for (let k = 0; k < N; k++) if (sim.goldTurnZone((k / N) * 2 * Math.PI) === 'green') green++;
+    expect(green / N).toBeCloseTo(0.25, 2);
+    expect(sim.goldTurnZone(gt.green)).toBe('green');
+    expect(sim.goldTurnZone(gt.green + Math.PI)).toBe('red'); // the way to the herdlet
+    // the corner: on a diagonal of the shot, on the dog's side, inside its circle
+    expect(gt.corner.x).toBeLessThan(sheep.pos.x);
+    expect(Math.abs(gt.corner.x - sheep.pos.x)).toBeCloseTo(Math.abs(gt.corner.y - sheep.pos.y), 6);
+    expect(Math.hypot(gt.corner.x - sheep.pos.x, gt.corner.y - sheep.pos.y)).toBeGreaterThan(1.5 * p.L);
+    expect(Math.hypot(gt.corner.x - sheep.pos.x, gt.corner.y - sheep.pos.y)).toBeLessThanOrEqual(gt.r + 1);
+    const a0 = sim.goldTurnAngle();
+    run(sim, 1);
+    expect(sim.goldTurnAngle()).not.toBeCloseTo(a0, 3); // the marker goes round
+    expect(Math.hypot(sim.dog.pos.x - gt.corner.x, sim.dog.pos.y - gt.corner.y)).toBeLessThan(1); // he is there, and holds
+    expect(Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400)).toBeLessThan(1); // she is rooted
+    expect(sim.nipTarget()).toBe(-1);
+    expect(sim.comeInTarget()).toBe(-1);
+    expect(sim.heelNip()).toBe(false); // the nip is not this game's press
+    expect(sim.goldTurn.phase).toBe('ring');
+  });
+
+  it('the turn, on the green: she walks away from her herdlet, and the game ends', () => {
+    const { sim, sheep, p } = turnGame();
+    markTo(sim, 'green');
+    const before = sim.run.commands, score0 = sim.points;
+    expect(sim.turn()).toBe(true);
+    expect(sim.run.commands).toBe(before + 1);
+    expect(sim.goldTurn.phase).toBe('turn');
+    expect(sim.turn()).toBe(false); // one press a game
+    expect(sim.scoreEvents[sim.scoreEvents.length - 1]).toMatchObject({ kind: 'standoff', label: 'TAKE THIS +10000', zone: 'nip' });
+    expect(sim.points).toBe(score0 + 10000);
+    const corner = { ...sim.goldTurn.corner };
+    run(sim, p.goldTurnShow + 0.1);
+    expect(sim.goldTurn).toBeNull();
+    expect(sim.interaction).toBeNull();
+    run(sim, 2);
+    expect(sheep.pos.x).toBeLessThan(600 - 40); // west: away from the herdlet
+    expect(Math.abs(sheep.pos.y - 400)).toBeLessThan(30);
+    expect(Math.hypot(sheep.vel.x, sheep.vel.y)).toBeLessThanOrEqual(Math.min(p.walkSpeed, p.vMax) + 1e-6); // at a walk
+    expect(sim.comeInTarget()).toBe(-1); // not offered again while she is walking off
+    expect(corner.x).toBeLessThan(600);
+  });
+
+  it('take this: after a turn on the green every command works her alone, until leave it', () => {
+    const { sim, sheep, p } = turnGame();
+    markTo(sim, 'green');
+    sim.turn();
+    expect(sim.dog.take).toBe(0);
+    expect([...sim.dog.work]).toEqual([sheep]);
+    run(sim, p.goldTurnShow + 0.1);
+    expect(sim.goldTurn).toBeNull();
+    expect(Math.hypot(sim.gcm.x - sheep.pos.x, sim.gcm.y - sheep.pos.y)).toBeLessThan(2); // his flock is her (the centre is a tick behind her walk)
+    expect(sim.comeInTarget()).toBe(-1); // no Come In while he has one
+    run(sim, 6); // she is near nobody, and still his; near the others would not end it either
+    Object.assign(sim.sheep[5], { pos: { x: sheep.pos.x + 10, y: sheep.pos.y } });
+    run(sim, 0.5);
+    expect(sim.dog.take).toBe(0);
+    sim.setCommand('come_by'); // a flank goes round her, not the flock
+    run(sim, 3);
+    expect(Math.hypot(sim.dog.pos.x - sheep.pos.x, sim.dog.pos.y - sheep.pos.y)).toBeLessThan(200);
+    expect(sim.dog.take).toBe(0); // commands do not end it
+
+    const before = sim.run.commands;
+    expect(sim.leaveIt()).toBe(true);
+    expect(sim.run.commands).toBe(before + 1);
+    expect(sim.dog.take).toBe(-1);
+    expect(sim.dog.work).toBeNull();
+    const whole = sim.computeGCM(true);
+    expect(Math.hypot(sim.gcm.x - whole.x, sim.gcm.y - whole.y)).toBeLessThan(1e-6); // the whole flock again
+    expect(sim.leaveIt()).toBe(false);
+  });
+
+  it('take this ends by itself when she is penned, and a bolt takes nothing', () => {
+    const a = turnGame();
+    markTo(a.sim, 'green');
+    a.sim.turn();
+    a.sheep.through = true;
+    run(a.sim, 0.1);
+    expect(a.sim.dog.take).toBe(-1);
+    expect(a.sim.dog.work).toBeNull();
+
+    const b = turnGame();
+    markTo(b.sim, 'red');
+    b.sim.turn();
+    expect(b.sim.dog.take).toBe(-1);
+    expect(b.sim.dog.work).toBeNull();
+  });
+
+  it('the turn, on the red: she bolts at her herdlet and on through it, flat out', () => {
+    const { sim, sheep, p } = turnGame();
+    markTo(sim, 'red');
+    const score0 = sim.points;
+    expect(sim.turn()).toBe(true);
+    expect(sim.goldTurn.phase).toBe('bolt');
+    expect(sim.scoreEvents[sim.scoreEvents.length - 1]).toMatchObject({ kind: 'standoff', label: 'BOLTS −50000', zone: 'stomp' });
+    expect(sim.points).toBe(score0 - 50000);
+    let top = 0;
+    for (let k = 0; k < Math.round(p.goldTurnBoltDur / DT); k++) { sim.step(DT); top = Math.max(top, Math.hypot(sheep.vel.x, sheep.vel.y)); }
+    expect(top).toBeGreaterThan(Math.min(p.walkSpeed, p.vMax) + 5); // faster than any walk
+    expect(sheep.pos.x).toBeGreaterThan(724); // past where the herdlet stood
+    expect(sim.goldTurn).toBeNull();
+  });
+
+  it('the turn: no press is a bolt', () => {
+    const { sim, sheep, p } = turnGame();
+    run(sim, p.goldTurnTimeout + 0.1);
+    expect(sim.goldTurn.phase).toBe('bolt');
+    expect(sheep.boltT).toBeGreaterThan(0);
+  });
+
+  it('the turn is seen from over the top of her: the shot\'s radius of ground fits the smaller side of any screen', () => {
+    for (const aspect of [0.5, 1, 2.2]) {
+      const pose = topShotPose({ top: { x: 600, y: 400 }, r: 24 }, 50, aspect);
+      expect(pose.target).toEqual([600, 0, 400]);
+      const [x, y, z] = pose.pos;
+      expect(x).toBe(600);
+      expect(z).toBeGreaterThan(400); // a little from the south: north stays up
+      expect(Math.atan2(z - 400, y)).toBeLessThan((6 * Math.PI) / 180); // all but straight down
+      const half = Math.hypot(y, z - 400) * Math.tan((25 * Math.PI) / 180) * Math.min(1, aspect);
+      expect(half).toBeGreaterThanOrEqual(24);
+      expect(half).toBeLessThan(24 * 1.2);
+    }
   });
 
   it('come in: any command calls it off and lets her go', () => {
@@ -448,7 +647,7 @@ describe('standoff city', () => {
       return { games, penned: s.sim.score().penned, tick: s.tick, dog: s.state().dog };
     };
     const a = play();
-    expect(a.games).toBeGreaterThan(5); // four minutes: 50 at this seed (14, 12 and 39 at seeds 42, 7 and 99) now a game starts only inside the interaction radius (40 px); 71 when it started anywhere in the pressure zone (120 px)
+    expect(a.games).toBeGreaterThan(40); // four minutes: 53 at this seed (67, 71 and 58 at seeds 42, 7 and 99) with the ram's own start rule, inside half the pressure radius; 50 (14, 12, 39) while it waited for the 40 px interaction radius
     expect(a.penned).toBeGreaterThan(0);
     expect(play()).toEqual(a);
   }, 120_000);

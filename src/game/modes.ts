@@ -95,7 +95,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   golden: {
     icon: '🪙',
     title: 'Gold Rush',
-    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Their own game is on its way.',
+    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Come In on one and time the Turn on the ring round her: green and she walks away from her group, red and she bolts through it.',
     go: 'play Gold Rush →',
   },
   lamb: {

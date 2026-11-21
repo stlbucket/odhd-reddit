@@ -38,6 +38,23 @@ export interface Duel {
   a: { x: number; y: number };
   b: { x: number; y: number };
 }
+/** The golden ewe's turn (owner 2026-11-21): the close-up is from over the top of `top`, with `r` sim px of ground each way. */
+export interface TopShot {
+  top: { x: number; y: number };
+  r: number;
+}
+/** The top shot: how much wider than `r` the view is, and how far off straight down it looks (from the south, so north stays up and `lookAt` is never degenerate). */
+const TOP_SHOT = { margin: 1.12, tilt: (5 * Math.PI) / 180 };
+
+/**
+ * The golden ewe's close-up: from over `top`, north up, high enough that a circle of `r` round it fits the
+ * view's smaller side (so the corners of that square, where the dog holds, are in shot on any screen). Pure, so it is tested.
+ */
+export function topShotPose(shot: TopShot, fovDeg: number, aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
+  const tanH = Math.tan(((fovDeg / 2) * Math.PI) / 180);
+  const h = (shot.r * TOP_SHOT.margin) / (tanH * Math.min(1, Math.max(aspect, 0.3)));
+  return { pos: [shot.top.x, h * Math.cos(TOP_SHOT.tilt), shot.top.y + h * Math.sin(TOP_SHOT.tilt)], target: [shot.top.x, 0, shot.top.y] };
+}
 
 /**
  * The stand-off close-up: the pair in profile from `side` (+1 / -1) of the line between them, far enough back
@@ -180,19 +197,19 @@ export class CameraRig {
   }
 
   /** Ease the stand-off close-up in (a game is on) or out, and aim it at the pair. Returns the blend, 0 … 1 (smoothed). */
-  private stepDuel(duel: Duel | null, dt: number): number {
+  private stepDuel(duel: Duel | TopShot | null, dt: number): number {
     const du = this.duel;
     const cam = this.camera;
     const want = !!duel && this.intro.t < 0;
     if (want && duel) {
-      if (!du.on) {
+      if (!du.on && !('top' in duel)) {
         // from the side of the pair the camera is already on: the shorter swing
         const mx = (duel.a.x + duel.b.x) / 2;
         const mz = (duel.a.y + duel.b.y) / 2;
         const cross = (duel.b.x - duel.a.x) * (cam.position.z - mz) - (duel.b.y - duel.a.y) * (cam.position.x - mx);
         du.side = cross >= 0 ? 1 : -1;
       }
-      const p = duelPose(duel, du.side, cam.fov, cam.aspect);
+      const p = 'top' in duel ? topShotPose(duel, cam.fov, cam.aspect) : duelPose(duel, du.side, cam.fov, cam.aspect);
       const k = du.live ? ease(4, dt) : 1; // follows the pair (the dive, the ram running off) without jumping
       du.pos.lerp(this.want.pos.set(...p.pos), k);
       du.look.lerp(this.want.look.set(...p.target), k);
@@ -218,8 +235,8 @@ export class CameraRig {
     return du.k * du.k * (3 - 2 * du.k);
   }
 
-  /** `played`: 0 while the game is paused (the intro holds). `duel`: the dog and the ram of a live stand-off game. */
-  update(sim: FlockSim, bounds: Rect, dt: number, played: number, duel: Duel | null = null): void {
+  /** `played`: 0 while the game is paused (the intro holds). `duel`: the dog and the ram of a live stand-off game, or the top shot of a golden ewe's turn. */
+  update(sim: FlockSim, bounds: Rect, dt: number, played: number, duel: Duel | TopShot | null = null): void {
     const cam = this.camera;
     const du = this.duel;
     const e = this.stepDuel(duel, dt);

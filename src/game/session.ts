@@ -207,6 +207,16 @@ export class Session {
     return !!this.sim.comeIn();
   }
 
+  /** Turn: the press in the golden ewe's game, read off the marker going round her. False: no ring is live. */
+  turn(): boolean {
+    return !!this.sim.turn();
+  }
+
+  /** Leave it: the dog lets go of the golden ewe he took (take this) and works the whole flock again. False: he has none. */
+  leaveIt(): boolean {
+    return !!this.sim.leaveIt();
+  }
+
   /** Battle stations is live (assault). */
   get battle(): boolean {
     return this.mode === 'assault' && !!assault.battle;

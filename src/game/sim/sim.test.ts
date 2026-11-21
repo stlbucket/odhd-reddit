@@ -583,7 +583,7 @@ test('K-4 K-4b K-4c K-4d K-Q83 — K-4 ram', () => {
   ram.stand = false; ram.defy = false; ram.holdT = 0; ram.protest = 0; ewe.protest = 0; ewe.defy = false; ewe.holdT = 0
   ok('K-4e', 'standing him off: a sheep holding its ground under a working dog for standOffWait can be nipped (not under a lying dog, not out of reach); the ram takes his stand when the dog is near enough',
     Math.abs(eOn.first - s.p.standOffWait) < 0.05 && eOn.defy && !eOn.stand && eLie.target === -1 && eFar.target === -1 && eBit === true && eRan &&
-    rIn.stand && rIn.target === ri && rNear.stand && rNear.target === -1 && !rFar.stand && rFar.defy && rFar.target === -1, // 100 px is outside the dog's interaction radius: a ram is not nipped from there, his stand-off game starts inside it
+    rIn.stand && rIn.target === ri && rNear.stand && rNear.target === -1 && !rFar.stand && rFar.defy && rFar.target === -1, // 100 px is outside half the pressure radius: a ram is not nipped from there, his stand-off game starts inside it (startsRam)
     `ewe: nippable after ${eOn.first.toFixed(2)} s on easy; lying dog → ${eLie.target}; out of reach → ${eFar.target}; nipped ${eBit}, ran ${eRan}; ram at ${s.p.ramStandRelease - 10} px: stand ${rNear.stand}; at ${s.p.ramStandRelease + 20} px: stand ${rFar.stand}, defy ${rFar.defy}`)
   ok('K-4d', 'heel nip: the dog dives at a standing ram and he runs flat out away; without it he never moves; the dog keeps his command; nothing in reach → no nip',
     n0.stand && Math.abs(n0.moved) < 1 && n1.said === true && n1.tBite > 0 && n1.tBite < 0.6 && !n1.stand && n1.moved > 120 && n1.peak > s.p.trotSlowSpeed && n1.cmd === 'easy' && n1.counted === 1 && n1.nip === null && far === false && calm === false && noBtn === -1,

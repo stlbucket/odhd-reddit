@@ -83,15 +83,20 @@ const thatllDo: Control = {
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'that_ll_do']], secs: 8 },
 };
 const heelNip: Control = {
-  cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'N',
+  cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'N / space',
   what: 'dive at a sheep that is standing him off',
-  text: 'Only offered while a sheep has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row. A stubborn ram makes a game of it: the camera closes in on the two of them and a bar sweeps from feint to nip and back. Press with the marker in the green and the dog nips his heel: he squeals and runs. In the thin red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram turns and trots off.',
+  text: 'Only offered while a sheep has turned to face the dog and will not move. He dives in, nips its heels and goes straight back to the command he was on; the sheep runs from him. The button only appears while there is something to nip: it flashes orange just to the left of the pad\'s third row. A stubborn ram makes a game of it: the camera closes in on the two of them and a bar sweeps from feint to nip and back. Press with the marker in the green and the dog nips his heel: he squeals and bolts if the dog had crept right in and the red band was rushing, or goes off at a fast trot if the nip was early. In the red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram goes off at a slow trot. Each run is short, and it leaves that ram half as bold.',
   scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
 };
 const comeIn: Control = {
-  cmd: 'come_in', html: 'come <span class="w2">in</span>', name: 'Come in', keys: 'I',
+  cmd: 'come_in', html: 'come <span class="w2">in</span>', name: 'Come in', keys: 'I / space',
   what: 'go in on a golden ewe and meet her',
-  text: 'Only offered while a golden ewe is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and the camera closes in on the pair. Any other command calls it off. The button only appears while there is a golden ewe in reach: it flashes gold where the nip button shows.',
+  text: 'Only offered while a golden ewe is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off. The button only appears while there is a golden ewe in reach: it flashes gold where the nip button shows.',
+};
+const turn: Control = {
+  cmd: 'turn', html: 'turn', name: 'Turn', keys: 'T / space',
+  what: 'the golden ewe\'s game: press on the green',
+  text: 'Only offered in the golden ewe\'s game, which Come In starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. A quarter of the ring is green, on the side away from her group, and the rest is red. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. The button flashes green where the nip button shows; T and space press it too.',
 };
 const battle: Control = {
   cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
@@ -100,7 +105,13 @@ const battle: Control = {
 };
 
 /** Under the grid on both pads (static buttons in index.html). */
-export const COMMON: Control[] = [thatllDo, heelNip, comeIn, battle];
+const leaveIt: Control = {
+  cmd: 'leave_it', html: 'leave <span class="w2">it</span>', name: 'Leave it', keys: 'V',
+  what: 'let go of the golden ewe he took',
+  text: 'After a Turn on the green the shepherd calls Take This, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Come In is offered meanwhile.',
+};
+
+export const COMMON: Control[] = [thatllDo, heelNip, comeIn, turn, leaveIt, battle];
 
 const ARCADE: Pad = {
   id: 'arcade',

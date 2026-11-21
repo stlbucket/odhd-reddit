@@ -46,6 +46,8 @@ interface SimSheep {
   stand: boolean;
   defy: boolean;
   nipT: number;
+  offV?: number;
+  offKind?: string;
   yieldT: number;
 }
 
@@ -58,6 +60,7 @@ export function sheepDoing(s: SimSheep): { text: string; tone?: SheepRow['tone']
   if (s.down) return { text: 'injured, down', tone: 'bad' };
   if (s.through) return { text: 'penned', tone: 'good' };
   if (s.stand || s.defy) return { text: 'standing the dog off', tone: 'warn' };
+  if ((s.offV ?? 0) > 0) return { text: s.offKind === 'bolt' ? 'bolting from a nip' : s.offKind === 'fast' ? 'trotting fast from a nip' : 'trotting off from a feint', tone: 'warn' };
   if (s.nipT > 0) return { text: 'running from a heel nip', tone: 'warn' };
   if (s.panic) return { text: 'panicking', tone: 'bad' };
   if (s.trot) return { text: s.trotFast ? 'bolting at a trot' : 'trotting in a column', tone: 'warn' };
