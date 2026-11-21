@@ -130,6 +130,26 @@ export function buildWorld(scene: THREE.Scene, models: Models): { hills: THREE.I
 }
 
 /** Everything course-shaped, rebuilt from the sim when the course changes. */
+/** A tree or a rock: its place and radius on the ground (sim px), and its instances with their own matrices. */
+interface Blocker {
+  x: number;
+  y: number;
+  r: number;
+  hidden: boolean;
+  parts: { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }[];
+}
+/** How far clear of a sight line a tree's or rock's edge must be to stay in a stand-off close-up (sim px). */
+const CLEAR_MARGIN = 14;
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+/** Distance from (px, py) to the segment (ax, ay) → (bx, by). */
+export function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+  return Math.hypot(px - ax - dx * t, py - ay - dy * t);
+}
+
 export class Course {
   readonly group = new THREE.Group();
   sig = '';
@@ -142,6 +162,9 @@ export class Course {
   /** Extra room the top camera frames round the field (the assault's mortar stations). */
   boundsPad = 30;
   private readonly owned: { dispose(): void }[] = [];
+  /** Every tree and rock: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
+  private blockers: Blocker[] = [];
+  private blockersHidden = false;
   private readonly pastureMat: THREE.MeshLambertMaterial;
   private readonly penMat: THREE.MeshLambertMaterial;
   private readonly postMat: THREE.MeshLambertMaterial;
@@ -190,6 +213,38 @@ export class Course {
     this.owned.length = 0;
     this.group.clear();
     this.flags.length = 0;
+    this.blockers = [];
+    this.blockersHidden = false;
+  }
+
+  /**
+   * The stand-off close-up (owner 2026-11-21): no tree or rock may stand between the camera and the two animals.
+   * `eye` is where the close-up looks from, `a` and `b` the pair (sim coordinates); anything whose footprint comes
+   * near either sight line, or the pair themselves, is hidden, and stays hidden until the close-up is over
+   * (`eye` null), when everything comes back.
+   */
+  clearView(eye: { x: number; z: number } | null, a?: { x: number; y: number }, b?: { x: number; y: number }): void {
+    if (!eye || !a || !b) {
+      if (!this.blockersHidden) return;
+      this.blockersHidden = false;
+      for (const k of this.blockers) if (k.hidden) this.showBlocker(k, true);
+      return;
+    }
+    for (const k of this.blockers) {
+      if (k.hidden) continue;
+      const near = Math.min(segDist(k.x, k.y, eye.x, eye.z, a.x, a.y), segDist(k.x, k.y, eye.x, eye.z, b.x, b.y));
+      if (near > k.r + CLEAR_MARGIN) continue;
+      this.showBlocker(k, false);
+      this.blockersHidden = true;
+    }
+  }
+
+  private showBlocker(k: Blocker, on: boolean): void {
+    k.hidden = !on;
+    for (const part of k.parts) {
+      part.mesh.setMatrixAt(part.i, on ? part.m : ZERO);
+      part.mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   /** Returns true when the field's size changed (the free camera re-frames). */
@@ -375,6 +430,7 @@ export class Course {
         trunks.setMatrixAt(i, m);
         m.compose(new V3(t.x, t.crownY, t.y), q.setFromAxisAngle(AX_Y, t.tone * 6), new V3(t.crown[0], t.crown[1], t.crown[0]));
         crowns.setMatrixAt(i, m);
+        this.blockers.push({ x: t.x, y: t.y, r: t.crown[0], hidden: false, parts: [{ mesh: trunks, i, m: new THREE.Matrix4().compose(new V3(t.x, 0, t.y), new THREE.Quaternion(), new V3(t.trunk[0], t.trunk[1], t.trunk[0])) }, { mesh: crowns, i, m: m.clone() }] });
         crowns.setColorAt(i, col.setHSL(t.hsl[0], t.hsl[1], t.hsl[2]));
       });
       for (const im of [trunks, crowns]) {
@@ -389,6 +445,7 @@ export class Course {
         const h = t.r * (0.55 + t.tone * 0.35);
         m.compose(new V3(t.x, h * 0.35, t.y), q.setFromEuler(new THREE.Euler(t.tone * 0.5 - 0.25, t.tone * 6, 0.2 - t.tone * 0.4)), new V3(t.r, h, t.r));
         oRocks.setMatrixAt(i, m);
+        this.blockers.push({ x: t.x, y: t.y, r: t.r, hidden: false, parts: [{ mesh: oRocks, i, m: m.clone() }] });
         oRocks.setColorAt(i, col.setHSL(0.09, 0.06, 0.42 + t.tone * 0.16));
       });
       oRocks.castShadow = true;

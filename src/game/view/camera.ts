@@ -174,6 +174,11 @@ export class CameraRig {
     this.set(CAMS[(CAMS.indexOf(this.mode) + 1) % CAMS.length]!);
   }
 
+  /** Where the stand-off close-up looks from, while it is on or still backing out; null otherwise. */
+  get closeUp(): THREE.Vector3 | null {
+    return this.duel.live ? this.duel.pos : null;
+  }
+
   /** Ease the stand-off close-up in (a game is on) or out, and aim it at the pair. Returns the blend, 0 … 1 (smoothed). */
   private stepDuel(duel: Duel | null, dt: number): number {
     const du = this.duel;

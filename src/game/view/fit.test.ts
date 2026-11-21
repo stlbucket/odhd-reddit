@@ -24,3 +24,13 @@ describe('toHeight', () => {
     expect(b.min.y).toBeCloseTo(0, 5);
   });
 });
+
+describe('segDist (which trees and rocks stand in a stand-off close-up)', () => {
+  it('is the distance to the nearest point of the segment, ends included', async () => {
+    const { segDist } = await import('./course');
+    expect(segDist(5, 3, 0, 0, 10, 0)).toBeCloseTo(3);
+    expect(segDist(-4, 3, 0, 0, 10, 0)).toBeCloseTo(5); // before the start: to the end point
+    expect(segDist(13, 4, 0, 0, 10, 0)).toBeCloseTo(5);
+    expect(segDist(3, 4, 0, 0, 0, 0)).toBeCloseTo(5); // a zero-length segment
+  });
+});
