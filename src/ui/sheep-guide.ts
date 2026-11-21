@@ -249,13 +249,13 @@ export function guideHtml(p: P, game?: { title: string; count: number }): string
     return (
       `<div class="box game" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">${esc(game.title)}: how to play</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="how"><article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
-      `<p class="look"><i style="background:${e.color}"></i>${esc(e.look)} · ${esc(e.often)}</p><p>${esc(e.text)}</p></div></article>` +
+      `<p>${esc(e.text)}</p></div></article>` +
       `<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`
     );
   }
   const card = (e: GuideEntry): string =>
     `<article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
-    `<p class="look"><i style="background:${e.color}"></i>${esc(e.look)} · ${esc(e.often)}</p><p>${esc(e.text)}</p></div></article>`;
+    `<p>${esc(e.text)}</p></div></article>`;
   // the cast, then the gate friends in a section of their own at the end (owner 2026-11-21)
   const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)].map(card).join('') + `<h3 class="sect">At the gate</h3>` + FRIEND_CAST.map(card).join('');
   return (

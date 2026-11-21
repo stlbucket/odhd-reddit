@@ -501,8 +501,6 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #sheep-pop h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
 #sheep-pop h3 b { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #14181c; background: #ffd24a; }
 #sheep-pop p { margin: 0; color: #cdd6df; }
-#sheep-pop .look { margin-bottom: 4px; font-size: 12px; color: #9fb0c0; }
-#sheep-pop .look i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); vertical-align: -1px; }
 @media (max-height: 600px) {
   #sheep-pop { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
   #sheep-pop .box { gap: 6px; padding: 8px 10px; }
@@ -514,10 +512,9 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 
 /* TALK (talk.ts): a gate friend's word and One Dude's answer, in bubbles over their heads; placed by transform each frame */
 #talk { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
-#talk .bubble { position: absolute; left: 0; top: 0; max-width: min(240px, 70vw); padding: 5px 10px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.96); color: #14181c; font-size: 14px; line-height: 1.25; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+#talk .bubble { position: absolute; left: 0; top: 0; max-width: min(240px, 70vw); padding: 0; background: none; border: 0; color: #fff; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85); } /* owner 2026-11-21: no box, no border: the words alone, outlined so they read on the grass */
 #talk .bubble[hidden] { display: none; }
-#talk .bubble b { display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #5a6672; }
-#talk .bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(255, 255, 255, 0.96); }
+#talk .bubble b { display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd24a; }
 /* THE SHEEP CARD (sheep-card.ts): paused, a click on a sheep: a small card beside it with its attributes; placed by transform each frame */
 :is(#sheep-card, #face-off .fc) { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 system-ui, sans-serif; color: #cdd6df; will-change: transform; }
 #sheep-card[hidden] { display: none; }
