@@ -108,7 +108,7 @@ const battle: Control = {
 const leaveIt: Control = {
   cmd: 'leave_it', html: 'leave <span class="w2">it</span>', name: 'Leave it', keys: 'V',
   what: 'let go of the golden ewe he took',
-  text: 'After a Turn on the green the shepherd calls Take This, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Come In is offered meanwhile.',
+  text: 'After a Turn on the green the shepherd calls Take This, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Come In. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Come In is offered meanwhile.',
 };
 
 export const COMMON: Control[] = [thatllDo, heelNip, comeIn, turn, leaveIt, battle];

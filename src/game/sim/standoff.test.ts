@@ -542,6 +542,69 @@ describe('the interaction radius', () => {
     expect(sim.leaveIt()).toBe(false);
   });
 
+  it('take this: she does not try to rejoin the others, and gives way to the dog where an untaken ewe would hold', () => {
+    // the same ewe, 60 px from a group of three, the dog lying 90 px off on her other side: taken or not
+    const settle = (taken: boolean) => {
+      const { sim, sheep } = turnGame();
+      markTo(sim, 'green');
+      sim.turn();
+      run(sim, 3); // the game is over and her walk away is done
+      expect(sim.dog.take).toBe(0);
+      if (!taken) sim.leaveIt();
+      sim.setCommand('lie_down');
+      Object.assign(sheep, { pos: { x: 600, y: 400 }, vel: { x: 0, y: 0 }, idle: false, boldness: 0.9 });
+      for (const j of [1, 2, 3]) Object.assign(sim.sheep[j], { pos: { x: 660 + j * 6, y: 400 }, vel: { x: 0, y: 0 } });
+      Object.assign(sim.dog, { pos: { x: 510, y: 400 }, vel: { x: 0, y: 0 } });
+      return { sim, sheep };
+    };
+    // the dog far away (the radius check switched off, since out there the take would drop): only the flock could move her
+    const drift = (taken: boolean) => {
+      const { sim, sheep } = settle(taken);
+      sim.pruneWork = () => {};
+      for (let k = 0; k < 360; k++) {
+        sim.dog.pos = { x: 200, y: 700 }; sim.dog.vel = { x: 0, y: 0 };
+        sim.step(DT);
+      }
+      return Math.hypot(sheep.pos.x - 600, sheep.pos.y - 400); // how far she has gone
+    };
+    expect(drift(false)).toBeGreaterThan(30); // an untaken ewe goes after her group
+    expect(drift(true)).toBeLessThan(10); // the taken one stays where the dog left her
+
+    // a bold ewe holds her ground against light pressure; taken, she gives way at once
+    const hold = settle(false), give = settle(true);
+    for (const m of [hold, give]) { // the dog on an easy 100 px west of her, his eye on her: felt, but only lightly
+      m.sim.setCommand('easy');
+      Object.assign(m.sim.dog, { pos: { x: 500, y: 400 }, vel: { x: 0, y: 0 }, facing: 0 });
+      m.sheep.boldness = 1;
+    }
+    const fHold = hold.sim.flee(0, DT), fGive = give.sim.flee(0, DT);
+    expect(give.sheep.stress).toBeGreaterThan(0);
+    expect(Math.hypot(fHold.x, fHold.y)).toBe(0);
+    expect(fGive.x).toBeGreaterThan(0); // straight away from him
+  });
+
+  it('take this: outside his pressure radius the take is off, and she must be taken again with come in', () => {
+    const { sim, sheep, p } = turnGame();
+    const R = (sim.p as { R_flee: number }).R_flee;
+    markTo(sim, 'green');
+    sim.turn();
+    run(sim, p.goldTurnShow + 0.1);
+    sim.setCommand('lie_down');
+    Object.assign(sim.dog, { pos: { x: sheep.pos.x - (R - 10), y: sheep.pos.y }, vel: { x: 0, y: 0 } });
+    sim.step(DT);
+    expect(sim.dog.take).toBe(0); // inside it: still his
+    Object.assign(sim.dog, { pos: { x: sheep.pos.x - (R + 15), y: sheep.pos.y }, vel: { x: 0, y: 0 } });
+    sim.step(DT);
+    expect(sim.dog.take).toBe(-1);
+    expect(sim.dog.work).toBeNull();
+    expect(sim.dog.takeLost).toBe(1);
+    expect(sim.leaveIt()).toBe(false); // nothing to leave
+    // …and Come In is offered on her again once he is back in reach
+    run(sim, 3);
+    Object.assign(sim.dog, { pos: { x: sheep.pos.x - 40, y: sheep.pos.y }, vel: { x: 0, y: 0 } });
+    expect(sim.comeInTarget()).toBe(0);
+  });
+
   it('take this ends by itself when she is penned, and a bolt takes nothing', () => {
     const a = turnGame();
     markTo(a.sim, 'green');

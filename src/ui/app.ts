@@ -357,6 +357,9 @@ export class App {
     this.s.turn();
   }
 
+  /** How many taken ewes have got away this course (sim `dog.takeLost`), as of last frame. */
+  private takeLost = 0;
+
   /** Leave it: the dog lets go of the golden ewe he took, and the commands work the whole flock again. */
   leaveIt(): void {
     if (!this.s.leaveIt()) return;
@@ -376,6 +379,9 @@ export class App {
     this.pad.showComeIn(!nip && !this.startOpen && sim.comeInTarget() >= 0); // a golden ewe inside his Come In ring (two thirds of his pressure radius)
     const gt = sim.goldTurn as { phase: 'ring' | 'turn' | 'bolt' } | null;
     this.pad.showTurn(!!gt && gt.phase === 'ring' && !this.startOpen); // the golden ewe's ring is live
+    const lost = ((sim.dog as { takeLost?: number }).takeLost ?? 0);
+    if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
+    this.takeLost = lost;
     this.pad.showLeaveIt(!nip && !(gt && gt.phase === 'ring') && !this.startOpen && (sim.dog as { take: number }).take >= 0); // he has a golden ewe taken
     if (gt) {
       // the golden ewe's turn: the ring is in the scene (view/turn-ring.ts); each result is called out
