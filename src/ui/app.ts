@@ -14,6 +14,7 @@ import { PadUI } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
+import { SheepCard } from './sheep-card';
 import { openSheepGuide } from './sheep-guide';
 
 /**
@@ -60,6 +61,9 @@ export class App {
   /** The stand-off game's phase last frame ('' between games), and whether this nip's squeal has been played. */
   private soPhase = '';
   private soSquealed = false;
+  private soStompAt = -1;
+  /** The picked sheep's attributes, while paused (sheep-card.ts). */
+  private readonly sheepCard: SheepCard;
 
   constructor(
     private readonly doc: Document,
@@ -142,6 +146,30 @@ export class App {
     });
     $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
 
+    // ---- paused: a click on a sheep opens its card (a drag is still the camera's) ----------------
+    this.sheepCard = new SheepCard(stage, {
+      sim: () => session.sim,
+      project: (x, y) => game.view.project(x, y, stage.clientWidth, stage.clientHeight),
+      where: (sheep) => game.view.sheepAt(sheep),
+      onSelect: (sheep) => (game.view.selected = sheep),
+    });
+    const canvas = $(doc, 'game');
+    let press: { x: number; y: number; id: number } | null = null;
+    canvas.addEventListener('pointerdown', (ev) => {
+      press = ev.isPrimary && ev.button === 0 ? { x: ev.clientX, y: ev.clientY, id: ev.pointerId } : null; // a second finger is a pinch
+    });
+    canvas.addEventListener('pointerup', (ev) => {
+      const from = press;
+      press = null;
+      if (!from || from.id !== ev.pointerId || !session.paused || this.startOpen) return;
+      if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 8) return; // a drag
+      const r = canvas.getBoundingClientRect();
+      const i = game.view.pickSheep(((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2, ev.pointerType === 'mouse' ? 6 : 20, r.height);
+      if (i >= 0) this.sheepCard.open(i);
+      else this.sheepCard.close();
+    });
+    canvas.addEventListener('pointercancel', () => (press = null));
+
     // ---- centre stack + drawer --------------------------------------------------------------------
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
@@ -163,7 +191,7 @@ export class App {
     });
     game.view.rig.onChange((mode) => {
       for (const b of this.camButtons) b.classList.toggle('active', b.dataset.cam === mode);
-      $(doc, 'cam-hint').textContent = CAM_HINTS[mode];
+      this.syncHint();
       doc.body.dataset.cam = mode;
     });
     // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
@@ -289,7 +317,7 @@ export class App {
   /** The stand-off game's bar: shown while a ram stands the dog off, the marker where the sim's bar is; each result is called out, a nip that lands squeals. */
   private standoffFrame(): void {
     const sim = this.s.sim;
-    const so = sim.standoff as { i: number; phase: 'bar' | 'nip' | 'stomp' | 'feint'; stomps: number; at: number } | null;
+    const so = sim.standoff as { i: number; phase: 'bar' | 'nip' | 'stomp' | 'walk' | 'bolt' | 'feint'; stomps: number; at: number; stompAt: number } | null;
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
@@ -304,16 +332,21 @@ export class App {
     }
     const value = so.phase === 'bar' ? (sim.standoffValue() as number) : so.at;
     el.querySelector<HTMLElement>('.so-mark')!.style.left = `${value.toFixed(1)}%`;
+    // the bands: the stomp band grows as the dog creeps in, the nip band stays put
+    const nipAt = (this.s.params as { standoffNipAt: number }).standoffNipAt;
+    const stompAt = Math.round(so.stompAt * 2) / 2;
+    if (stompAt !== this.soStompAt || so.phase !== this.soPhase) {
+      this.soStompAt = stompAt;
+      el.querySelector<HTMLElement>('.feint')!.style.width = `${stompAt}%`;
+      el.querySelector<HTMLElement>('.stomp')!.style.width = `${nipAt - stompAt}%`;
+      el.querySelector<HTMLElement>('.nip')!.style.width = `${100 - nipAt}%`;
+    }
     if (so.phase !== this.soPhase) {
-      const p = this.s.params as { standoffNipAt: number; standoffStompAt: number };
-      el.querySelector<HTMLElement>('.feint')!.style.width = `${p.standoffStompAt}%`;
-      el.querySelector<HTMLElement>('.stomp')!.style.width = `${p.standoffNipAt - p.standoffStompAt}%`;
-      el.querySelector<HTMLElement>('.nip')!.style.width = `${100 - p.standoffNipAt}%`;
       el.dataset.phase = so.phase;
-      const said = { bar: so.stomps ? 'again' : 'stand-off', nip: 'nip!', stomp: 'stomp: near miss', feint: 'feint' }[so.phase];
+      const said = { bar: so.stomps ? 'again' : 'stand-off', nip: 'nip!', stomp: 'stomp: near miss', walk: 'walk on', bolt: 'he bolts', feint: 'feint' }[so.phase];
       el.querySelector('.so-title')!.textContent = said;
-      if (so.phase !== 'bar') {
-        this.pad.flash({ nip: 'NIP!', stomp: 'STOMP', feint: 'FEINT' }[so.phase]);
+      if (so.phase !== 'bar' && so.phase !== 'walk') {
+        this.pad.flash({ nip: 'NIP!', stomp: 'STOMP', bolt: 'HE BOLTS', feint: 'FEINT' }[so.phase]);
         if (so.phase === 'stomp') this.settings.buzz([40, 40, 40]);
       }
       this.soPhase = so.phase;
@@ -345,6 +378,13 @@ export class App {
     b.setAttribute('aria-label', this.s.paused ? 'resume' : 'pause');
     b.classList.toggle('active', this.s.paused);
     this.sound.setHeld('pause', this.s.paused); // pause holds every sound too
+    if (!this.s.paused) this.sheepCard.close();
+    this.syncHint();
+  }
+
+  /** The line under the stage: the camera's hint, or while paused what a click does. */
+  private syncHint(): void {
+    $(this.doc, 'cam-hint').textContent = this.s.paused ? 'paused · click a sheep to see its attributes' : CAM_HINTS[this.game.view.rig.mode];
   }
 
   toggleDrawer(): void {
@@ -396,6 +436,7 @@ export class App {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     const k = ev.key.toLowerCase();
     const rig = this.game.view.rig;
+    if (k === 'escape' && this.sheepCard.isOpen) return this.sheepCard.close();
     if (k === ' ' && this.s.sim.standoff) {
       ev.preventDefault(); // the stand-off game: space presses the nip too
       return this.heelNip();
@@ -506,6 +547,8 @@ export class App {
       if (st.textContent !== text) st.textContent = text;
     }
     this.score.frame(sim);
+    if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
+    this.sheepCard.frame();
     this.demo.frame();
     this.sound.frame(delta);
   }

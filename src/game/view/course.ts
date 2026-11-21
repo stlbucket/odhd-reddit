@@ -130,7 +130,7 @@ export function buildWorld(scene: THREE.Scene, models: Models): { hills: THREE.I
 }
 
 /** Everything course-shaped, rebuilt from the sim when the course changes. */
-/** A tree, a rock, a fence post, a bay of fence rails or a hurdle panel: its place and radius on the ground (sim px), and its instances with their own matrices. */
+/** A tree, a rock or a hurdle panel: its place and radius on the ground (sim px), and its instances with their own matrices. */
 interface Blocker {
   x: number;
   y: number;
@@ -162,7 +162,7 @@ export class Course {
   /** Extra room the top camera frames round the field (the assault's mortar stations). */
   boundsPad = 30;
   private readonly owned: { dispose(): void }[] = [];
-  /** Every tree, rock, fence post, bay of rails and hurdle panel: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
+  /** Every tree, rock and hurdle panel: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
   private blockers: Blocker[] = [];
   private blockersHidden = false;
   private readonly pastureMat: THREE.MeshLambertMaterial;
@@ -218,7 +218,7 @@ export class Course {
   }
 
   /**
-   * The stand-off close-up (owner 2026-11-21): no tree, rock, fence or hurdle may stand between the camera and the two animals.
+   * The stand-off close-up (owner 2026-11-21): no tree, rock or hurdle may stand between the camera and the two animals (the fence stays up).
    * `eye` is where the close-up looks from, `a` and `b` the pair (sim coordinates); anything whose footprint comes
    * near either sight line, or the pair themselves, is hidden, and stays hidden until the close-up is over
    * (`eye` null), when everything comes back.
@@ -324,7 +324,7 @@ export class Course {
       const n = Math.max(1, Math.round(len / gap));
       const at = (i: number): Pt => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n });
       for (let i = 0; i <= n; i++) posts.push(at(i));
-      for (let i = 0; i < n; i++) rails.push([at(i), at(i + 1), len / n]); // a rail per bay, so a stand-off close-up can take out only the bays in its way (clearView)
+      for (let i = 0; i < n; i++) rails.push([at(i), at(i + 1), len / n]); // a rail per bay, as the fence panel model is laid
     };
     const sides: [Pt, Pt][] = [
       [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }],
@@ -350,20 +350,14 @@ export class Course {
       if (PW / 2 > along(hi)) run(hi, gw(PW / 2, 0));
     }
     const postMesh = add(own(new THREE.InstancedMesh(M.fence.post, this.postMat, posts.length)), 'fence_posts', 'fence');
-    posts.forEach((pt, i) => {
-      postMesh.setMatrixAt(i, m.makeTranslation(pt.x, 0, pt.y));
-      this.blockers.push({ x: pt.x, y: pt.y, r: 2, hidden: false, parts: [{ mesh: postMesh, i, m: m.clone() }] });
-    });
+    posts.forEach((pt, i) => postMesh.setMatrixAt(i, m.makeTranslation(pt.x, 0, pt.y))); // the fence stays up in a stand-off close-up (owner 2026-11-21): no blocker
     const railMesh = add(own(new THREE.InstancedMesh(M.fence.rail, this.railMat, rails.length * 3)), 'fence_rails', 'fence');
     rails.forEach(([a, b, len], i) => {
       q.setFromAxisAngle(AX_Y, -Math.atan2(b.y - a.y, b.x - a.x));
-      const parts: Blocker['parts'] = [];
       for (let k = 0; k < 3; k++) {
         m.compose(new V3((a.x + b.x) / 2, 3 + k * 3, (a.y + b.y) / 2), q, new V3(len, 1.1, 0.7));
         railMesh.setMatrixAt(i * 3 + k, m);
-        parts.push({ mesh: railMesh, i: i * 3 + k, m: m.clone() });
       }
-      this.blockers.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: len / 2, hidden: false, parts });
     });
     for (const im of [postMesh, railMesh]) {
       im.castShadow = im.receiveShadow = true;

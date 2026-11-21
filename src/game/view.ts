@@ -7,6 +7,7 @@ import { CameraRig } from './view/camera';
 import { buildWorld, Course } from './view/course';
 import type { Models } from './view/models';
 import { Overlays } from './view/overlays';
+import { pickBall } from './view/pick';
 
 /**
  * The three.js side of web/sheep/3d*.html §2 RENDER, drawn with the asset library's models: lights,
@@ -37,6 +38,10 @@ export class View {
     killed: (s) => assault.killed.has(s),
   };
   private lastMode = '';
+  /** The sheep the player has picked while paused (the sim's sheep object), ringed on the ground; null for none. */
+  selected: object | null = null;
+  private readonly ring: THREE.Mesh;
+  private readonly pickRay = new THREE.Raycaster();
 
   constructor(
     readonly models: Models,
@@ -78,6 +83,30 @@ export class View {
       return { canvasW: p.canvasW, canvasH: p.canvasH };
     });
     this.rig.homeOrbit();
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.ring.name = 'sheep_pick_ring';
+    this.ring.userData.kind = 'overlay';
+    this.ring.renderOrder = 8;
+    this.ring.visible = false;
+    this.scene.add(this.ring);
+  }
+
+  /**
+   * The sheep under a click, as its index in the sim, or -1. `nx`, `ny` are the click in normalised
+   * device coordinates; `slackPx` is how far outside a sheep (in CSS px of a stage `heightPx` tall) still counts.
+   */
+  pickSheep(nx: number, ny: number, slackPx: number, heightPx: number): number {
+    const sim = this.session.sim;
+    this.pickRay.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+    const n = Math.min(sim.sheep.length, this.flock.cap);
+    const balls = Array.from({ length: n }, (_, i) => this.flock.ball(sim, i));
+    const perPx = (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) / Math.max(1, heightPx); // world units per px, per unit of distance
+    return pickBall(this.pickRay.ray, balls, slackPx * perPx);
+  }
+
+  /** Where a sheep is drawn, in sim px (a penned one strolls off the sim's settle line). */
+  sheepAt(s: object): { x: number; y: number } {
+    return this.flock.shownAt(s as Parameters<Flock['shownAt']>[0]);
   }
 
   /** Ground height at a sim point: 0 on the plain, the hill surface out on the ring. */
@@ -115,10 +144,17 @@ export class View {
     this.overlays.update(sim);
     if (s.mode === 'assault') this.assault.update(sim, played, time);
     for (const f of this.course.flags) f.rotation.y = (f.userData.base as number) + Math.sin(time * 2.2 + f.position.x) * 0.25;
+    const picked = this.selected ? sim.sheep.indexOf(this.selected) : -1;
+    this.ring.visible = picked >= 0;
+    if (picked >= 0) {
+      const b = this.flock.ball(sim, picked);
+      this.ring.position.set(b.x, 0.6, b.z);
+      this.ring.scale.setScalar(b.r * 1.5);
+    }
     // an interaction (a special sheep inside the dog's interaction radius; the ram's is the stand-off game): the camera closes in on the pair, and backs out when it is over
     const ram = sim.interaction ? (sim.sheep[sim.interaction.i] as { pos: { x: number; y: number } } | undefined) : undefined;
     this.rig.update(sim, this.course.bounds, dt || 1 / 60, played, ram ? { a: sim.dog.pos, b: ram.pos } : null);
-    // …and nothing stands in the way of it: trees, rocks, fences and bulls on the sight lines are hidden until it has backed out
+    // …and nothing stands in the way of it: trees, rocks, hurdles and bulls on the sight lines are hidden (the fence stays up) until it has backed out
     const eye = this.rig.closeUp;
     if (eye && ram) {
       this.course.clearView(eye, sim.dog.pos, ram.pos);

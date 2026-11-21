@@ -215,6 +215,9 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-pops .pop.gate { color: #9fd0ff; }
 #score-pops .pop.wolf { color: #ff9a8a; }
 #score-pops .pop.big { color: #7fd79a; font-size: 20px; letter-spacing: 0.04em; }
+#score-pops .pop.big.loss { color: #ff8f80; }
+#score-pops .pop.so { font: 800 26px/1 system-ui, sans-serif; letter-spacing: 0.06em; background: none; } /* a stand-off result: the colour of its band on the bar (#standoff .so-zone) */
+#score-pops .pop.so.nip { color: #1fa64a; } #score-pops .pop.so.stomp { color: #d0402e; } #score-pops .pop.so.feint { color: #3d5a73; }
 #score-feed { position: absolute; left: 12px; top: 100%; margin: 2px 0 0; white-space: nowrap; }
 #score-feed div { height: 16px; font: 700 12px/16px ui-monospace, Menlo, monospace; color: #fff; animation: su-feed 2.4s linear forwards; }
 #score-feed .rushed { color: #aab3bb; font-size: 11px; }
@@ -469,6 +472,23 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 }
 @media (max-width: 640px) { #sheep-pop .kinds { grid-template-columns: 1fr; } }
 @media (max-width: 560px) and (orientation: portrait) { #controls-pop .body { grid-template-columns: 1fr; } #controls-pop .list { max-height: 30vh; } }
+
+/* THE SHEEP CARD (sheep-card.ts): paused, a click on a sheep: a small card beside it with its attributes; placed by transform each frame */
+#sheep-card { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 system-ui, sans-serif; color: #cdd6df; will-change: transform; }
+#sheep-card[hidden] { display: none; }
+#sheep-card .head { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+#sheep-card svg { display: block; width: 100%; height: auto; }
+#sheep-card h3 { margin: 0; font-size: 14px; color: #fff; }
+#sheep-card h3 b { margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #14181c; background: #ffd24a; }
+#sheep-card p { margin: 0; font-size: 11px; color: #9fb0c0; }
+#sheep-card .x { align-self: start; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #232b32; border: 1px solid #37424c; font: 700 15px/1 system-ui, sans-serif; color: #cdd6df; cursor: pointer; }
+#sheep-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
+#sheep-card dt { color: #9fb0c0; white-space: nowrap; }
+#sheep-card dd { margin: 0; color: #fff; text-align: right; }
+#sheep-card dd.good { color: #7fd79a; } #sheep-card dd.warn { color: #ffd24a; } #sheep-card dd.bad { color: #ff8f80; }
+#sheep-card .bar { display: block; height: 3px; margin-top: 2px; border-radius: 2px; background: #2c353d; overflow: hidden; }
+#sheep-card .bar i { display: block; height: 100%; margin-left: auto; background: currentColor; }
+@media (max-height: 420px) { #sheep-card { width: 190px; padding: 6px 8px; font-size: 11px; } #sheep-card dl { gap: 1px 8px; } #sheep-card .head { grid-template-columns: 44px minmax(0, 1fr) auto; margin-bottom: 4px; } }
 
 /* SETTINGS — the gear's popup (src/ui/settings.ts): a small box, the game runs on behind it so the volume is set by ear */
 #settings-pop { background: rgba(8, 12, 15, 0.35); }

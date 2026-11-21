@@ -59,7 +59,7 @@ export class FlockSim {
   }
 
   // Fresh count-up scoring state for a new run (called on reseed, via spawn).
-  // POC-v14: `points` only ever grows; `tally` splits it into the card's
+  // POC-v14: `points` only ever grows (but for fine(): the stand-off game's stomp and feint); `tally` splits it into the card's
   // lines; `scoreEvents` is a queue the PAGES drain to draw their pops and
   // banners (the sim never reads it). POC-v15 adds the chain record, strikes,
   // condition statistics, jackpots, end multipliers and the side objectives.
@@ -94,6 +94,18 @@ export class FlockSim {
     this.tallyAdd(kind, points)
     this.pushEvent({ kind, points, mult: 1, x, y, label: label || '+' + points, i: i === undefined ? -1 : i })
   }
+
+  // Take points away for something that happened at (x, y) (the stand-off game's
+  // stomp and feint, owner 2026-11-21). The total can go below zero.
+  fine(kind: any, points: any, x: any, y: any, label: any, i?: any, extra?: any) {
+    points = Math.round(points)
+    if (!(points > 0)) return
+    this.points -= points
+    this.tallyAdd(kind, -points)
+    this.pushEvent(Object.assign({ kind, points: -points, mult: 1, x, y, label, i: i === undefined ? -1 : i }, extra || {}))
+  }
+  // The stand-off game's results are called out above the pair: the middle of the dog and the ram.
+  standoffAt(s: any) { return { x: (s.pos.x + this.dog.pos.x) / 2, y: (s.pos.y + this.dog.pos.y) / 2 } }
 
   // An announcement with no points of its own (a strike, a frenzy opening, a
   // cleared drive gate, a side objective changing state) — the pages banner it.
@@ -202,15 +214,24 @@ export class FlockSim {
     this.rollSideObjectives(seed)
   }
 
+  // SC12: the tier a sheep would be penned at this instant, and what a tier pays.
+  penTier(s: any) {
+    const p = this.p
+    const felt = Math.max(s.stress, s.stressAvg) // how worked up it is: this instant, or lately (penStressMemory)
+    return s.trot || s.panic || felt >= p.penCalmStress ? 'rushed' : felt < p.penPerfectStress ? 'perfect' : 'calm'
+  }
+  penBase(tier: string) {
+    const p = this.p
+    return tier === 'rushed' ? p.penPoints : tier === 'perfect' ? p.penPerfectPoints : p.penCalmPoints
+  }
+
   // SC12–SC15, SC23, SC24 + FO4–FO10: a sheep has just crossed into the pen.
   onPenned(s: any) {
     const p = this.p, run = this.run, g = this.gate
     s.penT = run.t
     if (run.finished) return
-    const felt = Math.max(s.stress, s.stressAvg) // how worked up it is: this instant, or lately (penStressMemory)
-    const rushed = s.trot || s.panic || felt >= p.penCalmStress
-    const tier = rushed ? 'rushed' : felt < p.penPerfectStress ? 'perfect' : 'calm'
-    const base = tier === 'rushed' ? p.penPoints : tier === 'perfect' ? p.penPerfectPoints : p.penCalmPoints
+    const tier = this.penTier(s), rushed = tier === 'rushed'
+    const base = this.penBase(tier)
     const first = run.crossings === 0
     // SC15: the chain — PERFECT +2, CALM +1, RUSHED holds; no cap
     if (run.comboLive) run.combo += tier === 'perfect' ? 2 : tier === 'calm' ? 1 : 0
@@ -616,39 +637,91 @@ export class FlockSim {
   // starts it. A dog nearer than standoffStartLens body
   // lengths is put back to that distance as it starts. He then creeps in on the
   // ram at standoffCreep, crouched (`crouch`, for the view), until he is
-  // standoffCreepLens from him; the ram is rooted, and a bar sweeps
-  // feint (0) → nip (100) and back every standoffPeriod. The heel-nip press reads
+  // standoffCreepTo px from him, and stays crouched there; the ram is rooted, and a bar sweeps
+  // feint (0) → nip (100) and back every standoffPeriod. It starts at a random
+  // point of that sweep each time (standoffRandomStart). The heel-nip press reads
   // the bar:
-  //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram runs flat out (heelNipDur)
-  //   ≥ standoffStompAt  STOMP  a near miss: the ram stamps, and the bar starts again
-  //   below              FEINT  the ram turns and trots off (ramYieldDur)
+  //   ≥ standoffNipAt    NIP    the dog dives and bites: the ram runs flat out (heelNipDur); +standoffNipPoints when the bite lands
+  //   ≥ so.stompAt       STOMP  a near miss (the ram never hits him); −standoffStompCost. The dog gets off him,
+  //                             back to standoffBackoff px outside the radius ('stomp'), and walks straight back
+  //                             on to him ('walk'). At the radius, standoffRematch of the time the ram stands
+  //                             him off again (a new bar); otherwise he bolts, flat out ('bolt')
+  //   below              FEINT  the ram turns and trots off (ramYieldDur); −standoffFeintCost
+  // The stomp band grows as the dog creeps in: so.stompAt is standoffStompAt at
+  // the distance the game started from (so.gap0) and standoffStompNear once he
+  // has stopped. The nip band does not move. Once he has stopped (so.there) the
+  // band rushes on down at standoffStompRush %/s, and at standoffStompFloor with
+  // no press the ram stomps.
+  // THE STOMP itself (owner 2026-11-21): the ram rears up on his hind legs and
+  // jumps standoffStompJump px at the dog, landing on all four, over
+  // standoffStompJumpT, while the dog gets off him. so.rear (0–1: how far up he
+  // is) and so.hop (0–1: how far through the jump) are the view's pose; the sim
+  // moves him along the line to where the dog stood when he stomped.
   // No press for standoffTimeout is a feint. Each result is held for standoffShow
   // (the view stays close), and no new game starts for standoffGap after one ends.
   // The rest of the field carries on; commands given meanwhile land, but the dog
   // only moves on them once the game is over. `standoff` is null between games:
-  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'feint', pt: s in the phase, stomps, at: the bar when pressed, crouch: the dog is still creeping in }
+  //   { i: the ram, t: s of this sweep, phase: 'bar'|'nip'|'stomp'|'walk'|'bolt'|'feint', pt: s in the phase, stomps, at: the bar when pressed, rear, hop: the ram's stomp (above), crouch: the dog is low to the ground (creeping in, then holding there), gap0: px between them at the start, stompAt: where the stomp band starts now }
+  // Each bar starts somewhere else (owner 2026-11-21): a random point of the sweep, going either way.
+  standoffStart() { return this.p.standoffRandomStart && this.p.standoffPeriod > 0 ? this.rng() * this.p.standoffPeriod : 0 }
   standoffValue() {
     const so = this.standoff, per = this.p.standoffPeriod
     if (!so || !(per > 0)) return 0
     const u = (so.t / per) % 1
     return 100 * (u < 0.5 ? 2 * u : 2 - 2 * u)
   }
+  // The ram's own nature in the game (owner 2026-11-21). BOLDNESS: a ram of boldMean plays the bar as set; a bolder
+  // one has a wider stomp band from the start (standoffStompAt and standoffStompNear both sit further from the nip
+  // band) and it rushes to the auto-stomp point faster, a meeker one the other way: standoffBold is how much, per
+  // 0.5 of boldness. STRESS: the bar sweeps 1 + standoffStressSpeed × his stress (0–1, this tick) times as fast.
+  standoffBoldness(s: any) {
+    const p = this.p
+    return Math.max(0.25, Math.min(2, 1 + p.standoffBold * (s.boldness - p.boldMean) / 0.5))
+  }
+  standoffBand(s: any, at: number) { // where a stomp band set to start at `at` starts for this ram
+    const p = this.p
+    return Math.min(p.standoffNipAt, Math.max(Math.min(at, p.standoffStompFloor), p.standoffNipAt - (p.standoffNipAt - at) * this.standoffBoldness(s)))
+  }
+  standoffSpeed(s: any) { return 1 + this.p.standoffStressSpeed * Math.max(0, Math.min(1, s.stress)) }
   standoffZone(v: any) {
     const p = this.p
-    return v >= p.standoffNipAt ? 'nip' : v >= p.standoffStompAt ? 'stomp' : 'feint'
+    const so = this.standoff
+    return v >= p.standoffNipAt ? 'nip' : v >= (so ? so.stompAt : p.standoffStompAt) ? 'stomp' : 'feint'
   }
   resolveStandoff(result: any) {
     const so = this.standoff, p = this.p
     if (!so || so.phase !== 'bar') return false
     const s = this.sheep[so.i]
-    so.at = this.standoffValue(); so.phase = result; so.pt = 0; so.bit = 0
+    so.at = this.standoffValue(); so.phase = result; so.pt = 0; so.bit = 0; so.crouch = false
     if (result === 'nip') this.dog.nip = { i: so.i, t: 0, sure: true }
-    else if (result === 'stomp') so.stomps++
-    else { // feint: he turns and trots off, as he does for a walk-on held on him
+    else if (result === 'stomp') {
+      so.stomps++; so.rear = 0; so.hop = 0
+      const g = vec2.dist(this.dog.pos, s.pos) // the jump's line: at the dog, as he stands now
+      so.hopDir = g > 1e-6 ? vec2.scale(vec2.sub(this.dog.pos, s.pos), 1 / g) : { x: Math.cos(s.facing), y: Math.sin(s.facing) }
+      const m = this.standoffAt(s); this.fine('standoff', p.standoffStompCost, m.x, m.y, 'STOMP −' + Math.round(p.standoffStompCost), so.i, { zone: 'stomp' })
+    } else {
+      const m = this.standoffAt(s)
+      this.fine('standoff', p.standoffFeintCost, m.x, m.y, 'FEINT −' + Math.round(p.standoffFeintCost), so.i, { zone: 'feint' }) // feint: he turns and trots off, as he does for a walk-on held on him
       s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false
       s.yieldT = p.ramYieldDur; s.standCool = p.ramYieldDur + p.ramStandWait
     }
     return true
+  }
+  // The ram's stomp: up on his hind legs for the first 30% of standoffStompJumpT,
+  // then the jump (eased), coming down on to all four as it ends.
+  stompJump(so: any, s: any) {
+    const p = this.p, T = p.standoffStompJumpT
+    const u = T > 0 ? Math.min(1, so.pt / T) : 1
+    const ss = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c) }
+    const hop = ss((u - 0.3) / 0.7)
+    const step = (hop - so.hop) * p.standoffStompJump
+    so.rear = Math.min(ss(u / 0.3), 1 - ss((u - 0.65) / 0.35))
+    so.hop = hop
+    if (!(step > 0)) return
+    s.pos = vec2.add(s.pos, vec2.scale(so.hopDir, step))
+    if (this.solids().length) this.pushOut(s.pos, p.L * 0.5)
+    const r = this.playRect()
+    s.pos.x = Math.max(r.x0, Math.min(r.x1, s.pos.x)); s.pos.y = Math.max(r.y0, Math.min(r.y1, s.pos.y))
   }
   endStandoff() { // ends the interaction, whichever kind it was
     const it = this.interaction, s = it && !this.standoff ? this.sheep[it.i] : null
@@ -673,14 +746,39 @@ export class FlockSim {
       const s = this.sheep[so.i]
       if (this.run.finished || !s || s.through || s.down || s.lost) return this.endStandoff()
       so.pt += dt
-      so.crouch = (so.phase === 'bar' || so.phase === 'stomp') && vec2.dist(d.pos, s.pos) > p.standoffCreepLens * p.L + 0.5
+      const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepTo
+      so.crouch = so.phase === 'bar' // crouched creeping in, and still crouched once he is there (owner 2026-11-21)
+      if (so.phase === 'bar') { // the stomp band grows as he creeps in (a press freezes it for the result)
+        const end = stop + 0.5 // he settles half a pixel short of the stop: the band is full there
+        if (gap <= end) so.there = true
+        if (!so.there) {
+          const k = so.gap0 > end + 1e-6 ? Math.max(0, Math.min(1, (so.gap0 - gap) / (so.gap0 - end))) : 1
+          const far = this.standoffBand(s, p.standoffStompAt), near = this.standoffBand(s, p.standoffStompNear)
+          so.stompAt = far + (near - far) * k
+        } else if (p.standoffStompRush > 0) { // …and once he is there it rushes down the bar: at standoffStompFloor with no press, the ram stomps
+          so.stompAt = Math.max(p.standoffStompFloor, Math.min(so.stompAt, this.standoffBand(s, p.standoffStompNear)) - p.standoffStompRush * this.standoffBoldness(s) * dt)
+          if (so.stompAt <= p.standoffStompFloor) { this.resolveStandoff('stomp'); return }
+        }
+      }
       if (so.phase === 'bar') {
-        so.t += dt; s.stand = true
+        so.t += dt * this.standoffSpeed(s); s.stand = true
         if (so.pt >= p.standoffTimeout) this.resolveStandoff('feint')
-      } else if (so.phase === 'stomp') {
+      } else if (so.phase === 'stomp') { // a near miss: the dog gets off him, out past the radius (stepDog)
         s.stand = true
-        if (so.pt >= p.standoffShow) { so.phase = 'bar'; so.t = 0; so.pt = 0 }
-      } else if (so.phase === 'feint') {
+        this.stompJump(so, s)
+        if (so.pt >= Math.max(p.standoffShow, p.standoffStompJumpT) && (gap >= R + p.standoffBackoff - 1 || so.pt >= p.standoffShow + 3)) { so.phase = 'walk'; so.pt = 0 }
+      } else if (so.phase === 'walk') { // …and walks straight back on to him: at the radius the ram stands him off again, or bolts
+        s.stand = true
+        if (gap <= R || so.pt >= 6) {
+          if (this.rng() < p.standoffRematch) Object.assign(so, { phase: 'bar', t: this.standoffStart(), pt: 0, at: 0, rear: 0, hop: 0, there: false, crouch: true, gap0: gap, stompAt: this.standoffBand(s, p.standoffStompAt) })
+          else { // he bolts: flat out away from the dog, un-nipped
+            so.phase = 'bolt'; so.pt = 0
+            const m = this.standoffAt(s); this.note('standoff', 'BOLTS', m.x, m.y, { zone: 'feint', i: so.i })
+            s.stand = false; s.standLie = 0; s.standFace = 0; s.holdT = 0; s.defy = false
+            s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait
+          }
+        }
+      } else if (so.phase === 'feint' || so.phase === 'bolt') {
         if (so.pt >= p.standoffShow) this.endStandoff()
       } else if (!d.nip) { // nip: the dive is over (bitten, or he could not get there)
         so.bit += dt
@@ -710,7 +808,7 @@ export class FlockSim {
       const r = this.playRect()
       d.pos.x = Math.max(r.x0, Math.min(r.x1, d.pos.x)); d.pos.y = Math.max(r.y0, Math.min(r.y1, d.pos.y))
     }
-    this.standoff = { i: best, t: 0, phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0, crouch: true }
+    this.standoff = { i: best, t: this.standoffStart(), phase: 'bar', pt: 0, stomps: 0, at: 0, bit: 0, rear: 0, hop: 0, crouch: true, there: false, gap0: vec2.dist(d.pos, s.pos), stompAt: this.standoffBand(s, p.standoffStompAt) }
   }
 
   heelNip() {
@@ -2223,6 +2321,11 @@ export class FlockSim {
       else if (vec2.dist(d.pos, s.pos) <= p.L) {
         s.stand = false; s.standLie = 0; s.standFace = 0; s.yieldT = 0; s.protest = 0; s.holdT = 0; s.defy = false
         s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait
+        if (d.nip.sure) { // the stand-off game's nip landed
+          const m = this.standoffAt(s), n0 = this.scoreEvents.length
+          this.award('standoff', p.standoffNipPoints, m.x, m.y, 'NIP +' + Math.round(p.standoffNipPoints), d.nip.i)
+          if (this.scoreEvents.length > n0) this.scoreEvents[this.scoreEvents.length - 1].zone = 'nip'
+        }
         d.nip = null
       } else {
         d.target = { x: s.pos.x, y: s.pos.y }
@@ -2231,19 +2334,26 @@ export class FlockSim {
       }
     }
     // An interaction (updateStandoff): he holds with his eye on the sheep. In
-    // the stand-off game he creeps in on the ram until he is standoffCreepLens
+    // the stand-off game he creeps in on the ram until he is standoffCreepTo
     // away, then holds there until it is settled (his command is untouched, and
     // takes him on again afterwards).
-    let creeping = false
+    let creeping = false, soMove = 0 // soMove: px/s of the stand-off game's back-off and walk back on
+    const walk0 = Math.min(p.walkSpeed, p.vMax)
     if (this.interaction && !nipping) {
       const so = this.standoff, s = this.sheep[this.interaction.i]
       d.target = { x: d.pos.x, y: d.pos.y }
       if (s) {
         d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
-        const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepLens * p.L
-        if (so && (so.phase === 'bar' || so.phase === 'stomp') && gap > stop) {
+        const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepTo
+        if (so && so.phase === 'bar' && gap > stop) {
           creeping = true
           d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap))
+        } else if (so && so.phase === 'stomp' && gap > 1e-6) { // stomped at: off him, out past the radius
+          soMove = walk0 * p.backSpeedFrac
+          d.target = vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), (p.interactionRadius + p.standoffBackoff) / gap))
+        } else if (so && so.phase === 'walk') { // …and straight back on to him
+          soMove = walk0 * p.walkOnSpeedFrac
+          d.target = { x: s.pos.x, y: s.pos.y }
         }
       }
     }
@@ -2262,13 +2372,14 @@ export class FlockSim {
     const steady = d.steady ? p.steadySpeedFrac : 1 // steady (owner 2026-11-20): a little slower than easy, on a drive and on a flank
     const vmax = nipping ? p.dogVMax * 1.5 // the dive
                : creeping ? p.standoffCreep // the stand-off game: the slow creep in
+               : soMove > 0 ? soMove // …and after a stomp, off the ram and back on to him
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
-    const speed = dist < arriveR && !nipping && !creeping ? vmax * (dist / arriveR) : vmax
+    const speed = dist < arriveR && !nipping && !creeping && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
     const dir = dist > 0.5 && this.solids().length ? this.dogDetour(d.pos, vec2.norm(to), dist) : vec2.norm(to)
     d.vel = dist > 0.5 ? vec2.scale(dir, Math.min(speed, dist / dt))
                        : { x: 0, y: 0 }
@@ -3256,11 +3367,12 @@ export class FlockSim {
       L('frenzy', 'Frenzy'),
       L('gate', 'Drive gates'),
       L('wolf', 'Wolves routed'),
+      L('standoff', 'Stand-offs'),
       L('file', 'Perfect file'),
       L('finisher', 'Last sheep'),
       L('mult', waves ? `Wave multipliers (${run.wave} wave${run.wave === 1 ? '' : 's'})` : `Run multiplier ×${+run.endMult.toFixed(2)}`),
       L('time', `Time bonus (${Math.floor(Math.max(0, par - run.t))}s under par)`),
-    ].filter((l) => l.points > 0 || l.key === 'pen')
+    ].filter((l) => l.points > 0 || l.key === 'pen' || (l.key === 'standoff' && l.points < 0))
     const rank = this.rank(), win = run.comboLive ? this.comboWindowNow() : 0
     return {
       total: this.points, lines, awards: run.awards.slice(), awardList: run.awardList.slice(),

@@ -3,8 +3,10 @@ import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
+import { sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
 import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
 import { MODE_INFO, MODES, modeParams } from '../game/modes';
+import { Session } from '../game/session';
 import { SPECIAL_KINDS } from '../game/sim';
 import { levelsOf, PREFS_DEFAULTS, PREFS_KEY, QUALITY, readPrefs, writePrefs } from './settings';
 import { bandOf, isTuned, Records, snapshotDefaults, type KV, type RunScore } from './records';
@@ -311,6 +313,57 @@ describe('sheep guide', () => {
   it('says how many each mode carries', () => {
     expect(sheepGuide(modeParams('jerky', 1))[1]!.often).toBe('2–3 in every flock');
     expect(sheepGuide(modeParams('competition', 1))[1]!.often).toBe('not on this course');
+  });
+});
+
+describe('sheep card', () => {
+  const sim = () => new Session('jerky', 7).sim; // two or three of every kind
+  const row = (f: { rows: { label: string; value: string }[] }, label: string) => f.rows.find((r) => r.label === label)?.value;
+  it('says what one sheep is: its kind, number, boldness, stress, condition and group', () => {
+    const s = sim();
+    const i = s.sheep.findIndex((q: { kind: string }) => q.kind === 'golden');
+    const f = sheepFacts(s, i)!;
+    expect(f.name).toBe('Golden ewe');
+    expect(f.sub).toBe(`sheep ${i + 1} of ${s.sheep.length}`);
+    expect(row(f, 'boldness')).toBe(s.sheep[i].boldness.toFixed(2));
+    expect(row(f, 'condition')).toBe('100%');
+    expect(row(f, 'doing')).toBe('grazing');
+    expect(row(f, 'group')).toMatch(/^\d+, \d+ sheep$/);
+    expect(row(f, 'penned now')).toBe(`PERFECT, ${(s.p.penPerfectPoints * s.p.goldenMult).toLocaleString('en-US')} pts`);
+    expect(sheepFacts(s, 9999)).toBeNull();
+  });
+  it('pays what the sim would: a worked-up or worn sheep is worth less', () => {
+    const s = sim();
+    const i = s.sheep.findIndex((q: { kind: string }) => q.kind === 'ewe');
+    Object.assign(s.sheep[i], { stress: 0.9, cond: 0.5 });
+    expect(s.penTier(s.sheep[i])).toBe('rushed');
+    expect(row(sheepFacts(s, i)!, 'penned now')).toBe(`RUSHED, ${Math.round(s.p.penPoints * 0.5)} pts`);
+  });
+  it('ties a lamb to its mother, and says when a sheep was penned', () => {
+    const s = sim();
+    const l = s.sheep.findIndex((q: { kind: string }) => q.kind === 'lamb');
+    const m = s.sheep[l].mother as number;
+    expect(row(sheepFacts(s, l)!, 'mother')).toBe(`sheep ${m + 1}`);
+    expect(row(sheepFacts(s, m)!, 'her lamb')).toBe(`sheep ${l + 1}`);
+    Object.assign(s.sheep[m], { through: true, penT: 83 });
+    const f = sheepFacts(s, m)!;
+    expect(row(f, 'penned at')).toBe('1:23');
+    expect(row(f, 'penned now')).toBeUndefined();
+  });
+  it('names what the sheep is doing, worst first', () => {
+    const base = { kind: 'ewe', boldness: 0.5, wanderer: false, group: 0, mother: -1, idle: true, stress: 0, stressAvg: 0, cond: 1, down: false, lost: false, through: false, penT: 0, panic: false, trot: false, trotFast: false, protest: 0, stand: false, defy: false, nipT: 0, yieldT: 0 };
+    expect(sheepDoing(base).text).toBe('grazing');
+    expect(sheepDoing({ ...base, idle: false }).text).toBe('alert, moving off the dog');
+    expect(sheepDoing({ ...base, idle: false, trot: true, panic: true }).text).toBe('panicking');
+    expect(sheepDoing({ ...base, down: true, panic: true }).text).toBe('injured, down');
+  });
+  it('draws the card with the kind\'s picture and a bar for each 0–1 value', () => {
+    const s = sim();
+    const html = sheepCardHtml(s, s.sheep.findIndex((q: { kind: string }) => q.kind === 'ram'));
+    expect(html).toContain('Stubborn ram');
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html.match(/class="bar"/g)).toHaveLength(4);
+    expect(html).toContain('data-x');
   });
 });
 

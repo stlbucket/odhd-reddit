@@ -100,7 +100,7 @@ par. What keeps players coming back:
 | Easy (Come easy / Away easy) | gentler drive; on a come by or away, the gentler flank | ⇧↑, and ⇧↑ again for steady (⇧← / ⇧→ direct) | one long pad button |
 | Lie down (Left down / Right down) | stop; off a come by or away he drops turned to that side | ↓ (⌥← / ⌥→ direct) | one pad button |
 | That'll do | call off, back to the handler | ⏎ | pad |
-| Heel nip | dive, nip one sheep, back to work. On a ram it is the stand-off game: the camera closes in and the press is timed on a feint → nip bar (nip, stomp or feint) | N (space in a stand-off) | in game |
+| Heel nip | dive, nip one sheep, back to work. On a ram it is the stand-off game: the camera closes in and the press is timed on a feint → nip bar (nip +5000, stomp −10000, feint −1000; the stomp band grows as the dog creeps in; the bar starts at a random point each time; on a stomp the ram rears up and jumps 10 px at the dog) | N (space in a stand-off) | in game |
 | Battle stations | Assault only: man the fence guns | B | pad (Assault) |
 | **Bark** | new, decided: a one-shot startle burst. Every sheep within a wide radius (bigger than the flee radius) feels a sharp spike of threat for about a second, eye cone or not. It unsticks a standing ram or a refusing group from a distance, but stresses everyone nearby and can tip them into panic | W | keys only (button removed 2026-11-20) |
 | **Shove** | new, decided: for about 2 s the dog walks straight in on the group in front of him, ignoring his trail gap, then drops back to his last command. Forces a group stuck at a gate or the pen mouth; high stress, risk of rushed pens | S | keys only (button removed 2026-11-20) |

@@ -39,6 +39,8 @@ interface ScoreEvent {
   x: number;
   y: number;
   cleared?: boolean;
+  /** A stand-off result: the bar's band it fell in. */
+  zone?: string;
   state?: string;
   reason?: string;
   bust?: boolean;
@@ -236,6 +238,15 @@ export class ScoreUI {
     const el = doc.createElement('div');
     const big = ev.kind !== 'pen' && !(ev.kind === 'gate' && ev.label[0] === '+');
     const t = now();
+    if (ev.kind === 'standoff') {
+      // a stand-off result and its score: briefly, above the dog and the ram, in the colour of its band on the bar
+      el.className = 'pop so ' + (ev.zone || 'feint');
+      el.textContent = ev.label;
+      el.style.opacity = '0';
+      this.popLayer.appendChild(el);
+      this.pops.push({ el, x: ev.x, y: ev.y, start: t, oy: 44, life: 1.6, rise: 18 });
+      return;
+    }
     if (!big) {
       // one sheep's score: flash the sheep, list the number in the column
       const tier = ev.kind === 'gate' ? 'gate' : ev.tier || 'calm';
@@ -249,7 +260,7 @@ export class ScoreUI {
       this.feedNew++;
       return;
     }
-    el.className = 'pop big' + (ev.kind === 'gate' ? ' gate' : '') + (ev.kind === 'wolf' ? ' wolf' : '') + (ev.tier ? ' ' + ev.tier : '') + (ev.frenzy ? ' frenzy' : '');
+    el.className = 'pop big' + (ev.kind === 'gate' ? ' gate' : '') + (ev.kind === 'wolf' ? ' wolf' : '') + (ev.points < 0 ? ' loss' : '') + (ev.tier ? ' ' + ev.tier : '') + (ev.frenzy ? ' frenzy' : '');
     el.textContent = ev.label;
     el.style.opacity = '0';
     this.popLayer.appendChild(el);
@@ -613,7 +624,7 @@ export class ScoreUI {
     }
     while (sim.scoreEvents.length) {
       const ev = sim.scoreEvents.shift() as ScoreEvent;
-      if (ev.points > 0) this.addPop(ev, sim);
+      if (ev.points > 0 || ev.kind === 'standoff') this.addPop(ev, sim);
       this.eventBanner(ev, sim);
     }
     this.stepPops();

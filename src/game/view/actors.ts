@@ -4,6 +4,7 @@ import { KIND_HEX, kindSize, WOOL_HEX } from '../sheep-kinds';
 import { angleDiff, SETTINGS } from '../sim';
 import { CLEAR_MARGIN, segDist, type Course, type Pt } from './course';
 import { vcolMaterial, type Models } from './models';
+import type { Ball } from './pick';
 
 /**
  * The flock (three instanced meshes from the Sheep model's Wool / Head / Leg parts), the dog,
@@ -48,6 +49,8 @@ const C_WOOL = new THREE.Color(WOOL_HEX);
 const C_ALARM = new THREE.Color(0xdc463c);
 const C_DOWN = new THREE.Color(0x7a1f1f);
 const C_CHAR = new THREE.Color(0x2b2622);
+const REAR_UP = 0.95; // rad — how far back a stomping ram tips
+const HOP_UP = 3.2; // model units — the top of his jump
 const PEN_WALK = 26; // px/s — the render-only stroll from the settle line to a paddock slot
 
 export class Flock {
@@ -55,6 +58,8 @@ export class Flock {
   readonly head: THREE.InstancedMesh;
   readonly legs: THREE.InstancedMesh;
   private readonly hips: THREE.Vector3[];
+  private readonly hind: boolean[]; // per leg: a hind one (the model's nose is toward +x)
+  private readonly hindHip = new V3(); // what a rearing ram tips back about
   private readonly rs = new WeakMap<object, SheepRS>(); // keyed by the sim's sheep object (a reseed makes new ones)
   private readonly t = {
     pos: new V3(), scale: new V3(), qYaw: new THREE.Quaternion(), qRoll: new THREE.Quaternion(), q: new THREE.Quaternion(), qT: new THREE.Quaternion(),
@@ -66,6 +71,10 @@ export class Flock {
     const max = (SETTINGS.find((e: { key: string }) => e.key === 'sheepCount') as { max: number }).max;
     this.cap = Math.max(256, max);
     this.hips = models.sheep.hips;
+    const midX = this.hips.reduce((a, h) => a + h.x, 0) / this.hips.length;
+    this.hind = this.hips.map((h) => h.x < midX);
+    const back = this.hips.filter((_, k) => this.hind[k]);
+    this.hindHip.set(back.reduce((a, h) => a + h.x, 0) / back.length, back.reduce((a, h) => a + h.y, 0) / back.length, 0);
     this.wool = new THREE.InstancedMesh(models.sheep.wool, new THREE.MeshLambertMaterial({ color: 0xffffff, name: 'wool' }), this.cap);
     this.head = new THREE.InstancedMesh(models.sheep.head, vcolMaterial(), this.cap);
     this.legs = new THREE.InstancedMesh(models.sheep.leg, vcolMaterial(), this.cap * 4);
@@ -87,6 +96,7 @@ export class Flock {
     const n = Math.min(sim.sheep.length, this.cap);
     const SC = (sim.p.L / 12) * 0.9;
     const { pos, scale, qYaw, qRoll, q, qT, mBody, mLegs, mLocal, mOut, col } = this.t;
+    const so = sim.standoff as { i: number; phase: string; rear?: number; hop?: number } | null;
     for (let i = 0; i < n; i++) {
       const s = sim.sheep[i];
       const KS = SC * kindSize(s.kind, sim.p);
@@ -138,10 +148,21 @@ export class Flock {
         qRoll.setFromAxisAngle(AX_X, ((st.roll * Math.PI) / 2) * (st.seed < 0.5 ? 1 : -1));
         q.multiplyQuaternions(qYaw, qRoll);
       } else q.copy(qYaw);
-      pos.set(x, st.roll * 3.1 * SC, y);
+      // the stand-off game's stomp: the ram is up on his hind legs, jumps at the dog and lands on all four
+      const stomping = so && so.i === i && so.phase === 'stomp';
+      const th = stomping ? (so.rear ?? 0) * REAR_UP : 0;
+      const lift = stomping ? Math.sin(Math.PI * (so.hop ?? 0)) * HOP_UP * KS : 0;
+      pos.set(x, st.roll * 3.1 * SC + lift, y);
       mLegs.compose(pos, q, scale);
       pos.y += Math.abs(Math.sin(st.phase)) * 0.35 * st.amp * SC;
       mBody.compose(pos, q, scale);
+      if (th > 0.001) { // tipped back about the hind hips, which stay where they were
+        qT.setFromAxisAngle(AX_Z, th);
+        pos.copy(this.hindHip).applyQuaternion(qT).negate().add(this.hindHip);
+        mLocal.compose(pos, qT, ONE);
+        mBody.multiply(mLocal);
+        mLegs.multiply(mLocal);
+      }
       this.wool.setMatrixAt(i, mBody);
 
       const g = st.graze;
@@ -152,7 +173,9 @@ export class Flock {
 
       const amp = (s.trot ? 0.75 : 0.55) * st.amp;
       for (let k = 0; k < 4; k++) {
-        mLocal.compose(this.hips[k]!, qT.setFromAxisAngle(AX_Z, Math.sin(st.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * amp), ONE);
+        const swing = Math.sin(st.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * amp;
+        // reared: the hind legs stay under him, the forelegs are held out in front
+        mLocal.compose(this.hips[k]!, qT.setFromAxisAngle(AX_Z, th > 0.001 ? (this.hind[k] ? swing - th : swing + th * 0.4) : swing), ONE);
         this.legs.setMatrixAt(i * 4 + k, mOut.multiplyMatrices(mLegs, mLocal));
       }
       if (s.down) col.copy(fx?.killed(s) ? C_CHAR : C_DOWN); // assault: mortar kills are charred, crush injuries stay red
@@ -165,6 +188,20 @@ export class Flock {
     this.legs.count = n * 4;
     for (const im of [this.wool, this.head, this.legs]) im.instanceMatrix.needsUpdate = true;
     if (this.wool.instanceColor) this.wool.instanceColor.needsUpdate = true;
+  }
+
+  /** Where a sheep is drawn, in sim px: its sim position, or for a penned one where its stroll to a paddock slot has got to. */
+  shownAt(s: { pos: Pt; through?: boolean }): Pt {
+    const st = this.rs.get(s);
+    return s.through && st?.slot ? { x: st.x, y: st.y } : s.pos;
+  }
+
+  /** The sphere a click has to land on to pick sheep `i` (View.pickSheep): about its body, at its drawn size. */
+  ball(sim: FlockSim, i: number): Ball {
+    const s = sim.sheep[i];
+    const KS = (sim.p.L / 12) * 0.9 * kindSize(s.kind, sim.p);
+    const at = this.shownAt(s);
+    return { x: at.x, y: 6 * KS, z: at.y, r: 7.5 * KS };
   }
 }
 
@@ -289,7 +326,7 @@ export class Bulls {
 
   /**
    * The stand-off close-up: a bull between the camera (`eye`) and the dog or the ram (`a`, `b`) is hidden, and stays
-   * hidden until the close-up is over (`eye` null). The trees, rocks and fences are Course.clearView's.
+   * hidden until the close-up is over (`eye` null). The trees, rocks and hurdles are Course.clearView's; the fence stays up.
    */
   clearView(sim: FlockSim, eye: { x: number; z: number } | null, a?: Pt, b?: Pt): void {
     const bulls = sim.bulls || [];

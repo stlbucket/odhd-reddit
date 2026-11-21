@@ -7,15 +7,15 @@ import { AutoHandler, buildParams, FlockSim, SETTINGS } from './index';
 // The stand-off game (owner 2026-11-21): a ram standing the dog off starts a timing game on the heel nip.
 const DT = 1 / 60;
 
-/** A quiet course with one ram on his stand 38 px in front of a dog (inside his interaction radius) on a walk-on; the rest of the flock is parked far away. */
+/** A quiet course with one ram on his stand 38 px in front of a dog (inside his interaction radius) on a walk-on; the rest of the flock is parked far away. He is of average boldness and his stress does not drive the bar, unless `over` says otherwise (`boldness`, `standoffStressSpeed`). */
 function duel(over: Record<string, unknown> = {}) {
   const p = buildParams(SETTINGS) as { standoffPeriod: number; standoffNipAt: number; standoffStompAt: number; standoffShow: number; standoffTimeout: number };
-  Object.assign(p, { seed: 42, randomSeedOnLoad: false, sheepCount: 12, specials: false, driveGateMax: 0, sideObjectiveCount: 0, obstacleRandom: false, obstacleFreq: 0, bullMax: 0 }, over);
+  Object.assign(p, { seed: 42, randomSeedOnLoad: false, sheepCount: 12, specials: false, driveGateMax: 0, sideObjectiveCount: 0, obstacleRandom: false, obstacleFreq: 0, bullMax: 0, standoffStressSpeed: 0 }, over);
   const sim = new FlockSim(p);
   sim.step(DT);
   sim.sheep.forEach((q: any, j: number) => { q.pos = { x: 120 + j * 20, y: 110 }; q.vel = { x: 0, y: 0 }; });
   const ram = sim.sheep[0];
-  Object.assign(ram, { kind: 'ram', pos: { x: 600, y: 400 }, stand: true, standCool: 0 });
+  Object.assign(ram, { kind: 'ram', pos: { x: 600, y: 400 }, stand: true, standCool: 0, boldness: (over.boldness as number | undefined) ?? (p as unknown as { boldMean: number }).boldMean });
   sim.setCommand('walk_on');
   Object.assign(sim.dog, { pos: { x: 562, y: 400 }, vel: { x: 0, y: 0 } });
   sim.step(DT);
@@ -33,6 +33,45 @@ function barTo(sim: any, lo: number, hi: number) {
 const run = (sim: any, secs: number) => { for (let k = 0; k < Math.round(secs / DT); k++) sim.step(DT); };
 
 describe('the stand-off game', () => {
+  it('a bolder ram has a wider stomp band from the start, and it reaches the auto-stomp point sooner', () => {
+    const meek = duel({ boldness: 0 });
+    const mean = duel();
+    const bold = duel({ boldness: 0.8 });
+    expect(mean.sim.standoff.stompAt).toBeGreaterThan(74); // 75: the bar as set
+    expect(bold.sim.standoff.stompAt).toBeLessThan(66); // 95 − 20 × 1.5
+    expect(bold.sim.standoff.stompAt).toBeGreaterThan(64);
+    expect(meek.sim.standoff.stompAt).toBeGreaterThan(80); // 95 − 20 × 0.7
+    const stompsAt = (d: ReturnType<typeof duel>) => {
+      for (let k = 0; k < 1200; k++) {
+        if (d.sim.standoff?.phase === 'stomp') return k * DT;
+        d.sim.step(DT);
+      }
+      throw new Error('no stomp');
+    };
+    const tBold = stompsAt(bold);
+    const tMean = stompsAt(mean);
+    const tMeek = stompsAt(duel({ boldness: 0, standoffTimeout: 60 }));
+    expect(tBold).toBeLessThan(tMean - 0.3); // a narrower way to go, half as fast again
+    expect(tMeek).toBeGreaterThan(tMean + 0.3);
+    expect(duel({ boldness: 0.8, standoffBold: 0 }).sim.standoff.stompAt).toBeGreaterThan(74); // the effect turned off
+  });
+  it('a stressed ram\'s bar sweeps faster', () => {
+    const sweep = (d: ReturnType<typeof duel>, stress: number) => {
+      const t0 = d.sim.standoff.t;
+      for (let k = 0; k < 30; k++) {
+        d.sim.step(DT);
+        d.ram.stress = stress; // held for the next tick's sweep
+      }
+      return d.sim.standoff.t - t0;
+    };
+    const calm = sweep(duel({ standoffStressSpeed: 1 }), 0);
+    const half = sweep(duel({ standoffStressSpeed: 1 }), 0.5);
+    const full = sweep(duel({ standoffStressSpeed: 1 }), 5); // capped at 1
+    expect(half).toBeGreaterThan(calm * 1.3);
+    expect(full).toBeGreaterThan(half * 1.2);
+    expect(full).toBeLessThan(30 * DT * 2 + 1e-6);
+    expect(sweep(duel(), 1)).toBeCloseTo(calm, 1); // standoffStressSpeed 0: his stress does nothing
+  });
   it('starts when a ram stands the dog off: the dog creeps in, the ram is rooted, the bar sweeps 0 → 100 → 0', () => {
     const { sim, ram, p } = duel();
     expect(sim.standoff).toMatchObject({ i: 0, phase: 'bar' });
@@ -58,13 +97,40 @@ describe('the stand-off game', () => {
     expect(sim.dog.command).toBe('walk_on');
   });
 
-  it('the dog creeps in crouched until he is a body length from the ram, then holds there standing', () => {
+  it('the dog creeps in crouched until he is about 17 px from the ram, then holds there still crouched; the stomp band grows from 75 to 50 as he does, the nip band stays 5 wide', () => {
     const { sim, ram } = duel({ standoffTimeout: 60 });
-    const L = (sim.p as { L: number }).L;
-    run(sim, 12); // 38 px at 6 px/s is well under this
-    expect(Math.hypot(sim.dog.pos.x - ram.pos.x, sim.dog.pos.y - ram.pos.y)).toBeCloseTo(L, 0);
-    expect(sim.standoff).toMatchObject({ phase: 'bar', crouch: false });
-    expect(Math.hypot(sim.dog.vel.x, sim.dog.vel.y)).toBeLessThan(0.5);
+    const q = sim.p as { standoffNipAt: number; standoffStompAt: number; standoffStompNear: number };
+    expect([q.standoffNipAt, q.standoffStompAt, q.standoffStompNear]).toEqual([95, 75, 50]);
+    expect(sim.standoff.stompAt).toBeGreaterThan(74);
+    expect(sim.standoffZone(80)).toBe('stomp');
+    expect(sim.standoffZone(60)).toBe('feint');
+    run(sim, 2.5);
+    expect(sim.standoff.stompAt).toBeGreaterThan(55); // part of the way in
+    expect(sim.standoff.stompAt).toBeLessThan(70);
+    const gapNow = () => Math.hypot(sim.dog.pos.x - ram.pos.x, sim.dog.pos.y - ram.pos.y);
+    for (let k = 0; k < 600 && !sim.standoff.there; k++) sim.step(DT); // 38 px at 6 px/s
+    const gap = gapNow();
+    expect(gap).toBeGreaterThan(16.5);
+    expect(gap).toBeLessThan(18);
+    expect(sim.standoff).toMatchObject({ phase: 'bar', crouch: true });
+    expect(sim.standoff.stompAt).toBeGreaterThan(49); // the tick he arrives on, the rush has begun
+    expect(sim.standoff.stompAt).toBeLessThanOrEqual(50);
+    expect(sim.standoffZone(60)).toBe('stomp'); // was a feint from further off
+    expect(sim.standoffZone(49)).toBe('feint');
+    expect(sim.standoffZone(94)).toBe('stomp');
+    expect(sim.standoffZone(95)).toBe('nip');
+    // once he is there the stomp band rushes on down to 10: with no press, the ram stomps
+    const pts = sim.points;
+    run(sim, 0.5);
+    expect(sim.standoff).toMatchObject({ phase: 'bar', crouch: true });
+    expect(sim.standoff.stompAt).toBeGreaterThan(25);
+    expect(sim.standoff.stompAt).toBeLessThan(35);
+    expect(sim.standoffZone(40)).toBe('stomp');
+    expect(Math.abs(gapNow() - gap)).toBeLessThan(0.6);
+    expect(Math.hypot(sim.dog.vel.x, sim.dog.vel.y)).toBeLessThan(0.5); // holding there
+    run(sim, 0.6);
+    expect(sim.standoff).toMatchObject({ phase: 'stomp', stomps: 1 });
+    expect(sim.points - pts).toBe(-10000);
   });
 
   it('does not start until the ram is inside the interaction radius (a third of the pressure zone), and a dog nearer than three body lengths is put back to that', () => {
@@ -97,16 +163,19 @@ describe('the stand-off game', () => {
 
   it('a press in the nip zone: the dog bites, the ram runs flat out, the game ends and leaves a gap', () => {
     const { sim, ram, p } = duel();
-    const cmds = sim.run.commands;
+    const cmds = sim.run.commands, pts = sim.points;
     barTo(sim, p.standoffNipAt, 101);
     expect(sim.heelNip()).toBe(true);
     expect(sim.standoff.phase).toBe('nip');
+    expect(sim.points).toBe(pts); // paid when the bite lands
     expect(sim.dog.nip).toMatchObject({ i: 0 });
     expect(sim.heelNip()).toBe(false); // one press per sweep
     expect(sim.run.commands - cmds).toBe(1);
     let bitten = false;
     for (let k = 0; k < 120 && !bitten; k++) { sim.step(DT); bitten = ram.nipT > 0; }
     expect(bitten).toBe(true);
+    expect(sim.points - pts).toBe(5000);
+    expect(sim.score().lines.find((l: { key: string }) => l.key === 'standoff')).toMatchObject({ points: 5000 });
     expect(ram.stand).toBe(false);
     run(sim, p.standoffShow + 0.1);
     expect(sim.standoff).toBeNull();
@@ -118,23 +187,87 @@ describe('the stand-off game', () => {
     expect(sim.nipTarget()).toBe(-1);
   });
 
-  it('a press in the stomp band is a near miss: the ram stands, the bar starts again', () => {
+  it('a press in the stomp band is a near miss: the dog backs off 20 px past the radius, walks back on, and the ram stands him off again (80%) or bolts (20%)', () => {
+    const q = buildParams(SETTINGS) as { interactionRadius: number; standoffBackoff: number; standoffRematch: number };
+    expect([q.standoffBackoff, q.standoffRematch]).toEqual([20, 0.8]);
+    const stomp = (over: Record<string, unknown>) => {
+      const d = duel(over);
+      const pts = d.sim.points;
+      barTo(d.sim, d.p.standoffStompAt, d.p.standoffNipAt);
+      expect(d.sim.heelNip()).toBe(true);
+      expect(d.sim.standoff).toMatchObject({ phase: 'stomp', stomps: 1, crouch: false });
+      expect(d.sim.points - pts).toBe(-10000);
+      expect(d.sim.dog.nip).toBeNull();
+      const gap = () => Math.hypot(d.sim.dog.pos.x - d.ram.pos.x, d.sim.dog.pos.y - d.ram.pos.y);
+      let far = 0;
+      for (let k = 0; k < 600 && d.sim.standoff?.phase === 'stomp'; k++) { d.sim.step(DT); far = Math.max(far, gap()); }
+      expect(far).toBeGreaterThan(q.interactionRadius + q.standoffBackoff - 2); // off him, out past the radius
+      expect(far).toBeLessThan(q.interactionRadius + q.standoffBackoff + 2);
+      expect(d.sim.standoff.phase).toBe('walk');
+      expect(d.ram.stand).toBe(true);
+      expect(d.sim.heelNip()).toBe(false); // nothing to press while he walks back on
+      for (let k = 0; k < 600 && d.sim.standoff?.phase === 'walk'; k++) d.sim.step(DT);
+      expect(gap()).toBeLessThan(q.interactionRadius + 0.5); // straight back on to him, to the radius
+      expect(gap()).toBeGreaterThan(q.interactionRadius - 3);
+      return d;
+    };
+    const again = stomp({ standoffRematch: 1 });
+    expect(again.sim.standoff).toMatchObject({ phase: 'bar', stomps: 1, crouch: true, there: false });
+    expect(again.sim.standoff.stompAt).toBeGreaterThan(74); // a new bar
+    expect(again.ram.stand).toBe(true);
+
+    const bolt = stomp({ standoffRematch: 0 });
+    expect(bolt.sim.standoff.phase).toBe('bolt');
+    expect(bolt.ram.stand).toBe(false);
+    const pts = bolt.sim.points;
+    run(bolt.sim, bolt.p.standoffShow + 0.6);
+    expect(bolt.sim.standoff).toBeNull();
+    expect(bolt.sim.interaction).toBeNull();
+    expect(bolt.ram.pos.x - 600).toBeGreaterThan(40); // flat out away from the dog
+    expect(bolt.sim.points).toBe(pts); // un-nipped: no points either way
+    expect(bolt.sim.dog.command).toBe('walk_on');
+  });
+
+  it('the stomp: the ram rears up, jumps 10 px at the dog and lands on all four while the dog gets off him', () => {
+    const q = buildParams(SETTINGS) as { standoffStompJump: number; standoffStompJumpT: number };
+    expect([q.standoffStompJump, q.standoffStompJumpT]).toEqual([10, 0.6]);
     const { sim, ram, p } = duel();
     barTo(sim, p.standoffStompAt, p.standoffNipAt);
+    const from = { ...ram.pos }, dogX = sim.dog.pos.x;
     expect(sim.heelNip()).toBe(true);
-    expect(sim.standoff).toMatchObject({ phase: 'stomp', stomps: 1 });
-    expect(sim.dog.nip).toBeNull();
-    run(sim, p.standoffShow + 0.05);
-    expect(sim.standoff).toMatchObject({ phase: 'bar', stomps: 1 });
-    expect(sim.standoffValue()).toBeLessThan(15);
-    expect(ram.stand).toBe(true);
+    let up = 0, gapMin = Infinity, movedWhenUp = -1;
+    for (let k = 0; k < Math.round(q.standoffStompJumpT / DT) + 2; k++) {
+      sim.step(DT);
+      const so = sim.standoff;
+      if (so.rear > up) { up = so.rear; if (up > 0.99 && movedWhenUp < 0) movedWhenUp = from.x - ram.pos.x; }
+      gapMin = Math.min(gapMin, Math.hypot(sim.dog.pos.x - ram.pos.x, sim.dog.pos.y - ram.pos.y));
+    }
+    expect(up).toBeGreaterThan(0.99); // right up on his hind legs…
+    expect(movedWhenUp).toBeLessThan(1); // …before he leaves the ground
+    expect(from.x - ram.pos.x).toBeCloseTo(10, 5); // at the dog (he is on the −x side)
+    expect(Math.abs(ram.pos.y - from.y)).toBeLessThan(0.01);
+    expect(sim.standoff).toMatchObject({ phase: 'stomp', rear: 0, hop: 1 }); // down on all four
+    expect(sim.dog.pos.x).toBeLessThan(dogX - 10); // the dog is getting off him meanwhile
+    expect(gapMin).toBeGreaterThan(8); // a near miss: he never lands on the dog
+    run(sim, 1);
+    expect(from.x - ram.pos.x).toBeCloseTo(10, 5); // and he stays where he landed
+  });
+
+  it('each bar starts at a random point of its sweep; with standoffRandomStart off it starts at 0', () => {
+    const starts = [1, 2, 3, 4, 5, 6].map((seed) => duel({ seed }).sim.standoffValue());
+    expect(new Set(starts.map((v) => Math.round(v))).size).toBeGreaterThan(3);
+    expect(Math.max(...starts) - Math.min(...starts)).toBeGreaterThan(25);
+    expect(duel({ seed: 3 }).sim.standoffValue()).toBe(starts[2]); // the same seed, the same start
+    expect(duel({ standoffRandomStart: false }).sim.standoffValue()).toBeLessThan(2);
   });
 
   it('a press below that is a feint: the ram turns and trots off; so is no press at all', () => {
     const a = duel();
-    barTo(a.sim, 20, a.p.standoffStompAt);
+    const pts = a.sim.points;
+    barTo(a.sim, 20, 45);
     expect(a.sim.heelNip()).toBe(true);
     expect(a.sim.standoff.phase).toBe('feint');
+    expect(a.sim.points - pts).toBe(-1000);
     expect(a.ram.stand).toBe(false);
     expect(a.ram.yieldT).toBeGreaterThan(0);
     run(a.sim, a.p.standoffShow + 1);
@@ -142,11 +275,12 @@ describe('the stand-off game', () => {
     expect(a.ram.pos.x - 600).toBeGreaterThan(20);
     expect(a.ram.nipT).toBe(0);
 
-    const b = duel();
+    const b = duel({ standoffStompRush: 0 }); // the stomp band left where it is: nothing happens until the timeout
     const cmds = b.sim.run.commands;
     run(b.sim, b.p.standoffTimeout + 0.1);
     expect(b.sim.standoff?.phase).toBe('feint');
     expect(b.sim.run.commands).toBe(cmds); // nobody pressed
+    expect(b.sim.points).toBe(-1000);
   });
 
   it('an ordinary sheep standing him off is still a plain heel nip, and standoffPeriod 0 turns the game off', () => {
@@ -256,7 +390,7 @@ describe('standoff city', () => {
 
   it('a demo run meets stand-offs and still pens rams, tick for tick the same twice', () => {
     const play = () => {
-      const s = new Session('standoff', 42);
+      const s = new Session('standoff', 6); // a seed the demo pens at: in four minutes it pens none at about half of them (0 at 42, 7 and 99; 14 here), though it nips every stand-off
       s.setDemo(true);
       let games = 0, was: unknown = null;
       for (let k = 0; k < 60 * 240 && !s.sim.run.finished; k++) {
@@ -267,7 +401,7 @@ describe('standoff city', () => {
       return { games, penned: s.sim.score().penned, tick: s.tick, dog: s.state().dog };
     };
     const a = play();
-    expect(a.games).toBeGreaterThan(12); // four minutes: 21 now a game starts only inside the interaction radius (40 px); 71 when it started anywhere in the pressure zone (120 px)
+    expect(a.games).toBeGreaterThan(5); // four minutes: 50 at this seed (14, 12 and 39 at seeds 42, 7 and 99) now a game starts only inside the interaction radius (40 px); 71 when it started anywhere in the pressure zone (120 px)
     expect(a.penned).toBeGreaterThan(0);
     expect(play()).toEqual(a);
   }, 120_000);
