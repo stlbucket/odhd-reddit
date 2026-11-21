@@ -130,9 +130,10 @@ export class App {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-cmd]');
       if (b) this.issue(b.dataset.cmd!, flavorOf(ev));
     });
-    this.pad.nipBtn.addEventListener('click', () => {
+    // the nip button answers on the press, not the release: in the stand-off game it is a timing press
+    this.pad.nipBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
       this.heelNip();
-      this.pad.nipBtn.blur();
     });
     // the stand-off game: the whole panel is the button, and it answers on the press, not the release (it is a timing game)
     $(doc, 'standoff').addEventListener('pointerdown', (ev) => {
@@ -292,7 +293,7 @@ export class App {
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
-    this.pad.showNip(!so && sim.nipTarget() >= 0);
+    this.pad.showNip(so ? on && so.phase === 'bar' : sim.nipTarget() >= 0);
     if (!so) {
       this.soPhase = '';
       return;

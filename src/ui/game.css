@@ -91,9 +91,9 @@ body.drawer-closed #controls { position: relative; }
 #controls .pad[data-pressure="1"] .pressure i:nth-child(1) { transform: translate(calc(-50cqw + 7px), calc(-50cqh + 4px)) scale(0.75); } /* the badge on steady's corner */
 @keyframes pressure-in { from { opacity: 0; scale: 0.4; } }
 /* heel nip: floats just off the left of the grid's third row while a nip can happen (pad.ts places it) */
-#nip-btn { position: fixed; z-index: 7; transform: translateX(calc(-100% - 6px)); box-sizing: border-box; font: inherit; font-size: 11px; text-transform: lowercase; padding: 4px 10px; border-radius: 16px; white-space: nowrap; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
+#nip-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
 #nip-btn[hidden] { display: none; }
-#nip-btn kbd { opacity: 0.75; font-size: 9px; margin-left: 3px; text-transform: none; }
+#nip-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
 @keyframes nip-flash { from { background: #8a4410; box-shadow: none; } to { background: #ff8a1f; box-shadow: 0 0 12px 3px rgba(255, 138, 31, 0.65); } }
 /* the stand-off game: the feint → nip bar, bottom centre, while a ram stands the dog off (app.ts moves the marker) */
 #standoff { position: fixed; left: 50%; bottom: 18px; z-index: 7; transform: translateX(-50%); width: min(380px, 44vw); display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 12px 10px; box-sizing: border-box; border-radius: 14px; background: rgba(16, 20, 24, 0.82); border: 1px solid #ffb066; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -105,16 +105,12 @@ body.drawer-closed #controls { position: relative; }
 #standoff .so-zone.stomp { background: #d0402e; }
 #standoff .so-zone.nip { background: #1fa64a; }
 #standoff .so-mark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px 1px rgba(0, 0, 0, 0.7); }
-#standoff-btn { align-self: center; font: inherit; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 28px; border-radius: 16px; color: #fff; background: #b85a12; border: 1px solid #ffb066; cursor: pointer; animation: nip-flash 0.45s ease-in-out infinite alternate; }
-#standoff-btn kbd { opacity: 0.75; font-size: 10px; margin-left: 4px; }
-#standoff:not([data-phase="bar"]) #standoff-btn { visibility: hidden; }
 #standoff[data-phase="nip"] { border-color: #8df0ad; } #standoff[data-phase="nip"] .so-title { color: #8df0ad; }
 #standoff[data-phase="stomp"] { border-color: #ff8f80; } #standoff[data-phase="stomp"] .so-title { color: #ff8f80; }
 #standoff[data-phase="feint"] .so-title { color: #b9d3ea; }
 @media (pointer: coarse) and (max-height: 600px) {
   #standoff { bottom: 6px; gap: 4px; padding: 5px 9px 6px; }
   #standoff .so-title { font-size: 12px; } #standoff .so-bar { height: 20px; }
-  #standoff-btn { font-size: 11px; padding: 4px 22px; } #standoff-btn kbd { display: none; }
 }
 #controls .herd, #controls .obst { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; }
 #controls .herd label, #controls .obst label { color: #7b8894; }
@@ -164,7 +160,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #controls { --pad-g: 3px; }
   #controls button kbd, #nip-btn kbd, #cam-hint { display: none; }
   #controls .pressure { gap: 3px; } #controls .pressure i { width: 13px; height: 13px; }
-  #nip-btn { font-size: 9px; padding: 1px 8px; transform: translateX(calc(-100% - 3px)); }
+  #nip-btn { font-size: 16px; border-radius: 14px; }
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
@@ -172,7 +168,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
    The dog pad sits a little in from the top and the far edge: flush against them its top row is in the screen's edge-swipe strip and rounded corner, and cannot be hit. */
 html.installed :is(#cam-group, #center-stack, #side, #start-menu > *, #install-pop .box, #diag-pop .box) { zoom: var(--ui-zoom, 1); }
-html.installed #nip-btn { font-size: calc(11px * var(--ui-zoom, 1)); padding: calc(4px * var(--ui-zoom, 1)) calc(10px * var(--ui-zoom, 1)); }
+html.installed #nip-btn { font-size: calc(22px * var(--ui-zoom, 1)); }
 /* How much of the safe area is kept clear: part of it in a browser tab (the long-standing look there); all of it in the installed app, where the page runs edge to edge under the island. */
 html { --il: 0px; --ir: 0px; --island-k: 0.45; }
 html.installed { --island-k: 1; }
@@ -513,10 +509,8 @@ body.pad-left #score-feed { left: auto; right: 12px; text-align: right; }
 body.pad-left[data-cam="top"] #score-hud { right: auto; left: 8px; }
 body.pad-left.drawer-closed #stress { right: auto; left: 8px; }
 body.pad-left #cam-hint { left: auto; right: 8px; }
-body.pad-left #nip-btn { transform: translateX(6px); }
 @media (pointer: coarse) and (max-height: 600px) {
   body.pad-left.drawer-closed #side { left: max(6px, var(--il)); }
   body.pad-left #pad-name { margin-right: 4px; }
-  body.pad-left #nip-btn { transform: translateX(3px); }
 }
 html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }

@@ -12,8 +12,9 @@ const USED = 'sheep.controlsUsed.v1';
  *  2 every command GIVEN — pad, key or demo — flashes its name under the camera row
  *  3 a row of icon buttons under the camera row: home (the start menu), pause, and scoring, which
  *    brings back a dismissed end card and only shows while there is one
- *  4 the heel-nip button is only up while a nip can happen: it floats just off the left of the grid's
- *    third row, flashing orange (owner 2026-11-20), on both pads
+ *  4 the nip button is only up while a nip can happen (a sheep to heel-nip, or the stand-off game's bar): as big as
+ *    four command buttons, two by two, just off the left of the grid with its bottom on the grid's, flashing
+ *    orange (owner 2026-11-20, the size and place 2026-11-21), on both pads
  *  5 the shepherd pad's pressure row: easy gives way to steady, then to circles (controls.ts `pressureOf`)
  *  6 until the controls popup has been opened once in this browser the `controls` button pulses green,
  *    and `maybe later` on the welcome popup pulses it five times: the demo button's rules (demo.ts), in green
@@ -36,10 +37,8 @@ export class PadUI {
   private padLabel: HTMLElement | null = null;
   private used = false;
   readonly nipBtn: HTMLButtonElement;
-  /** The first button of the grid's third row: heel nip sits to its left. */
+  /** A command button of the grid (the first of its third row): the nip button is sized from it. */
   private nipAnchor: HTMLElement | null = null;
-  /** The last button of that row: heel nip sits to its right when the pad is on the left (body.pad-left, settings.ts). */
-  private nipAnchorEnd: HTMLElement | null = null;
   private nipAt = '';
 
   constructor(
@@ -84,8 +83,6 @@ export class PadUI {
     }
     const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
-    const thirdEnd = pad.areas[2]?.split(' ').at(-1);
-    this.nipAnchorEnd = thirdEnd ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${thirdEnd}"]`) : null;
     this.nipAt = '';
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
@@ -256,20 +253,28 @@ export class PadUI {
     this.padEl.dataset.pressure = String(level);
   }
 
-  /** Heel nip is only up while a nip can happen, just off the grid's third row, on the side away from the screen's edge. */
+  /** The nip button is only up while a nip can happen: two command buttons wide and two high, beside the grid on the side away from the screen's edge, bottoms level. */
   showNip(on: boolean): void {
     const btn = this.nipBtn;
     btn.hidden = !on;
+    const cell = on ? this.nipAnchor?.getBoundingClientRect() : null;
+    if (!cell) return;
     const padLeft = this.doc.body.classList.contains('pad-left');
-    const r = on ? (padLeft ? this.nipAnchorEnd : this.nipAnchor)?.getBoundingClientRect() : null;
-    if (!r) return;
-    const x = Math.round(padLeft ? r.right : r.left);
-    const at = `${x},${Math.round(r.top)},${Math.round(r.height)}`;
+    const grid = this.padEl.getBoundingClientRect();
+    const cs = getComputedStyle(this.padEl);
+    const gapX = parseFloat(cs.columnGap) || 0;
+    const gapY = parseFloat(cs.rowGap) || 0;
+    const w = Math.round(cell.width * 2 + gapX);
+    const h = Math.round(cell.height * 2 + gapY);
+    const x = Math.round(padLeft ? grid.right + gapX : grid.left - gapX - w);
+    const y = Math.round(grid.bottom - h);
+    const at = `${x},${y},${w},${h}`;
     if (at === this.nipAt) return;
     this.nipAt = at;
     btn.style.left = `${x}px`;
-    btn.style.top = `${Math.round(r.top)}px`;
-    btn.style.height = `${Math.round(r.height)}px`;
+    btn.style.top = `${y}px`;
+    btn.style.width = `${w}px`;
+    btn.style.height = `${h}px`;
   }
 
   flash(text: string): void {
