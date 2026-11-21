@@ -195,9 +195,9 @@ export class Session {
     return this.sim.setCommand(verb, flavor && !own ? { ...vopts, impulse: flavor } : vopts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
   }
 
-  /** Heel nip: not a command; the dog dives at the sheep standing him off. */
+  /** Heel nip: the press of the ram's stand-off game, and nothing else (owner 2026-11-21: no nip outside it). False: no game is on. */
   heelNip(): boolean {
-    if (this.mode === 'assault') assaultStandDown();
+    if (!this.sim.standoff) return false;
     return !!this.sim.heelNip();
   }
 
@@ -222,6 +222,17 @@ export class Session {
     return !!this.sim.takeThese(which);
   }
 
+  /** Get in: the dog runs across the weak spot of the flat group near him and splits it in two. False: nothing near him can be split. */
+  getIn(): boolean {
+    if (this.mode === 'assault') assaultStandDown();
+    return !!this.sim.getIn();
+  }
+
+  /** Get in's pause for the choice is on: the sim holds still (FlockSim.choosing), and so does the view's animation clock. */
+  get holding(): boolean {
+    return !!this.sim.choosing();
+  }
+
   /** Leave these: the dog works the whole flock again. False: he has no flocklet taken. */
   leaveThese(): boolean {
     return !!this.sim.leaveThese();
@@ -243,8 +254,9 @@ export class Session {
       this.demoRun = sim.run;
       this.auto.step(sim, dt);
     }
+    const held = this.holding; // get in's pause for the choice: the wolves hold still too
     sim.step(dt);
-    if (this.mode === 'assault') assaultStep(sim, dt);
+    if (this.mode === 'assault' && !held) assaultStep(sim, dt);
   }
 
   setDemo(on: boolean): void {
@@ -256,7 +268,7 @@ export class Session {
   advance(elapsed: number): void {
     if (this.paused) return;
     this.loop.advance(elapsed, (dt) => this.step(dt));
-    this.clock += elapsed;
+    if (!this.holding) this.clock += elapsed;
   }
 
   /** Exactly `n` ticks (replays, tests). */

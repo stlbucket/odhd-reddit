@@ -48,6 +48,7 @@ export class FlockSim {
       takeLost: 0,                  //   …and how many taken ewes have got out of his pressure radius this course
       take: -1,                     // owner 2026-11-21: Take this (the golden ewe he works alone, her index), -1 when none
       takeThis: null,                 // owner 2026-11-21: Take This ({i: the golden ewe, t}), null when none
+      getIn: null,                    // owner 2026-11-21: Get In ({cut, exit, t, in}: his run across the weak spot of a sheep wall), null when none
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
@@ -455,7 +456,8 @@ export class FlockSim {
     const d = this.dog, g = this.gcm, p = this.p
     if (!COMMANDS.has(cmd)) cmd = 'that_ll_do'  // unknown verb (e.g. the retired 'stand') → recall, never a phantom state
     if (!this.autoCmd) d.splitAim = false // the player's command: the drive line is the pen's again (enterTake)
-    if (cmd !== 'bark') this.dropTakeThis() // any other command calls a Take This off
+    if (!this.autoCmd && this.split) this.split.hold = 0 // a command is his answer: the pause for the choice is over
+    if (cmd !== 'bark') { this.dropTakeThis(); this.dropGetIn() } // any other command calls a Take This, or a Get In, off
     // BARK (owner 2026-11-19): a one-shot startle burst — every sheep within
     // barkRadius feels a barkSpike of threat fading over barkBurst (flee()),
     // eye cone or not. The dog keeps doing what he was doing.
@@ -514,6 +516,7 @@ export class FlockSim {
     // flanks and drives are computed round (step) — until it rejoins the rest
     // or he is told to look back again. False: nobody is left behind.
     if (cmd === 'look_back') {
+      this.split = null
       if (d.work) { d.work = null; d.take = -1; d.these = false }
       else {
         const idx: any[] = []
@@ -877,6 +880,12 @@ export class FlockSim {
   // THESE (leaveThese()), a look back, a new course, or when all of it is penned, down or lost (pruneWork).
   takeTheseTargets() { // the flocklets on offer, nearest first, two at most: each a list of sheep indices
     const d = this.dog
+    const sp = this.split
+    if (sp) { // a Get In has just split a group: its two halves, wherever they are, and nothing else
+      if (!sp.open || this.run.finished || this.interaction || this.standoff || d.nip || d.takeThis) return []
+      const near = (t: any) => Math.min(...t.map((i: any) => vec2.dist(this.sheep[i].pos, d.pos)))
+      return [sp.a, sp.b].map((h: any) => this.splitHalf(h)).filter((t: any) => t.length && t.length <= this.p.takeTheseMax).sort((a: any, b: any) => near(a) - near(b))
+    }
     if (this.run.finished || this.interaction || this.standoff || d.nip || d.takeThis || d.take >= 0 || d.these) return []
     const idx: any[] = [], R = this.takeThisRadius()
     this.sheep.forEach((s: any, i: any) => { if (!s.through && !s.down && !s.lost) idx.push(i) })
@@ -888,14 +897,17 @@ export class FlockSim {
       const dd = vec2.dist(this.sheep[i].pos, d.pos)
       if (dd <= R && !(near.get(k) <= dd)) near.set(k, dd)
     }
-    return [...near.entries()].sort((a: any, b: any) => a[1] - b[1]).slice(0, 2) // a third in reach is ignored
+    return [...near.entries()].sort((a: any, b: any) => a[1] - b[1])
       .map(([k]: any) => idx.filter((i: any) => labels.get(i) === k))
+      .filter((t: any) => t.length <= this.p.takeTheseMax) // only a group of takeTheseMax sheep or fewer can be taken: a bigger one is split first (get in)
+      .slice(0, 2) // a third in reach is ignored
   }
   takeTheseTarget() { return this.takeTheseTargets()[0] || null }
   takeThese(which = 0) { // 0: these (the nearer flocklet), 1: those (the other one in reach)
     const t = this.takeTheseTargets()[which]
     if (!t) return false
     const d = this.dog
+    this.split = null; d.getIn = null // a half of a Get In's split: the split is settled
     d.these = true; d.take = -1; d.work = new Set(t.map((i: any) => this.sheep[i]))
     this.countCommand(which ? 'take_those' : 'take_these') // Quiet Hand / Few words: a command like any other
     this.enterTake()
@@ -905,9 +917,102 @@ export class FlockSim {
     const d = this.dog
     if (!d.these) return false
     d.these = false; d.work = null; d.splitAim = false
+    this.dropGetIn(); this.split = null
     this.reworkFlock()
     this.countCommand('leave_these')
     return true
+  }
+  // GET IN (owner 2026-11-21): the command that MAKES two flocklets out of one group. It is offered while the
+  // dog is near a group that can be split: a sheep of it inside his pressure radius (R_flee), more than
+  // getInMinGroup sheep in it unless it is the flocklet he has taken, not the entire herd (every sheep on the
+  // field in the one group), at least getInMinSide sheep to go each side, and the group FLAT enough. Only a
+  // side of takeTheseMax sheep or fewer is then offered to take; a bigger one is split again. A round group cannot be split; as the dog's
+  // pressure flattens it into a wall the chance comes up. Flatness is the group's length over its depth (the
+  // root of the ratio of the two principal variances of its sheep's positions: 1 for a round group), and the
+  // offer needs getInFlat or more. The WEAK SPOT is the widest gap between neighbours along the wall that
+  // leaves getInMinSide sheep each side; the cut is the middle of that gap. getInTarget() is all of it (null:
+  // nothing to split): { sheep, a, b (the two sides, sheep indices), cut, axis (unit, along the wall), flat }.
+  // Pressed (getIn()), he runs at getInSpeed to the cut and on across the wall, getInPast beyond it (stepDog),
+  // then lies down there (updateGetIn). From the press the two sides ignore each other (ownSide), so they do
+  // not close up behind him; once he is in the gap the split is OPEN, and the whole field holds still for
+  // getInPause (step, choosing()) or until the player takes a side or gives a command: Take These and Take Those are offered
+  // on the two sides, wherever they are, the nearer first (takeTheseTargets), and nothing else is. Taking one
+  // settles it. Left alone it lapses getInHold after it opened, and the sides are one group again if they are
+  // still together. A command before he reaches the gap calls the whole thing off; after, only his run.
+  // With a flocklet taken (take these) it is that flocklet he can split, if it has more than getInTakenMax
+  // sheep (a smaller one is not split again). The press lets it go: nothing is taken until a half is, so
+  // Leave These is never up beside Take These and Take Those.
+  getInTarget() {
+    const d = this.dog, p = this.p
+    if (this.run.finished || this.interaction || this.standoff || this.standoffCool > 0 || d.nip || d.takeThis || d.take >= 0 || d.getIn || this.split) return null
+    const idx: any[] = []
+    this.sheep.forEach((s: any, i: any) => { if (!s.through && !s.down && !s.lost && (!d.these || d.work.has(s))) idx.push(i) })
+    if (d.these && idx.length <= p.getInTakenMax) return null // a taken flocklet this small is not split again: its special sheep is taken (take this), not the flocklet
+    let near = -1, nearD = p.R_flee // inside his pressure radius
+    for (const i of idx) { const dd = vec2.dist(this.sheep[i].pos, d.pos); if (dd <= nearD) { nearD = dd; near = i } }
+    if (near < 0) return null
+    const { labels } = this.clusterLabels(idx), k = labels.get(near)
+    const c = idx.filter((i: any) => labels.get(i) === k), n = c.length, side = Math.max(1, Math.round(p.getInMinSide))
+    if (n < 2 * side) return null
+    if (!d.these && n <= p.getInMinGroup) return null // not taken: only a group of more than getInMinGroup sheep
+    if (n >= this.sheep.filter((s: any) => !s.through && !s.down && !s.lost).length) return null // never the entire herd
+    let mx = 0, my = 0
+    for (const i of c) { mx += this.sheep[i].pos.x; my += this.sheep[i].pos.y }
+    mx /= n; my /= n
+    let sxx = 0, syy = 0, sxy = 0
+    for (const i of c) { const x = this.sheep[i].pos.x - mx, y = this.sheep[i].pos.y - my; sxx += x * x; syy += y * y; sxy += x * y }
+    const half = (sxx + syy) / 2, disc = Math.sqrt(Math.max(0, half * half - (sxx * syy - sxy * sxy)))
+    const l1 = half + disc, l2 = half - disc
+    const flat = l2 > 1e-9 ? Math.sqrt(l1 / l2) : Infinity
+    if (!(flat >= p.getInFlat)) return null
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ax = Math.cos(ang), ay = Math.sin(ang)
+    const along = (i: any) => (this.sheep[i].pos.x - mx) * ax + (this.sheep[i].pos.y - my) * ay
+    const order = c.slice().sort((i: any, j: any) => along(i) - along(j) || i - j)
+    let at = -1, gap = -1
+    for (let j = side; j <= n - side; j++) { const g = along(order[j]) - along(order[j - 1]); if (g > gap) { gap = g; at = j } }
+    const s1 = this.sheep[order[at - 1]].pos, s2 = this.sheep[order[at]].pos
+    return { sheep: c, a: order.slice(0, at), b: order.slice(at), cut: { x: (s1.x + s2.x) / 2, y: (s1.y + s2.y) / 2 }, axis: { x: ax, y: ay }, flat }
+  }
+  getIn() {
+    const t = this.getInTarget()
+    if (!t) return false
+    const d = this.dog, p = this.p
+    let nx = -t.axis.y, ny = t.axis.x // across the wall, away from the side he is on
+    if ((d.pos.x - t.cut.x) * nx + (d.pos.y - t.cut.y) * ny > 0) { nx = -nx; ny = -ny }
+    d.getIn = { cut: t.cut, exit: { x: t.cut.x + nx * p.getInPast, y: t.cut.y + ny * p.getInPast }, t: 0, in: false }
+    d.shove = null; d.back = null; d.impulse = null
+    if (d.these) { d.these = false; d.work = null; d.splitAim = false; this.reworkFlock() } // the flocklet he had is no longer taken: it is two now, and one of them is taken next
+    this.split = { a: new Set(t.a.map((i: any) => this.sheep[i])), b: new Set(t.b.map((i: any) => this.sheep[i])), t: 0, open: false }
+    this.countCommand('get_in') // Quiet Hand / Few words: a command like any other
+    return true
+  }
+  choosing() { const sp = this.split; return !!(sp && sp.open && sp.hold > 0) } // the pause for the choice is on
+  dropGetIn() { // his run is called off; a split he has not opened yet goes with it
+    if (!this.dog.getIn) return
+    this.dog.getIn = null
+    if (this.split && !this.split.open) this.split = null
+  }
+  splitHalf(h: any) { // the sheep indices of one side of the split still on the field
+    const out: any[] = []
+    this.sheep.forEach((s: any, i: any) => { if (h.has(s) && !s.through && !s.down && !s.lost) out.push(i) })
+    return out
+  }
+  updateGetIn(dt: any) {
+    const d = this.dog, p = this.p, c = d.getIn, sp = this.split
+    if (c) {
+      c.t += dt
+      if (!c.in && vec2.dist(d.pos, c.cut) <= p.L) { c.in = true; if (sp) { sp.open = true; sp.hold = p.getInPause } } // he is in the gap: the wall is two
+      if (this.run.finished || c.t > p.getInTimeout) this.dropGetIn() // (something was in the way)
+      else if (c.in && vec2.dist(d.pos, c.exit) <= p.L) { // across: he drops there, his eye back on them
+        d.getIn = null
+        this.autoCmd = true; this.setCommand('lie_down'); this.autoCmd = false
+      }
+    }
+    if (this.split && this.split.open) {
+      const s2 = this.split
+      s2.t += dt
+      if (s2.t > p.getInHold || !this.splitHalf(s2.a).length || !this.splitHalf(s2.b).length) this.split = null
+    }
   }
   // THE TURN (owner 2026-11-21): the golden ewe's confrontation (and the lamb's, black sheep's and yearling's, with more cycles: turnSpec), started by Take This
   // (above) when he reaches interactionRadius. The view goes over the top of her,
@@ -1302,6 +1407,7 @@ export class FlockSim {
     this.run.commands = 0           // …and that recall is not the player's
     this.blackPanic = null          // FO8: where a panicking black sheep stands (last tick), or null
     if (this.dog) { this.dog.take = -1; this.dog.takeLost = 0; this.dog.these = false; this.dog.splitAim = false; this.dog.work = null } // a new course: nothing is taken, nobody is left behind
+    this.split = null; if (this.dog) this.dog.getIn = null // (get in)
     this.standoff = null; this.goldTurn = null; this.interaction = null; this.standoffCool = 0 // the dog's interaction radius and the stand-off game (updateStandoff)
   }
 
@@ -2359,7 +2465,11 @@ export class FlockSim {
   // Take this / take these (owner 2026-11-21): the sheep the dog has taken (`d.work`) and the rest of the
   // flock ignore each other. Of `nbrs` (neighborsOf), only those on sheep i's own side of that line.
   ownSide(i: any, nbrs: any) {
-    const d = this.dog
+    const d = this.dog, sp = this.split
+    if (sp) { // get in: the two sides of the split ignore each other too
+      const me = this.sheep[i], other = sp.a.has(me) ? sp.b : sp.b.has(me) ? sp.a : null
+      if (other) nbrs = nbrs.filter((n: any) => !other.has(this.sheep[n.j]))
+    }
     if (!d || !d.work || !(d.take >= 0 || d.these)) return nbrs
     const w = d.work, mine = w.has(this.sheep[i])
     return nbrs.filter((n: any) => w.has(this.sheep[n.j]) === mine)
@@ -2792,6 +2902,16 @@ export class FlockSim {
         coming = true
       }
     }
+    // Get In (owner 2026-11-21): flat out to the weak spot of the wall and on across it (getIn, updateGetIn).
+    let cutting = false
+    if (d.getIn && !nipping && !this.interaction) {
+      const to = d.getIn.in ? d.getIn.exit : d.getIn.cut
+      d.target = { x: to.x, y: to.y }
+      if (vec2.dist(to, d.pos) > 1e-6) d.facing = Math.atan2(to.y - d.pos.y, to.x - d.pos.x)
+      d.intensity = 1 // even from a lie-down: he is up and running
+      d.atHeel = false
+      cutting = true
+    }
     // and the heading below bends round whatever blocks the way there.
     if (this.solids().length) this.pushOut(d.target, p.L + 2)
     // arrive-seek: slow within arriveR so the orbit doesn't jitter / overshoot
@@ -2807,13 +2927,14 @@ export class FlockSim {
                : creeping ? p.standoffCreep // the stand-off game: the slow creep in
                : soMove > 0 ? soMove // …and after a stomp, off the ram and back on to him
                : coming ? p.takeThisSpeed // Take This: straight in on the golden ewe
+               : cutting ? p.getInSpeed // Get In: flat out across the wall
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
-    const speed = dist < arriveR && !nipping && !creeping && !coming && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
+    const speed = dist < arriveR && !nipping && !creeping && !coming && !cutting && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
     const dir = dist > 0.5 && this.solids().length ? this.dogDetour(d.pos, vec2.norm(to), dist) : vec2.norm(to)
     d.vel = dist > 0.5 ? vec2.scale(dir, Math.min(speed, dist / dt))
                        : { x: 0, y: 0 }
@@ -3890,11 +4011,13 @@ export class FlockSim {
   }
 
   step(dt: any) {
+    if (this.choosing()) { this.split.hold -= dt; return } // get in: the field holds still while the player chooses a side
     if (this.dog.work) this.pruneWork() // look back: the group he was sent for may have rejoined the rest
     this.gcm = this.computeGCM()       // flock centroid → dog steering
     this.computeHull()                 // herd perimeter (same set) → flank track (C8)
     if (this.compPath) this.updateAim() // CC6: the dog's current objective (next gate / pen)
     if (this.bulls.length) this.stepBulls(dt) // B4: the bulls wander on their own, before anyone reacts to them
+    this.updateGetIn(dt)               // get in: his run across the wall, and how long the split it made stays on offer
     this.updateStandoff(dt)            // the dog's interaction radius: a special sheep inside it, the stand-off game (a ram standing him off) → stepDog holds him, flee keeps the ram rooted
     this.stepDog(dt)                   // dog moves first → sheep react to it
     this.updateTrot(dt)                // T1–T7 trot state (POC-v9, v13) → integrate reads it

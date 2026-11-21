@@ -23,7 +23,7 @@ const USED = 'sheep.controlsUsed.v1';
  * and plays a small animation of what the dog does (preview.ts).
  */
 /** The special buttons beside the pad (Pad.showSpecials). */
-export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'leaveIt', 'leaveThese'] as const;
+export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'getIn', 'leaveIt', 'leaveThese'] as const;
 export type SpecialId = (typeof SPECIAL_IDS)[number];
 /** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
 /** A special button's size as a share of two command buttons each way, and the least space between two of them (px). */
@@ -58,6 +58,8 @@ export class PadUI {
   readonly takeTheseBtn: HTMLButtonElement;
   readonly leaveTheseBtn: HTMLButtonElement;
   readonly takeThoseBtn: HTMLButtonElement;
+  /** Get In (owner 2026-11-21): up while a group near the dog is flat enough to split. */
+  readonly getInBtn: HTMLButtonElement;
   private readonly specials: Record<SpecialId, HTMLButtonElement>;
   private readonly placed = new Map<HTMLElement, string>();
 
@@ -85,7 +87,8 @@ export class PadUI {
     this.takeTheseBtn = doc.getElementById('take-these-btn') as HTMLButtonElement;
     this.leaveTheseBtn = doc.getElementById('leave-these-btn') as HTMLButtonElement;
     this.takeThoseBtn = doc.getElementById('take-those-btn') as HTMLButtonElement;
-    this.specials = { turn: this.turnBtn, nip: this.nipBtn, pause: this.bigPauseBtn, takeThis: this.takeThisBtn, takeThese: this.takeTheseBtn, takeThose: this.takeThoseBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
+    this.getInBtn = doc.getElementById('get-in-btn') as HTMLButtonElement;
+    this.specials = { turn: this.turnBtn, nip: this.nipBtn, pause: this.bigPauseBtn, takeThis: this.takeThisBtn, takeThese: this.takeTheseBtn, takeThose: this.takeThoseBtn, getIn: this.getInBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -282,11 +285,15 @@ export class PadUI {
   }
 
   /**
-   * The special buttons (nip, take this, turn, leave it, take these, leave these) are only up while their action is on offer.
+   * The special buttons (nip, take this, turn, leave it, take these, take those, get in, leave these) are only up while their action is on offer.
    * Each is three quarters of two command buttons wide and high, bottoms level with the grid, a gap between them. `on` lists the ones to show, in order: the
    * first sits beside the grid on the side away from the screen's edge, the next beside that one, going away from the pad
    * (owner 2026-11-21: Take This and Take These can be up together). Every other one is hidden.
    */
+  special(id: SpecialId): HTMLButtonElement {
+    return this.specials[id];
+  }
+
   showSpecials(on: SpecialId[]): void {
     for (const id of SPECIAL_IDS) {
       const slot = on.indexOf(id);
@@ -322,9 +329,7 @@ export class PadUI {
     // narrower than the longest label, LEAVE THESE, needs at that size. The same for every special button, so they match.
     btn.style.fontSize = '';
     const css = parseFloat(getComputedStyle(btn).fontSize) || 19;
-    const kbd = btn.querySelector('kbd');
-    const key = kbd && getComputedStyle(kbd).display !== 'none' ? 24 : 0; // the key hint beside the label, where it shows
-    const fit = Math.floor((w - 12 - key) / (SPECIAL_LONGEST * SPECIAL_CHAR_EM));
+    const fit = Math.floor((w - 12) / (SPECIAL_LONGEST * SPECIAL_CHAR_EM)); // (the key hint is on its own line under the label)
     if (fit < css) btn.style.fontSize = `${Math.max(8, fit)}px`;
   }
 

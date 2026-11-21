@@ -1,3 +1,4 @@
+import { KIND_HEX, WOOL_HEX } from '../game/sheep-kinds';
 import * as THREE from 'three';
 import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
@@ -165,6 +166,10 @@ export class App {
     this.pad.takeThoseBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       this.takeThese(1);
+    });
+    this.pad.getInBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      this.getIn();
     });
     this.pad.leaveTheseBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -431,17 +436,14 @@ export class App {
   }
 
   heelNip(): void {
-    const game = !!this.s.sim.standoff;
-    const bit = this.s.heelNip();
-    if (game) return; // the stand-off game says what the press was (standoffFrame)
-    this.pad.flash(bit ? 'HEEL NIP' : 'NOTHING TO NIP');
+    this.s.heelNip(); // only in the stand-off game, which says what the press was (standoffFrame)
   }
 
   /**
-   * The space bar (owner 2026-11-21): the one key for the special button that is up beside the pad (`specialsUp`), and
-   * the press that reads a gamelet's timer: Turn, the nip, Take This, Take These. With TWO buttons up, space presses the
-   * right-hand one and shift-space the left-hand one, whichever they are. With one up, space (shift or not) presses
-   * it, unless it is Leave It or Leave These (V): the press that wins a ewe must not also let her go.
+   * The space bar (owner 2026-11-21): the ONLY key for the special buttons up beside the pad (`specialsUp`): Turn, the
+   * nip, Take This, Take These, Take Those, Get In, Leave It, Leave These. None has a letter of its own. With one up,
+   * space (shift or not) presses it. With two up, space presses the right-hand one and shift-space the left-hand one,
+   * whichever they are. Each button shows its key (standoffFrame).
    */
   special(shift = false): void {
     const up = this.specialsUp.filter((id) => id !== 'pause'); // the big pause button is P's, never space's
@@ -452,6 +454,7 @@ export class App {
       takeThis: () => this.takeThis(),
       takeThese: () => this.takeThese(0),
       takeThose: () => this.takeThese(1),
+      getIn: () => this.getIn(),
       leaveIt: () => this.leaveIt(),
       leaveThese: () => this.leaveThese(),
     };
@@ -462,7 +465,10 @@ export class App {
       return press[shift ? left : right]();
     }
     const only = up[0];
-    if (only && only !== 'leaveIt' && only !== 'leaveThese') press[only]();
+    if (!only) return;
+    // a Leave button that has only just come up is not pressed: the space that won her (a turn on the green) must not also let her go
+    if ((only === 'leaveIt' || only === 'leaveThese') && performance.now() - this.leaveUpAt < 600) return;
+    press[only]();
   }
 
   /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius). */
@@ -474,6 +480,9 @@ export class App {
   turn(): void {
     this.s.turn();
   }
+
+  /** When a Leave button last came up beside the pad (ms, performance.now). */
+  private leaveUpAt = 0;
 
   /** The special buttons up beside the pad this frame, nearest the pad first (standoffFrame). */
   private specialsUp: SpecialId[] = [];
@@ -499,15 +508,27 @@ export class App {
     this.sound.command(said);
   }
 
-  /** The line from a take button to the middle of its flocklet (`sheep`: indices; none: no line). It moves with both. */
-  private takeLine(id: string, btn: HTMLElement, sheep: number[] | undefined): void {
+  /** Get in: the dog runs across the weak spot of the flat group near him and splits it in two (then take these / take those). */
+  getIn(): void {
+    if (!this.s.getIn()) return;
+    this.pad.flash('GET IN');
+    this.sound.command('GET IN');
+  }
+
+  /**
+   * The line from a special button to what it means: the middle of its flocklet (`to`: sheep indices) or a point of the
+   * field (get in: the weak spot). None: no line. It moves with both.
+   */
+  private takeLine(id: string, btn: HTMLElement, to: number[] | { x: number; y: number } | null | undefined): void {
     const line = $(this.doc, id) as unknown as SVGLineElement;
     const stage = $(this.doc, 'stage');
     let at: { x: number; y: number } | null = null;
-    if (sheep?.length && !btn.hidden) {
+    if (to && !btn.hidden && (!Array.isArray(to) || to.length)) {
       let x = 0, y = 0;
-      for (const i of sheep) { const q = (this.s.sim.sheep[i] as { pos: { x: number; y: number } }).pos; x += q.x; y += q.y; }
-      at = this.game.view.project(x / sheep.length, y / sheep.length, stage.clientWidth, stage.clientHeight);
+      if (Array.isArray(to)) {
+        for (const i of to) { const q = (this.s.sim.sheep[i] as { pos: { x: number; y: number } }).pos; x += q.x / to.length; y += q.y / to.length; }
+      } else ({ x, y } = to);
+      at = this.game.view.project(x, y, stage.clientWidth, stage.clientHeight);
     }
     if (!at) { line.style.display = 'none'; return; }
     const sr = stage.getBoundingClientRect(), br = btn.getBoundingClientRect();
@@ -533,7 +554,7 @@ export class App {
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
-    const nip = so ? on && so.phase === 'bar' : sim.nipTarget() >= 0;
+    const nip = !!so && on && so.phase === 'bar'; // the nip is the ram's stand-off game's press and nothing else (owner 2026-11-21)
     const gt = sim.goldTurn as { i: number; phase: 'ring' | 'turn' | 'bolt'; cycle: number; cycles: number } | null;
     const dog = sim.dog as { take: number; these: boolean; takeLost?: number };
     const lost = dog.takeLost ?? 0;
@@ -542,16 +563,28 @@ export class App {
     // the special buttons, nearest the pad first; a game's own press (turn, the bar's nip) has the place to itself
     const up: SpecialId[] = [];
     const flk = (this.startOpen || so || gt ? [] : sim.takeTheseTargets()) as number[][];
+    const cut = (this.startOpen || so || gt ? null : sim.getInTarget()) as { cut: { x: number; y: number } } | null;
     if (!this.startOpen) {
       if (gt && gt.phase === 'ring') up.push('turn'); // the golden ewe's ring is live
       else if (so) { if (nip) up.push('nip'); }
       else {
-        if (nip) up.push('nip');
-        else if (sim.takeThisTarget() >= 0) up.push('takeThis'); // a golden ewe inside his Take This ring (two thirds of his pressure radius)
+        if (sim.takeThisTarget() >= 0) { // a golden ewe, lamb, black sheep or yearling inside his Take This ring (two thirds of his pressure radius)
+          up.push('takeThis');
+          // the button is the colour of its sheep (owner 2026-11-21), with lettering that reads on it
+          const kind = (sim.sheep[sim.takeThisTarget()] as { kind: string }).kind, btn = this.pad.takeThisBtn;
+          if (btn.dataset.kind !== kind) {
+            btn.dataset.kind = kind;
+            const hex = KIND_HEX[kind] ?? WOOL_HEX, r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255;
+            btn.style.setProperty('--kind', `#${hex.toString(16).padStart(6, '0')}`);
+            btn.style.setProperty('--kind-ink', 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#2a1c00' : '#fff');
+          }
+        }
         if (flk[0]) up.push('takeThese'); // a flocklet inside his Take This ring
         if (flk[1]) up.push('takeThose'); // …and a second one (then there is no Take This: sim takeThisTarget)
-        if (dog.take >= 0) up.push('leaveIt'); // he has a golden ewe taken
-        else if (dog.these) up.push('leaveThese'); // …or a flocklet
+        const leave: SpecialId | null = dog.take >= 0 ? 'leaveIt' : dog.these ? 'leaveThese' : null; // he has a golden ewe taken, or a flocklet
+        // never more than two (owner 2026-11-21): Get In, on a group flat enough to split, gives way while two others are up
+        if (cut && up.length + (leave ? 1 : 0) < 2) up.push('getIn');
+        if (leave) up.push(leave);
       }
     }
     // a confrontation's game (the turn, the stand-off bar): a big pause button on the far side of its button from the pad
@@ -560,10 +593,22 @@ export class App {
     const label = this.s.paused ? 'resume' : 'pause';
     if (pb.dataset.label !== label) { pb.dataset.label = label; pb.textContent = label; pb.classList.toggle('paused', this.s.paused); }
     this.pad.showSpecials(up);
+    const leave = (ids: SpecialId[]) => ids.includes('leaveIt') || ids.includes('leaveThese');
+    if (leave(up) && !leave(this.specialsUp)) this.leaveUpAt = performance.now();
     this.specialsUp = up;
+    // each button says its key (keyboards only: the stylesheet hides it on touch): space, and with two up shift-space for the left-hand one
+    const keyed = up.filter((id) => id !== 'pause');
+    const padLeft = this.doc.body.classList.contains('pad-left');
+    keyed.forEach((id, slot) => {
+      const kbd = this.pad.special(id).querySelector('kbd');
+      const left = keyed.length >= 2 && slot === (padLeft ? 0 : 1); // slot 0 is nearest the pad
+      const text = left ? '⇧ space' : 'space';
+      if (kbd && kbd.textContent !== text) kbd.textContent = text;
+    });
     this.faceOffFrame();
     this.takeLine('take-line-these', this.pad.takeTheseBtn, flk[0]);
     this.takeLine('take-line-those', this.pad.takeThoseBtn, flk[1]);
+    this.takeLine('take-line-getin', this.pad.getInBtn, cut?.cut);
     // entering a take (take this: a turn on the green; take these / those): the camera goes straight to the default orbit or top view
     const taking = dog.take >= 0 ? `this:${dog.take}` : dog.these ? 'these' : '';
     if (taking && taking !== this.taking) {
@@ -722,12 +767,7 @@ export class App {
         d: () => this.toggleDrawer(),
         p: () => this.togglePause(),
         m: () => this.settings.toggleMute(),
-        n: () => this.heelNip(),
-        i: () => this.takeThis(),
-        t: () => this.turn(),
-        v: () => ((this.s.sim.dog as { these: boolean }).these ? this.leaveThese() : this.leaveIt()),
-        g: () => this.takeThese(0),
-        h: () => this.takeThese(1),
+        // the special buttons have no letter of their own (owner 2026-11-21): space, and shift-space for the left-hand one of two (special())
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
         // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).

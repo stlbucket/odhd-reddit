@@ -43,7 +43,7 @@ export class Game {
   frame(elapsed: number): void {
     this.view.deterministic = false;
     this.session.advance(elapsed);
-    this.view.update(elapsed, this.session.paused ? 0 : elapsed);
+    this.view.update(elapsed, this.session.paused || this.session.holding ? 0 : elapsed);
   }
 
   /** Deterministic: run exactly `n` ticks, then pose the view. */

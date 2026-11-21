@@ -109,6 +109,7 @@ export const COMMAND_LINES: Record<string, string> = {
   'TAKE THESE': 'TakeThese', // a flocklet (owner 2026-11-21): no line recorded yet
   'TAKE THOSE': 'TakeThose',
   'LEAVE THESE': 'LeaveThese',
+  'GET IN': 'GetIn', // splitting a group (owner 2026-11-21): no line recorded yet
 };
 
 /** The key the shepherd says for a pad label, or null (BATTLE STATIONS, HEEL NIP: no line). */

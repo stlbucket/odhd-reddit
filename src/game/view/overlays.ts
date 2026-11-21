@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FlockSim } from '../sim';
+import { convexHull } from '../sim/math';
 import { decal, unitDisc, type Pt } from './course';
 
 /**
@@ -83,6 +84,8 @@ export class Overlays {
   private readonly goalRing: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly goalDot: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly outline: DashLine;
+  /** The groups Take These (blue) and Take Those (purple) are on offer for, in the colours of their buttons and lines. */
+  private readonly takeOutlines: DashLine[];
   private readonly path: DashLine;
   private wedgeKey = -1;
   private coneKey = -1;
@@ -112,6 +115,7 @@ export class Overlays {
     this.goalDot = mk('goal_dot', unitDisc, 0x5fbf7a, 0.9, 0.66, 6);
     this.goalDot.scale.set(4, 1, 4);
     this.outline = dashLine(this.group, 'flock_outline', 1024, 0xe8eef3, 0.8, 3, 6);
+    this.takeOutlines = [dashLine(this.group, 'take_these_outline', 1024, 0x6fb2ff, 1, 7, 3), dashLine(this.group, 'take_those_outline', 1024, 0xcf9bff, 1, 7, 3)];
     this.path = dashLine(this.group, 'ideal_path', 8, 0x6eaa78, 0.7, 7, 8);
   }
 
@@ -171,6 +175,14 @@ export class Overlays {
       this.outline.setPoints(this.outlineBuf, 0.9);
       this.outline.material.color.copy(flanking && dbg.dogTrack ? C_TRACK : C_OUTLINE);
     }
+
+    // take these / take those (owner 2026-11-21): each group on offer has its own outline, blue and purple as its button
+    const offers = sim.takeTheseTargets() as number[][];
+    this.takeOutlines.forEach((line, k) => {
+      const t = offers[k];
+      line.visible = !!t?.length;
+      if (t?.length) line.setPoints(outlinePoints(convexHull(t.map((i) => (sim.sheep[i] as { pos: Pt }).pos)) as Pt[], p.perimeterMargin * 0.7), 0.95);
+    });
 
     // ideal path, shaded by the flock's current deviation
     const path = sim.idealPath;
