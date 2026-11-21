@@ -3,6 +3,12 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-20: Two camera buttons; overlays and new field are icons
+- Context: the centre stack had grown to three rows of text buttons over the field.
+- Decision (Kevin): the handler and dog view buttons are gone, overlays is an icon toggle before new field, and new field is an icon between it and pause (home, overlays, new field, pause). The pad in use is named in green beside the `controls` button, which pulses green by the demo button's rules.
+- Decision (Claude, following bark and shove): with no button, the 3 and 4 keys are gone too and C switches between orbit and top. The two cameras stay in the rig and `?cam=handler|dog` still starts on them.
+- Consequences: a player on `?cam=handler` or `?cam=dog` has no button lit until they pick orbit or top.
+
 ## 2026-11-20: The shepherd pad's pressure row, and heel nip beside the grid
 - Context: easy, steady and the stops are one scale (how hard the dog is leaning on the sheep), but they were four unrelated buttons over two rows.
 - Decision (Kevin): the shepherd pad's second row is `easy | stand | lie down` and mirrors the dog's state (`pressureOf` in `src/ui/controls.ts`), whatever gave the command (pad, key, demo, or the dog easing himself on a stalled drive or at the end of a flank). On easy, the Easy button gives way to Steady with a green-yellow circle badged on its corner. On steady, the button gives way to two circles (green-yellow, yellow-red). Stopped (stand or lie down, from any level) shows three circles, the third red, with stand and lie down still offered. The circles are indicators, never buttons. Every other command clears them and puts him back to full pace: come by, away, walk on, that'll do, and now also get out, get back and look back (a sim change, `fullPace`, so it holds for the K / U / J keys on the arcade pad too). On the shepherd pad walk on is always the full drive (`walk_on_drive`, `{push: false}`); the short push from tapping walk on while on easy is the arcade pad's only. Stay there has no button and no T key; the sim verb and its tests stay. The grid is three rows: flanks and walk on, the pressure row, `get out | get back | look back`.

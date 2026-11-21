@@ -107,7 +107,7 @@ par. What keeps players coming back:
 | **Stand** (was Lean, renamed 2026-11-20) | new, decided: the dog holds his spot on his feet: his eye cone reaches further and presses harder, so the sheep in front ease away slowly. The calm alternative to walk on (slow, low stress, good at the pen) | L | pad |
 | **Hump Away** | new, decided: neighbour event only, chase the neighbour off | — | pad (event) |
 
-Cameras: orbit, top, over the handler's shoulder, down the dog's eye (C / 1–4). The shepherd
+Cameras: orbit and top (C / 1–2); over the handler's shoulder and down the dog's eye are only reachable with `?cam=`. The shepherd
 speaks every command (Jason's voice lines, `v_bya97`).
 
 ## 5. Systems

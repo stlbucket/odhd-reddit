@@ -275,6 +275,14 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
   0%, 100% { box-shadow: 0 0 0 0 rgba(77, 163, 255, 0); border-color: #37424c; background-color: rgba(16, 20, 24, 0.72); color: #cdd6df; }
   50% { box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.55), 0 0 16px 4px rgba(77, 163, 255, 0.75); border-color: #9fd0ff; background-color: #1f6fd0; color: #fff; }
 }
+/* the pad in use, named in green just right of the controls button (out of the row's flow, so the row stays centred) */
+#center-stack .aux { position: relative; }
+#pad-name { position: absolute; left: 100%; top: 0; margin-left: 6px; line-height: var(--cs-h); font-size: 12px; font-weight: 600; color: #8df0ad; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); white-space: nowrap; pointer-events: none; }
+/* on a phone the pad floats over the right of the stage: the whole stack is centred in what is left of it, which leaves room for the name */
+@media (pointer: coarse) and (max-height: 600px) {
+  #pad-name { margin-left: 4px; font-size: 9px; }
+  body.drawer-closed #center-stack { left: calc((100% - 192px) / 2 + 22px); } /* +22px: half the name, so row and name sit centred between the score and the pad */
+}
 /* the controls button: the demo button's hint and burst, in green, half a beat after it so the two take turns */
 #controls-btn.hint { animation: controls-hint 5s ease-in-out -2.5s infinite; }
 @keyframes controls-hint {

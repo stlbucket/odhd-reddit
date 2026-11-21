@@ -32,6 +32,8 @@ export class PadUI {
   buttons: HTMLButtonElement[] = [];
   private pop: HTMLElement | null = null;
   private controlsBtn: HTMLButtonElement | null = null;
+  /** The name of the pad in use, in green to the right of the `controls` button. */
+  private padLabel: HTMLElement | null = null;
   private used = false;
   readonly nipBtn: HTMLButtonElement;
   /** The first button of the grid's third row: heel nip sits to its left. */
@@ -81,6 +83,7 @@ export class PadUI {
     const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
     this.nipAt = '';
+    if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     if (!save) return;
     try {
@@ -112,6 +115,12 @@ export class PadUI {
     if (!this.used) btn.classList.add('hint');
     aux.appendChild(btn);
     this.controlsBtn = btn;
+    const label = this.doc.createElement('span');
+    label.id = 'pad-name';
+    label.title = 'the dog pad in use';
+    label.textContent = PADS[this.id].title.toLowerCase();
+    aux.appendChild(label);
+    this.padLabel = label;
   }
 
   get controlsOpen(): boolean {

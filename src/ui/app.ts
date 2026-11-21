@@ -341,11 +341,11 @@ export class App {
         y: () => this.issue('steady'),
         j: () => this.issue('look_back'),
         o: () => this.toggleOverlays(),
-        c: () => rig.next(),
+        c: () => rig.set(rig.mode === 'orbit' ? 'top' : 'orbit'), // the handler and dog views have no button and no key since 2026-11-20 (`?cam=` still reaches them)
       };
       const fn = act[k];
       if (fn) return fn();
-      if (k >= '1' && k <= '4' && !ev.altKey) return rig.set((['orbit', 'top', 'handler', 'dog'] as const)[+k - 1]!);
+      if (k >= '1' && k <= '2' && !ev.altKey) return rig.set((['orbit', 'top'] as const)[+k - 1]!);
     }
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
