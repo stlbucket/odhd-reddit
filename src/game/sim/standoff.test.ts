@@ -145,6 +145,16 @@ describe('standoff city', () => {
     expect(kinds(s)).toBe(kinds(new Session('standoff', 42)));
   });
 
+  it('every ram is a loner: alone in his group at the start, and still a loner once he has settled again', () => {
+    const s = new Session('standoff', 42);
+    const rams = s.sim.sheep as { group: number; wanderer: boolean }[];
+    expect(new Set(rams.map((q) => q.group)).size).toBe(20);
+    expect(rams.every((q) => q.wanderer)).toBe(true);
+    s.setDemo(true);
+    s.runTicks(60 * 30);
+    expect(rams.every((q) => q.wanderer)).toBe(true);
+  });
+
   it('a demo run meets stand-offs and still pens rams, tick for tick the same twice', () => {
     const play = () => {
       const s = new Session('standoff', 42);
@@ -158,7 +168,7 @@ describe('standoff city', () => {
       return { games, penned: s.sim.score().penned, tick: s.tick, dog: s.state().dog };
     };
     const a = play();
-    expect(a.games).toBeGreaterThan(0);
+    expect(a.games).toBeGreaterThan(40); // four minutes: 71 with loners who stand readily, 31 before
     expect(a.penned).toBeGreaterThan(0);
     expect(play()).toEqual(a);
   }, 120_000);

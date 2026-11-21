@@ -76,6 +76,8 @@ const FLASH_RGB: Record<string, [number, number, number]> = { rushed: [150, 160,
 const BANNER_KINDS = new Set(['strike', 'file', 'finisher', 'onego', 'objective']); // no centre banner for a frenzy (owner 2026-11-18)
 const DAILY_KEYS = ['sheepCount', 'obstacleRandom', 'obstacleFreq', 'spawnLayout'];
 const now = () => performance.now() / 1000;
+/** Seconds between the run ending (the last sheep in) and the end card, so the player sees it happen. */
+const CARD_DELAY = 1.2;
 const today = () => new Date().toISOString().slice(0, 10);
 
 function labels(): Record<string, string> {
@@ -92,6 +94,8 @@ export class ScoreUI {
   private defaults: Record<string, string> = {};
   private run: unknown = null;
   private shown = false;
+  /** When the run was seen to finish (seconds), 0 while it is still going. */
+  private finishedAt = 0;
   private readonly pops: Pop[] = [];
   private readonly flashes = new Map<object, { rgb: [number, number, number]; start: number }>();
   private feedNew = 0;
@@ -587,6 +591,7 @@ export class ScoreUI {
       // a new run (reseed / reset): clear the board
       this.run = sim.run;
       this.shown = false;
+      this.finishedAt = 0;
       this.closed(false);
       this.bonusAt = 0;
       this.slot = 0;
@@ -654,7 +659,8 @@ export class ScoreUI {
         .map((o) => `<li class="${o.state}" title="${esc(o.hint)}">${o.state === 'met' ? '✓' : o.state === 'lost' ? '✗' : '◻'} ${esc(o.label)}</li>`)
         .join('');
     }
-    if (sim.run.finished && !this.shown) {
+    if (sim.run.finished && !this.finishedAt) this.finishedAt = now();
+    if (sim.run.finished && !this.shown && now() - this.finishedAt >= CARD_DELAY) {
       this.shown = true;
       this.showCard(sim);
       this.best = this.records.bestFor(this.courseKey(sim));

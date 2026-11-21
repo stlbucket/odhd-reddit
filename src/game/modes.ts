@@ -6,7 +6,7 @@ import { buildParams, SETTINGS } from './sim';
  *   competition  3d-competition.html: a clean field, 4–6 numbered gates in order, a small flock
  *   assault      3d-assault.html: the pasture plus wolf-mortar teams (sim/assault.ts)
  *   jerky        Sheep Jerky (owner 2026-11-20): the pasture with two or three of every special sheep in the flock
- *   standoff     Standoff City (owner 2026-11-21): the pasture with a flock of twenty rams and nothing else, so the stand-off game comes round all the time
+ *   standoff     Standoff City (owner 2026-11-21): the pasture with a flock of twenty rams and nothing else, there to test the stand-off game: every ram is a loner and stands the dog off readily
  *   golden, lamb, black, bell, yearling
  *                the same shape for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
  *                (lamb: ten ewes, a lamb beside each). Each is to get a game of its own, as the rams have the stand-off.
@@ -131,6 +131,16 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   if (kind) {
     p.sheepCount = KIND_FLOCK;
     p.flockKind = kind;
+  }
+  if (mode === 'standoff') {
+    // Standoff City is there to test the stand-off game (owner 2026-11-21): every ram is a loner and stands the dog off readily.
+    p.clusterSizeMax = 1; // each ram spawns on his own…
+    p.wandererFrac = 1; // …and at rest joins no group
+    p.w_coh = 0.25; // worked by the dog they barely pull together
+    p.ramStandDist = 150; // a dog coming at him from anywhere inside heel-nip reach makes him stand (60 elsewhere)
+    p.ramStandRelease = 200;
+    p.ramStandWait = 1; // ready to stand again sooner after a game
+    p.standoffGap = 1;
   }
   if (mode === 'jerky') {
     p.specials = true;
