@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
+import { freshUrl } from './diag';
 import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
 import { modeParams } from '../game/modes';
 import { SPECIAL_KINDS } from '../game/sim';
+import { levelsOf, PREFS_DEFAULTS, PREFS_KEY, QUALITY, readPrefs, writePrefs } from './settings';
 import { bandOf, isTuned, Records, snapshotDefaults, type KV, type RunScore } from './records';
 
 class MemKV implements KV {
@@ -307,5 +309,48 @@ describe('sheep guide', () => {
   it('says how many each mode carries', () => {
     expect(sheepGuide(modeParams('jerky', 1))[1]!.often).toBe('2–3 in every flock');
     expect(sheepGuide(modeParams('competition', 1))[1]!.often).toBe('not on this course');
+  });
+});
+
+describe('settings', () => {
+  it('starts with the defaults and keeps what the player set', () => {
+    const kv = new MemKV();
+    expect(readPrefs(kv)).toEqual(PREFS_DEFAULTS);
+    expect(readPrefs(null)).toEqual(PREFS_DEFAULTS);
+    const mine = { ...PREFS_DEFAULTS, volume: 40, muted: true, padSide: 'left' as const, quality: 'low' as const, vibrate: false };
+    writePrefs(kv, mine);
+    expect(readPrefs(kv)).toEqual(mine);
+  });
+
+  it('reads a damaged, partial or out-of-range value as something playable', () => {
+    const kv = new MemKV();
+    kv.setItem(PREFS_KEY, 'not json');
+    expect(readPrefs(kv)).toEqual(PREFS_DEFAULTS);
+    kv.setItem(PREFS_KEY, '{"volume":250,"voice":-3,"muted":"yes","quality":"ultra","padSide":"up"}');
+    expect(readPrefs(kv)).toEqual({ ...PREFS_DEFAULTS, volume: 100, voice: 0 });
+    kv.setItem(PREFS_KEY, '{"effects":30}');
+    expect(readPrefs(kv)).toEqual({ ...PREFS_DEFAULTS, effects: 30 });
+  });
+
+  it('turns the sliders into gains: silent when muted or at 0, full at 100, a quarter at half way', () => {
+    expect(levelsOf(PREFS_DEFAULTS)).toEqual({ master: 1, voice: 1, effects: 1 });
+    const l = levelsOf({ ...PREFS_DEFAULTS, volume: 50, voice: 0, effects: 100 });
+    expect(l.master).toBeCloseTo(0.25);
+    expect([l.voice, l.effects]).toEqual([0, 1]);
+    expect(levelsOf({ ...PREFS_DEFAULTS, volume: 80, voice: 50, muted: true })).toEqual({ master: 0, voice: 0.25, effects: 1 });
+  });
+
+  it('draws less at each lower quality, and nothing more than the phone budget at the highest', () => {
+    expect(QUALITY.low.pixelRatio).toBeLessThan(QUALITY.medium.pixelRatio);
+    expect(QUALITY.medium.pixelRatio).toBeLessThan(QUALITY.high.pixelRatio);
+    expect(QUALITY.high.pixelRatio).toBe(2);
+    expect([QUALITY.low.shadows, QUALITY.medium.shadows, QUALITY.high.shadows]).toEqual([false, true, true]);
+  });
+});
+
+describe('hard refresh', () => {
+  it('opens the same page under an address no cache has seen, keeping the mode and seed', () => {
+    expect(freshUrl('https://example.test/web/sheep/index.html', 1000)).toBe('/web/sheep/index.html?v=rs');
+    expect(freshUrl('https://example.test/web/sheep/index.html?mode=jerky&seed=7&v=old#x', 2000)).toBe('/web/sheep/index.html?mode=jerky&seed=7&v=1jk#x');
   });
 });

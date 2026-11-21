@@ -13,12 +13,13 @@ import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './fo
 import { PadUI } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
+import { SettingsUI, type Quality } from './settings';
 import { openSheepGuide } from './sheep-guide';
 
 /**
  * The page around the canvas (web/sheep/3d*.html §3 INPUT + the HUD bits of §2): the dog pad
  * (buttons and keys), heel nip, battle stations (assault), pause, the centre stack (settings
- * drawer, capture, reseed, daily / waves / demo, the four cameras, overlays), the drawer (seed,
+ * drawer, capture, reseed, mute, settings, demo, the cameras, overlays), the drawer (seed,
  * reset, layout, debug HUD, herd and obstacle sliders, the assault's status), the flock-stress
  * bar, the score UI, the demo UI and the start menu (web/sheep/index.html).
  */
@@ -43,6 +44,8 @@ export class App {
   readonly demo: DemoUI;
   /** The game's sound (src/game/audio/): Jason's prototype rules. */
   readonly sound: SheepAudio;
+  /** The gear's popup and the speaker button: sound, the dog pad, graphics, the phone's full screen and vibration. */
+  readonly settings: SettingsUI;
   private readonly camButtons: HTMLButtonElement[];
   private readonly s: Session;
   private fps = 0;
@@ -52,10 +55,14 @@ export class App {
   private welcomed = false;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
+  /** Sheep in the pen at the last frame: one more is a buzz on a phone. */
+  private pennedSeen = 0;
 
   constructor(
     private readonly doc: Document,
     private readonly game: Game,
+    /** What only the page's renderer can do (src/main.ts). */
+    host: { setQuality(quality: Quality): void },
   ) {
     const session = game.session;
     this.s = session;
@@ -70,7 +77,6 @@ export class App {
         stage,
         card: $(doc, 'card'),
         banners: $(doc, 'center-stack'),
-        aux: doc.querySelector('#center-stack .aux'),
         project: (x, y) => game.view.project(x, y, stage.clientWidth, stage.clientHeight),
         sim: () => session.sim,
         params: () => session.params,
@@ -100,7 +106,11 @@ export class App {
       gameAudio: sound,
     });
     this.sound.unlockOn(window);
-    session.onStrike((_sim, reason, counted) => this.sound.strike(reason, counted));
+    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: host.setQuality, pad: () => this.pad.id, setPad: (id) => this.pad.setPad(id) });
+    session.onStrike((_sim, reason, counted) => {
+      this.sound.strike(reason, counted);
+      if (counted) this.settings.buzz([70, 50, 70]);
+    });
     session.onCommand((sim, cmd, opts) => {
       const quiet = cmd === 'that_ll_do' && sim.run.t < 0.05; // the recall a new course starts with is nobody's command
       if (quiet) return;
@@ -148,7 +158,7 @@ export class App {
       doc.body.dataset.cam = mode;
     });
     // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
-    // the stack are one line beside them (icons, then daily / waves / demo / controls) in every view too (owner
+    // the stack are one line beside them (icons, then demo / controls) in every view too (owner
     // 2026-11-20: top view first, then orbit the same; game.css)
     $(doc, 'cam-bar').append(...[doc.querySelector('#center-stack .sys'), doc.querySelector('#center-stack .aux')].filter((el): el is Element => !!el));
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
@@ -344,6 +354,7 @@ export class App {
         r: () => this.restartRun(),
         d: () => this.toggleDrawer(),
         p: () => this.togglePause(),
+        m: () => this.settings.toggleMute(),
         n: () => this.heelNip(),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
         // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
@@ -366,13 +377,14 @@ export class App {
     }
   }
 
-  /** Full screen is forced on touch devices: browsers only grant it from a gesture, so every tap made while windowed asks again. */
+  /** Full screen is forced on touch devices (unless the settings turn it off): browsers only grant it from a gesture, so every tap made while windowed asks again. */
   private fullscreenOnTouch(): void {
     const el = this.doc.documentElement;
     if (!matchMedia('(pointer: coarse)').matches || !el.requestFullscreen) return;
     const goFull = (ev: Event) => {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
-      if (this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop')) return;
+      // … nor from the settings, where the switch that turns this off is
+      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop')) return;
       el.requestFullscreen({ navigationUI: 'hide' })
         .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}))
         .catch(() => {});
@@ -399,6 +411,8 @@ export class App {
     const p = s.params;
     const sheep = sim.sheep as { trot: boolean; stress: number }[];
     const sc = sim.score();
+    if (sc.penned > this.pennedSeen && !this.startOpen) this.settings.buzz(25);
+    this.pennedSeen = sc.penned;
     const hud =
       `fps ${this.fps.toFixed(0)}  cmd ${s.battle ? 'battle_stations' : d.command}${d.flankEasy ? '·easy' : ''}${d.lieSide ? (d.lieSide < 0 ? '·left' : '·right') : ''}${d.impulse ? ' ⚡' + d.impulse.name : ''}\n` +
       `intensity ${d.intensity.toFixed(2)}${d.impulseFactor > 1 ? ' ×' + d.impulseFactor.toFixed(2) : ''}  crush ${sim.crush.toFixed(1)}/${(p.crushThreshold as number).toFixed(1)}\n` +

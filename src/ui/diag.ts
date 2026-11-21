@@ -2,6 +2,7 @@
  * The diagnostics page: the start menu's "diagnostics" button opens a text report of what this
  * device and browser tell the page (screen, safe areas, orientation, how it was opened, the layout
  * that resulted, graphics) with a copy button, so a player can paste it into a bug report.
+ * Its `hard refresh` button loads the newest build past every cache (`hardRefresh`).
  * No player data: nothing here identifies a person beyond the browser's user agent string.
  */
 import { soundDiag } from '../game/audio/backend';
@@ -135,6 +136,32 @@ export function diagnostics(doc: Document, win: Window = window): string {
   ].join('\n');
 }
 
+/** This page's address with a `v` no cache has seen (the site's host keeps `index.html` for about ten minutes; a new query string gets past that). */
+export function freshUrl(href: string, now: number): string {
+  const u = new URL(href);
+  u.searchParams.set('v', now.toString(36));
+  return u.pathname + u.search + u.hash;
+}
+
+/**
+ * Load the newest build: drop what the browser kept of the page (cache storage and service
+ * workers, if a later version ever adds them), fetch `index.html` past the HTTP cache, then open
+ * it under a new address. The bundles are named by their content, so a new page brings new code.
+ */
+export async function hardRefresh(win: Window = window): Promise<void> {
+  const url = freshUrl(win.location.href, Date.now());
+  try {
+    const regs = (await win.navigator.serviceWorker?.getRegistrations?.()) ?? [];
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ('caches' in win) await Promise.all((await win.caches.keys()).map((k) => win.caches.delete(k)));
+    await win.fetch(url, { cache: 'reload' });
+  } catch {
+    // offline, or the browser refuses: the new address below still asks the network first
+  }
+  console.info('[ui] hard refresh');
+  win.location.replace(url);
+}
+
 export function installDiag(doc: Document, win: Window = window): void {
   const btn = doc.getElementById('diag-btn');
   const pop = doc.getElementById('diag-pop');
@@ -154,6 +181,12 @@ export function installDiag(doc: Document, win: Window = window): void {
     fill();
   });
   refresh.addEventListener('click', fill);
+  const update = pop.querySelector<HTMLButtonElement>('#diag-update');
+  update?.addEventListener('click', () => {
+    update.disabled = true;
+    update.textContent = 'loading…';
+    void hardRefresh(win);
+  });
   close.addEventListener('click', () => {
     pop.hidden = true;
   });

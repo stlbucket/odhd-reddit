@@ -38,6 +38,8 @@ export class PadUI {
   readonly nipBtn: HTMLButtonElement;
   /** The first button of the grid's third row: heel nip sits to its left. */
   private nipAnchor: HTMLElement | null = null;
+  /** The last button of that row: heel nip sits to its right when the pad is on the left (body.pad-left, settings.ts). */
+  private nipAnchorEnd: HTMLElement | null = null;
   private nipAt = '';
 
   constructor(
@@ -82,6 +84,8 @@ export class PadUI {
     }
     const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
+    const thirdEnd = pad.areas[2]?.split(' ').at(-1);
+    this.nipAnchorEnd = thirdEnd ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${thirdEnd}"]`) : null;
     this.nipAt = '';
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
@@ -94,7 +98,7 @@ export class PadUI {
     console.info(`[ui] pad ${id}`);
   }
 
-  /** The `controls` button, at the end of the reseed / daily / waves / demo row. */
+  /** The `controls` button, at the end of the demo row. */
   addControlsButton(): void {
     const aux = this.doc.querySelector('#center-stack .aux');
     if (!aux) return;
@@ -252,16 +256,18 @@ export class PadUI {
     this.padEl.dataset.pressure = String(level);
   }
 
-  /** Heel nip is only up while a nip can happen, just off the left of the grid's third row. */
+  /** Heel nip is only up while a nip can happen, just off the grid's third row, on the side away from the screen's edge. */
   showNip(on: boolean): void {
     const btn = this.nipBtn;
     btn.hidden = !on;
-    const r = on ? this.nipAnchor?.getBoundingClientRect() : null;
+    const padLeft = this.doc.body.classList.contains('pad-left');
+    const r = on ? (padLeft ? this.nipAnchorEnd : this.nipAnchor)?.getBoundingClientRect() : null;
     if (!r) return;
-    const at = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.height)}`;
+    const x = Math.round(padLeft ? r.right : r.left);
+    const at = `${x},${Math.round(r.top)},${Math.round(r.height)}`;
     if (at === this.nipAt) return;
     this.nipAt = at;
-    btn.style.left = `${Math.round(r.left)}px`;
+    btn.style.left = `${x}px`;
     btn.style.top = `${Math.round(r.top)}px`;
     btn.style.height = `${Math.round(r.height)}px`;
   }

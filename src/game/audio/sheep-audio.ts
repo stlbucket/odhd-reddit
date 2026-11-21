@@ -1,6 +1,6 @@
 import { Rng } from '../../core/rng';
 import type { GameAudio } from '../../audio-engine';
-import { SoundBackend, type Place, type Voice } from './backend';
+import { SoundBackend, type Place, type SoundLevels, type Voice } from './backend';
 import { grainVoice } from './grain';
 import {
   BleatScheduler,
@@ -105,6 +105,11 @@ export class SheepAudio {
   /** Hold every sound for `why` (the pause button, the pause menu), or let it go. */
   setHeld(why: string, on: boolean): void {
     this.backend.setHeld(why, on);
+  }
+
+  /** The player's volumes as gains, 0–1 (src/ui/settings.ts). */
+  setLevels(levels: Partial<SoundLevels>): void {
+    this.backend.setLevels(levels);
   }
 
   // ---- placement ----

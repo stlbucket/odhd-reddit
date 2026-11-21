@@ -10,7 +10,7 @@ import { bandOf, browserStorage, isTuned, Records, snapshotDefaults, type Record
  *  · per-sheep scores in a short column under it (and a blink on the sheep), the big pops for
  *    end-of-run bonuses, and the banners for jackpots, strikes, cleared gates and objectives
  *  · the end card: rank, percent of the reference run, the count-up, end multipliers, grades, awards
- *  · records in localStorage (src/ui/records.ts) and the `daily` / `waves` buttons
+ *  · records in localStorage (src/ui/records.ts) (the `daily` and `waves` modes are still here, but have had no button since 2026-11-20)
  * The sim owns every number: this only READS sim.score() and drains sim.scoreEvents.
  */
 export interface ScoreHost {
@@ -18,8 +18,6 @@ export interface ScoreHost {
   card: HTMLElement;
   /** Where banners show: the centre stack, under the icon row (never over the middle of the field). */
   banners: HTMLElement;
-  /** Row the daily / waves buttons go in. */
-  aux: HTMLElement | null;
   /** Sim px → stage px, or null when off-view. */
   project(x: number, y: number): { x: number; y: number } | null;
   sim(): FlockSim;
@@ -117,8 +115,6 @@ export class ScoreUI {
   private readonly bannerEl: HTMLElement;
   private readonly panelEl: HTMLElement;
   private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'value' | 'sub' | 'objs', HTMLElement>;
-  private btnDaily: HTMLButtonElement | null = null;
-  private btnWaves: HTMLButtonElement | null = null;
 
   constructor(
     private readonly host: ScoreHost,
@@ -179,23 +175,6 @@ export class ScoreUI {
       },
       true,
     );
-    if (host.aux) {
-      const mk = (label: string, title: string, mode: string) => {
-        const b = doc.createElement('button');
-        b.type = 'button';
-        b.className = 'mode';
-        b.textContent = label;
-        b.title = title;
-        b.addEventListener('click', () => {
-          this.setMode(mode);
-          b.blur();
-        });
-        host.aux!.appendChild(b);
-        return b;
-      };
-      this.btnDaily = mk('daily ☀', "today's course — the same one all day, with its own best score. Click again to go back to random courses", 'daily');
-      this.btnWaves = mk('waves ∞', 'wave mode — a countdown clock, a little time for every sheep penned, and a new larger flock each time the pen fills. Click again to leave', 'waves');
-    }
   }
 
   /** A new game mode (pasture / competition / assault): its own records, its own defaults. */
@@ -235,7 +214,7 @@ export class ScoreUI {
     if (p.mode === 'daily') p.mode = 'course';
   }
 
-  /** The daily / waves buttons toggle. */
+  /** Switch to `daily` or `waves`, or back to `course` when it is already on. */
   setMode(mode: string): void {
     const p = this.host.params();
     if (mode === p.mode) mode = 'course';
@@ -603,10 +582,6 @@ export class ScoreUI {
       // a typed / drawn seed leaves `daily`: back to the player's own settings, on that seed
       this.leaveDaily();
       this.host.setSeed(sim.seed);
-    }
-    if (this.btnDaily && this.btnWaves) {
-      this.btnDaily.classList.toggle('active', p.mode === 'daily');
-      this.btnWaves.classList.toggle('active', p.mode === 'waves');
     }
     if (sim.run !== this.run) {
       // a new run (reseed / reset): clear the board

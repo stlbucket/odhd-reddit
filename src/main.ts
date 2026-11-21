@@ -10,6 +10,7 @@ import './ui/game.css';
 import { installDiag } from './ui/diag';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
+import { QUALITY, type Quality } from './ui/settings';
 
 /**
  * Entry point: renderer, models, game, page UI, frame loop. The sheepdog sim (src/game/sim/,
@@ -17,12 +18,10 @@ import { installMobile } from './ui/mobile';
  * (src/game/session.ts); the view (src/game/view.ts) draws it with the asset library's models.
  *
  * URL knobs: ?mode=pasture|competition|assault|jerky skips the start menu, ?seed=N pins the course,
- * ?cam=orbit|top|handler|dog picks the starting camera, ?dev-mode=1 shows the settings and capture
+ * ?cam=orbit|top|handler|dog picks the starting camera, ?dev-mode=1 shows the dev drawer and capture
  * buttons (and lets D open the drawer). The dev server also puts the sound's played log on
  * `window.__sheepSound`. Logging: `[channel]` prefixed lines.
  */
-const MAX_PIXEL_RATIO = 2; // phones report 3+; 2 keeps fill rate within mobile budgets
-
 async function start(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game');
   const stage = document.getElementById('stage');
@@ -41,7 +40,7 @@ async function start(): Promise<void> {
   console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.high.pixelRatio)); // the settings' quality sets it again below
   const size = () => [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)] as const;
   renderer.setSize(...size(), false);
   renderer.shadowMap.enabled = true;
@@ -62,7 +61,14 @@ async function start(): Promise<void> {
   new ResizeObserver(resize).observe(stage);
   resize();
 
-  const app = new App(document, game);
+  // graphics quality (the settings popup): the resolution, and whether the sun casts shadows
+  const setQuality = (quality: Quality) => {
+    const q = QUALITY[quality];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    game.view.sun.castShadow = q.shadows;
+    console.info(`[scene] quality ${quality}: @${renderer.getPixelRatio()}x, shadows ${q.shadows ? 'on' : 'off'}`);
+  };
+  const app = new App(document, game, { setQuality });
   if (import.meta.env.DEV) {
     // dev server: the sound's played log on the `[sound]` console channel and on window
     app.sound.backend.log = true;

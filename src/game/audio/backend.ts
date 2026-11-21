@@ -60,6 +60,13 @@ export interface Place {
 /** The audio context's state and what it did, for the diagnostics page (set once the sound boots). */
 export const soundDiag = { report: (): string[] => ['the sound has not started'] };
 
+/** The player's volumes, each a gain 0–1. */
+export interface SoundLevels {
+  master: number;
+  voice: number;
+  effects: number;
+}
+
 /** How long a running context's clock may stand still before it counts as stalled, ms. */
 const STALL_MS = 300;
 /** How long the output is silent before a held context is stopped, ms: stopping an iPhone's audio while sound is going out makes a short buzz. */
@@ -86,6 +93,11 @@ export class SoundBackend {
   private markAt = 0;
   private rebuilt = 0;
   private faded: 0 | 1 = 1;
+  /** The shepherd's lines go out through here, everything else (the animals, the pasture) through `fxBus`. */
+  private voiceBus: GainNode | null = null;
+  private fxBus: GainNode | null = null;
+  /** The player's volumes as gains, 0–1 (the settings popup and the mute button; master 0 is silent). */
+  private readonly levels: SoundLevels = { master: 1, voice: 1, effects: 1 };
   /** Runs after a stalled context was replaced: every voice on the old one is gone. */
   onRebuild: (() => void) | null = null;
 
@@ -145,7 +157,14 @@ export class SoundBackend {
     this.ctx = ctx;
     this.out = ctx.createGain();
     this.faded = 1;
+    this.out.gain.value = this.levels.master;
     this.out.connect(ctx.destination);
+    this.voiceBus = ctx.createGain();
+    this.voiceBus.gain.value = this.levels.voice;
+    this.voiceBus.connect(this.out);
+    this.fxBus = ctx.createGain();
+    this.fxBus.gain.value = this.levels.effects;
+    this.fxBus.connect(this.out);
     // a small synthetic room for distance: far sounds get more of it
     const verb = ctx.createConvolver();
     const n = Math.floor(ctx.sampleRate * 2.2);
@@ -158,7 +177,7 @@ export class SoundBackend {
     const vg = ctx.createGain();
     vg.gain.value = 0.5;
     verb.connect(vg);
-    vg.connect(this.out);
+    vg.connect(this.fxBus);
     this.verb = verb;
     ctx.addEventListener?.('statechange', () => {
       if (ctx !== this.ctx) return;
@@ -229,10 +248,41 @@ export class SoundBackend {
     const g = this.out?.gain;
     if (!g || this.faded === to) return;
     this.faded = to;
+    this.ramp();
+  }
+
+  /** The output gain to where the fade and the player's volume put it, without a click. */
+  private ramp(): void {
+    this.glide(this.out, this.faded * this.levels.master);
+  }
+
+  private glide(node: GainNode | null, to: number): void {
+    const g = node?.gain;
+    if (!g) return;
     const t = this.now;
     g.cancelScheduledValues?.(t);
     if (g.setTargetAtTime) g.setTargetAtTime(to, t, FADE_TAU);
     else g.value = to;
+  }
+
+  /**
+   * The player's volumes as gains, 0–1: `master` is every sound of the game (the audio runtime's
+   * too), `voice` the shepherd's lines, `effects` the animals and the pasture.
+   */
+  setLevels(levels: Partial<SoundLevels>): void {
+    const unit = (v: number | undefined, was: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : was);
+    const l = this.levels;
+    l.master = unit(levels.master, l.master);
+    l.voice = unit(levels.voice, l.voice);
+    l.effects = unit(levels.effects, l.effects);
+    this.gameAudio()?.setBusVolume('master', l.master);
+    this.ramp();
+    this.glide(this.voiceBus, l.voice);
+    this.glide(this.fxBus, l.effects);
+  }
+
+  get volumes(): Readonly<SoundLevels> {
+    return this.levels;
   }
 
   /** What the audio context did and when (the diagnostics page, src/ui/diag.ts). */
@@ -355,7 +405,7 @@ export class SoundBackend {
       v.lp.connect(v.pn);
       o = v.pn;
     }
-    o.connect(this.out!);
+    o.connect(this.fxBus!);
     o.connect(v.send);
     v.send.connect(this.verb!);
     return v;
@@ -454,7 +504,7 @@ export class SoundBackend {
         node.connect(v.pn);
         node = v.pn;
       }
-      node.connect(this.out!);
+      node.connect(this.voiceBus!);
       src.onended = () => v.onend?.();
       src.start();
       v.src = src;

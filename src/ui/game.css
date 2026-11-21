@@ -41,6 +41,9 @@ body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: cal
 #center-stack .sys svg { width: calc(var(--cs-h) * 0.6); height: calc(var(--cs-h) * 0.6); fill: currentColor; }
 #pause-btn .i-play, #pause-btn.active .i-pause { display: none; }
 #pause-btn.active .i-play { display: block; }
+#mute-btn .i-off, #mute-btn.muted .i-on { display: none; }
+#mute-btn.muted .i-off { display: block; }
+#center-stack #mute-btn.muted { color: #f0b9a8; border-color: #7a4a3f; }
 #center-stack #score-btn { display: none; color: #eafff0; background: rgba(22, 74, 40, 0.82); border-color: #3f8a58; }
 body.score-closed #center-stack #score-btn { display: inline-flex; }
 #center-stack #score-btn:hover { background: rgba(31, 110, 58, 0.9); }
@@ -355,6 +358,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #diag-pop .btns { display: flex; justify-content: flex-end; gap: 8px; }
 #diag-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #diag-pop #diag-copy { border-color: #7fd79a; color: #7fd79a; }
+#diag-pop #diag-update { margin-right: auto; border-color: #d9a441; color: #e6c17a; }
 #start-menu .versions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1100px; }
 #start-menu .card { display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left; background: #101418; border: 1px solid #232b32; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
 #start-menu .card:hover, #start-menu .card:focus-visible { border-color: #7fd79a; transform: translateY(-2px); outline: none; }
@@ -376,13 +380,13 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 @media (max-width: 640px) and (orientation: portrait) { #start-menu .versions { grid-template-columns: 1fr; } }
 
 /* ---- the controls popup (pad.ts): pick a pad, read what every button does, watch it ---- */
-#controls-pop, #sheep-pop { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, var(--ir)) 16px max(16px, var(--il)); box-sizing: border-box; background: rgba(8, 12, 15, 0.6); font: 13px/1.45 system-ui, sans-serif; color: #cdd6df; }
-#controls-pop .box, #sheep-pop .box { display: flex; flex-direction: column; gap: 10px; width: min(860px, 100%); max-height: 100%; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 12px; background: rgba(16, 20, 24, 0.97); border: 1px solid #3a4650; box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6); overflow: hidden; }
-#controls-pop .head, #sheep-pop .head { display: flex; align-items: center; justify-content: space-between; }
-#controls-pop h2, #sheep-pop h2 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
-#controls-pop button, #sheep-pop button { font: inherit; color: inherit; cursor: pointer; }
-#controls-pop kbd, #sheep-pop kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; color: #9fb0c0; }
-#controls-pop .x, #sheep-pop .x { padding: 3px 10px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; font-size: 12px; }
+#controls-pop, #sheep-pop, #settings-pop { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, var(--ir)) 16px max(16px, var(--il)); box-sizing: border-box; background: rgba(8, 12, 15, 0.6); font: 13px/1.45 system-ui, sans-serif; color: #cdd6df; }
+#controls-pop .box, #sheep-pop .box, #settings-pop .box { display: flex; flex-direction: column; gap: 10px; width: min(860px, 100%); max-height: 100%; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 12px; background: rgba(16, 20, 24, 0.97); border: 1px solid #3a4650; box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6); overflow: hidden; }
+#controls-pop .head, #sheep-pop .head, #settings-pop .head { display: flex; align-items: center; justify-content: space-between; }
+#controls-pop h2, #sheep-pop h2, #settings-pop h2 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
+#controls-pop button, #sheep-pop button, #settings-pop button { font: inherit; color: inherit; cursor: pointer; }
+#controls-pop kbd, #sheep-pop kbd, #settings-pop kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; color: #9fb0c0; }
+#controls-pop .x, #sheep-pop .x, #settings-pop .x { padding: 3px 10px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; font-size: 12px; }
 #controls-pop .sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #controls-pop .set { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; text-align: left; padding: 9px 12px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
 #controls-pop .set b { font-size: 15px; color: #e6edf3; }
@@ -431,3 +435,50 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 }
 @media (max-width: 640px) { #sheep-pop .kinds { grid-template-columns: 1fr; } }
 @media (max-width: 560px) and (orientation: portrait) { #controls-pop .body { grid-template-columns: 1fr; } #controls-pop .list { max-height: 30vh; } }
+
+/* SETTINGS — the gear's popup (src/ui/settings.ts): a small box, the game runs on behind it so the volume is set by ear */
+#settings-pop { background: rgba(8, 12, 15, 0.35); }
+#settings-pop .box { width: min(400px, 100%); }
+#settings-pop .rows { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+#settings-pop h3 { margin: 8px 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #7b8894; }
+#settings-pop h3:first-child { margin-top: 0; }
+#settings-pop .line { display: grid; grid-template-columns: 76px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: 30px; }
+#settings-pop .line.check { grid-template-columns: 76px auto minmax(0, 1fr); }
+#settings-pop .line .seg { grid-column: 2 / -1; }
+#settings-pop .out { text-align: right; color: #9fb0c0; font-variant-numeric: tabular-nums; }
+#settings-pop .hint, #settings-pop .quality-what { font-size: 12px; color: #7b8894; }
+#settings-pop .quality-what { margin: 0 0 0 86px; }
+#settings-pop input[type="range"] { width: 100%; height: 26px; margin: 0; accent-color: #4c8a5e; }
+#settings-pop .box.muted input[type="range"] { opacity: 0.45; }
+#settings-pop input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #4c8a5e; }
+#settings-pop .seg { display: flex; gap: 4px; }
+#settings-pop .seg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 8px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; color: #cdd6df; font-size: 12px; }
+#settings-pop .seg button:hover { background: #2c353d; }
+#settings-pop .seg button.on { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
+@media (pointer: coarse) { #settings-pop .check .hint kbd { display: none; } }
+@media (pointer: coarse) and (max-height: 600px) {
+  #settings-pop { padding-top: 6px; padding-bottom: 6px; }
+  #settings-pop .box { gap: 6px; padding: 8px 12px 10px; }
+  #settings-pop h2 { font-size: 14px; }
+}
+
+/* THE PAD ON THE LEFT (body.pad-left, settings.ts): the page mirrored. The pad at the left edge, the button row,
+   the score and the camera hint at the right, flock stress under the pad as before */
+body.pad-left #app { flex-direction: row-reverse; }
+body.pad-left.drawer-closed #side { right: auto; left: calc(max(10px, var(--il)) + 8px); }
+body.pad-left #cam-group { left: auto; right: var(--cs-left); }
+body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); }
+body.pad-left #cam-bar { flex-direction: row-reverse; }
+body.pad-left #pad-name { left: auto; right: 100%; margin-left: 0; margin-right: 6px; }
+body.pad-left #score-hud { left: auto; right: 8px; }
+body.pad-left #score-feed { left: auto; right: 12px; text-align: right; }
+body.pad-left[data-cam="top"] #score-hud { right: auto; left: 8px; }
+body.pad-left.drawer-closed #stress { right: auto; left: 8px; }
+body.pad-left #cam-hint { left: auto; right: 8px; }
+body.pad-left #nip-btn { transform: translateX(6px); }
+@media (pointer: coarse) and (max-height: 600px) {
+  body.pad-left.drawer-closed #side { left: max(6px, var(--il)); }
+  body.pad-left #pad-name { margin-right: 4px; }
+  body.pad-left #nip-btn { transform: translateX(3px); }
+}
+html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }

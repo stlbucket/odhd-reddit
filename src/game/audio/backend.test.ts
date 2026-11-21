@@ -61,4 +61,34 @@ describe('SoundBackend holds', () => {
     be.unlock(); // the next tap leaves it alone
     expect(calls).toEqual(['suspend', 'resume']);
   });
+
+  it("sets the output to the player's volume, and keeps it silent while the sound is held", () => {
+    const { be } = backendWith('running');
+    const gain = { value: 1 };
+    const voice = { value: 1 };
+    const effects = { value: 1 };
+    Object.assign(be as unknown as Record<string, unknown>, { out: { gain }, voiceBus: { gain: voice }, fxBus: { gain: effects } });
+    be.setLevels({ master: 0.25 });
+    expect(gain.value).toBe(0.25);
+    expect(be.volumes.master).toBe(0.25);
+    be.setLevels({ master: 7 });
+    expect(gain.value).toBe(1);
+    be.setLevels({ master: 0.5 });
+    be.setHeld('pause', true);
+    expect(gain.value).toBe(0);
+    be.setHeld('pause', false);
+    expect(gain.value).toBe(0.5);
+  });
+
+  it("sets the shepherd's voice and the field's sounds apart from each other", () => {
+    const { be } = backendWith('running');
+    const gain = { value: 1 };
+    const voice = { value: 1 };
+    const effects = { value: 1 };
+    Object.assign(be as unknown as Record<string, unknown>, { out: { gain }, voiceBus: { gain: voice }, fxBus: { gain: effects } });
+    be.setLevels({ voice: 0.3, effects: 0 });
+    expect([gain.value, voice.value, effects.value]).toEqual([1, 0.3, 0]);
+    be.setLevels({ effects: Number.NaN });
+    expect(effects.value).toBe(0); // not a number: left as it was
+  });
 });
