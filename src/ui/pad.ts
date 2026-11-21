@@ -1,4 +1,4 @@
-import { COMMON, isPad, PADS, type Control, type PadId } from './controls';
+import { COMMON, isPad, PADS, SPECIAL_IDS, type Control, type PadId, type SpecialId } from './controls';
 import { esc } from './format';
 import { drawPreview, Preview } from './preview';
 import type { KV } from './records';
@@ -18,15 +18,15 @@ const USED = 'sheep.controlsUsed.v1';
  *  5 the shepherd pad's pressure row: easy gives way to steady, then to circles (controls.ts `pressureOf`)
  *  6 until the controls popup has been opened once in this browser the `controls` button pulses green,
  *    and `maybe later` on the welcome popup pulses it five times: the demo button's rules (demo.ts), in green
+ *  7 the shedding toggle (owner 2026-11-21): on the inner side of that'll do's row, shepherd pad only and never on the
+ *    assault. Take these, take those and get in are only offered while it is on (`shedding`). Off at the start of a visit.
  * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
  */
 /** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pad never shows them, in play or in the controls popup. */
-const SHEPHERD_ONLY = new Set(['take_these', 'get_in', 'leave_these']);
-/** The special buttons beside the pad (Pad.showSpecials). */
-export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'getIn', 'leaveIt', 'leaveThese'] as const;
-export type SpecialId = (typeof SPECIAL_IDS)[number];
+const SHEPHERD_ONLY = new Set(['shedding', 'take_these', 'get_in', 'leave_these']);
+export { SPECIAL_IDS, type SpecialId };
 /** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
 /** A special button's size as a share of two command buttons each way, and the least space between two of them (px). */
 const SPECIAL_SCALE = 0.75;
@@ -63,6 +63,9 @@ export class PadUI {
   /** Get In (owner 2026-11-21): up while a group near the dog is flat enough to split. */
   readonly getInBtn: HTMLButtonElement;
   private readonly specials: Record<SpecialId, HTMLButtonElement>;
+  /** The shedding toggle beside that'll do (shepherd pad only). */
+  readonly shedBtn: HTMLButtonElement;
+  private shedOn = false;
   private readonly placed = new Map<HTMLElement, string>();
 
   constructor(
@@ -91,6 +94,11 @@ export class PadUI {
     this.takeThoseBtn = doc.getElementById('take-those-btn') as HTMLButtonElement;
     this.getInBtn = doc.getElementById('get-in-btn') as HTMLButtonElement;
     this.specials = { turn: this.turnBtn, nip: this.nipBtn, pause: this.bigPauseBtn, takeThis: this.takeThisBtn, takeThese: this.takeTheseBtn, takeThose: this.takeThoseBtn, getIn: this.getInBtn, leaveIt: this.leaveItBtn, leaveThese: this.leaveTheseBtn };
+    this.shedBtn = doc.getElementById('shed-btn') as HTMLButtonElement;
+    this.shedBtn.addEventListener('click', () => {
+      this.shedBtn.blur();
+      this.setShedding(!this.shedOn);
+    });
     let saved: string | null;
     try {
       saved = kv?.getItem(PAD_KEY) ?? null;
@@ -100,9 +108,22 @@ export class PadUI {
     this.setPad(isPad(saved) ? saved : 'arcade', false);
   }
 
+  /** Shedding is on: take these, take those and get in can be offered. Only ever on the shepherd pad, and not on the assault (no toggle there). */
+  get shedding(): boolean {
+    return this.shedOn && this.id === 'shepherd' && !this.opts.assault();
+  }
+
+  setShedding(on: boolean): void {
+    this.shedOn = on;
+    this.shedBtn.setAttribute('aria-pressed', String(on));
+    this.flash(on ? 'SHEDDING' : 'SHEDDING OFF');
+    console.info(`[ui] shedding ${on ? 'on' : 'off'}`);
+  }
+
   /** Lay the grid out for a pad (and remember the choice). */
   setPad(id: PadId, save = true): void {
     this.id = id;
+    this.shedBtn.hidden = id !== 'shepherd';
     const pad = PADS[id];
     this.doc.body.dataset.pad = id;
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
@@ -191,7 +212,7 @@ export class PadUI {
     pop.innerHTML =
       `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Controls</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="sets"></div><div class="body"><div class="list"></div>` +
-      `<div class="detail"><canvas></canvas><div class="none">no animation: this one only exists in Assault</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
+      `<div class="detail"><canvas></canvas><div class="none">no animation for this one</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
     doc.body.appendChild(pop);
     this.pop = pop;
     const q = <T extends HTMLElement>(sel: string) => pop.querySelector(sel) as T;

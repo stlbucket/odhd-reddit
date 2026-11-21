@@ -158,6 +158,13 @@ body.drawer-closed #controls { position: relative; }
 #controls .herd input, #controls .obst input { flex: 1 1 auto; min-width: 0; }
 #controls .herd #herd-size-out { color: #9fb0c0; min-width: 3ch; text-align: right; }
 #controls .obst #obst-freq-out { color: #9fb0c0; min-width: 9ch; text-align: right; white-space: nowrap; }
+/* shedding (owner 2026-11-21): a toggle on the inner side of that'll do's row, the side away from the screen's edge; shepherd pad only, never on the assault (pad.ts) */
+#controls > #shed-btn { width: calc((100% - var(--pad-g) * 2) / 3); }
+#controls > #shed-btn[hidden], body[data-mode="assault"] #controls > #shed-btn { display: none; }
+#controls > #shed-btn[aria-pressed="true"], body.drawer-closed #controls > #shed-btn[aria-pressed="true"] { background: #1fa64a; border-color: #8df0ad; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); }
+body.pad-left #controls > #shed-btn { order: 1; }
+body.pad-left #controls > :is(.herd, .obst) { order: 2; }
+body:not([data-mode="assault"], .pad-left).drawer-closed #controls > #shed-btn:not([hidden]) + button[data-cmd="that_ll_do"] { margin-left: 0; margin-right: calc((100% - var(--pad-g) * 2) / 3 + var(--pad-g) - 1px); }
 /* drawer closed: that'll do stays under the middle column (not on the assault, where battle stations takes the row) */
 body:not([data-mode="assault"]).drawer-closed #controls > button[data-cmd="that_ll_do"] { margin-left: calc((100% - var(--pad-g) * 2) / 3 + var(--pad-g) - 1px); }
 

@@ -18,11 +18,23 @@ export type PadId = 'arcade' | 'shepherd';
 
 /** A little scripted run that shows a command: where the dog starts and what he is told, when. */
 export interface Scene {
-  /** `split`: a small group has been left behind the main flock (look back). */
-  flock?: 'split';
-  /** The dog starts at the handler's feet, or behind the flock ready to drive. */
-  dog: 'home' | 'behind';
-  /** [seconds in, pad command, caption shown (default: the command's own name)]. */
+  /**
+   * `split`: a small group has been left behind the main flock (look back). `flocklet`: a group of eight stands apart
+   * from the main flock (take these). `wall`: sixteen sheep in a flat wall, six more elsewhere (get in).
+   */
+  flock?: 'split' | 'flocklet' | 'wall';
+  /** One sheep of this kind stands at the edge of the flock, on the dog's side (take this, turn, leave it, the nip). */
+  special?: 'golden' | 'lamb' | 'black' | 'yearling' | 'ram';
+  /** The dog starts at the handler's feet, behind the flock ready to drive, or `near`: close to the special sheep, the flocklet or the wall. */
+  dog: 'home' | 'behind' | 'near';
+  /** A wolf pack stands outside the fence and the fence guns are drawn (battle stations). */
+  wolves?: boolean;
+  /**
+   * [seconds in, pad command, caption shown (default: the command's own name)]. Besides the pad's commands:
+   * `take_this`, `turn`, `leave_it`, `take_these`, `take_those`, `get_in`, `leave_these`, `heel_nip`,
+   * `battle_stations`, and `shedding_on` / `shedding_off` (the toggle; a scene with either starts with it off).
+   * A step that cannot happen yet (no ring to press, the marker not on the green) waits until it can.
+   */
   steps: [number, string, string?][];
   secs: number;
 }
@@ -85,49 +97,62 @@ const thatllDo: Control = {
 const heelNip: Control = {
   cmd: 'heel_nip', html: 'heel <span class="w2">nip</span>', name: 'Heel nip', keys: 'space',
   what: 'the ram\'s stand-off game: press on the green',
-  text: 'Only offered in a ram\'s stand-off game; there is no nip anywhere else. A stubborn ram turns to face the dog and will not move: the camera closes in on the two of them and a bar sweeps from feint to nip and back. The button flashes orange beside the pad while the bar is live. Press with the marker in the green and the dog nips his heel: he squeals and bolts if the dog had crept right in and the red band was rushing, or goes off at a fast trot if the nip was early. In the red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram goes off at a slow trot. Each run is short, and it leaves that ram half as bold.',
-  scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'heel_nip']], secs: 7 },
+  text: 'Only offered in a ram\'s stand-off game; there is no nip anywhere else. A stubborn ram turns to face the dog and will not move: the camera closes in on the two of them and a bar sweeps from feint to nip and back. The button flashes orange beside the pad while the bar is live. Press with the marker in the green and the dog nips his heel: he squeals and bolts if the dog had crept right in and the red band was rushing, or goes off at a fast trot if the nip was early. In the red band it is a near miss: the ram stamps and the bar starts again. Anywhere else is a feint, and the ram goes off at a slow trot. A nip that lands pays 5,000; a near miss costs 10,000 and a feint 1,000. Wait too long once the dog is right in and the red band runs down the bar until the ram stamps by himself; no press at all for eight seconds is a feint. Each run is short, and it leaves that ram half as bold. A ram nipped twice gives up: he does not stand the dog off again on that course.',
+  scene: { special: 'ram', dog: 'near', steps: [[0.3, 'walk_on'], [0.8, 'heel_nip']], secs: 7 },
 };
 const takeThis: Control = {
   cmd: 'take_this', html: 'take <span class="w2">this</span>', name: 'Take this', keys: 'space',
   what: 'go in on a special sheep and start her game',
-  text: 'Only offered while a golden ewe, a lamb, a black sheep or a yearling is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off. The button only appears while there is one of them in reach: it flashes gold where the nip button shows.',
+  text: 'Only offered while a golden ewe, a lamb, a black sheep or a yearling is inside the gold ring round the dog, which is two thirds of his pressure radius. She turns to face him and holds, he goes straight in on her, and her game starts: see Turn. Any other command calls it off, and so do six seconds without reaching her. The button only appears while there is one of them in reach: it flashes in the colour of its sheep where the nip button shows; space presses it. With two small groups in reach it is not offered: take a group first (Take These).',
+  scene: { special: 'golden', dog: 'near', steps: [[0.1, 'lie_down', ''], [0.5, 'take_this'], [0.6, 'turn']], secs: 9 },
 };
 const turn: Control = {
   cmd: 'turn', html: 'turn', name: 'Turn', keys: 'space',
   what: 'a special sheep\'s game: press on the green',
-  text: 'Only offered in the game of a golden ewe, lamb, black sheep or yearling, which Take This starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. About a seventh of the ring (15%) is green, on the side away from her group, and the rest is red. The marker goes round in a little over a second, and faster the more worked up she is: twice as fast at her most nervous, so settle her before you go in. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This again, for she is the dog\'s now: see Leave it. On the red she bolts at her group and on through it, and so she does if you do not press at all. A golden ewe has one ring to hit and pays 10,000. The others have more, and every one must be hit: a lamb two (50,000), a black sheep three (100,000), a yearling four (200,000). After each hit the green moves somewhere else on the ring and the marker turns back the other way; a yearling\'s goes either way, at random. One miss and she bolts back to her group, a short dash that soon dies away. The button flashes green where the nip button shows; space presses it.',
+  text: 'Only offered in the game of a golden ewe, lamb, black sheep or yearling, which Take This starts. The camera goes over the top of her, the dog takes the nearest corner of the shot and holds there, and a ring lies round her with a marker going round it. About a seventh of the ring (15%) is green, on the side away from her group, and the rest is red. The marker goes round in a little over a second, and faster the more worked up she is: twice as fast at her most nervous, so settle her before you go in. Press Turn with the marker on the green and she walks away from her group, and the shepherd calls Take This again, for she is the dog\'s now: see Leave it. On the red she bolts at her group and on through it, which costs 50,000, and so she does if you do not press for eight seconds. A golden ewe has one ring to hit and pays 10,000. The others have more, and every one must be hit: a lamb two (50,000), a black sheep three (100,000), a yearling four (200,000). After each hit the green moves somewhere else on the ring and the marker turns back the other way; a yearling\'s goes either way, at random. One miss and she bolts back to her group, a short dash that soon dies away. The button flashes green where the nip button shows; space presses it.',
+  scene: { special: 'black', dog: 'near', steps: [[0.1, 'lie_down', ''], [0.5, 'take_this'], [0.6, 'turn']], secs: 11 },
 };
 const battle: Control = {
   cmd: 'battle_stations', html: 'battle stations', name: 'Battle stations', keys: 'B',
   what: 'Assault only: man a fence gun',
   text: 'Assault mode only. The dog runs to the nearest fence gun that bears on a wolf, rears up and shoots. Any other command stands him down.',
+  scene: { dog: 'behind', wolves: true, steps: [[0.3, 'walk_on'], [1.8, 'battle_stations']], secs: 11 },
 };
 
 /** Under the grid on both pads (static buttons in index.html). */
 const leaveIt: Control = {
   cmd: 'leave_it', html: 'leave <span class="w2">it</span>', name: 'Leave it', keys: 'space',
   what: 'let go of the sheep he took',
-  text: 'Take This and then a Turn on the green give the dog the golden ewe: the shepherd calls Take This again, and from then on every command works that one golden ewe and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Take This. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Take This is offered meanwhile.',
+  text: 'Take This and then a Turn on the green (every ring of it) give the dog the golden ewe, lamb, black sheep or yearling: the shepherd calls Take This again, the dog goes round to the side the others are on and eases her away from them, and from then on every command works that one sheep and not the flock: the flanks go round her and the drives come in behind her. She stops trying to rejoin the others and gives way to the dog directly, for as long as she stays inside his pressure radius. If she gets outside it the take is off: she heads back to a flock and has to be taken again with Take This. Leave It gives the dog the whole flock back. The button sits where the nip button shows for as long as he has her; no Take This is offered meanwhile.',
+  scene: { special: 'golden', dog: 'near', steps: [[0.1, 'lie_down', ''], [0.5, 'take_this'], [0.6, 'turn'], [7, 'leave_it']], secs: 10 },
 };
 
+const shedding: Control = {
+  cmd: 'shedding', html: 'shedding', name: 'Shedding', keys: 'toggle',
+  what: 'on: take these, take those and get in are offered',
+  text: 'Shepherd pad only. A toggle beside That\'ll Do, on the side away from the screen\'s edge; it is green while it is on. Shedding is splitting sheep off the flock. While it is on, Take These, Take Those and Get In come up beside the pad when the dog is placed for them, with the outlines of the groups they mean. While it is off none of them is offered and the dog simply works the flock; Take This is not affected. A group already taken stays taken until Leave These. It is off at the start of a visit, and there is no shedding on the assault.',
+  scene: { flock: 'flocklet', dog: 'near', steps: [[0.1, 'lie_down', ''], [1.4, 'shedding_on'], [3, 'take_these'], [7, 'leave_these'], [8.4, 'shedding_off']], secs: 10 },
+};
 const takeThese: Control = {
   cmd: 'take_these', html: 'take <span class="w2">these</span>', name: 'Take these', keys: 'space',
   what: 'work one small group and not the flock',
-  text: 'Shepherd pad only. Offered while a small group of sheep standing apart from the main flock is inside the gold ring round the dog (the same ring Take This uses). A line runs from the button to the group it means. With two such groups in reach there are two buttons, Take These for the nearer and Take Those for the other (space for the right-hand button, shift-space for the left-hand one), and no Take This: take the group first, then its special sheep. There are never more than two; a third group in reach is ignored. Only a group of seven to thirty sheep can be taken; split a bigger one first (Get In). Take These makes that group his flock: every command works it alone, the outline goes round it, its sheep give way to him directly and it and the other sheep ignore each other. If a golden ewe is in reach Take This is still offered, and the two buttons sit side by side. Leave These gives him the whole flock back.',
+  text: 'Shepherd pad only, with shedding on. Offered while a small group of sheep standing apart from the main flock is inside the gold ring round the dog (the same ring Take This uses). A line runs from the button to the group it means. With two such groups in reach there are two buttons, Take These for the nearer and Take Those for the other (space for the right-hand button, shift-space for the left-hand one), and no Take This: take the group first, then its special sheep. There are never more than two; a third group in reach is ignored. Only a group of seven to thirty sheep can be taken; split a bigger one first (Get In). Take These makes that group his flock: the dog goes round to the side the others are on and eases it away from them, and every command works it alone, the outline goes round it, its sheep give way to him directly and it and the other sheep ignore each other. If a golden ewe is in reach Take This is still offered, and the two buttons sit side by side. Leave These gives him the whole flock back.',
+  scene: { flock: 'flocklet', dog: 'near', steps: [[0.1, 'lie_down', ''], [1.2, 'take_these']], secs: 9 },
 };
 const getIn: Control = {
   cmd: 'get_in', html: 'get <span class="w2">in</span>', name: 'Get in', keys: 'space',
   what: 'split a wall of sheep in two',
-  text: 'Shepherd pad only. Offered while the dog is near a group of sheep that can be split: one of its sheep inside his pressure radius, more than fifteen sheep in it (or it is the group he has taken), and the group flat enough. The entire herd in one group is never split. A round group cannot be split. As the dog\'s pressure flattens it into a wall the chance comes up: the group has to be about one and a half times as long as it is deep, with at least two sheep to go each side. A line runs from the button to the weak spot, the widest gap along the wall. Get In sends the dog flat out to that gap and on across the wall, where he drops. As he goes through, the two sides walk off along the wall, away from him, and stop gathering to each other. Then Take These and Take Those are offered on them, wherever they are, each outlined in its button\'s colour, and the field holds still for two seconds while you choose; a take or any command ends the pause. Take one and it is his flock. Only a side of seven to thirty sheep is offered, and the dog cuts so as to leave two such sides wherever the group allows. Take neither and after six seconds the split lapses, and the two sides are one group again if they are still together. Any command before he reaches the gap calls it off. With a group already taken, it is that group he splits, if it has more than ten sheep: the press lets it go, and nothing is taken until you take a half. A taken group of ten or fewer is not split again.',
+  text: 'Shepherd pad only, with shedding on. Offered while the dog is near a group of sheep that can be split: one of its sheep inside his pressure radius, more than fifteen sheep in it (or it is the group he has taken), and the group flat enough. The entire herd in one group is never split. A round group cannot be split. As the dog\'s pressure flattens it into a wall the chance comes up: the group has to be about one and a half times as long as it is deep, with at least two sheep to go each side. A line runs from the button to the weak spot, the widest gap along the wall. There are never more than two special buttons up: Get In gives way while two others are. Get In sends the dog flat out to that gap and on across the wall, where he drops. As he goes through, the two sides walk off along the wall, away from him, and stop gathering to each other. Then Take These and Take Those are offered on them, wherever they are, each outlined in its button\'s colour, and the field holds still for two seconds while you choose; a take or any command ends the pause. Take one and it is his flock. Only a side of seven to thirty sheep is offered, and the dog cuts so as to leave two such sides wherever the group allows. Take neither and after six seconds the split lapses, and the two sides are one group again if they are still together. Any command before he reaches the gap calls it off. With a group already taken, it is that group he splits, if it has more than ten sheep: the press lets it go, and nothing is taken until you take a half. A taken group of ten or fewer is not split again.',
+  scene: { flock: 'wall', dog: 'near', steps: [[0.1, 'lie_down', ''], [1.2, 'get_in'], [4, 'take_these']], secs: 10 },
 };
 const leaveThese: Control = {
   cmd: 'leave_these', html: 'leave <span class="w2">these</span>', name: 'Leave these', keys: 'space',
   what: 'let go of the group he took',
   text: 'Only offered after Take These. The dog lets go of the group and every command works the whole flock again.',
+  scene: { flock: 'flocklet', dog: 'near', steps: [[0.1, 'lie_down', ''], [1.2, 'take_these'], [5.5, 'leave_these']], secs: 9 },
 };
 
-export const COMMON: Control[] = [thatllDo, heelNip, takeThis, turn, leaveIt, takeThese, getIn, leaveThese, battle];
+export const COMMON: Control[] = [thatllDo, heelNip, takeThis, turn, leaveIt, shedding, takeThese, getIn, leaveThese, battle];
 
 const ARCADE: Pad = {
   id: 'arcade',
@@ -282,6 +307,46 @@ export function pressureOf(dog: DogLike, battle = false): 0 | 1 | 2 | 3 {
 export function keyCommand(cmd: string, dog: DogLike, battle = false): string {
   const level = pressureOf(dog, battle);
   return cmd === 'easy' && (level === 1 || level === 2) ? 'steady' : cmd;
+}
+
+/** The special buttons beside the pad (pad.ts `showSpecials`). */
+export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'getIn', 'leaveIt', 'leaveThese'] as const;
+export type SpecialId = (typeof SPECIAL_IDS)[number];
+
+interface OfferSim {
+  standoff: { phase: string } | null;
+  goldTurn: { phase: string } | null;
+  dog: { take: number; these: boolean };
+  takeThisTarget(): number;
+  takeTheseTargets(): number[][];
+  getInTarget(): { cut: { x: number; y: number } } | null;
+}
+
+/**
+ * Which special buttons are on offer for the sim's state, nearest the pad first (the big pause button is the page's
+ * own). A game's own press (turn, the bar's nip) has the place to itself. `groups`: take these, take those and get in
+ * can be offered (the shepherd pad with shedding on). `flk` and `cut` are what those buttons mean: the flocklets
+ * and the weak spot. One rule for the page (app.ts) and the popup's animations (preview.ts).
+ */
+export function specialsOffered(flock: object, groups: boolean): { up: SpecialId[]; flk: number[][]; cut: { cut: { x: number; y: number } } | null } {
+  const sim = flock as OfferSim; // (the FlockSim: its fields are untyped)
+  const so = sim.standoff, gt = sim.goldTurn, dog = sim.dog;
+  const on = groups && !so && !gt;
+  const flk = on ? sim.takeTheseTargets() : [];
+  const cut = on ? sim.getInTarget() : null;
+  const up: SpecialId[] = [];
+  if (gt && gt.phase === 'ring') up.push('turn'); // the ring of a golden ewe, lamb, black sheep or yearling is live
+  else if (so) { if (so.phase === 'bar') up.push('nip'); } // the nip is the ram's stand-off game's press and nothing else (owner 2026-11-21)
+  else {
+    if (sim.takeThisTarget() >= 0) up.push('takeThis'); // a golden ewe, lamb, black sheep or yearling inside his Take This ring
+    if (flk[0]) up.push('takeThese'); // a flocklet inside his Take This ring
+    if (flk[1]) up.push('takeThose'); // …and a second one (then there is no Take This: sim takeThisTarget)
+    const leave: SpecialId | null = dog.take >= 0 ? 'leaveIt' : dog.these ? 'leaveThese' : null; // he has a golden ewe taken, or a flocklet
+    // never more than two (owner 2026-11-21): Get In, on a group flat enough to split, gives way while two others are up
+    if (cut && up.length + (leave ? 1 : 0) < 2) up.push('getIn');
+    if (leave) up.push(leave);
+  }
+  return { up, flk, cut };
 }
 
 /** What the pad flashes when the sim refuses a command (nothing changed). */

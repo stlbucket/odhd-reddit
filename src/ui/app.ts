@@ -9,7 +9,7 @@ import type { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
-import { keyCommand, litFor, pressureOf, REFUSED } from './controls';
+import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
@@ -554,40 +554,26 @@ export class App {
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
-    const nip = !!so && on && so.phase === 'bar'; // the nip is the ram's stand-off game's press and nothing else (owner 2026-11-21)
     const gt = sim.goldTurn as { i: number; phase: 'ring' | 'turn' | 'bolt'; cycle: number; cycles: number } | null;
     const dog = sim.dog as { take: number; these: boolean; takeLost?: number };
     const lost = dog.takeLost ?? 0;
     if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
     this.takeLost = lost;
-    // the special buttons, nearest the pad first; a game's own press (turn, the bar's nip) has the place to itself
-    const up: SpecialId[] = [];
-    // take these, take those and get in are the shepherd pad's (owner 2026-11-21): on the arcade pad none of them appears, nor their outlines; take this still does
-    const groups = this.pad.id === 'shepherd' && !this.startOpen && !so && !gt;
+    // take these, take those and get in are the shepherd pad's, and only while its shedding toggle is on (owner 2026-11-21): otherwise none of them appears, nor their outlines; take this still does
+    const groups = this.pad.shedding && !this.startOpen && !so && !gt;
     this.game.view.overlays.takes = groups;
-    const flk = (groups ? sim.takeTheseTargets() : []) as number[][];
-    const cut = (groups ? sim.getInTarget() : null) as { cut: { x: number; y: number } } | null;
-    if (!this.startOpen) {
-      if (gt && gt.phase === 'ring') up.push('turn'); // the golden ewe's ring is live
-      else if (so) { if (nip) up.push('nip'); }
-      else {
-        if (sim.takeThisTarget() >= 0) { // a golden ewe, lamb, black sheep or yearling inside his Take This ring (two thirds of his pressure radius)
-          up.push('takeThis');
-          // the button is the colour of its sheep (owner 2026-11-21), with lettering that reads on it
-          const kind = (sim.sheep[sim.takeThisTarget()] as { kind: string }).kind, btn = this.pad.takeThisBtn;
-          if (btn.dataset.kind !== kind) {
-            btn.dataset.kind = kind;
-            const hex = KIND_HEX[kind] ?? WOOL_HEX, r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255;
-            btn.style.setProperty('--kind', `#${hex.toString(16).padStart(6, '0')}`);
-            btn.style.setProperty('--kind-ink', 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#2a1c00' : '#fff');
-          }
-        }
-        if (flk[0]) up.push('takeThese'); // a flocklet inside his Take This ring
-        if (flk[1]) up.push('takeThose'); // …and a second one (then there is no Take This: sim takeThisTarget)
-        const leave: SpecialId | null = dog.take >= 0 ? 'leaveIt' : dog.these ? 'leaveThese' : null; // he has a golden ewe taken, or a flocklet
-        // never more than two (owner 2026-11-21): Get In, on a group flat enough to split, gives way while two others are up
-        if (cut && up.length + (leave ? 1 : 0) < 2) up.push('getIn');
-        if (leave) up.push(leave);
+    // the special buttons, nearest the pad first (controls.ts specialsOffered: the popup's animations show the same ones)
+    const offer = specialsOffered(sim, groups);
+    const flk = offer.flk, cut = offer.cut;
+    const up: SpecialId[] = this.startOpen ? [] : offer.up;
+    if (up.includes('takeThis')) { // a golden ewe, lamb, black sheep or yearling inside his Take This ring (two thirds of his pressure radius)
+      // the button is the colour of its sheep (owner 2026-11-21), with lettering that reads on it
+      const kind = (sim.sheep[sim.takeThisTarget()] as { kind: string }).kind, btn = this.pad.takeThisBtn;
+      if (btn.dataset.kind !== kind) {
+        btn.dataset.kind = kind;
+        const hex = KIND_HEX[kind] ?? WOOL_HEX, r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255;
+        btn.style.setProperty('--kind', `#${hex.toString(16).padStart(6, '0')}`);
+        btn.style.setProperty('--kind-ink', 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#2a1c00' : '#fff');
       }
     }
     // a confrontation's game (the turn, the stand-off bar): a big pause button on the far side of its button from the pad

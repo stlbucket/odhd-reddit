@@ -248,10 +248,13 @@ describe('the two pads', () => {
 
   it('every control\'s animation plays its scene on a real sim and loops', () => {
     for (const c of [...PADS.arcade.controls, ...PADS.shepherd.controls, ...COMMON]) {
+      expect(c.scene, c.name).toBeDefined(); // every control has one (owner 2026-11-21)
       if (!c.scene) continue;
       const pv = new Preview(c.scene);
       const seen = new Set<string>();
+      const up = new Set<string>();
       let nipped = false, worked = false, wide = false, backed = false, steady = false;
+      let took = false, these = false, split = false, bar = false, rings = 0, shots = 0, unshed = false;
       const ticks = Math.round(c.scene.secs * 60);
       for (let i = 0; i < ticks - 1; i++) {
         pv.tick(1 / 60);
@@ -262,7 +265,27 @@ describe('the two pads', () => {
         wide ||= !!d.flankWide;
         backed ||= !!d.back;
         steady ||= !!d.steady;
+        took ||= d.take >= 0;
+        these ||= !!d.these;
+        split ||= !!pv.sim.split?.open;
+        bar ||= pv.sim.standoff?.phase === 'bar';
+        rings = Math.max(rings, pv.sim.goldTurn ? pv.sim.goldTurn.cycle + 1 : 0);
+        shots = Math.max(shots, pv.battle?.shots ?? 0);
+        const offer = pv.offer().up;
+        for (const id of offer) up.add(id);
+        unshed ||= !pv.shed && (offer.includes('takeThese') || offer.includes('getIn'));
       }
+      const d = pv.sim.dog;
+      // the special buttons: each is offered as the page offers it, pressed, and does what its description says
+      if (c.cmd === 'heel_nip') expect([bar, up.has('nip')], c.name).toEqual([true, true]); // the ram's stand-off game, not a loose nip
+      if (c.cmd === 'take_this') expect([up.has('takeThis'), up.has('turn'), took], c.name).toEqual([true, true, true]);
+      if (c.cmd === 'turn') expect([rings, took], c.name).toEqual([3, true]); // a black sheep: three rings, every one hit
+      if (c.cmd === 'leave_it') expect([took, up.has('leaveIt'), d.take], c.name).toEqual([true, true, -1]);
+      if (c.cmd === 'take_these') expect([up.has('takeThese'), these, !!d.these], c.name).toEqual([true, true, true]);
+      if (c.cmd === 'get_in') expect([up.has('getIn'), split, up.has('takeThose'), !!d.these], c.name).toEqual([true, true, true, true]);
+      if (c.cmd === 'leave_these') expect([these, up.has('leaveThese'), !!d.these], c.name).toEqual([true, true, false]);
+      if (c.cmd === 'shedding') expect([these, unshed, pv.shed], c.name).toEqual([true, false, false]); // nothing is offered while it is off
+      if (c.cmd === 'battle_stations') expect(shots, c.name).toBe(3);
       expect(pv.caption, c.name).not.toBe('');
       expect(pv.trail.length, c.name).toBeGreaterThan(10);
       const last = c.scene.steps[c.scene.steps.length - 1]![1];
