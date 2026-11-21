@@ -13,6 +13,9 @@ import type { Rect } from './course';
  * and the run-start intro: play opens on the dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
  */
+/** How far below centre the top view draws the field, in screen pixels: space under the button row. */
+const TOP_DROP_PX = 6;
+
 export const CAMS = ['orbit', 'top', 'handler', 'dog'] as const;
 export type CamMode = (typeof CAMS)[number];
 export const CAM_HINTS: Record<CamMode, string> = {
@@ -146,9 +149,12 @@ export class CameraRig {
       // the pad and the score (bottom right in this view) get whatever width a wide screen has to spare
       const gap = h * tanH - (bb.y1 - bb.y0) / 2;
       const cx = (bb.x0 + bb.x1) / 2 + Math.max(0, h * tanH * cam.aspect - (bb.x1 - bb.x0) / 2 - gap);
+      // and a few pixels LOWER than centred, for room under the button row (owner 2026-11-20)
+      const px = this.controls.domElement?.clientHeight ?? 0;
+      const cz = (bb.y0 + bb.y1) / 2 - (px > 0 ? (TOP_DROP_PX * 2 * h * tanH) / px : 0);
       cam.up.set(0, 0, -1);
-      cam.position.set(cx, h, (bb.y0 + bb.y1) / 2);
-      cam.lookAt(cx, 0, (bb.y0 + bb.y1) / 2);
+      cam.position.set(cx, h, cz);
+      cam.lookAt(cx, 0, cz);
       return;
     }
     if (this.mode === 'handler') {

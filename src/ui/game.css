@@ -386,7 +386,7 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
   #controls-pop { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
   #controls-pop .box { gap: 6px; padding: 8px 10px; height: 100%; }
   #controls-pop h2 { font-size: 14px; }
-  #controls-pop .set { padding: 4px 10px; } #controls-pop .set b { font-size: 13px; } #controls-pop .set span { display: none; }
+  #controls-pop .sets { gap: 6px; align-items: start; } #controls-pop .set { padding: 4px 10px; } #controls-pop .set b { font-size: 13px; } #controls-pop .set span { font-size: 11px; line-height: 1.25; }
   #controls-pop .list button { padding: 2px 8px; } #controls-pop .list button span { font-size: 11px; }
   #controls-pop canvas, #controls-pop .none { width: auto; height: min(42vh, 170px); margin: 0 auto; }
   #controls-pop h3 { margin-top: 5px; font-size: 14px; }

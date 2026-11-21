@@ -47,6 +47,7 @@ export interface Control {
 export interface Pad {
   id: PadId;
   title: string;
+  /** The set's description on its card in the popup, on every screen size: keep it to a few lines on a phone. */
   blurb: string;
   /** grid-template-areas rows; a control's area is `c<its index>`. */
   areas: string[];
@@ -99,7 +100,7 @@ export const COMMON: Control[] = [thatllDo, heelNip, battle];
 const ARCADE: Pad = {
   id: 'arcade',
   title: 'Arcade',
-  blurb: 'Nine buttons. Each one is a fixed command: flank, drive or stop, with a gentle version and a side for the stop.',
+  blurb: 'Nine buttons, one fixed command each. The simple one to start on.',
   areas: ['c0 c1 c2', 'c3 c4 c5', 'c6 c7 c8'],
   controls: [
     comeBy,
@@ -147,7 +148,7 @@ const ARCADE: Pad = {
 const SHEPHERD: Pad = {
   id: 'shepherd',
   title: 'Shepherd',
-  blurb: 'The traditional set. Easy and Lie Down follow the flank the dog is on, and you get steady, stand, get out, get back and look back. The coloured circles on the second row show how much he has been slowed: easy, steady, stopped.',
+  blurb: 'The traditional commands. Easy and lie down follow the flank he is on.',
   areas: ['c0 c1 c2', 'c3 c5 c6', 'c7 c8 c9'], // c4 is steady, which stands in easy's cell (c3)
   pressureCell: 3,
   controls: [
