@@ -45,7 +45,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   competition: {
     icon: '🏁',
     title: 'Competition',
-    blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then into the pen. Press A to watch the dog run it.',
+    blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then into the pen. Press the demo button to watch the dog run it.',
     go: 'play Competition →',
   },
   assault: {
