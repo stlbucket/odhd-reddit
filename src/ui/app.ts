@@ -7,7 +7,7 @@ import type { Session } from '../game/session';
 import { SETTINGS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
-import { litFor, pressureOf, REFUSED } from './controls';
+import { keyCommand, litFor, pressureOf, REFUSED } from './controls';
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI } from './pad';
@@ -344,12 +344,12 @@ export class App {
         p: () => this.togglePause(),
         n: () => this.heelNip(),
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
-        l: () => this.issue('stand'), // L: stand (was lean, renamed 2026-11-20)
-        // the traditional verbs of the shepherd pad (owner 2026-11-20); the keys work on either pad
+        // the traditional verbs of the shepherd pad; the keys work on either pad. J K L are one row
+        // (owner 2026-11-20): get out, get back, look back. Stand is ⇧↓ and steady ⇧↑ off an easy (hotkey, keyCommand).
+        j: () => this.issue('get_out'),
         k: () => this.issue('get_back'),
-        u: () => this.issue('get_out'),
-        y: () => this.issue('steady'),
-        j: () => this.issue('look_back'),
+        l: () => this.issue('look_back'),
+        y: () => this.issue('steady'), // the key steady had before ⇧↑; kept
         o: () => this.toggleOverlays(),
         c: () => rig.set(rig.mode === 'orbit' ? 'top' : 'orbit'), // the handler and dog views have no button and no key since 2026-11-20 (`?cam=` still reaches them)
       };
@@ -360,7 +360,7 @@ export class App {
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
       ev.preventDefault();
-      this.issue(hk[0], hk[1]);
+      this.issue(keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
     }
   }
 

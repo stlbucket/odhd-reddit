@@ -16,7 +16,7 @@ Written 2026-11-20. Compares the game's command set (after the pad changes of th
 | Away | flanks anticlockwise | button | → |
 | Walk on | drives: walks in on the flock from behind, down to a standoff distance | button | ↑ |
 | Easy | off a flank: the slow drive (slower walk on). On a come by or away: keeps the flank and makes it gentle | long button | ⇧↑ |
-| Stand (was Lean) | holds his spot on his feet with a longer, stronger eye; the sheep in front ease away slowly. Held, like lie down | button (left third of the Lie Down row) | L |
+| Stand (was Lean) | holds his spot on his feet with a longer, stronger eye; the sheep in front ease away slowly. Held, like lie down | button (left third of the Lie Down row) | ⇧↓ |
 | Lie down | stops and drops. Off a come by he drops turned left, off an away turned right; a repeat keeps the side | button (right two thirds) | ↓ |
 | That'll do | recall: leaves the sheep and returns to the handler | button | ⏎ |
 | Heel nip | dives at the heels of a sheep that is standing him off, then goes back to his command. Not counted as a command | button, shown only while a nip is possible | N |

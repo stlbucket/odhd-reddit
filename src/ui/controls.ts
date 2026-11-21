@@ -162,14 +162,14 @@ const SHEPHERD: Pad = {
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
     },
     {
-      cmd: 'steady', html: 'steady', name: 'Steady', keys: 'Y',
+      cmd: 'steady', html: 'steady', name: 'Steady', keys: '⇧↑',
       what: 'slower and further off (offered once he is on easy)',
       text: 'Traditionally also "take time". It takes the place of the Easy button while he is on easy. Slower like easy, and he gives the sheep more room as well: a flank turns gentle and swings out wide, a drive drops to easy and he falls back a little and holds that gap for a few seconds. The button then gives way to two circles, and stand and lie down add a third, red one.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY'], [4.6, 'steady']], secs: 13 }, // the Easy animation, taken one step further
       cell: 3,
     },
     {
-      cmd: 'stand', html: 'stand', name: 'Stand', keys: 'L',
+      cmd: 'stand', html: 'stand', name: 'Stand', keys: '⇧↓',
       what: 'stop on his feet and lean on them',
       text: 'The dog stops on his feet and holds his spot with a longer, harder stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
@@ -181,7 +181,7 @@ const SHEPHERD: Pad = {
       scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },
     },
     {
-      cmd: 'get_out', html: 'get <span class="w2">out</span>', name: 'Get out', keys: 'U',
+      cmd: 'get_out', html: 'get <span class="w2">out</span>', name: 'Get out', keys: 'J',
       what: 'swing the flank out wide',
       text: 'Traditionally also "out". Only on a come by or an away: the dog swings out and finishes the flank on a much bigger ring, just outside the distance at which the sheep react to him. He gets behind them without disturbing them, at full pace: a gentle flank stops being gentle. The next flank you give is a normal one again.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [1.6, 'get_out']], secs: 12 },
@@ -193,7 +193,7 @@ const SHEPHERD: Pad = {
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3.5, 'get_back']], secs: 9 },
     },
     {
-      cmd: 'look_back', html: 'look <span class="w2">back</span>', name: 'Look back', keys: 'J',
+      cmd: 'look_back', html: 'look <span class="w2">back</span>', name: 'Look back', keys: 'L',
       what: 'go for the sheep left behind',
       text: 'When the flock has split, the dog leaves the group he has and takes the biggest group left behind as his flock: every flank and drive you give is now worked round them (their outline is the one drawn). It ends by itself when they rejoin the others, or press it again to send him back to the whole flock. Either way he is back at full pace. Nothing happens if nobody is left behind.',
       scene: { flock: 'split', dog: 'behind', steps: [[0.3, 'walk_on'], [2.2, 'look_back'], [3.4, 'come_by']], secs: 14 },
@@ -241,6 +241,15 @@ export function pressureOf(dog: DogLike, battle = false): 0 | 1 | 2 | 3 {
   if (dog.steady) return 2;
   if (dog.command === 'easy' || (dog.flankEasy && (dog.command === 'come_by' || dog.command === 'away'))) return 1;
   return 0;
+}
+
+/**
+ * What a command KEY sends on either pad (owner 2026-11-20): ⇧↑ is easy, and once he is on easy (a gentle
+ * flank or the slow drive) or already steady it is steady, as the shepherd pad's button turns into steady.
+ */
+export function keyCommand(cmd: string, dog: DogLike, battle = false): string {
+  const level = pressureOf(dog, battle);
+  return cmd === 'easy' && (level === 1 || level === 2) ? 'steady' : cmd;
 }
 
 /** What the pad flashes when the sim refuses a command (nothing changed). */

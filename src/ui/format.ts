@@ -74,7 +74,7 @@ const HOTKEYS: Record<string, { plain: Pick; shift?: Pick; alt?: Pick; altShift?
   ArrowLeft: { plain: 'come_by', shift: 'come_by_easy', alt: 'lie_down_left' },
   ArrowUp: { plain: 'walk_on', shift: 'easy', alt: ['walk_on', 'lean'], altShift: ['walk_on', 'bark'] },
   ArrowRight: { plain: 'away', shift: 'away_easy', alt: 'lie_down_right' },
-  ArrowDown: { plain: 'lie_down' },
+  ArrowDown: { plain: 'lie_down', shift: 'stand' }, // ⇧↓ is always stand (owner 2026-11-20)
   Enter: { plain: 'that_ll_do' },
 };
 

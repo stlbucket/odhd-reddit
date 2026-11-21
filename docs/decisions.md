@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-20: Keys: ⇧↑ steady off an easy, ⇧↓ stand, J K L
+- Decision (Kevin): on the keyboard ⇧↑ sends steady when the dog is on easy, ↓ is still lie down, ⇧↓ is always stand, and J / K / L are get out / get back / look back.
+- Decision (Claude): ⇧↑ also sends steady when he is already steady (the sim ignores the repeat) so it never drops him back to easy. U (get out) is gone, L no longer stands him, and Y still sends steady. The rule holds on both pads.
+
 ## 2026-11-20: The sheep guide shows everyone on the field
 - Decision (Kevin): the `?` popup opens on the Dude and his dog ("a nice varmint"), and also shows the bulls and the wolves.
 - Decision (Claude): the order is the Dude, his dog, the sheep, the bull, the wolves. The wolves' card is in every mode and says `Assault only` outside Assault, as a special sheep's card says `not on this course`. The popup's heading is now `Who is on the field`. The drawings are SVG in the Art palette's colours, not renders of the models.

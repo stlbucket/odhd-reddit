@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMON, litFor, PADS, pressureOf } from './controls';
+import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { beastGuide, CAST, guideHtml, sheepGuide } from './sheep-guide';
@@ -78,9 +78,23 @@ describe('format', () => {
     expect(hotkey('ArrowRight', false, true)).toEqual(['lie_down_right', undefined]);
     expect(hotkey('ArrowUp', true, true)).toEqual(['walk_on', 'bark']);
     expect(hotkey('ArrowUp', false, true)).toEqual(['walk_on', 'lean']);
-    expect(hotkey('ArrowDown', true, true)).toEqual(['lie_down', undefined]);
+    expect(hotkey('ArrowDown', false, false)).toEqual(['lie_down', undefined]);
+    expect(hotkey('ArrowDown', true, false)).toEqual(['stand', undefined]);
+    expect(hotkey('ArrowUp', true, false)).toEqual(['easy', undefined]);
     expect(hotkey('Enter', false, false)).toEqual(['that_ll_do', undefined]);
     expect(hotkey('x', false, false)).toBeNull();
+  });
+
+  it('turns the easy key into steady once the dog is on easy', () => {
+    expect(keyCommand('easy', { command: 'walk_on' })).toBe('easy');
+    expect(keyCommand('easy', { command: 'come_by' })).toBe('easy');
+    expect(keyCommand('easy', { command: 'easy' })).toBe('steady');
+    expect(keyCommand('easy', { command: 'away', flankEasy: true })).toBe('steady');
+    expect(keyCommand('easy', { command: 'easy', steady: true })).toBe('steady');
+    expect(keyCommand('easy', { command: 'lie_down' })).toBe('easy');
+    expect(keyCommand('lie_down', { command: 'easy' })).toBe('lie_down');
+    const keys = Object.fromEntries(PADS.shepherd.controls.map((c) => [c.cmd, c.keys]));
+    expect(keys).toMatchObject({ steady: '⇧↑', stand: '⇧↓', get_out: 'J', get_back: 'K', look_back: 'L' });
   });
 
   it('colours the stress bar from calm green to alarm red', () => {
