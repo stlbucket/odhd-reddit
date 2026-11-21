@@ -2,7 +2,7 @@
  * The start menu's "install app" button (upper right), on phones only: the game is an installable
  * web app (public/manifest.webmanifest), and opened from the home screen it fills the whole screen.
  * The button opens a confirm dialog. On yes, Chrome on Android shows the install prompt it handed
- * the page; Safari on iPhone has none, so there the dialog says where the menu item is.
+ * the page; iPhone browsers (Safari, Chrome) have none, so there the dialog says where the menu item is.
  * Not shown once the game runs from the home screen.
  */
 interface InstallEvent extends Event {
@@ -52,8 +52,8 @@ export function installPrompt(doc: Document, win: Window = window): void {
     }
     const ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
     msg.textContent = ios
-      ? 'In Safari, tap the Share button, then “Add to Home Screen”.'
-      : 'Open the browser menu, then tap “Install app” or “Add to Home screen”.';
+      ? 'Your browser has to do this part: tap its Share button, then “Add to Home Screen”.'
+      : 'Your browser has to do this part: open its menu, then tap “Install app” or “Add to Home screen”.';
     yes.hidden = true;
     no.textContent = 'ok';
   });
