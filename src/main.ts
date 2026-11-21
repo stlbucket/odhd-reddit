@@ -14,7 +14,7 @@ import { installMobile } from './ui/mobile';
  * ported from web/sheep/lib/) runs in fixed 1/60 s ticks (src/core/loop.ts) driven by the session
  * (src/game/session.ts); the view (src/game/view.ts) draws it with the asset library's models.
  *
- * URL knobs: ?mode=pasture|competition|assault skips the start menu, ?seed=N pins the course,
+ * URL knobs: ?mode=pasture|competition|assault|jerky skips the start menu, ?seed=N pins the course,
  * ?cam=orbit|top|handler|dog picks the starting camera, ?dev-mode=1 shows the settings and capture
  * buttons (and lets D open the drawer). The dev server also puts the sound's played log on
  * `window.__sheepSound`. Logging: `[channel]` prefixed lines.

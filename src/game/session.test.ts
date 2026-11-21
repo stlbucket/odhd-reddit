@@ -139,6 +139,29 @@ describe('Session', () => {
     expect(s.demoRun).toBe(s.sim.run); // a demo run is never saved as a best
   }, 120_000);
 
+  it('sheep jerky: the pasture with two or three of every special kind', () => {
+    expect(parseMode('jerky')).toBe('jerky');
+    expect(modeParams('jerky', 7).driveGateMax).toBe(0);
+    const totals: Record<string, Set<number>> = {};
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const sheep = new Session('jerky', seed).sim.sheep as { kind: string; mother: number }[];
+      const n: Record<string, number> = {};
+      for (const q of sheep) n[q.kind] = (n[q.kind] ?? 0) + 1;
+      for (const kind of ['golden', 'lamb', 'ram', 'black', 'bell', 'yearling']) {
+        expect(n[kind], `${kind} seed ${seed}`).toBeGreaterThanOrEqual(2);
+        expect(n[kind], `${kind} seed ${seed}`).toBeLessThanOrEqual(3);
+        (totals[kind] ??= new Set()).add(n[kind]!);
+      }
+      const mothers = sheep.filter((q) => q.kind === 'lamb').map((q) => q.mother);
+      expect(new Set(mothers).size).toBe(mothers.length); // a mother of its own each
+      for (const m of mothers) expect(sheep[m]!.kind).toBe('ewe');
+    }
+    expect(Object.values(totals).some((v) => v.size === 2)).toBe(true); // both 2 and 3 turn up
+    const kinds = (s: Session) => (s.sim.sheep as { kind: string }[]).map((q) => q.kind).join();
+    expect(kinds(new Session('jerky', 42))).toBe(kinds(new Session('jerky', 42)));
+    expect((new Session('pasture', 42).sim.sheep as { kind: string }[]).filter((q) => q.kind === 'golden').length).toBeLessThanOrEqual(1);
+  });
+
   it('assault: the wolves arrive after the delay; battle stations needs a wolf in a gun’s sights', () => {
     const s = new Session('assault', 11);
     expect(assault.run).toBe(s.sim.run);

@@ -13,6 +13,7 @@ import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './fo
 import { PadUI } from './pad';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
+import { openSheepGuide } from './sheep-guide';
 
 /**
  * The page around the canvas (web/sheep/3d*.html §3 INPUT + the HUD bits of §2): the dog pad
@@ -124,6 +125,10 @@ export class App {
 
     // ---- centre stack + drawer --------------------------------------------------------------------
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
+    $(doc, 'sheep-btn').addEventListener('click', (ev) => {
+      (ev.currentTarget as HTMLElement).blur();
+      openSheepGuide(doc, { params: () => session.params, isPaused: () => session.paused, togglePause: () => this.togglePause() });
+    });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
     for (const b of this.camButtons)

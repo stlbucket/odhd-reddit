@@ -6,7 +6,7 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 
 ## Layout
 - `src/main.ts`: entry: renderer, game, frame loop. `src/core/`: fixed-step loop and seeded RNG.
-- `src/game/`: the game. `sim/` (the sheepdog sim ported from web/sheep/lib/: flock, dog, scoring, courses, bulls, the assault, the demo handler; no rendering), `modes.ts` (pasture | competition | assault), `session.ts` (params + sim + fixed-step loop + demo / assault ticks, DOM-free), `view.ts` + `view/` (three.js scene that mirrors the sim with the models in `public/assets/`), `game.ts` (session + view), `audio/` (Jason's prototype sound rules, ported: spoken commands, bleats, chewing, panting; prototype files served at `audio-proto/` for any key `public/audio/` has no file for). Tests next to the code (`*.test.ts`).
+- `src/game/`: the game. `sim/` (the sheepdog sim ported from web/sheep/lib/: flock, dog, scoring, courses, bulls, the assault, the demo handler; no rendering), `modes.ts` (pasture | competition | assault | jerky, the last being Sheep Jerky), `session.ts` (params + sim + fixed-step loop + demo / assault ticks, DOM-free), `view.ts` + `view/` (three.js scene that mirrors the sim with the models in `public/assets/`), `game.ts` (session + view), `audio/` (Jason's prototype sound rules, ported: spoken commands, bleats, chewing, panting; prototype files served at `audio-proto/` for any key `public/audio/` has no file for). Tests next to the code (`*.test.ts`).
 - `src/ui/`: the page around the canvas (ported from web/sheep/3d*.html and lib/sheep-*-ui.js): `app.ts` (pad, keys, drawer, cameras, start menu), `controls.ts` (the two dog pads, arcade and shepherd, and what the controls popup says about each button), `pad.ts` (lays the pad out, the controls popup), `preview.ts` (the popup's animations: a small real sim on a 2D canvas), `score.ts` + `records.ts` (HUD, pops, banners, end card, localStorage records), `pad.ts`, `demo.ts`, `game.css`.
 - `src/assets/`: `manifest.ts` (GENERATED from `public/assets/` by `pnpm manifest`) and `loaders.ts` (glTF with Draco/Meshopt geometry and KTX2 textures).
 - `src/audio-engine/`: the audio runtime (Web Audio). `src/game/sound.ts` loads it; play sounds by slot key (`sound()?.play('Door.Slam')`, `playAt`, `say`/`bark` for dialogue, `onSubtitle`). `public/audio/game-audio.json` is the sound list and gain table, edited by hand; a key with no sound yet is silent, never an error.
@@ -15,7 +15,7 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 - `scripts/`: `gen-manifest.mjs`, `gltf-check.mjs` (validate + stats of a .glb).
 
 ## URL knobs
-- `?mode=pasture|competition|assault` skips the start menu, `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
+- `?mode=pasture|competition|assault|jerky` skips the start menu, `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
 - `?dev-mode=1` shows the settings and capture buttons and lets D open the settings drawer. Players don't see them without it.
 
 ## Rules

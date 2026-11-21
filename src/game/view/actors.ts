@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FlockSim } from '../sim';
+import { KIND_HEX, kindSize, WOOL_HEX } from '../sheep-kinds';
 import { angleDiff, SETTINGS } from '../sim';
 import type { Course, Pt } from './course';
 import { vcolMaterial, type Models } from './models';
@@ -42,13 +43,8 @@ interface SheepRS {
   y: number;
 }
 
-const C_GOLD = new THREE.Color(0xf5c230);
-const C_RAM = new THREE.Color(0xb39a7c); // POC-v14 FO4 / FO6
-const C_BLACK = new THREE.Color(0x2a2a30);
-const C_BELL = new THREE.Color(0x8fc4f0);
-const C_YEARLING = new THREE.Color(0xf3d2b4); // POC-v15 FO8–FO10
-const KIND_COL: Record<string, THREE.Color> = { golden: C_GOLD, ram: C_RAM, black: C_BLACK, bell: C_BELL, yearling: C_YEARLING };
-const C_WOOL = new THREE.Color(0xf4f2ea);
+const KIND_COL: Record<string, THREE.Color> = Object.fromEntries(Object.entries(KIND_HEX).map(([k, hex]) => [k, new THREE.Color(hex)])); // src/game/sheep-kinds.ts
+const C_WOOL = new THREE.Color(WOOL_HEX);
 const C_ALARM = new THREE.Color(0xdc463c);
 const C_DOWN = new THREE.Color(0x7a1f1f);
 const C_CHAR = new THREE.Color(0x2b2622);
@@ -93,8 +89,7 @@ export class Flock {
     const { pos, scale, qYaw, qRoll, q, qT, mBody, mLegs, mLocal, mOut, col } = this.t;
     for (let i = 0; i < n; i++) {
       const s = sim.sheep[i];
-      // a lamb is small, a ram is big; POC-v15: a yearling is slight, the bellwether a little larger
-      const KS = SC * (s.kind === 'lamb' ? 0.62 : s.kind === 'ram' ? 1.28 : s.kind === 'yearling' ? sim.p.yearlingSize : s.kind === 'bell' ? 1.12 : 1);
+      const KS = SC * kindSize(s.kind, sim.p);
       scale.set(KS, KS, KS);
       let st = this.rs.get(s);
       if (!st) {
@@ -105,6 +100,7 @@ export class Flock {
       let y = s.pos.y;
       let speed = Math.hypot(s.vel.x, s.vel.y);
       let face = s.facing;
+      if (s.defy && !s.through) face = Math.atan2(sim.dog.pos.y - y, sim.dog.pos.x - x); // standing the dog off: it turns to face him
       if (s.through) {
         if (!st.slot && speed < 0.5) {
           st.slot = course.takeSlot(s.pos as Pt);

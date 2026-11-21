@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { COMMON, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
 import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
+import { guideHtml, sheepGuide } from './sheep-guide';
+import { modeParams } from '../game/modes';
+import { SPECIAL_KINDS } from '../game/sim';
 import { bandOf, isTuned, Records, snapshotDefaults, type KV, type RunScore } from './records';
 
 class MemKV implements KV {
@@ -254,5 +257,26 @@ describe('the two pads', () => {
       pv.tick(1 / 60);
       expect(pv.t).toBeLessThan(0.1); // looped
     }
+  });
+});
+
+describe('sheep guide', () => {
+  it('has a card for the ewe and every special kind, in the field\'s colours and sizes', () => {
+    const g = sheepGuide(modeParams('pasture', 1));
+    expect(g.map((e) => e.id)).toEqual(['ewe', ...(SPECIAL_KINDS as { id: string }[]).map((k) => k.id)]);
+    const by = Object.fromEntries(g.map((e) => [e.id, e]));
+    expect(by.golden!.color).toBe('#f5c230');
+    expect(by.lamb!.color).toBe(by.ewe!.color);
+    expect(by.lamb!.size).toBeLessThan(1);
+    expect(by.ram!.size).toBeGreaterThan(1);
+    expect(by.golden!.worth).toBe('×5');
+    expect(by.golden!.often).toBe('35% of courses, one at most');
+    const html = guideHtml(modeParams('pasture', 1));
+    expect(html.match(/<article/g)).toHaveLength(g.length);
+    expect(html.match(/<svg/g)).toHaveLength(g.length);
+  });
+  it('says how many each mode carries', () => {
+    expect(sheepGuide(modeParams('jerky', 1))[1]!.often).toBe('2–3 in every flock');
+    expect(sheepGuide(modeParams('competition', 1))[1]!.often).toBe('not on this course');
   });
 });

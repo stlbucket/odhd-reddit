@@ -1,12 +1,13 @@
 import { buildParams, SETTINGS } from './sim';
 
 /**
- * The three ways to play, one view (web/sheep/3d.html and the two pages that differ from it):
+ * The ways to play, one view (web/sheep/3d.html and the two pages that differ from it):
  *   pasture      3d.html: the open course; owner 2026-11-18: no drive gates on the 3D pasture
  *   competition  3d-competition.html: a clean field, 4–6 numbered gates in order, a small flock
  *   assault      3d-assault.html: the pasture plus wolf-mortar teams (sim/assault.ts)
+ *   jerky        Sheep Jerky (owner 2026-11-20): the pasture with two or three of every special sheep in the flock
  */
-export const MODES = ['pasture', 'competition', 'assault'] as const;
+export const MODES = ['pasture', 'competition', 'assault', 'jerky'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function isMode(v: unknown): v is Mode {
@@ -23,6 +24,7 @@ export const PAGE_KEY: Record<Mode, string> = {
   pasture: 'pasture-3d',
   competition: 'competition-3d',
   assault: 'assault-3d',
+  jerky: 'jerky-3d',
 };
 
 export interface ModeInfo {
@@ -52,6 +54,12 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     blurb: 'The pasture under fire: two-wolf mortar teams come over the hills and shell the flock while you pen it.',
     go: 'play Assault →',
   },
+  jerky: {
+    icon: '🥩',
+    title: 'Sheep Jerky',
+    blurb: 'The pasture with a flock full of characters: two or three each of the golden ewe, lamb, stubborn ram, black sheep, bellwether and skittish yearling.',
+    go: 'play Sheep Jerky →',
+  },
 };
 
 /** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed. */
@@ -59,7 +67,12 @@ export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
   const p = buildParams(SETTINGS) as Record<string, unknown>;
   p.seed = seed >>> 0;
   p.randomSeedOnLoad = false;
-  if (mode === 'pasture') p.driveGateMax = 0;
+  if (mode === 'pasture' || mode === 'jerky') p.driveGateMax = 0;
+  if (mode === 'jerky') {
+    p.specials = true;
+    p.specialsEachMin = 2;
+    p.specialsEachMax = 3;
+  }
   if (mode === 'competition') {
     p.course = 'competition';
     p.sheepCount = 8;

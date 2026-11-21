@@ -563,6 +563,28 @@ test('K-4 K-4b K-4c K-4d K-Q83 — K-4 ram', () => {
   const n0 = nipRun(false), n1 = nipRun(true)
   place(ri); s.dog.pos = { x: 500 - s.p.heelNipReach - 20, y: 400 }; const far = s.heelNip()
   place(ri); ram.stand = false; s.dog.pos = { x: 500 - 40, y: 400 }; const calm = s.heelNip(), noBtn = s.nipTarget() // nobody standing him off
+  // K-4e (owner 2026-11-20): a sheep that holds its ground under a working dog for standOffWait is standing him off — any sheep can be nipped, the ram takes his stand
+  const offRun = (i: any, dx: any, cmd: any, secs: any) => {
+    const q = s.sheep[i]
+    s.sheep.forEach((o: any, j: any) => { o.pos = j === i ? { x: 500, y: 400 } : { x: 100 + j * 3, y: 100 }; o.vel = { x: 0, y: 0 } })
+    Object.assign(q, { stand: false, standCool: 0, standFace: 0, standLie: 0, yieldT: 0, nipT: 0, protest: 0, holdT: 0, defy: false, trot: false })
+    Object.assign(s.dog, { pos: { x: 500 - dx, y: 400 }, vel: { x: 0, y: 0 }, facing: 0, command: cmd, intensity: 1, impulseFactor: 1, nip: null, shove: null, bark: null })
+    let first = -1
+    for (let k = 0; k < Math.round(secs * 60); k++) { q.protest = 1; s.flee(i, DT); if (first < 0 && s.nipTarget() === i) first = (k + 1) * DT } // protest held on: it is defying him throughout
+    return { first, defy: q.defy, stand: q.stand, target: s.nipTarget() }
+  }
+  const ei = s.sheep.findIndex((q: any) => q.kind === 'ewe')
+  const eOn = offRun(ei, 100, 'easy', 2), eLie = offRun(ei, 100, 'lie_down', 2), eFar = offRun(ei, s.p.heelNipReach + 10, 'easy', 2)
+  const eBit = (offRun(ei, 100, 'easy', 2), s.heelNip()), ewe = s.sheep[ei]
+  for (let k = 0; k < 60 && !(ewe.nipT > 0); k++) { s.stepDog(DT) }
+  const eRan = ewe.nipT > 0 && !ewe.defy
+  ewe.nipT = 0; s.dog.nip = null
+  const rNear = offRun(ri, s.p.ramStandRelease - 10, 'easy', 2), rFar = offRun(ri, s.p.ramStandRelease + 20, 'easy', 2)
+  ram.stand = false; ram.defy = false; ram.holdT = 0; ram.protest = 0; ewe.protest = 0; ewe.defy = false; ewe.holdT = 0
+  ok('K-4e', 'standing him off: a sheep holding its ground under a working dog for standOffWait can be nipped (not under a lying dog, not out of reach); the ram takes his stand when the dog is near enough',
+    Math.abs(eOn.first - s.p.standOffWait) < 0.05 && eOn.defy && !eOn.stand && eLie.target === -1 && eFar.target === -1 && eBit === true && eRan &&
+    rNear.stand && rNear.target === ri && !rFar.stand && rFar.defy && rFar.target === ri,
+    `ewe: nippable after ${eOn.first.toFixed(2)} s on easy; lying dog → ${eLie.target}; out of reach → ${eFar.target}; nipped ${eBit}, ran ${eRan}; ram at ${s.p.ramStandRelease - 10} px: stand ${rNear.stand}; at ${s.p.ramStandRelease + 20} px: stand ${rFar.stand}, defy ${rFar.defy}`)
   ok('K-4d', 'heel nip: the dog dives at a standing ram and he runs flat out away; without it he never moves; the dog keeps his command; nothing in reach → no nip',
     n0.stand && Math.abs(n0.moved) < 1 && n1.said === true && n1.tBite > 0 && n1.tBite < 0.6 && !n1.stand && n1.moved > 120 && n1.peak > s.p.trotSlowSpeed && n1.cmd === 'easy' && n1.counted === 1 && n1.nip === null && far === false && calm === false && noBtn === -1,
     `no nip: standing ${n0.stand}, moved ${n0.moved.toFixed(1)} px; nip: bit after ${n1.tBite.toFixed(2)} s, moved ${n1.moved.toFixed(0)} px in 3 s, peak ${n1.peak.toFixed(0)} px/s, dog still on ${n1.cmd}; out of reach → ${far}; nobody standing → ${calm}`)

@@ -578,16 +578,18 @@ export class FlockSim {
   // HEEL NIP (owner 2026-11-18): not a command — the dog dives at the heels of
   // a sheep that is STANDING HIM OFF (stepDog), bites, and goes straight back
   // to the command he was on. The bitten sheep runs flat out from him for
-  // heelNipDur and its stand is broken. Only a standing sheep inside
+  // heelNipDur and its stand is broken. Only a sheep standing him off inside
   // heelNipReach can be nipped — nipTarget() is its index (-1: none), which is
   // also what the pad reads to show the button only while a nip can happen.
+  // Standing him off (owner 2026-11-20) is the ram's stand, or ANY sheep that
+  // has held its ground for standOffWait under a working dog (`defy`, flee()).
   nipTarget() {
     const p = this.p, d = this.dog
     if (this.run.finished || d.nip) return -1
     let best = -1, bestD = p.heelNipReach
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]
-      if (!s.stand || s.through || s.down || s.lost) continue
+      if (!(s.stand || s.defy) || s.through || s.down || s.lost) continue
       const dd = vec2.dist(s.pos, d.pos)
       if (dd <= bestD) { bestD = dd; best = i }
     }
@@ -949,9 +951,10 @@ export class FlockSim {
   assignSpecials(seed: any) {
     const p = this.p, n = this.sheep.length
     for (const s of this.sheep) { s.kind = 'ewe'; s.mother = -1 }
-    this.bellIdx = -1
+    this.bellIdx = -1; this.bellIdxs = null // bellIdxs: every bellwether, when a flock has several (assignSpecialsEach)
     if (!p.specials || n < 4 || this.compPath) return // CC1: a competition flock is plain ewes
     const rnd = makePRNG((seed ^ 0x2545f491) >>> 0)
+    if (p.specialsEachMax > 0) return this.assignSpecialsEach(rnd)
     const golden = rnd() < p.goldenChance, ram = rnd() < p.ramChance, lamb = rnd() < p.lambChance
     const taken = new Set()
     const pick = () => {
@@ -975,6 +978,40 @@ export class FlockSim {
     if (black) { const i = pick(); if (i >= 0) this.sheep[i].kind = 'black' }
     if (bell) { const i = pick(); if (i >= 0) { this.sheep[i].kind = 'bell'; this.bellIdx = i } }
     if (yearling) { const i = pick(); if (i >= 0) this.sheep[i].kind = 'yearling' }
+  }
+
+  // Sheep Jerky (owner 2026-11-20): with specialsEachMax > 0 nothing is rolled —
+  // the flock carries specialsEachMin..Max of EVERY kind (each count its own
+  // seeded draw), a lamb with a mother of its own each time. Kinds a small flock
+  // has no room for are simply short.
+  assignSpecialsEach(rnd: any) {
+    const p = this.p, n = this.sheep.length
+    const lo = Math.max(0, Math.round(Math.min(p.specialsEachMin, p.specialsEachMax))), hi = Math.max(lo, Math.round(p.specialsEachMax))
+    const taken = new Set()
+    const pick = () => {
+      if (taken.size >= n) return -1
+      for (let t = 0; t < 200; t++) { const i = Math.floor(rnd() * n) % n; if (!taken.has(i)) { taken.add(i); return i } }
+      return -1
+    }
+    this.bellIdxs = []
+    for (const kind of ['golden', 'ram', 'lamb', 'black', 'bell', 'yearling']) {
+      const count = lo + Math.floor(rnd() * (hi - lo + 1)) % (hi - lo + 1)
+      for (let c = 0; c < count; c++) {
+        if (kind === 'lamb') {
+          const m = pick(), l = pick()
+          if (m < 0 || l < 0) continue
+          const mum = this.sheep[m], s = this.sheep[l], r = this.playRect(), a = rnd() * Math.PI * 2
+          s.kind = 'lamb'; s.mother = m; s.group = mum.group; s.wanderer = false; mum.wanderer = false
+          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
+          this.pushOut(s.pos, 3)
+          continue
+        }
+        const i = pick()
+        if (i < 0) continue
+        this.sheep[i].kind = kind
+        if (kind === 'bell') { this.bellIdxs.push(i); if (this.bellIdx < 0) this.bellIdx = i }
+      }
+    }
   }
 
   // RM5 (POC-v14): the pen has filled in wave mode — empty it, keep the score,
@@ -1587,6 +1624,8 @@ export class FlockSim {
         standFace: 0,                      //   …how long a walk-on dog has faced him down (s)
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
+        holdT: 0,                          // standing him off: seconds it has held its ground under a working dog's pressure
+        defy: false,                       //   …for standOffWait: it can be heel-nipped (the view turns it to face him)
         penT: 0,                           // run time at which it crossed into the pen
         lost: false,                       // killed by the assault — out of the flock (SC11)
         stressAvg: 0,                      // POC-v15 SC12: stress smoothed over penStressMemory — what its tier is read from
@@ -1697,6 +1736,18 @@ export class FlockSim {
 
   // FO9: the bellwether, if this sheep is within her reach (and is not her).
   bellFor(i: any) {
+    if (this.bellIdxs && this.bellIdxs.length > 1) { // several bellwethers: the nearest one it can hear
+      const p = this.p, a = this.sheep[i]
+      let best = null, bd = p.bellRadius
+      if (!(p.bellWeight > 0) || a.kind === 'bell') return null // a bellwether leads; she does not follow another
+      for (const k of this.bellIdxs) {
+        const b = this.sheep[k]
+        if (!b || b.kind !== 'bell' || b.through || b.down) continue
+        const dd = vec2.dist(a.pos, b.pos)
+        if (dd < bd) { bd = dd; best = b }
+      }
+      return best
+    }
     const j = this.bellIdx
     if (!(j >= 0) || j === i) return null
     const b = this.sheep[j], p = this.p
@@ -2029,7 +2080,7 @@ export class FlockSim {
       d.nip.t += dt
       if (!s || s.through || s.down || s.lost || d.nip.t > 1.5) d.nip = null
       else if (vec2.dist(d.pos, s.pos) <= p.L) {
-        s.stand = false; s.standLie = 0; s.standFace = 0; s.yieldT = 0; s.protest = 0
+        s.stand = false; s.standLie = 0; s.standFace = 0; s.yieldT = 0; s.protest = 0; s.holdT = 0; s.defy = false
         s.nipT = p.heelNipDur; s.standCool = p.heelNipDur + p.ramStandWait
         d.nip = null
       } else {
@@ -2099,6 +2150,7 @@ export class FlockSim {
   flee(i: any, dt: any) {
     const p = this.p, a = this.sheep[i], d = this.dog
     a.fleeFwd = 0; a.panic = false
+    const heldT = a.holdT; a.holdT = 0; a.defy = false // standing him off: kept up only by the test below
     const to = { x: a.pos.x - d.pos.x, y: a.pos.y - d.pos.y } // dog → sheep
     const dist = vec2.len(to)
     // E5 (POC-v7) / E6 (POC-v9): while DRIVING the eye cone reaches further —
@@ -2195,6 +2247,20 @@ export class FlockSim {
     a.stress = T
     if (a.stand) return { x: 0, y: 0 }        //   …and standing, yields nothing
     const hold = a.boldness * p.boldnessTheta
+    // STANDING HIM OFF (owner 2026-11-20): a sheep inside heelNipReach of a
+    // WORKING dog (a drive, a shove, a stand) that feels him close to its limit
+    // (the protest band, or mid-protest) and still has not moved for
+    // standOffWait is standing him off: it can be heel-nipped. The ram also
+    // takes his stand (FO6) if the dog is near enough for it to last — walk-on
+    // stops short of ramStandDist, so he never took it on a plain drive.
+    if ((driving || standing) && dist <= p.heelNipReach && !a.trot && vec2.len(a.vel) < p.stallSpeed &&
+        (a.protest > 0 || (T > 0.6 * hold && T < hold))) {
+      a.holdT = heldT + dt
+      if (a.holdT >= p.standOffWait) {
+        a.defy = true
+        if (a.kind === 'ram' && a.standCool <= 0 && dist < p.ramStandRelease) { a.stand = true; a.standLie = 0; a.standFace = 0; return { x: 0, y: 0 } }
+      }
+    }
 
     if (a.protest > 0) {                    // active protest → brief stamp toward dog
       a.protest -= dt
