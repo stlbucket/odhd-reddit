@@ -735,10 +735,12 @@ export class FlockSim {
   // Each is a burst straight away from the dog that dies away fast: `offV` (px/s) starts at that pace and halves
   // every standoffRunHalf, and it is over once it is under half a walk (flee(), and the speed cap in the step).
   // Whichever it was, it takes the fight out of him: his boldness is multiplied by standoffBoldLoss (a half),
-  // for the rest of the run.
+  // for the rest of the run. A nip that landed ('bolt', 'fast') is also counted (`nips`): nipped ramNipsDone
+  // times (twice, owner 2026-11-21) he does not stand the dog off again this course.
   driveOff(s: any, kind: any) {
     const p = this.p, full = p.vMax * p.trotSpeedMult
     s.offKind = kind
+    if (kind !== 'slow') s.nips = (s.nips || 0) + 1 // a nip landed (a feint is not one): at ramNipsDone he will not try again (flee)
     s.offV = kind === 'bolt' ? p.vMax * p.panicMult : kind === 'fast' ? full : Math.min(full, p.trotSlowSpeed)
     s.boldness *= p.standoffBoldLoss
     s.yieldT = 0; s.nipT = 0; s.protest = 0
@@ -2385,6 +2387,7 @@ export class FlockSim {
         standCool: 0,                      //   …seconds before he may stand again
         standFace: 0,                      //   …how long a walk-on dog has faced him down (s)
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
+        nips: 0,                           // how many stand-off nips have landed on him this course: at ramNipsDone he stands the dog off no more
         partT: 0, partDir: null,           // get in: seconds left of walking off along the wall, away from the gap the dog came through, and which way (unit)
         offV: 0, offKind: '',              // sent off by a stand-off (driveOff): the pace of the burst now (px/s, 0: none) and which it was ('bolt' | 'fast' | 'slow')
         boltT: 0, boltDur: 0, turnDir: null, // the golden ewe's turn, on the red (updateStandoff): seconds left of her bolt through her herdlet, and which way
@@ -3057,7 +3060,7 @@ export class FlockSim {
         else if (dist > p.ramStandRelease) a.stand = false
         else if (a.standLie >= p.ramStandWait) { a.stand = false; a.standCool = p.ramStandWait }
         else if (a.standFace >= p.ramYieldWait) { a.stand = false; a.yieldT = p.ramYieldDur; a.standCool = p.ramYieldDur + p.ramStandWait }
-      } else if (dist < p.ramStandDist && dist > 1e-6 && a.standCool <= 0 &&
+      } else if (dist < p.ramStandDist && dist > 1e-6 && a.standCool <= 0 && !(a.nips >= p.ramNipsDone) &&
                  (d.vel.x * to.x + d.vel.y * to.y) / dist > p.stallSpeed) { a.stand = true; a.standLie = 0; a.standFace = 0 }
       if (a.yieldT > 0) {                     // yielding: straight away from the dog, whatever he feels
         a.yieldT -= dt
@@ -3143,7 +3146,7 @@ export class FlockSim {
       a.holdT = heldT + dt
       if (a.holdT >= p.standOffWait) {
         a.defy = true
-        if (a.kind === 'ram' && a.standCool <= 0 && dist < p.ramStandRelease) { a.stand = true; a.standLie = 0; a.standFace = 0; return { x: 0, y: 0 } }
+        if (a.kind === 'ram' && a.standCool <= 0 && !(a.nips >= p.ramNipsDone) && dist < p.ramStandRelease) { a.stand = true; a.standLie = 0; a.standFace = 0; return { x: 0, y: 0 } }
       }
     }
 

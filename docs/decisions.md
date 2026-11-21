@@ -89,6 +89,11 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Claude): renamed throughout the code and the GDD: `takeThis`, `takeThisTarget`, `takeThisRadius`, `dropTakeThis`, `dog.takeThis`, the settings `takeThisRadiusFrac`, `takeThisSpeed`, `takeThisTimeout`, the command count `take_this`, `#take-this-btn`. The sim method that hands a turned ewe to the dog, which had the name `takeThis(i)`, is now `takeEwe(i)`. The key stays I. The press flashes TAKE THIS but is not spoken; the green Turn's call is.
 - Consequences: the entries below keep the old name: read Come In, `comeIn…` and `takeThis(i)` there as Take This, `takeThis…` and `takeEwe(i)`. A tuned `comeIn…` setting saved in a browser is dropped for the default.
 
+## 2026-11-21: A ram nipped twice gives up
+- Decision (Kevin): a ram that has been nipped once should lose half its boldness; twice and it won't try again.
+- Decision (Claude): the half was already there (`standoffBoldLoss`, on every result of the stand-off game). New: each nip that lands is counted on the ram (`nips`; a feint is not one), and at `ramNipsDone` (2) he does not stand the dog off again that course (`flee`), so no further stand-off game starts on him.
+- Consequences: a feint still halves his boldness, as before, but never retires him.
+
 ## 2026-11-21: Space is the only key for the special buttons
 - Decision (Kevin): on the web every special, temporary command is triggered by the space bar: no V, no T and so on. If there are two, the one on the left is triggered by shift-space. The button itself says so on the web version.
 - Decision (Claude): the letters N, I, T, V, G, H and U are gone. `App.special` presses the one button up, or of two the right-hand one on space and the left-hand one on shift-space, Leave It and Leave These included. Each button's key hint is written every frame on a line under its label ("space", "⇧ space") and hidden on touch. A Leave button is deaf to space for 0.6 s after it comes up, so the press that wins a ewe does not also let her go. The big pause button beside Turn or the nip stays P's. R (reset), P, M and the other keys that are not special buttons are unchanged.

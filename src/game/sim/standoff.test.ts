@@ -818,7 +818,8 @@ describe('standoff city', () => {
       return { games, penned: s.sim.score().penned, tick: s.tick, dog: s.state().dog };
     };
     const a = play();
-    expect(a.games).toBeGreaterThan(40); // four minutes: 53 at this seed (67, 71 and 58 at seeds 42, 7 and 99) with the ram's own start rule, inside half the pressure radius; 50 (14, 12, 39) while it waited for the 40 px interaction radius
+    expect(a.games).toBeGreaterThan(10); // 16 at this seed since a ram nipped twice gives up (ramNipsDone, owner 2026-11-21): twenty rams are forty games at most. Before that, in four minutes: 53 at this seed (67, 71 and 58 at seeds 42, 7 and 99) with the ram's own start rule, inside half the pressure radius; 50 (14, 12, 39) while it waited for the 40 px interaction radius
+    expect(a.games).toBeLessThanOrEqual(40);
     expect(a.penned).toBeGreaterThan(0);
     expect(play()).toEqual(a);
   }, 120_000);
@@ -885,6 +886,29 @@ describe('the one-kind games', () => {
     const q = plain.sheep[0];
     q.through = true; plain.onPenned(q);
     expect(plain.tally.stray).toBeUndefined();
+  });
+
+  it('a ram nipped once is half as bold; nipped twice he does not stand the dog off again', () => {
+    const { sim, ram } = duel();
+    sim.standoff = null; sim.interaction = null; sim.standoffCool = 0;
+    const bold = ram.boldness as number;
+    const advance = () => { // the dog coming on at him from 38 px: does he stand?
+      Object.assign(ram, { stand: false, standCool: 0, offV: 0, offKind: '' });
+      Object.assign(sim.dog, { pos: { x: 562, y: 400 }, vel: { x: 60, y: 0 } });
+      sim.flee(0, DT);
+      return ram.stand as boolean;
+    };
+    expect(advance()).toBe(true);
+    sim.driveOff(ram, 'slow'); // a feint is not a nip
+    expect(ram.nips).toBe(0);
+    ram.boldness = bold;
+    sim.driveOff(ram, 'fast'); // nipped once
+    expect(ram.nips).toBe(1);
+    expect(ram.boldness).toBeCloseTo(bold / 2);
+    expect(advance()).toBe(true); // he will still try
+    sim.driveOff(ram, 'bolt'); // twice
+    expect(ram.nips).toBe(2);
+    expect(advance()).toBe(false); // …and no more
   });
 
   it('take these: a flocklet inside his take this radius becomes his flock, until leave these', () => {
