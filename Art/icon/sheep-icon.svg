@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon. Full-bleed background, sheep inside the middle 60% so Android's maskable crop never cuts it. -->
+  <rect width="512" height="512" fill="#3f7d3a" />
+  <rect y="344" width="512" height="168" fill="#356b31" />
+  <!-- legs -->
+  <g fill="#23282d">
+    <rect x="196" y="300" width="20" height="62" rx="8" />
+    <rect x="232" y="306" width="20" height="58" rx="8" />
+    <rect x="286" y="306" width="20" height="58" rx="8" />
+    <rect x="322" y="300" width="20" height="62" rx="8" />
+  </g>
+  <!-- fleece -->
+  <g fill="#f4f1e8">
+    <ellipse cx="270" cy="262" rx="96" ry="62" />
+    <circle cx="190" cy="250" r="40" />
+    <circle cx="222" cy="208" r="42" />
+    <circle cx="274" cy="194" r="46" />
+    <circle cx="326" cy="210" r="42" />
+    <circle cx="356" cy="254" r="40" />
+    <circle cx="330" cy="298" r="36" />
+    <circle cx="272" cy="310" r="36" />
+    <circle cx="214" cy="298" r="36" />
+  </g>
+  <!-- head -->
+  <g fill="#23282d">
+    <ellipse cx="146" cy="196" rx="22" ry="11" transform="rotate(-28 146 196)" />
+    <ellipse cx="214" cy="196" rx="22" ry="11" transform="rotate(28 214 196)" />
+    <ellipse cx="180" cy="232" rx="36" ry="46" />
+  </g>
+  <circle cx="180" cy="190" r="24" fill="#f4f1e8" />
+  <circle cx="166" cy="226" r="6" fill="#f4f1e8" />
+  <circle cx="194" cy="226" r="6" fill="#f4f1e8" />
+</svg>
