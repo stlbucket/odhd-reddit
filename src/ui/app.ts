@@ -562,8 +562,11 @@ export class App {
     this.takeLost = lost;
     // the special buttons, nearest the pad first; a game's own press (turn, the bar's nip) has the place to itself
     const up: SpecialId[] = [];
-    const flk = (this.startOpen || so || gt ? [] : sim.takeTheseTargets()) as number[][];
-    const cut = (this.startOpen || so || gt ? null : sim.getInTarget()) as { cut: { x: number; y: number } } | null;
+    // take these, take those and get in are the shepherd pad's (owner 2026-11-21): on the arcade pad none of them appears, nor their outlines; take this still does
+    const groups = this.pad.id === 'shepherd' && !this.startOpen && !so && !gt;
+    this.game.view.overlays.takes = groups;
+    const flk = (groups ? sim.takeTheseTargets() : []) as number[][];
+    const cut = (groups ? sim.getInTarget() : null) as { cut: { x: number; y: number } } | null;
     if (!this.startOpen) {
       if (gt && gt.phase === 'ring') up.push('turn'); // the golden ewe's ring is live
       else if (so) { if (nip) up.push('nip'); }

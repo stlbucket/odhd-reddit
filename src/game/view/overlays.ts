@@ -73,6 +73,8 @@ const C_TRACK = new THREE.Color(0xf0a24f);
 
 export class Overlays {
   on = true;
+  /** Draw the outlines of the groups Take These and Take Those are on offer for (the page turns it off on the arcade pad, which has neither). */
+  takes = true;
   readonly group = new THREE.Group();
   private readonly eyeDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly eyeWedge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -177,7 +179,7 @@ export class Overlays {
     }
 
     // take these / take those (owner 2026-11-21): each group on offer has its own outline, blue and purple as its button
-    const offers = sim.takeTheseTargets() as number[][];
+    const offers = (this.takes ? sim.takeTheseTargets() : []) as number[][];
     this.takeOutlines.forEach((line, k) => {
       const t = offers[k];
       line.visible = !!t?.length;

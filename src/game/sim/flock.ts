@@ -884,7 +884,7 @@ export class FlockSim {
     if (sp) { // a Get In has just split a group: its two halves, wherever they are, and nothing else
       if (!sp.open || this.run.finished || this.interaction || this.standoff || d.nip || d.takeThis) return []
       const near = (t: any) => Math.min(...t.map((i: any) => vec2.dist(this.sheep[i].pos, d.pos)))
-      return [sp.a, sp.b].map((h: any) => this.splitHalf(h)).filter((t: any) => t.length && t.length <= this.p.takeTheseMax).sort((a: any, b: any) => near(a) - near(b))
+      return [sp.a, sp.b].map((h: any) => this.splitHalf(h)).filter((t: any) => t.length >= Math.max(1, this.p.takeTheseMin) && t.length <= this.p.takeTheseMax).sort((a: any, b: any) => near(a) - near(b))
     }
     if (this.run.finished || this.interaction || this.standoff || d.nip || d.takeThis || d.take >= 0 || d.these) return []
     const idx: any[] = [], R = this.takeThisRadius()
@@ -899,7 +899,7 @@ export class FlockSim {
     }
     return [...near.entries()].sort((a: any, b: any) => a[1] - b[1])
       .map(([k]: any) => idx.filter((i: any) => labels.get(i) === k))
-      .filter((t: any) => t.length <= this.p.takeTheseMax) // only a group of takeTheseMax sheep or fewer can be taken: a bigger one is split first (get in)
+      .filter((t: any) => t.length >= this.p.takeTheseMin && t.length <= this.p.takeTheseMax) // only a group of takeTheseMin to takeTheseMax sheep can be taken: a bigger one is split first (get in), a smaller one is not a flock to work
       .slice(0, 2) // a third in reach is ignored
   }
   takeTheseTarget() { return this.takeTheseTargets()[0] || null }
@@ -930,11 +930,13 @@ export class FlockSim {
   // pressure flattens it into a wall the chance comes up. Flatness is the group's length over its depth (the
   // root of the ratio of the two principal variances of its sheep's positions: 1 for a round group), and the
   // offer needs getInFlat or more. The WEAK SPOT is the widest gap between neighbours along the wall that
-  // leaves getInMinSide sheep each side; the cut is the middle of that gap. getInTarget() is all of it (null:
+  // leaves getInMinSide sheep each side and, where the group allows, takeTheseMin to takeTheseMax on each (so both sides can be taken); the cut is the middle of that gap. getInTarget() is all of it (null:
   // nothing to split): { sheep, a, b (the two sides, sheep indices), cut, axis (unit, along the wall), flat }.
   // Pressed (getIn()), he runs at getInSpeed to the cut and on across the wall, getInPast beyond it (stepDog),
   // then lies down there (updateGetIn). From the press the two sides ignore each other (ownSide), so they do
-  // not close up behind him; once he is in the gap the split is OPEN, and the whole field holds still for
+  // not close up behind him. The order (owner 2026-11-21): he runs in; from the moment he is in the gap
+  // (openSplit) each side walks off along the wall, away from it, for getInPartDur (flee: `partT`) while he
+  // runs on across; then the split is OPEN, with two flocklets to see, and the whole field holds still for
   // getInPause (step, choosing()) or until the player takes a side or gives a command: Take These and Take Those are offered
   // on the two sides, wherever they are, the nearer first (takeTheseTargets), and nothing else is. Taking one
   // settles it. Left alone it lapses getInHold after it opened, and the sides are one group again if they are
@@ -968,8 +970,12 @@ export class FlockSim {
     const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ax = Math.cos(ang), ay = Math.sin(ang)
     const along = (i: any) => (this.sheep[i].pos.x - mx) * ax + (this.sheep[i].pos.y - my) * ay
     const order = c.slice().sort((i: any, j: any) => along(i) - along(j) || i - j)
+    // both sides must be takeable (takeTheseMin to takeTheseMax sheep) so the choice is always between two; a group too small or too big for that is cut at its widest gap all the same
+    const most = Math.round(p.takeTheseMax), least = Math.max(side, Math.round(p.takeTheseMin)), fits = n <= 2 * most && n >= 2 * least
+    const lo = fits ? Math.max(least, n - most) : side, hi = fits ? Math.min(n - least, most) : n - side
+    if (lo > hi) return null
     let at = -1, gap = -1
-    for (let j = side; j <= n - side; j++) { const g = along(order[j]) - along(order[j - 1]); if (g > gap) { gap = g; at = j } }
+    for (let j = lo; j <= hi; j++) { const g = along(order[j]) - along(order[j - 1]); if (g > gap) { gap = g; at = j } }
     const s1 = this.sheep[order[at - 1]].pos, s2 = this.sheep[order[at]].pos
     return { sheep: c, a: order.slice(0, at), b: order.slice(at), cut: { x: (s1.x + s2.x) / 2, y: (s1.y + s2.y) / 2 }, axis: { x: ax, y: ay }, flat }
   }
@@ -982,7 +988,7 @@ export class FlockSim {
     d.getIn = { cut: t.cut, exit: { x: t.cut.x + nx * p.getInPast, y: t.cut.y + ny * p.getInPast }, t: 0, in: false }
     d.shove = null; d.back = null; d.impulse = null
     if (d.these) { d.these = false; d.work = null; d.splitAim = false; this.reworkFlock() } // the flocklet he had is no longer taken: it is two now, and one of them is taken next
-    this.split = { a: new Set(t.a.map((i: any) => this.sheep[i])), b: new Set(t.b.map((i: any) => this.sheep[i])), t: 0, open: false }
+    this.split = { a: new Set(t.a.map((i: any) => this.sheep[i])), b: new Set(t.b.map((i: any) => this.sheep[i])), t: 0, in: false, open: false, partT: 0, hold: 0 }
     this.countCommand('get_in') // Quiet Hand / Few words: a command like any other
     return true
   }
@@ -990,7 +996,20 @@ export class FlockSim {
   dropGetIn() { // his run is called off; a split he has not opened yet goes with it
     if (!this.dog.getIn) return
     this.dog.getIn = null
-    if (this.split && !this.split.open) this.split = null
+    if (this.split && !this.split.in) this.split = null
+  }
+  openSplit(c: any) { // he is in the gap: each side walks off along the wall away from it for getInPartDur; then the takes are on offer and the field holds for the choice (updateGetIn)
+    const sp = this.split, p = this.p
+    sp.in = true; sp.partT = Math.max(0, p.getInPartDur)
+    const ax = -(c.exit.y - c.cut.y), ay = c.exit.x - c.cut.x, al = Math.hypot(ax, ay) // along the wall: square to his run
+    if (!(al > 1e-6) || !(p.getInPartDur > 0)) return
+    for (const h of [sp.a, sp.b]) {
+      let mx = 0, my = 0, n = 0
+      for (const s of h) { mx += s.pos.x; my += s.pos.y; n++ }
+      if (!n) continue
+      const sign = ((mx / n - c.cut.x) * ax + (my / n - c.cut.y) * ay) >= 0 ? 1 : -1 // the way this side lies from the gap
+      for (const s of h) { s.partT = p.getInPartDur; s.partDir = { x: sign * ax / al, y: sign * ay / al } }
+    }
   }
   splitHalf(h: any) { // the sheep indices of one side of the split still on the field
     const out: any[] = []
@@ -1001,14 +1020,18 @@ export class FlockSim {
     const d = this.dog, p = this.p, c = d.getIn, sp = this.split
     if (c) {
       c.t += dt
-      if (!c.in && vec2.dist(d.pos, c.cut) <= p.L) { c.in = true; if (sp) { sp.open = true; sp.hold = p.getInPause } } // he is in the gap: the wall is two
+      if (!c.in && vec2.dist(d.pos, c.cut) <= p.L) { c.in = true; if (sp) this.openSplit(c) } // he is in the gap: the wall is two
       if (this.run.finished || c.t > p.getInTimeout) this.dropGetIn() // (something was in the way)
       else if (c.in && vec2.dist(d.pos, c.exit) <= p.L) { // across: he drops there, his eye back on them
         d.getIn = null
         this.autoCmd = true; this.setCommand('lie_down'); this.autoCmd = false
       }
     }
-    if (this.split && this.split.open) {
+    if (this.split && this.split.in && !this.split.open) { // the sides are walking apart; once they have, the takes come up and the field holds for the choice between two
+      const s1 = this.split
+      s1.partT -= dt
+      if (s1.partT <= 0) { s1.open = true; s1.hold = this.takeTheseTargets().length >= 2 ? p.getInPause : 0 }
+    } else if (this.split && this.split.open) {
       const s2 = this.split
       s2.t += dt
       if (s2.t > p.getInHold || !this.splitHalf(s2.a).length || !this.splitHalf(s2.b).length) this.split = null
@@ -2362,6 +2385,7 @@ export class FlockSim {
         standCool: 0,                      //   …seconds before he may stand again
         standFace: 0,                      //   …how long a walk-on dog has faced him down (s)
         yieldT: 0,                         //   …seconds left of his slow trot away after yielding
+        partT: 0, partDir: null,           // get in: seconds left of walking off along the wall, away from the gap the dog came through, and which way (unit)
         offV: 0, offKind: '',              // sent off by a stand-off (driveOff): the pace of the burst now (px/s, 0: none) and which it was ('bolt' | 'fast' | 'slow')
         boltT: 0, boltDur: 0, turnDir: null, // the golden ewe's turn, on the red (updateStandoff): seconds left of her bolt through her herdlet, and which way
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
@@ -3009,6 +3033,11 @@ export class FlockSim {
     // him for ramYieldWait also breaks the challenge — he turns and slow-trots
     // away from the dog for ramYieldDur (walk-on stops short of the flock, so
     // without this a challenged ram never moved again).
+    if (a.partT > 0 && a.partDir) {           // get in: the dog has come through the wall beside her: she walks off along it, away from the gap (openSplit)
+      a.partT -= dt
+      a.stress = Math.max(a.stress, p.getInPartStress)
+      return { x: 3 * a.partDir.x, y: 3 * a.partDir.y }
+    }
     if (a.offV > 0) {                         // sent off by a stand-off (driveOff): straight away from the dog, in a burst that dies away fast
       a.offV *= Math.pow(0.5, dt / Math.max(p.standoffRunHalf, 1e-3))
       if (a.offV < 0.5 * Math.min(p.walkSpeed, p.vMax)) { a.offV = 0; a.offKind = '' }
@@ -3126,7 +3155,7 @@ export class FlockSim {
       if (T > 0.6 * hold && this.rng() < p.protestProb * dt) a.protest = p.protestDur
       return { x: 0, y: 0 }
     }
-    if (T > p.panicThreshold) a.panic = true // panic sprint → can bolt through a gap
+    if (T > p.panicThreshold && !d.getIn) a.panic = true // panic sprint → can bolt through a gap (not from his run across the wall on a get in: they give way, they do not panic)
     const f = vec2.scale(dir, T)
     // goal-ward component feeds crush (P6: projected on the live goal
     // direction — the gate can be on any side now, not just +x)
@@ -3791,7 +3820,7 @@ export class FlockSim {
         s.cond = Math.max(Math.min(c0, p.condFloor), Math.min(1, s.cond))
         delta += s.cond - c0
         if (s.trot) run.trotEver = true
-        if (s.panic && !s.wasPanic && run.t - s.panicAt >= p.panicRearm) {
+        if (s.panic && !s.wasPanic && run.t - s.panicAt >= p.panicRearm && !this.dog.getIn && !this.split) { // (a get in never counts towards a panic strike: not his run, nor while the split it made is live)
           s.panicAt = run.t; run.panics++
           if (p.strikePanics > 0 && run.panics % p.strikePanics === 0) hit = s
         }

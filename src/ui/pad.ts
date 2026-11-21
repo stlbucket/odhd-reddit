@@ -22,6 +22,8 @@ const USED = 'sheep.controlsUsed.v1';
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
  */
+/** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pad never shows them, in play or in the controls popup. */
+const SHEPHERD_ONLY = new Set(['take_these', 'get_in', 'leave_these']);
 /** The special buttons beside the pad (Pad.showSpecials). */
 export const SPECIAL_IDS = ['turn', 'nip', 'pause', 'takeThis', 'takeThese', 'takeThose', 'getIn', 'leaveIt', 'leaveThese'] as const;
 export type SpecialId = (typeof SPECIAL_IDS)[number];
@@ -217,7 +219,7 @@ export class PadUI {
       sets.innerHTML = (Object.keys(PADS) as PadId[])
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => c.cmd !== 'battle_stations' || this.opts.assault())];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id === 'arcade' && SHEPHERD_ONLY.has(c.cmd)))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);

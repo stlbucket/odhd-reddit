@@ -908,6 +908,8 @@ describe('the one-kind games', () => {
     expect(sim.takeTheseTarget()).toBeNull(); // not near enough
     expect(sim.takeThese()).toBe(false);
     beside(small, R - 10);
+    expect(sim.takeTheseTarget()).toBeNull(); // six sheep: under takeTheseMin (7) it is not a group to take
+    sim.p.takeTheseMin = 1;
     const t = sim.takeTheseTarget() as number[];
     expect(t.map((i) => sheep[i]).sort()).toEqual([...small].sort());
 
@@ -955,6 +957,8 @@ describe('the one-kind games', () => {
     medium.forEach((q, k) => { q.pos = { x: 420 + (k % 4) * 8, y: 290 + Math.floor(k / 4) * 8 }; q.vel = { x: 0, y: 0 }; });
     large.forEach((q, k) => { q.pos = { x: 700 + (k % 6) * 8, y: 600 + Math.floor(k / 6) * 8 }; q.vel = { x: 0, y: 0 }; });
     Object.assign(sim.dog, { pos: { x: 350, y: 300 }, vel: { x: 0, y: 0 } });
+    expect((sim.takeTheseTargets() as number[][]).length).toBe(1); // the small group (six) is under takeTheseMin: only the medium one is on offer
+    sim.p.takeTheseMin = 1;
     const t = sim.takeTheseTargets() as number[][];
     expect(t.length).toBe(2);
     expect(t[0]!.map((i) => sheep[i]).sort()).toEqual([...small].sort()); // these: the nearer
