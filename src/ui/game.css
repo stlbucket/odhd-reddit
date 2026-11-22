@@ -29,11 +29,12 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #center-stack .aux:empty { display: none; }
 /* every view (owner 2026-11-20: first top view, then orbit and the rest the same): at the left of the stage, beside the camera buttons.
    The stack's two rows (app.ts moves them into #cam-bar): the icons on the camera buttons' line, new / demo / controls under them,
-   spread so the row's two ends meet the icon row's (owner 2026-11-21) */
+   packed with the buttons' own gap and ending where the icon row ends, the side nearest the middle of the stage (owner 2026-11-22; spread end to end before) */
 #center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg) + var(--cs-shift)); transform: none; }
 /* the rows start where the stack does, whatever else is in it: a banner wider than them used to push them along (the stack centres its children) */
 #cam-bar { flex-direction: column; align-items: stretch; align-self: flex-start; }
-#center-stack .aux { justify-content: space-between; }
+#center-stack .aux { align-self: flex-end; } /* its plate too: no wider than its buttons */
+body.pad-left #center-stack .aux { align-self: flex-start; }
 /* top view: one line across the top, new / demo / controls after the icons, so nothing hangs over the field (owner 2026-11-22).
    The score is lower right in this view, so the rows need no gap for it after the camera buttons */
 body[data-cam="top"] #stage { --cs-shift: 0px; }
