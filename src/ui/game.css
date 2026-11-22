@@ -7,7 +7,7 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #app { position: relative; display: flex; gap: 12px; height: 100vh; height: 100dvh; padding: 10px; box-sizing: border-box; }
 #stage { flex: 1 1 auto; min-width: 0; position: relative; border: 1px solid #2c353d; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); overflow: hidden; background: #cfe0ee; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#side { flex: 0 0 320px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#side { flex: 0 0 352px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 #side section { flex: 0 0 auto; background: rgba(10, 13, 16, 0.55); border: 1px solid #2c353d; border-radius: 4px; padding: 8px; box-sizing: border-box; }
 #side section[hidden] { display: none; }
 
@@ -71,7 +71,8 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 #hud { white-space: pre; font-size: 12px; color: #9fb0c0; border-top: 1px solid #232b32; padding-top: 6px; }
 #assault-status { padding: 6px 8px; font-size: 12px; color: #e0a98a; white-space: pre-line; }
 
-/* THE COMMAND PAD */
+/* THE COMMAND PAD — every button a tenth larger than it was (owner 2026-11-21): the column 320 → 352 wide, a row 32 → 35.2 high, the text 11 → 12.1px;
+   on a phone 186 → 204.6, 30 → 33, 9 → 9.9px. The special buttons beside it take their size from its cells (pad.ts), so they grow with it */
 #controls { --pad-g: 6px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pad-g); }
 #controls > button[data-cmd="that_ll_do"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3 * 2 + var(--pad-g)); border-color: #6b4a3a; color: #f0c9b0; }
@@ -79,65 +80,65 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 #controls > button[data-cmd="battle_stations"].active { background: #7a2f26; border-color: #b0503f; color: #ffece4; }
 body.drawer-closed #controls { position: relative; }
 /* the grid's areas and its buttons come from the pad in use (src/ui/controls.ts, laid out by pad.ts) */
-#controls .pad { --pad-row: 32px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--pad-row); gap: 6px; align-items: center; justify-items: stretch; }
-#controls button { font: inherit; font-size: 11px; text-transform: lowercase; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 16px; padding: 4px 6px; height: 32px; white-space: nowrap; cursor: pointer; }
+#controls .pad { --pad-row: 35.2px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--pad-row); gap: 6px; align-items: center; justify-items: stretch; }
+#controls button { font: inherit; font-size: 12.1px; text-transform: lowercase; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 17.6px; padding: 4px 6px; height: 35.2px; white-space: nowrap; cursor: pointer; }
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
-#controls button kbd { opacity: 0.55; font-size: 9px; margin-left: 3px; text-transform: none; }
+#controls button kbd { opacity: 0.55; font-size: 9.9px; margin-left: 3px; text-transform: none; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
 #controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
 #controls .pressure { align-self: stretch; container-type: size; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; }
-#controls .pressure i { display: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); background: #e5402e; transition: transform 0.15s ease-out; animation: pressure-in 0.15s ease-out; }
+#controls .pressure i { display: none; box-sizing: border-box; width: 17.6px; height: 17.6px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.55); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); background: #e5402e; transition: transform 0.15s ease-out; animation: pressure-in 0.15s ease-out; }
 #controls .pressure i:nth-child(1) { background: linear-gradient(90deg, #35c94f, #f2df3a); }
 #controls .pressure i:nth-child(2) { background: linear-gradient(90deg, #f2df3a, #e5402e); }
 #controls .pad[data-pressure="1"] .pressure i:nth-child(1), #controls .pad[data-pressure="2"] .pressure i:nth-child(-n + 2), #controls .pad[data-pressure="3"] .pressure i { display: block; }
 #controls .pad[data-pressure="1"] .pressure i:nth-child(1) { transform: translate(calc(-50cqw + 7px), calc(-50cqh + 4px)) scale(0.75); } /* the badge on steady's corner */
 @keyframes pressure-in { from { opacity: 0; scale: 0.4; } }
 /* heel nip: floats just off the left of the grid's third row while a nip can happen (pad.ts places it) */
-#nip-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
+#nip-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #b85a12; border: 1px solid #ffb066; animation: nip-flash 0.45s ease-in-out infinite alternate; }
 #nip-btn[hidden] { display: none; }
 /* take this: the nip button's place and size, in gold, while a golden ewe is inside his Take This ring (two thirds of his pressure radius) */
-#take-this-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: var(--kind-ink, #2a1c00); background: var(--kind, #f5c230); border: 1px solid color-mix(in srgb, var(--kind, #f5c230) 50%, #fff); animation: take-this-flash 0.45s ease-in-out infinite alternate; }
+#take-this-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: var(--kind-ink, #2a1c00); background: var(--kind, #f5c230); border: 1px solid color-mix(in srgb, var(--kind, #f5c230) 50%, #fff); animation: take-this-flash 0.45s ease-in-out infinite alternate; }
 #take-this-btn[hidden] { display: none; }
-#take-this-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#take-this-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 /* turn: the same place and size, in the green of the ring's arc, while a golden ewe's ring is live */
-#turn-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #1fa64a; border: 1px solid #8df0ad; animation: turn-flash 0.45s ease-in-out infinite alternate; }
+#turn-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #1fa64a; border: 1px solid #8df0ad; animation: turn-flash 0.45s ease-in-out infinite alternate; }
 #turn-btn[hidden] { display: none; }
 /* the big pause button: beside Turn or the nip, on the far side from the pad, while a confrontation's game is on */
-#so-pause-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; background: #2b343c; border: 1px solid #7d8b98; }
+#so-pause-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; background: #2b343c; border: 1px solid #7d8b98; }
 #so-pause-btn::before { content: '❚❚'; display: block; font-size: 1.35em; letter-spacing: 0.1em; line-height: 1.1; }
 #so-pause-btn.paused { background: #8a6a12; border-color: #ffd24a; }
 #so-pause-btn.paused::before { content: '▶'; }
 #so-pause-btn[hidden] { display: none; }
-#turn-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#turn-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 @keyframes turn-flash { from { background: #178a3c; box-shadow: none; } to { background: #25c257; box-shadow: 0 0 12px 3px rgba(37, 194, 87, 0.65); } }
 /* leave it: the same place and size, steady (no flash: it is there for as long as he has a ewe taken) */
-#leave-it-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #3d5a73; border: 1px solid #b9d3ea; }
+#leave-it-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #3d5a73; border: 1px solid #b9d3ea; }
 #leave-it-btn[hidden] { display: none; }
-#leave-it-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#leave-it-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 /* take these: beside take this when both are up (pad.ts places them going away from the grid); leave these: steady, as leave it */
-#take-these-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #1f6fd0; border: 1px solid #9fd0ff; animation: take-these-flash 0.45s ease-in-out infinite alternate; }
-#leave-these-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #3d5a73; border: 1px solid #b9d3ea; }
-#take-those-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #8a3fc9; border: 1px solid #dcb8ff; animation: take-those-flash 0.45s ease-in-out infinite alternate; }
+#take-these-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #1f6fd0; border: 1px solid #9fd0ff; animation: take-these-flash 0.45s ease-in-out infinite alternate; }
+#leave-these-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #3d5a73; border: 1px solid #b9d3ea; }
+#take-those-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #8a3fc9; border: 1px solid #dcb8ff; animation: take-those-flash 0.45s ease-in-out infinite alternate; }
 @keyframes take-those-flash { from { background: #6f2fa6; box-shadow: none; } to { background: #a557e6; box-shadow: 0 0 12px 3px rgba(165, 87, 230, 0.65); } }
-#take-those-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#take-those-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 /* get in: beside the take buttons, orange (owner 2026-11-21) */
-#get-in-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 18px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #d2601a; border: 1px solid #ffc79f; animation: get-in-flash 0.45s ease-in-out infinite alternate; }
+#get-in-btn { position: fixed; z-index: 7; box-sizing: border-box; font: inherit; font-size: 20.9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0; border-radius: 19.8px; white-space: nowrap; touch-action: none; cursor: pointer; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); background: #d2601a; border: 1px solid #ffc79f; animation: get-in-flash 0.45s ease-in-out infinite alternate; }
 #get-in-btn[hidden] { display: none; }
-#get-in-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#get-in-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 @keyframes get-in-flash { from { background: #a84a10; box-shadow: none; } to { background: #ee7a2f; box-shadow: 0 0 12px 3px rgba(238, 122, 47, 0.65); } }
 /* a line from each take button to the middle of its flocklet (app.ts moves them every frame) */
 #take-lines { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; overflow: visible; }
 #take-lines line { stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7)); }
 #take-line-these { stroke: #6fb2ff; } #take-line-those { stroke: #cf9bff; } #take-line-getin { stroke: #ffa25e; }
 #take-these-btn[hidden], #take-those-btn[hidden], #leave-these-btn[hidden] { display: none; }
-:is(#take-these-btn, #leave-these-btn) kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+:is(#take-these-btn, #leave-these-btn) kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 @keyframes take-these-flash { from { background: #1a5aa8; box-shadow: none; } to { background: #2f86ee; box-shadow: 0 0 12px 3px rgba(47, 134, 238, 0.65); } }
 /* every special button says its key on a line of its own under the label: space, or ⇧ space (app.ts writes it; hidden on touch, below) */
 :is(#nip-btn, #take-this-btn, #turn-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn) kbd { display: block; margin: 2px 0 0; }
 /* take this is the colour of the sheep it means (app.ts sets --kind and --kind-ink): gold for a golden ewe, wool for a lamb, black, the yearling's buff */
 @keyframes take-this-flash { from { background: color-mix(in srgb, var(--kind, #f5c230) 78%, #000); box-shadow: none; } to { background: var(--kind, #f5c230); box-shadow: 0 0 12px 3px color-mix(in srgb, color-mix(in srgb, var(--kind, #f5c230) 50%, #fff) 65%, transparent); } }
-#nip-btn kbd { opacity: 0.75; font-size: 11px; margin-left: 5px; text-transform: none; }
+#nip-btn kbd { opacity: 0.75; font-size: 12.1px; margin-left: 5px; text-transform: none; }
 @keyframes nip-flash { from { background: #8a4410; box-shadow: none; } to { background: #ff8a1f; box-shadow: 0 0 12px 3px rgba(255, 138, 31, 0.65); } }
 /* the stand-off game: the feint → nip bar, bottom centre, while a ram stands the dog off (app.ts moves the marker) */
 #standoff { position: fixed; left: 50%; bottom: 18px; z-index: 7; transform: translateX(-50%); width: min(380px, 44vw); display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 12px 10px; box-sizing: border-box; border-radius: 14px; background: rgba(16, 20, 24, 0.82); border: 1px solid #ffb066; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -185,7 +186,7 @@ body:not([data-mode="assault"]).drawer-closed #controls > button[data-cmd="that_
 #card .actions button.primary:hover { background: #38704a; }
 
 /* DRAWER — closed by default (settings button or D): the column floats over the stage's top-right corner and shows only the dog's buttons */
-body.drawer-closed #side { position: absolute; top: 18px; right: 18px; width: 320px; max-height: calc(100% - 36px); z-index: 6; gap: 6px; overflow: visible; pointer-events: none; }
+body.drawer-closed #side { position: absolute; top: 18px; right: 18px; width: 352px; max-height: calc(100% - 36px); z-index: 6; gap: 6px; overflow: visible; pointer-events: none; }
 body.drawer-closed #side > * { pointer-events: auto; }
 body.drawer-closed #side > section:not(#side-dog) { display: none; }
 body.drawer-closed #side-dog { background: none; border-color: transparent; pointer-events: none; }
@@ -203,14 +204,14 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #app { padding: 6px; gap: 8px; }
   #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); }
   #center-stack button, #cam-group button { background: rgba(20, 26, 31, 0.42); }
-  body.drawer-closed #side { top: 6px; right: 6px; width: 186px; max-height: calc(100% - 12px); }
+  body.drawer-closed #side { top: 6px; right: 6px; width: 204.6px; max-height: calc(100% - 12px); }
   body.drawer-closed #side-dog { padding: 0; background: none; border: none; pointer-events: none; }
-  #controls .pad { --pad-row: 30px; gap: 3px; }
-  #controls button { font-size: 9px; height: 30px; padding: 1px 2px; border-radius: 15px; }
+  #controls .pad { --pad-row: 33px; gap: 3px; }
+  #controls button { font-size: 9.9px; height: 33px; padding: 1px 2px; border-radius: 16.5px; }
   #controls { --pad-g: 3px; }
   #controls button kbd, #nip-btn kbd, #take-this-btn kbd, #turn-btn kbd, #leave-it-btn kbd, #take-these-btn kbd, #take-those-btn kbd, #get-in-btn kbd, #leave-these-btn kbd, #cam-hint { display: none; }
-  #controls .pressure { gap: 3px; } #controls .pressure i { width: 13px; height: 13px; }
-  #nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn { font-size: 13px; border-radius: 14px; } /* one size for every special button (owner 2026-11-21) */
+  #controls .pressure { gap: 3px; } #controls .pressure i { width: 14.3px; height: 14.3px; }
+  #nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn { font-size: 14.3px; border-radius: 15.4px; } /* one size for every special button (owner 2026-11-21) */
   #stress { width: 100px; font-size: 10px; }
 }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
@@ -218,7 +219,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
    The command pad sits a little in from the top and the far edge: flush against them its top row is in the screen's edge-swipe strip and rounded corner, and cannot be hit. */
 html.installed :is(#cam-group, #center-stack, #side, #start-menu > *, #install-pop .box, #diag-pop .box) { zoom: var(--ui-zoom, 1); }
-html.installed :is(#nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn) { font-size: calc(19px * var(--ui-zoom, 1)); }
+html.installed :is(#nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn) { font-size: calc(20.9px * var(--ui-zoom, 1)); }
 /* How much of the safe area is kept clear: part of it in a browser tab (the long-standing look there); all of it in the installed app, where the page runs edge to edge under the island. */
 html { --il: 0px; --ir: 0px; --island-k: 0.45; }
 html.installed { --island-k: 1; }
