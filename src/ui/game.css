@@ -13,7 +13,7 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 
 /* CENTRE STACK — settings, then two rows of buttons beside the camera buttons (see below): the icons, and new / demo / controls under them.
    Every button here and the camera buttons are a tenth larger than they were (owner 2026-11-21, the second time): 68 x 24 at 12px became 74.8 x 26.4 at 13.2px */
-#stage { --cs-w: 74.8px; --cs-h: 26.4px; --cs-f: 13.2px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
+#stage { --cs-w: 74.8px; --cs-h: 26.4px; --cs-f: 13.2px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs-shift: 0px; --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
 #center-stack { position: absolute; top: var(--cs-top); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--cs-g); pointer-events: none; }
 #cam-bar, #cam-group, #center-stack .aux, #center-stack .top, #center-stack .sys { display: flex; gap: var(--cs-g); }
 #cam-bar:empty { display: none; }
@@ -30,8 +30,9 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 /* every view (owner 2026-11-20: first top view, then orbit and the rest the same): at the left of the stage, beside the camera buttons.
    The stack's two rows (app.ts moves them into #cam-bar): the icons on the camera buttons' line, new / demo / controls under them,
    spread so the row's two ends meet the icon row's (owner 2026-11-21) */
-#center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); transform: none; }
-#cam-bar { flex-direction: column; align-items: stretch; }
+#center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg) + var(--cs-shift)); transform: none; }
+/* the rows start where the stack does, whatever else is in it: a banner wider than them used to push them along (the stack centres its children) */
+#cam-bar { flex-direction: column; align-items: stretch; align-self: flex-start; }
 #center-stack .aux { justify-content: space-between; }
 /* a phone has less room before the pad: on the narrow ones the pad's name gives way */
 @media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
@@ -202,7 +203,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
 /* phone landscape — the same layout; only the sizes shrink and the chrome goes see-through */
 @media (pointer: coarse) and (max-height: 600px) {
   #app { padding: 6px; gap: 8px; }
-  #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); }
+  #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); --cs-shift: 50px; } /* --cs-shift: the two rows stand off the camera buttons, and the score sits in the gap (owner 2026-11-21) */
   #center-stack button, #cam-group button { background: rgba(20, 26, 31, 0.42); }
   body.drawer-closed #side { top: 6px; right: 6px; width: 204.6px; max-height: calc(100% - 12px); }
   body.drawer-closed #side-dog { padding: 0; background: none; border: none; pointer-events: none; }
@@ -214,6 +215,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn { font-size: 14.3px; border-radius: 15.4px; } /* one size for every special button (owner 2026-11-21) */
   #stress { width: 100px; font-size: 10px; }
 }
+@media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) { #stage { --cs-shift: 30px; } } /* the narrow ones: less of a gap, or the rows reach the pad */
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
 /* THE INSTALLED APP (html.installed, set in src/ui/mobile.ts).
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
@@ -328,7 +330,8 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-panel .item .rare { color: #9fd0ff; } #score-panel .item .legendary { color: #ffd24a; }
 #score-panel .empty { color: #7b8894; padding: 8px 0; }
 @media (pointer: coarse) and (max-height: 600px) {
-  #score-hud { padding: 0; min-width: 110px; font-size: 10px; }
+  /* straight under the camera buttons, beside the rows rather than under them (owner 2026-11-21); the installed app draws those buttons zoomed */
+  #score-hud { padding: 0; min-width: 110px; font-size: 10px; top: calc((var(--cs-top) + var(--cs2-h) + var(--cs-p) * 2 + 3px) * var(--ui-zoom, 1)); }
   body[data-cam="top"] #score-hud { bottom: calc(42px + 20%); }
   #score-hud .pts { font-size: 20px; } #score-hud .mult { font-size: 14px; }
   #score-hud .bar { height: 3px; margin: 3px 0 4px; }
@@ -589,7 +592,8 @@ body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center
 body.pad-left #app { flex-direction: row-reverse; }
 body.pad-left.drawer-closed #side { right: auto; left: calc(max(10px, var(--il)) + 8px); }
 body.pad-left #cam-group { left: auto; right: var(--cs-left); }
-body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); }
+body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg) + var(--cs-shift)); }
+body.pad-left #cam-bar { align-self: flex-end; }
 body.pad-left #pad-name { left: auto; right: 100%; margin-left: 0; margin-right: 6px; }
 body.pad-left #score-hud { left: auto; right: 8px; }
 body.pad-left #score-feed { left: auto; right: 12px; text-align: right; }
