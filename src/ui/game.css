@@ -11,25 +11,28 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #side section { flex: 0 0 auto; background: rgba(10, 13, 16, 0.55); border: 1px solid #2c353d; border-radius: 4px; padding: 8px; box-sizing: border-box; }
 #side section[hidden] { display: none; }
 
-/* CENTRE STACK — settings, then one line of buttons beside the camera buttons (see below), every button one size */
-#stage { --cs-w: 68px; --cs-h: 24px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
+/* CENTRE STACK — settings, then two rows of buttons beside the camera buttons (see below): the icons, and new / demo / controls under them.
+   Every button here and the camera buttons are a tenth larger than they were (owner 2026-11-21, the second time): 68 x 24 at 12px became 74.8 x 26.4 at 13.2px */
+#stage { --cs-w: 74.8px; --cs-h: 26.4px; --cs-f: 13.2px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
 #center-stack { position: absolute; top: var(--cs-top); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--cs-g); pointer-events: none; }
 #cam-bar, #cam-group, #center-stack .aux, #center-stack .top, #center-stack .sys { display: flex; gap: var(--cs-g); }
 #cam-bar:empty { display: none; }
 /* the camera buttons: the stage's top left in every view, above the score (owner 2026-11-20) */
 #cam-group { position: absolute; top: calc(var(--cs-top) + (var(--cs2-h) - var(--cs-h)) / 2); left: var(--cs-left); z-index: 5; }
-#center-stack button, #cam-group button { box-sizing: border-box; width: var(--cs-w); height: var(--cs-h); padding: 0; font: inherit; font-size: 12px; color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+#center-stack button, #cam-group button { box-sizing: border-box; width: var(--cs-w); height: var(--cs-h); padding: 0; font: inherit; font-size: var(--cs-f); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 #center-stack button:hover, #cam-group button:hover { background: rgba(44, 53, 61, 0.85); }
 #center-stack button.active, #cam-group button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 /* the secondary buttons (everything in the stack) are a tenth larger than the camera buttons (owner 2026-11-21); the camera buttons sit centred on their line */
-#center-stack button { width: var(--cs2-w); height: var(--cs2-h); font-size: calc(12px * var(--cs2)); }
+#center-stack button { width: var(--cs2-w); height: var(--cs2-h); font-size: calc(var(--cs-f) * var(--cs2)); }
 /* button groups (owner 2026-11-20): each group of the stack sits on a faint plate of its own, in every view */
 #center-stack .top, #center-stack .aux, #cam-group, #center-stack .sys { padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 #center-stack .aux:empty { display: none; }
-/* every view (owner 2026-11-20: first top view, then orbit and the rest the same): one line at the left of the stage.
-   The stack's two rows (app.ts moves them into #cam-bar) carry on from the camera buttons */
+/* every view (owner 2026-11-20: first top view, then orbit and the rest the same): at the left of the stage, beside the camera buttons.
+   The stack's two rows (app.ts moves them into #cam-bar): the icons on the camera buttons' line, new / demo / controls under them,
+   spread so the row's two ends meet the icon row's (owner 2026-11-21) */
 #center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); transform: none; }
-#cam-bar { gap: var(--cs-gg); }
+#cam-bar { flex-direction: column; align-items: stretch; }
+#center-stack .aux { justify-content: space-between; }
 /* a phone has less room before the pad: on the narrow ones the pad's name gives way */
 @media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
   #stage { --cs-left: 3px; }
@@ -68,7 +71,7 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 #hud { white-space: pre; font-size: 12px; color: #9fb0c0; border-top: 1px solid #232b32; padding-top: 6px; }
 #assault-status { padding: 6px 8px; font-size: 12px; color: #e0a98a; white-space: pre-line; }
 
-/* THE DOG PAD */
+/* THE COMMAND PAD */
 #controls { --pad-g: 6px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pad-g); }
 #controls > button[data-cmd="that_ll_do"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3 * 2 + var(--pad-g)); border-color: #6b4a3a; color: #f0c9b0; }
@@ -198,9 +201,8 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
 /* phone landscape — the same layout; only the sizes shrink and the chrome goes see-through */
 @media (pointer: coarse) and (max-height: 600px) {
   #app { padding: 6px; gap: 8px; }
-  #stage { --cs-w: 48px; --cs-h: 18px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); }
-  #center-stack button, #cam-group button { font-size: 9px; background: rgba(20, 26, 31, 0.42); }
-  #center-stack button { font-size: calc(9px * var(--cs2)); }
+  #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); }
+  #center-stack button, #cam-group button { background: rgba(20, 26, 31, 0.42); }
   body.drawer-closed #side { top: 6px; right: 6px; width: 186px; max-height: calc(100% - 12px); }
   body.drawer-closed #side-dog { padding: 0; background: none; border: none; pointer-events: none; }
   #controls .pad { --pad-row: 30px; gap: 3px; }
@@ -214,7 +216,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
 /* THE INSTALLED APP (html.installed, set in src/ui/mobile.ts).
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
-   The dog pad sits a little in from the top and the far edge: flush against them its top row is in the screen's edge-swipe strip and rounded corner, and cannot be hit. */
+   The command pad sits a little in from the top and the far edge: flush against them its top row is in the screen's edge-swipe strip and rounded corner, and cannot be hit. */
 html.installed :is(#cam-group, #center-stack, #side, #start-menu > *, #install-pop .box, #diag-pop .box) { zoom: var(--ui-zoom, 1); }
 html.installed :is(#nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn) { font-size: calc(19px * var(--ui-zoom, 1)); }
 /* How much of the safe area is kept clear: part of it in a browser tab (the long-standing look there); all of it in the installed app, where the page runs edge to edge under the island. */
@@ -231,7 +233,7 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir)); max-height: calc(100% - 24px); }
 
 /* ---- lib/sheep-score-ui.js ---- */
-#score-hud { position: absolute; top: calc(var(--cs-top) + var(--cs2-h) + var(--cs-p) * 2 + 6px); left: 8px; z-index: 6; pointer-events: none; min-width: 190px; max-width: 46%; padding: 6px 12px 8px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); color: #fff; font: 600 13px/1.25 ui-monospace, Menlo, monospace; }
+#score-hud { position: absolute; top: calc(var(--cs-top) + (var(--cs2-h) + var(--cs-p) * 2) * 2 + var(--cs-g) + 6px); left: 8px; z-index: 6; pointer-events: none; min-width: 190px; max-width: 46%; padding: 6px 12px 8px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); color: #fff; font: 600 13px/1.25 ui-monospace, Menlo, monospace; }
 #score-hud .top { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
 #score-hud .pts { font-size: 40px; font-weight: 800; line-height: 1; color: #7fd79a; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 #score-hud .mult { font-size: 24px; font-weight: 800; color: #cdd6df; }
@@ -587,7 +589,6 @@ body.pad-left #app { flex-direction: row-reverse; }
 body.pad-left.drawer-closed #side { right: auto; left: calc(max(10px, var(--il)) + 8px); }
 body.pad-left #cam-group { left: auto; right: var(--cs-left); }
 body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); }
-body.pad-left #cam-bar { flex-direction: row-reverse; }
 body.pad-left #pad-name { left: auto; right: 100%; margin-left: 0; margin-right: 6px; }
 body.pad-left #score-hud { left: auto; right: 8px; }
 body.pad-left #score-feed { left: auto; right: 12px; text-align: right; }

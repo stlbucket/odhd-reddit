@@ -24,7 +24,7 @@ import { HANDLER_HEIGHT } from '../game/view/models';
 import { openSheepGuide } from './sheep-guide';
 
 /**
- * The page around the canvas (web/sheep/3d*.html §3 INPUT + the HUD bits of §2): the dog pad
+ * The page around the canvas (web/sheep/3d*.html §3 INPUT + the HUD bits of §2): the command pad
  * (buttons and keys), heel nip, battle stations (assault), pause, the centre stack (settings
  * drawer, capture, reseed, mute, settings, demo, the cameras, overlays), the drawer (seed,
  * reset, layout, debug HUD, herd and obstacle sliders, the assault's status), the flock-stress
@@ -51,7 +51,7 @@ export class App {
   readonly demo: DemoUI;
   /** The game's sound (src/game/audio/): Jason's prototype rules. */
   readonly sound: SheepAudio;
-  /** The gear's popup and the speaker button: sound, the dog pad, graphics, the phone's full screen and vibration. */
+  /** The gear's popup and the speaker button: sound, the command pad, graphics, the phone's full screen and vibration. */
   readonly settings: SettingsUI;
   private readonly camButtons: HTMLButtonElement[];
   private readonly s: Session;
@@ -238,8 +238,8 @@ export class App {
       doc.body.dataset.cam = mode;
     });
     // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
-    // the stack are one line beside them (icons, then demo / controls) in every view too (owner
-    // 2026-11-20: top view first, then orbit the same; game.css)
+    // the stack sit beside them in every view too: the icons, and new / demo / controls under them (owner
+    // 2026-11-20: top view first, then orbit the same; 2026-11-21: two rows, not one line; game.css)
     $(doc, 'cam-bar').append(...[doc.querySelector('#center-stack .sys'), doc.querySelector('#center-stack .aux')].filter((el): el is Element => !!el));
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {

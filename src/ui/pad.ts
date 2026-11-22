@@ -7,7 +7,7 @@ const PAD_KEY = 'sheep.pad.v1';
 const USED = 'sheep.controlsUsed.v1';
 
 /**
- * The dog pad's look (web/sheep/lib/sheep-pad-ui.js):
+ * The command pad's look (web/sheep/lib/sheep-pad-ui.js):
  *  1 the button for the command the dog is ON is filled solid green (CSS; `.active` is toggled per frame)
  *  2 every command GIVEN — pad, key or demo — flashes its name under the camera row
  *  3 a row of icon buttons under the camera row: home (the start menu), pause, and scoring, which
@@ -157,7 +157,7 @@ export class PadUI {
     btn.id = 'controls-btn';
     btn.type = 'button';
     btn.textContent = 'controls';
-    btn.title = 'choose the dog pad (arcade or shepherd) and see what every command does';
+    btn.title = 'choose the command pad (arcade or shepherd) and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
@@ -172,7 +172,7 @@ export class PadUI {
     this.controlsBtn = btn;
     const label = this.doc.createElement('span');
     label.id = 'pad-name';
-    label.title = 'the dog pad in use';
+    label.title = 'the command pad in use';
     label.textContent = PADS[this.id].title.toLowerCase();
     aux.appendChild(label);
     this.padLabel = label;

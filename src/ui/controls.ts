@@ -2,7 +2,7 @@ import { displayCommand } from '../game/session';
 import { litButtons } from './format';
 
 /**
- * The two dog pads (owner 2026-11-20) and what the controls popup says about every button.
+ * The two command pads (owner 2026-11-20) and what the controls popup says about every button.
  *   arcade    the three rows of three the game always had: each button is one fixed command
  *   shepherd  the traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank the
  *             dog is on, plus steady, stand, get out, get back and look back. Its second row is the

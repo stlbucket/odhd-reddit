@@ -5,7 +5,7 @@ import type { KV } from './records';
 /**
  * The player's settings (owner 2026-11-20): the gear button's popup and the speaker button beside
  * it. Sound (one volume for everything, the shepherd's voice and the field's sounds apart, mute),
- * the dog pad (which one, and which side of the screen it sits on), graphics quality and, on
+ * the command pad (which one, and which side of the screen it sits on), graphics quality and, on
  * phones, full screen and vibration. All of it is kept in localStorage, so the game starts as it
  * was left; the pad in use is kept by the pad itself (pad.ts). The dev drawer (`?dev-mode=1`) is a
  * different thing: seed, HUD and course sliders.
@@ -86,7 +86,7 @@ export function levelsOf(prefs: Prefs): { master: number; voice: number; effects
 export interface SettingsHost {
   setLevels(levels: { master: number; voice: number; effects: number }): void;
   setQuality(quality: Quality): void;
-  /** The dog pad in use. */
+  /** The command pad in use. */
   pad(): PadId;
   setPad(id: PadId): void;
 }
@@ -245,7 +245,7 @@ export class SettingsUI {
       '<h3>Sound</h3>' +
       SLIDERS.map((s) => `<label class="line" title="${esc(s.title)}"><span>${s.label}</span><input type="range" min="0" max="100" step="1" data-vol="${s.key}" aria-label="${s.label}" /><span class="out"></span></label>`).join('') +
       check('muted', 'mute', '<kbd>M</kbd> or the speaker button') +
-      '<h3>Dog pad</h3>' +
+      '<h3>Command pad</h3>' +
       `<div class="line"><span>pad</span>${seg('pad', (Object.keys(PADS) as PadId[]).map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
       `<div class="line"><span>side</span>${seg('side', [['left', 'left'], ['right', 'right']])}</div>` +
       '<h3>Graphics</h3>' +
