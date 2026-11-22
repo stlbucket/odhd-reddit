@@ -34,10 +34,16 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 /* the rows start where the stack does, whatever else is in it: a banner wider than them used to push them along (the stack centres its children) */
 #cam-bar { flex-direction: column; align-items: stretch; align-self: flex-start; }
 #center-stack .aux { justify-content: space-between; }
-/* a phone has less room before the pad: on the narrow ones the pad's name gives way */
+/* top view: one line across the top, new / demo / controls after the icons, so nothing hangs over the field (owner 2026-11-22).
+   The score is lower right in this view, so the rows need no gap for it after the camera buttons */
+body[data-cam="top"] #stage { --cs-shift: 0px; }
+body[data-cam="top"] #cam-bar { flex-direction: row; align-items: flex-start; gap: var(--cs-gg); }
+body.pad-left[data-cam="top"] #cam-bar { flex-direction: row-reverse; }
+/* a phone has less room before the pad: on the narrow ones the pad's name gives way, and top view keeps its two rows (one line would reach the pad) */
 @media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
   #stage { --cs-left: 3px; }
   #pad-name { display: none; }
+  body[data-cam="top"] #cam-bar, body.pad-left[data-cam="top"] #cam-bar { flex-direction: column; align-items: stretch; gap: var(--cs-g); }
 }
 /* …and the score sits lower right, off the field (which the camera puts at the left), a fifth of the stage above the
    stress bar: the per-sheep scores run in a column under it and need that room to be read (owner 2026-11-20) */
