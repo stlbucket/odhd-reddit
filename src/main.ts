@@ -10,6 +10,7 @@ import './ui/game.css';
 import { installDiag } from './ui/diag';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
+import { detectPlatform, isUpright } from './ui/platform';
 import { QUALITY, type Quality } from './ui/settings';
 
 /**
@@ -34,10 +35,15 @@ async function start(): Promise<void> {
   const mode = urlMode ?? 'pasture';
   const coarse = matchMedia('(pointer: coarse)').matches;
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
+  // Reddit's app holds the page upright, and so may a phone: the upright layout and field (src/ui/platform.ts, game.css `html.upright`)
+  const platform = detectPlatform(location.search, location.hostname);
+  const upright = isUpright(platform, (q) => matchMedia(q).matches);
+  document.documentElement.classList.toggle('reddit', platform === 'reddit');
+  document.documentElement.classList.toggle('upright', upright);
   installMobile(document);
   installPrompt(document);
   installDiag(document);
-  console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
+  console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} platform=${platform} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.high.pixelRatio)); // the settings' quality sets it again below
@@ -51,7 +57,7 @@ async function start(): Promise<void> {
   const loaders = createLoaders(renderer);
   const [models, audio] = await Promise.all([loadModels(loaders, renderer), loadSound()]);
   const [w, h] = size();
-  const game = new Game({ mode, seed, models, dom: canvas, aspect: w / h, coarse });
+  const game = new Game({ mode, seed, models, dom: canvas, aspect: w / h, coarse, upright });
   const render = () => renderer.render(game.view.scene, game.view.camera);
   const resize = () => {
     const [sw, sh] = size();

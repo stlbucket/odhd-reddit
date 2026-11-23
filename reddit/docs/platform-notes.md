@@ -105,9 +105,22 @@ claude mcp add devvit -- npx -y @devvit/mcp
 | Honour deletions: remove stored user content when the user deletes it on Reddit | devvit_rules, redis |
 | No gambling or other regulated-industry mechanics | devvit_rules |
 
+## Verified on a phone (Spike C, 2026-11-23)
+
+Measured with the probe page of the Devvit app (now `reddit/app`, Devvit 0.15.4) in the Reddit app on an iPhone, iOS 18.7. Android and mobile web are not tested yet.
+
+- **Expanded mode does not rotate.** Turning the phone sideways (rotation lock off) leaves the webview in portrait: no resize, no orientation event. The plan's portrait-first assumption stands.
+- **Expanded mode is not full screen.** The page gets 420 × 672 CSS px of a 420 × 912 screen (74%). Reddit keeps its header (close, title, menu) above and its vote / comment bar below.
+- **No Fullscreen API and no orientation lock.** `document.fullscreenEnabled` and `screen.orientation.lock` are both undefined, so the page cannot go full screen or force landscape. The SDK has no setting for either (`requestExpandedMode` takes only a title).
+- **Safe-area insets are all 0.** Reddit's own chrome covers the notch and home indicator.
+- **The page is the top-level document of the webview**, not in an iframe.
+- **A CSS-rotated landscape works as a fallback:** the page drawn turned 90° gives a 672 × 420 (16:10) play area with the phone held sideways. Reddit's bars then sit at the left and right, also sideways.
+- **The game's own build runs there unchanged:** WebGL, the wasm decoders and the assets all load from a 14 MB client upload, with no inline script. Sound is not confirmed yet.
+- **What the game does about it:** it lays itself out upright (`src/ui/platform.ts`, `docs/decisions.md` 2026-11-23). The hand-off page adds `?platform=reddit`; detecting Reddit from the web view's host name (`*.devvit.net`) is in the code but not verified.
+
 ## Not verified
 
-- Whether the Reddit mobile apps let an expanded webview rotate to landscape. The docs only say expanded mode is full screen on mobile; the plan assumes portrait must work.
+- Whether the Android Reddit app or mobile web behave differently from the iPhone results above.
 - The client asset size limit for an upload (no number found in the docs export). The game is about 0.5 MB of our own script plus three.js, so this is unlikely to matter.
 - Whether inline `<script>` blocks are permitted by the webview CSP. The docs' own preview example uses an external `preview.js`; the plan bundles everything into files and uses no inline script.
 - Whether Journeys events are live for unpublished hackathon apps (see [contest.md](contest.md)).

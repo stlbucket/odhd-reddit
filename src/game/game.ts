@@ -13,8 +13,8 @@ export class Game {
   readonly session: Session;
   readonly view: View;
 
-  constructor(opts: { mode: Mode; seed: number; models: Models; dom: HTMLElement; aspect: number; coarse: boolean }) {
-    this.session = new Session(opts.mode, opts.seed);
+  constructor(opts: { mode: Mode; seed: number; models: Models; dom: HTMLElement; aspect: number; coarse: boolean; upright?: boolean }) {
+    this.session = new Session(opts.mode, opts.seed, opts.upright ?? false);
     this.view = new View(opts.models, this.session, opts.dom, opts.aspect, opts.coarse);
     this.view.update(0, 0);
   }

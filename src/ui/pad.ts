@@ -339,8 +339,12 @@ export class PadUI {
     const h = Math.round((cell.height * 2 + gapY) * SPECIAL_SCALE);
     const gap = Math.max(gapX, SPECIAL_GAP);
     const out = slot * (w + gap); // how far out from the grid this slot starts
-    const x = Math.round(padLeft ? grid.right + gap + out : grid.left - gap - w - out);
-    const y = Math.round(grid.bottom - h);
+    // the upright page (game.css `html.upright`): the pad fills the width of the page, so the specials go in a row
+    // under it, along the top of the pasture, from the left
+    const upright = this.doc.documentElement.classList.contains('upright');
+    const under = upright ? (this.doc.getElementById('stage')?.getBoundingClientRect().top ?? grid.bottom) + 8 : 0;
+    const x = Math.round(upright ? grid.left + out : padLeft ? grid.right + gap + out : grid.left - gap - w - out);
+    const y = Math.round(upright ? under : grid.bottom - h);
     const at = `${x},${y},${w},${h}`;
     if (at === this.placed.get(btn)) return;
     this.placed.set(btn, at);

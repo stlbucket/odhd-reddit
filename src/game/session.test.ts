@@ -211,3 +211,42 @@ describe('view maths', () => {
     expect(outlinePoints([{ x: 5, y: 5 }], 3)).toHaveLength(33);
   });
 });
+
+describe('the upright field (Reddit)', () => {
+  const gate = (s: Session) => (s.sim as unknown as { gate: { side: number } }).gate;
+
+  it('is taller than wide and keeps its size through a new mode, a new seed and a restart; the small-field games scale it', () => {
+    const s = new Session('pasture', 3, true);
+    expect([s.params.canvasW, s.params.canvasH]).toEqual([790, 850]);
+    s.setMode('competition', 9);
+    s.setSeed(12);
+    s.restart();
+    expect([s.params.canvasW, s.params.canvasH]).toEqual([790, 850]);
+    s.setMode('golden', 4);
+    expect([s.params.canvasW, s.params.canvasH]).toEqual([550, 600]);
+  });
+
+  it('puts the gate on any side, as the pasture does', () => {
+    const sides = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) sides.add(gate(new Session('pasture', seed, true)).side);
+    expect([...sides].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('runs: the dog and every sheep stay finite, the same for the same seed', () => {
+    for (const mode of ['pasture', 'competition'] as const) {
+      const a = new Session(mode, 21, true);
+      const b = new Session(mode, 21, true);
+      a.issue('come_by');
+      b.issue('come_by');
+      a.runTicks(400);
+      b.runTicks(400);
+      expect(JSON.stringify(a.bodies())).toBe(JSON.stringify(b.bodies()));
+      for (const body of a.bodies()) expect(Number.isFinite(body.position[0]) && Number.isFinite(body.position[2])).toBe(true);
+    }
+  }, 30_000);
+
+  it('leaves the landscape game exactly as it was', () => {
+    const s = new Session('pasture', 42);
+    expect([s.params.canvasW, s.params.canvasH]).toEqual([1120, 720]);
+  });
+});

@@ -77,14 +77,37 @@ export function duelPose(duel: Duel, side: number, fovDeg: number, aspect: numbe
 const V3 = THREE.Vector3;
 
 /**
- * The default orbit pose: a raised view from the south (north at the top, east on the right),
- * 29° down, the near fence filling ~94 % of the view width (owner 2026-11-18). Pure, so it is tested.
+ * The landscape page's orbit framing (owner 2026-11-23, measured off his screenshot): 31.4° down, the near fence
+ * across `fill` of the view's width and `nearY` of the way from the middle of the view down to its foot; a field
+ * too deep for that is stood back from until its far fence is no higher than `farY` of the way up.
  */
-export function homePose(canvasW: number, canvasH: number, fovDeg: number, aspect: number): { pos: [number, number, number]; target: [number, number, number] } {
+const HOME = { pitch: (31.4 * Math.PI) / 180, fill: 0.93, nearY: 0.74, farY: 0.62, inset: 56 };
+
+/**
+ * The default orbit pose: a raised view from the south (north at the top, east on the right). On a landscape view
+ * it is the close framing above (HOME), worked out from the fenced pasture (the field less `inset`, the sim's
+ * fenceInset, on every side). On an upright view it is the older, further one: 29° down, the near fence filling
+ * ~94 % of the view width (owner 2026-11-18). Pure, so it is tested.
+ */
+export function homePose(canvasW: number, canvasH: number, fovDeg: number, aspect: number, inset = HOME.inset): { pos: [number, number, number]; target: [number, number, number] } {
   const cx = canvasW / 2;
   const cz = canvasH / 2;
-  const pitch = (29 * Math.PI) / 180;
   const tanH = Math.tan(((fovDeg / 2) * Math.PI) / 180);
+  if (aspect >= 1) {
+    const s = Math.sin(HOME.pitch);
+    const c = Math.cos(HOME.pitch);
+    const w = Math.max(1, canvasW - inset * 2); // the near fence
+    const depth = Math.max(1, canvasH - inset * 2); // near fence to far fence
+    const kn = HOME.nearY * tanH;
+    const kf = HOME.farY * tanH;
+    // how far down the camera's axis the near fence is: far enough for its width, and for the far fence to be in view
+    const zn = Math.max(w / (2 * HOME.fill * tanH * aspect), (depth * (s - kf * c)) / (kn + kf));
+    const h = zn * (s + kn * c); // the camera's height…
+    const back = zn * (c - kn * s); // …and how far south of the near fence it stands
+    const z = canvasH - inset + back;
+    return { pos: [cx, h, z], target: [cx, 0, z - (h * c) / s] };
+  }
+  const pitch = (29 * Math.PI) / 180;
   const dH = canvasH * 1.147;
   const dW = (canvasW * 0.45) / (tanH * Math.max(aspect, 0.5) * 0.94) + canvasH * 0.38 * Math.cos(pitch);
   const d = Math.max(dH, dW);
@@ -105,6 +128,13 @@ export class CameraRig {
   private readonly duel = { on: false, live: false, k: 0, side: 1, pos: new V3(), look: new V3(), fromPos: new V3(), fromLook: new V3() };
   private readonly up = new V3();
   private readonly listeners: ((mode: CamMode) => void)[] = [];
+  /**
+   * The upright page (Reddit): the top view fits the field to the canvas with next to no margin and centred, so the
+   * pasture takes all the room there is (the buttons are outside the canvas there). false: the landscape framing.
+   */
+  fill = false;
+  /** Pixels at the left of the canvas the top view keeps the field clear of: the landscape page's column of buttons (app.ts `topColumn`). 0: none. */
+  topLeft = 0;
 
   constructor(
     readonly camera: THREE.PerspectiveCamera,
@@ -274,14 +304,22 @@ export class CameraRig {
     if (this.mode === 'top') {
       const bb = bounds;
       const tanH = Math.tan(((cam.fov / 2) * Math.PI) / 180);
-      const h = Math.max((bb.y1 - bb.y0) / 2 / tanH, (bb.x1 - bb.x0) / 2 / (tanH * cam.aspect)) * 1.1; // margin clears the camera bar
+      const px = this.controls.domElement?.clientHeight ?? 0;
+      const free = this.fill;
+      const pw = this.controls.domElement?.clientWidth ?? 0;
+      const wide = pw > this.topLeft * 2 ? (pw - this.topLeft) / pw : 1; // the share of the width right of the buttons' column
+      const h = free
+        ? Math.max((bb.y1 - bb.y0) / 2 / tanH, (bb.x1 - bb.x0) / 2 / (tanH * cam.aspect)) * 1.01
+        : Math.max((bb.y1 - bb.y0) / 2 / tanH, (bb.x1 - bb.x0) / 2 / (tanH * cam.aspect * wide)) * 1.1; // margin clears the camera bar
       // the field sits at the LEFT of the screen (owner 2026-11-20), with the margin it has top and bottom:
       // the pad and the score (bottom right in this view) get whatever width a wide screen has to spare
       const gap = h * tanH - (bb.y1 - bb.y0) / 2;
-      const cx = (bb.x0 + bb.x1) / 2 + Math.max(0, h * tanH * cam.aspect - (bb.x1 - bb.x0) / 2 - gap);
-      // and a few pixels LOWER than centred, for room under the button row (owner 2026-11-20)
-      const px = this.controls.domElement?.clientHeight ?? 0;
-      const cz = (bb.y0 + bb.y1) / 2 - (px > 0 ? (TOP_DROP_PX * 2 * h * tanH) / px : 0);
+      // …and clear of the column of buttons down the left edge, where there is one (owner 2026-11-23)
+      const left = Math.max(gap, pw > 0 ? ((this.topLeft + 8) * 2 * h * tanH * cam.aspect) / pw : 0);
+      const cx = (bb.x0 + bb.x1) / 2 + (free ? 0 : Math.max(0, h * tanH * cam.aspect - (bb.x1 - bb.x0) / 2 - left));
+      // and a few pixels LOWER than centred, for room under the button row (owner 2026-11-20); not on the upright page
+      const drop = free ? 0 : TOP_DROP_PX;
+      const cz = (bb.y0 + bb.y1) / 2 - (px > 0 ? (drop * 2 * h * tanH) / px : 0);
       up.set(0, 0, -1);
       this.at.set(cx, h, cz);
       this.look.set(cx, 0, cz);

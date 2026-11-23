@@ -39,7 +39,7 @@ interface SheepRS {
   graze: number;
   roll: number;
   seed: number;
-  slot: { x: number; y: number; face: number } | null;
+  slot: { x: number; y: number; face: number; gone?: boolean } | null;
   x: number;
   y: number;
 }
@@ -51,6 +51,7 @@ const C_DOWN = new THREE.Color(0x7a1f1f);
 const C_CHAR = new THREE.Color(0x2b2622);
 const REAR_UP = 0.95; // rad — how far back a stomping ram tips
 const HOP_UP = 3.2; // model units — the top of his jump
+const ROAD_WALK = 60; // px/s — off down the road (course.ts `road`), a brisker walk: it is a long way
 const PEN_WALK = 26; // px/s — the render-only stroll from the settle line to a paddock slot
 
 export class Flock {
@@ -122,7 +123,8 @@ export class Flock {
           const dy = st.slot.y - st.y;
           const d = Math.hypot(dx, dy);
           if (d > 0.8) {
-            const v = Math.min(PEN_WALK * dt, d);
+            const walk = st.slot.gone ? ROAD_WALK : PEN_WALK;
+            const v = Math.min(walk * dt, d);
             st.x += (dx / d) * v;
             st.y += (dy / d) * v;
             speed = PEN_WALK;
@@ -130,6 +132,7 @@ export class Flock {
           } else {
             speed = 0;
             face = st.slot.face;
+            if (st.slot.gone) scale.set(0, 0, 0); // off down the road (course.ts `road`): not drawn any more
           }
           x = st.x;
           y = st.y;

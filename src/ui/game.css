@@ -46,6 +46,20 @@ body.pad-left[data-cam="top"] #cam-bar { flex-direction: row-reverse; }
   #pad-name { display: none; }
   body[data-cam="top"] #cam-bar, body.pad-left[data-cam="top"] #cam-bar { flex-direction: column; align-items: stretch; gap: var(--cs-g); }
 }
+/* top view on the landscape page (owner 2026-11-23): every control in one column down the left edge, so nothing lies
+   over the field, which the camera moves right to clear it (app.ts `topColumn`, camera.ts `topLeft`). The camera
+   buttons on top, then the icons two to a row, then new / demo / controls. Not with the pad on the left (the page
+   is mirrored then and keeps its line across the top) and not on the upright page (its foot bar). */
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-group { top: var(--cs-top); flex-direction: column; border-radius: 14px; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-group button { width: var(--cs2-w); }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack { left: var(--cs-left); top: calc(var(--cs-top) + var(--cs-h) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); align-items: flex-start; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-bar { flex-direction: column; align-items: flex-start; gap: var(--cs-gg); }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .sys { display: grid; grid-template-columns: repeat(2, 1fr); width: var(--cs2-w); border-radius: 14px; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .sys button { width: auto; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .aux { flex-direction: column; align-self: flex-start; border-radius: 14px; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #pad-name { display: none; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) :is(#cmd-flash, #score-banner) { position: absolute; left: calc(100% + 16px); top: 0; } /* beside the column, over the top of the field, as they flash */
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #score-banner { top: 50px; }
 /* …and the score sits lower right, off the field (which the camera puts at the left), a fifth of the stage above the
    stress bar: the per-sheep scores run in a column under it and need that room to be read (owner 2026-11-20) */
 body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: calc(44px + 20%); }
@@ -203,10 +217,6 @@ body.drawer-closed #controls button:hover { background: rgba(44, 53, 61, 0.7); }
 body.drawer-closed #controls button.active { background: rgba(47, 93, 58, 0.8); border-color: #4c8a5e; }
 body.drawer-closed #controls .herd, body.drawer-closed #controls .obst { display: none; }
 body.drawer-closed #stress { top: auto; bottom: 8px; }
-#rotate-overlay { display: none; position: fixed; inset: 0; z-index: 3000; background: #14181c; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 15px; color: #cdd6df; }
-#rotate-overlay .icon { font-size: 54px; animation: tip-over 1.4s ease-in-out infinite alternate; }
-@keyframes tip-over { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) { #rotate-overlay { display: flex; } }
 /* phone landscape — the same layout; only the sizes shrink and the chrome goes see-through */
 @media (pointer: coarse) and (max-height: 600px) {
   #app { padding: 6px; gap: 8px; }
@@ -612,3 +622,44 @@ body.pad-left #cam-hint { left: auto; right: 8px; }
   body.pad-left #pad-name { margin-right: 4px; }
 }
 html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }
+
+/* ---- THE UPRIGHT PAGE (html.upright, src/ui/platform.ts; app.ts `watchLayout`) ----
+   Reddit's app holds its web view upright, about 420 x 670 CSS px on a phone, and the page cannot turn it or go
+   full screen (reddit/docs/platform-notes.md); a phone held upright gets the same page anywhere else (owner
+   2026-11-23, in place of the "rotate your phone" screen). The page stacks: the pasture on top, the command pad in a
+   block under it (in thumb reach), then a bar of icon buttons. The score block, stress bar, demo, controls and home
+   are hidden for now. `:not(#_)` only adds weight, so these win over the phone, pad-left and installed rules above. */
+html.upright:not(#_) #app { flex-direction: column; gap: 0; padding: 0; --cs-w: 62px; --cs-h: 30px; --cs-f: 12px; --cs-g: 5px; --cs-p: 3px; --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
+html.upright:not(#_) #side { position: static; flex: 0 0 auto; width: auto; max-height: none; padding: 6px 8px; overflow: visible; pointer-events: auto; zoom: 1; }
+html.upright:not(#_) #side > section:not(#side-dog) { display: none; }
+html.upright:not(#_) #side-dog { padding: 0; background: none; border: none; pointer-events: auto; }
+html.upright:not(#_) #controls { --pad-g: 5px; max-width: 440px; margin: 0 auto; }
+html.upright:not(#_) #controls .pad { --pad-row: 36px; gap: 5px; }
+html.upright:not(#_) #controls button { height: 36px; padding: 2px 6px; font-size: 13px; border-radius: 18px; }
+html.upright:not(#_) #controls button kbd, html.upright:not(#_) #controls .herd, html.upright:not(#_) #controls .obst { display: none; }
+html.upright:not(#_) #controls > button[data-cmd="that_ll_do"] { margin-left: 0; margin-right: 0; } /* centred under the pad, with shedding beside it on the shepherd pad */
+html.upright:not(#_) #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3); }
+html.upright:not(#_) #stage { min-height: 0; border-width: 0 0 1px; box-shadow: none; }
+html.upright:not(#_) :is(#cam-group, #menu-btn, #score-banner, #stress, #cam-hint, #score-hud, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
+/* the foot bar, outside the pasture: one row of icon buttons. The switch between the top and orbit cameras first,
+   pause second, then overlays, the guide, mute, settings, scoring (only after its card is dismissed), and new last.
+   The two rows' own boxes are taken out of the layout so their buttons line up as one row, ordered here. */
+#foot-bar { flex: 0 0 auto; }
+html.upright:not(#_) #foot-bar { padding: 5px 8px; border-top: 1px solid #2c353d; }
+html.upright:not(#_) #center-stack { position: static; transform: none; flex-direction: row; width: 100%; }
+html.upright:not(#_) #cam-bar { flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--cs-g); padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+html.upright:not(#_) #center-stack :is(.sys, .aux) { display: contents; }
+html.upright:not(#_) #cam-bar button { flex: 1 1 0; width: auto; min-width: 0; max-width: 58px; height: 36px; }
+html.upright:not(#_) #cam-toggle { order: -2; }
+html.upright:not(#_) #pause-btn { order: -1; }
+html.upright:not(#_) #score-btn { order: 8; }
+html.upright:not(#_) #reseed-btn { order: 9; display: inline-flex; align-items: center; justify-content: center; }
+html.upright:not(#_) #reseed-btn .t, #reseed-btn .i, html:not(.upright) #cam-toggle { display: none; }
+html.upright:not(#_) #reseed-btn .i { display: block; width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
+#cam-toggle[data-mode="top"] .i-orbit, #cam-toggle:not([data-mode="top"]) .i-top { display: none; }
+/* the scoring card: the command pad makes way for it, and it fills the pasture's box without scrolling (score.ts
+   `fit` draws it smaller when it is too tall). Dismissed, the scoring button in the foot bar brings it back. */
+html.upright:not(#_) body.score-open #side { display: none; }
+html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
+/* Reddit only: no home-screen install from inside Reddit's app */
+html.reddit #start-menu #install-btn { display: none; }

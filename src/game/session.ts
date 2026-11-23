@@ -89,9 +89,17 @@ export class Session {
   private readonly simListeners: ((sim: FlockSim) => void)[] = [];
   private readonly strikeListeners: StrikeListener[] = [];
 
-  constructor(mode: Mode, seed: number) {
+  /**
+   * `upright`: the upright field (modes.ts UPRIGHT_FIELD). It is read when a course's params are made (here and in
+   * `setMode`), so setting it changes the field from the next `setMode` on, never the course being played.
+   */
+  constructor(
+    mode: Mode,
+    seed: number,
+    public upright = false,
+  ) {
     this.mode = mode;
-    this.params = modeParams(mode, seed);
+    this.params = modeParams(mode, seed, upright);
     const dt = Number(this.params.dt) || 1 / 60;
     const maxDelta = Number(this.params.maxFrameDelta) || 0.25;
     // The prototype stepped every whole tick a (clamped) frame covered: no ticks dropped.
@@ -150,7 +158,7 @@ export class Session {
   /** A fresh sim of `mode` on `seed`, tick 0 (start menu). */
   setMode(mode: Mode, seed: number): void {
     this.mode = mode;
-    this.params = modeParams(mode, seed);
+    this.params = modeParams(mode, seed, this.upright);
     this.replaceSim();
   }
 

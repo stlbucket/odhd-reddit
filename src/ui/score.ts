@@ -149,6 +149,7 @@ export class ScoreUI {
     const q = (sel: string) => this.hudEl.querySelector<HTMLElement>(sel)!;
     this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
     host.card.classList.add('score-card');
+    window.addEventListener('resize', () => this.fit());
     host.card.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-card]');
       if (!b) return this.skip(); // a click anywhere on the card skips the count-up
@@ -511,6 +512,7 @@ export class ScoreUI {
       `<button data-card="again" class="primary" title="draw a brand-new random course — new gate, flock, layout and obstacles">play again</button></div></div></div>`;
     card.classList.remove('done');
     card.style.display = 'block';
+    this.open(true);
     this.closed(false);
     this.anim = {
       lines: sc.lines,
@@ -560,6 +562,29 @@ export class ScoreUI {
     this.host.card.classList.add('done');
   }
 
+  /** The card is up: the page can make room for it (body.score-open; the upright page hides the command pad, game.css). */
+  private open(on: boolean): void {
+    document.body.classList.toggle('score-open', on);
+    this.fit();
+  }
+
+  /**
+   * The upright page (game.css `html.upright`): the card fills the pasture's box and never scrolls. When its lines are taller than the box
+   * the whole card is drawn smaller (CSS zoom), and laid out that much wider so it still spans the box.
+   */
+  fit(): void {
+    const card = this.host.card;
+    card.style.zoom = card.style.width = card.style.minHeight = '';
+    if (!document.documentElement.classList.contains('upright') || card.style.display !== 'block') return;
+    const w = this.host.stage.clientWidth;
+    const h = this.host.stage.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const z = Math.max(0.5, Math.min(1, h / card.scrollHeight));
+    card.style.zoom = String(z);
+    card.style.width = `${w / z}px`;
+    card.style.minHeight = `${h / z}px`;
+  }
+
   /** The card was dismissed with the run still finished: the page shows a `scoring` button. */
   private closed(on: boolean): void {
     document.body.classList.toggle('score-closed', on);
@@ -569,6 +594,7 @@ export class ScoreUI {
   dismiss(): void {
     this.skip();
     this.host.card.style.display = 'none';
+    this.open(false);
     this.closed(true);
   }
 
@@ -576,12 +602,14 @@ export class ScoreUI {
     if (!this.shown || !this.host.card.innerHTML) return;
     this.skip();
     this.host.card.style.display = 'block';
+    this.open(true);
     this.closed(false);
   }
 
   hide(): void {
     this.closed(false);
     this.host.card.style.display = 'none';
+    this.open(false);
     this.closePanel();
     this.anim = null;
   }

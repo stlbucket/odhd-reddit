@@ -2,7 +2,7 @@
 
 A three.js web game (WebGL, Vite + TypeScript, Rapier physics) for desktop **and** mobile browsers. Read `docs/gdd.md` (what we're building), `docs/style-guide.md` if present (how it should look) and `docs/decisions.md` (what's settled). `docs/vision/` holds the art and audio direction.
 
-This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Build). Claude Code reads it through `CLAUDE.md`, which only imports it (`@AGENTS.md`): edit this file, not that one. Skills live in `.claude/skills/` (`threejs-conventions`, `sheep-project`, `sheep`, `publish-prototype`). `.agents/skills/` is a hand-kept copy of `threejs-conventions` and `sheep-project` for harnesses that read it there: change both together.
+This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Build). Claude Code reads it through `CLAUDE.md`, which only imports it (`@AGENTS.md`): edit this file, not that one. Skills live in `.claude/skills/` (`threejs-conventions`, `sheep-project`, `sheep`, `publish-prototype`, `publish-reddit`). `.agents/skills/` is a hand-kept copy of `threejs-conventions` and `sheep-project` for harnesses that read it there: change both together.
 
 ## Layout
 - `src/main.ts`: entry: renderer, game, frame loop. `src/core/`: fixed-step loop and seeded RNG.
@@ -10,6 +10,7 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 - `src/ui/`: the page around the canvas (ported from web/sheep/3d*.html and lib/sheep-*-ui.js): `app.ts` (pad, keys, drawer, cameras, start menu), `controls.ts` (the two command pads, arcade and shepherd, and what the controls popup says about each button), `pad.ts` (lays the pad out, the controls popup), `preview.ts` (the popup's animations: a small real sim on a 2D canvas), `sheep-card.ts` (paused: click a sheep or the dog for a card of its attributes), `score.ts` + `records.ts` (HUD, pops, banners, end card, localStorage records), `settings.ts` (the gear's popup and the speaker button: volumes and mute, pad and its side, graphics quality, phone full screen and vibration; kept in localStorage), `pad.ts`, `demo.ts`, `game.css`.
 - `src/assets/`: `manifest.ts` (GENERATED from `public/assets/` by `pnpm manifest`) and `loaders.ts` (glTF with Draco/Meshopt geometry and KTX2 textures).
 - `src/audio-engine/`: the audio runtime (Web Audio). `src/game/sound.ts` loads it; play sounds by slot key (`sound()?.play('Door.Slam')`, `playAt`, `say`/`bark` for dialogue, `onSubtitle`). `public/audio/game-audio.json` is the sound list and gain table, edited by hand; a key with no sound yet is silent, never an error.
+- `reddit/`: the Reddit version. `reddit/app/` is the Devvit Web app (its own npm package and lockfile, not part of the pnpm install): a splash post, a page that hands the web view to the game, and a probe page. It ships the same `dist/` as the web: `pnpm reddit:copy` builds the game and copies it into `reddit/app/public/game/` (generated, not committed). `reddit/docs/` holds the plan, the contest and what was measured on a phone. To publish, use the `publish-reddit` skill.
 - `public/assets/`: game assets (Git LFS for binaries). `public/decoders/` is generated.
 - `Art/`, `Audio/`, `assets.toml`: the source versions and records of the assets (not loaded by the game).
 - `scripts/`: `gen-manifest.mjs`, `gltf-check.mjs` (validate + stats of a .glb).
@@ -17,6 +18,7 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 ## URL knobs
 - `?mode=pasture|competition|assault|jerky|standoff|golden|lamb|black|bell|yearling` skips the start menu, `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
 - `?dev-mode=1` shows the settings and capture buttons and lets D open the settings drawer. Players don't see them without it.
+- `?platform=reddit` lays the page out as Reddit's app shows it (the upright page, `src/ui/platform.ts`); `?platform=web` turns that off. A phone held upright gets the upright page too.
 
 ## Rules
 - Determinism: simulation code advances only in fixed ticks (`FixedStepLoop`) and takes randomness only from `Rng` (src/core/rng.ts). `Math.random()` is a lint error.

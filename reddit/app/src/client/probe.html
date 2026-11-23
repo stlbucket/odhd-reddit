@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" type="text/css" href="probe.css" />
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>probe</title>
+  </head>
+  <body>
+    <div id="frame">
+      <div id="corner-tl" class="corner">TL</div>
+      <div id="corner-tr" class="corner">TR</div>
+      <div id="corner-bl" class="corner">BL</div>
+      <div id="corner-br" class="corner">BR</div>
+    </div>
+    <div id="safe"></div>
+    <main>
+      <h1 id="verdict">probe</h1>
+      <div class="buttons">
+        <button id="btn-fullscreen">Fullscreen</button>
+        <button id="btn-lock">Lock landscape</button>
+        <button id="btn-both">Fullscreen + lock</button>
+        <button id="btn-exit-fs">Exit fullscreen</button>
+        <button id="btn-rotate">CSS rotate</button>
+        <button id="btn-close">Close (inline)</button>
+      </div>
+      <pre id="facts"></pre>
+      <pre id="log"></pre>
+    </main>
+    <script type="module" src="probe.ts" defer></script>
+  </body>
+</html>

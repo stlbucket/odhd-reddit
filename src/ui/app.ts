@@ -13,6 +13,7 @@ import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './cont
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
+import { UPRIGHT_QUERY } from './platform';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
@@ -59,6 +60,8 @@ export class App {
   private fpsAcc = 0;
   private fpsFrames = 0;
   private startOpen = false;
+  /** The page is laid out upright (Reddit, or a phone held upright: src/ui/platform.ts, game.css `html.upright`). */
+  private upright = false;
   private welcomed = false;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
@@ -81,6 +84,8 @@ export class App {
   ) {
     const session = game.session;
     this.s = session;
+    const reddit = doc.documentElement.classList.contains('reddit');
+    this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
     const kv = browserStorage();
@@ -101,7 +106,7 @@ export class App {
         // the end card's replay always hard-resets the camera to the default orbit view (owner 2026-11-18)
         restart: () => {
           this.restartRun();
-          game.view.rig.set('orbit');
+          game.view.rig.set(this.homeCam);
           game.view.startIntro();
         },
       },
@@ -217,8 +222,12 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      this.openGuide();
+      this.demo.welcome(true); // help is the welcome popup (owner 2026-11-23); the guide is one of its buttons
     });
+    this.demo.guide = {
+      label: () => (MODE_TARGET[session.mode] ? 'how this game is played' : 'who is on the field'),
+      open: () => this.openGuide(),
+    };
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
     for (const b of this.camButtons)
@@ -296,7 +305,9 @@ export class App {
       if (b && !MODE_INFO[b.dataset.mode as Mode].soon) this.startMode(b.dataset.mode as Mode);
     });
 
-    this.fullscreenOnTouch();
+    // Reddit's web view cannot go full screen (src/ui/platform.ts)
+    if (!reddit) this.fullscreenOnTouch();
+    this.watchLayout(reddit);
     this.syncMode();
     this.issue(session.sim.dog.command);
   }
@@ -321,11 +332,12 @@ export class App {
     $(this.doc, 'start-menu').hidden = true;
     this.doc.body.classList.remove('start-open');
     this.sound.setHeld('menu', false);
+    this.s.upright = this.upright;
     this.s.setMode(mode, seed);
     this.syncMode();
     this.score.setPage(PAGE_KEY[mode]);
     this.issue('that_ll_do');
-    this.game.view.rig.set('orbit');
+    this.game.view.rig.set(this.homeCam);
     this.game.view.update(0, 0);
     this.game.view.startIntro();
     console.info(`[scene] mode ${mode} seed ${this.s.seed}`);
@@ -379,7 +391,7 @@ export class App {
     this.talk.frame();
   }
 
-  /** The `?` popup: the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
+  /** The guide (a button of the welcome / help popup, and by itself the first time a target game is entered): the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
   openGuide(): void {
     const s = this.s;
     openSheepGuide(this.doc, {
@@ -420,8 +432,8 @@ export class App {
     $(this.doc, 'side-assault').hidden = !assault;
     document.title = `ODHD · ${MODE_INFO[this.s.mode].title}`;
     const q = $(this.doc, 'sheep-btn');
-    q.title = MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field: One Dude, his dog, every kind of sheep and the bulls';
-    q.setAttribute('aria-label', MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field');
+    q.title = 'help: watch the demo, see the controls, ' + (MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field');
+    q.setAttribute('aria-label', 'help');
   }
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
@@ -668,7 +680,11 @@ export class App {
   }
 
   setSeed(seed: number): void {
-    this.s.setSeed(seed);
+    if (this.s.upright !== this.upright) {
+      // the page was turned since this course was laid: the new one gets the field of the layout it is now in
+      this.s.upright = this.upright;
+      this.s.setMode(this.s.mode, seed);
+    } else this.s.setSeed(seed);
     this.score.hide();
     this.game.view.startIntro();
   }
@@ -778,6 +794,64 @@ export class App {
     }
   }
 
+  /** The camera a game opens in and goes back to: orbit, or on the upright page the top view, where the whole pasture is easiest to see. */
+  private get homeCam(): CamMode {
+    return this.upright ? 'top' : 'orbit';
+  }
+
+  /**
+   * The upright page (game.css `html.upright`, owner 2026-11-23): the pasture on top, the command pad under it, and
+   * at the foot, outside the pasture, one row of icon buttons: a switch between the top and orbit cameras, pause, the
+   * other icon buttons, and `new` as an icon. Reddit is always upright; a phone is while it is held upright, and
+   * goes back to the landscape page when it is turned (src/ui/platform.ts).
+   */
+  private watchLayout(reddit: boolean): void {
+    const doc = this.doc;
+    const rig = this.game.view.rig;
+    const cam = $(doc, 'cam-toggle');
+    cam.addEventListener('click', () => {
+      rig.set(rig.mode === 'top' ? 'orbit' : 'top');
+      cam.blur();
+    });
+    const show = (mode: CamMode) => (cam.dataset.mode = mode === 'top' ? 'top' : 'orbit');
+    show(rig.mode);
+    rig.onChange(show);
+    const bar = doc.createElement('div');
+    bar.id = 'foot-bar';
+    $(doc, 'app').append(bar);
+    // the landscape page's top view stacks the buttons down the left edge (game.css): the camera keeps the field clear of them
+    const topColumn = () => {
+      const stage = $(doc, 'stage');
+      const on = !this.upright && rig.mode === 'top' && !doc.body.classList.contains('pad-left');
+      rig.topLeft = on ? Math.max(0, Math.round($(doc, 'cam-bar').getBoundingClientRect().right - stage.getBoundingClientRect().left)) : 0;
+    };
+    rig.onChange(() => requestAnimationFrame(topColumn));
+    new ResizeObserver(topColumn).observe($(doc, 'stage'));
+    new MutationObserver(topColumn).observe(doc.body, { attributes: true, attributeFilter: ['class'] }); // the pad changing sides
+    const mq = matchMedia(UPRIGHT_QUERY);
+    const sync = () => this.setUpright(reddit || mq.matches, bar);
+    mq.addEventListener('change', sync);
+    this.upright = !this.upright; // so the first sync lays the page out
+    sync();
+  }
+
+  /**
+   * Lay the page out upright or not. The button rows move into the foot bar and back (the rest is CSS), and the
+   * camera goes to that layout's own view. The field does not change under a run: the next new course gets the
+   * layout's field (`setSeed`, `startMode`).
+   */
+  private setUpright(on: boolean, bar: HTMLElement): void {
+    if (on === this.upright) return;
+    this.upright = on;
+    const doc = this.doc;
+    doc.documentElement.classList.toggle('upright', on);
+    const rows = $(doc, 'center-stack');
+    if (on) bar.append(rows);
+    else $(doc, 'stage').insertBefore(rows, $(doc, 'stress'));
+    this.game.view.rig.set(this.homeCam);
+    this.score.fit();
+  }
+
   /** Full screen is forced on touch devices (unless the settings turn it off): browsers only grant it from a gesture, so every tap made while windowed asks again. */
   private fullscreenOnTouch(): void {
     const el = this.doc.documentElement;
@@ -786,9 +860,8 @@ export class App {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
       // … nor from the settings, where the switch that turns this off is
       if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop')) return;
-      el.requestFullscreen({ navigationUI: 'hide' })
-        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}))
-        .catch(() => {});
+      // no orientation lock: held upright the phone gets the upright page (owner 2026-11-23)
+      el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     };
     this.doc.addEventListener('touchend', goFull, { passive: true });
     this.doc.addEventListener('click', goFull);
@@ -858,6 +931,6 @@ export class App {
 
   /** `?cam=` picks the starting camera. */
   setCamera(cam: string | null): void {
-    this.game.view.rig.set(isCam(cam) ? cam : 'orbit');
+    this.game.view.rig.set(isCam(cam) ? cam : this.homeCam);
   }
 }

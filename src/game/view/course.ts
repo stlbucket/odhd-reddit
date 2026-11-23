@@ -44,6 +44,8 @@ export interface Pt {
   y: number;
 }
 export interface Slot extends Pt {
+  /** A sheep that reaches this slot is no longer drawn (the road: it has walked off down it). */
+  gone?: boolean;
   face: number;
 }
 export interface Rect {
@@ -161,6 +163,11 @@ export class Course {
   readonly flags: THREE.Mesh[] = [];
   /** Extra room the top camera frames round the field (the assault's mortar stations). */
   boundsPad = 30;
+  /**
+   * The pen drawn as a road (the upright field, Reddit): a fenced lane from the gate that bends and runs off the
+   * screen at an angle. Penned sheep walk off down it and are gone. The top camera then frames the pasture alone.
+   */
+  road = false;
   private readonly owned: { dispose(): void }[] = [];
   /** Every tree, rock and hurdle panel: where it stands, how wide it is, and its instances, so `clearView` can take it out of a close-up. */
   private blockers: Blocker[] = [];
@@ -288,7 +295,18 @@ export class Course {
     const PD = 66 + rows * SP;
     const rnd = makePRNG((p.seed ^ 0x9e3779b9) >>> 0);
     this.slots = [];
-    for (let row = 0; row < rows; row++) {
+    // the road: as wide as the gate and a bit, reaching RL out from the fence. It leaves the gate square on, bends
+    // over its first RC, then runs straight at a seeded angle of 12° to 38° to one side or the other
+    const RW = p.gateWidth + 26;
+    const RL = 300;
+    const RC = 80;
+    const slope = Math.tan(((12 + rnd() * 26) * Math.PI) / 180) * (rnd() < 0.5 ? -1 : 1);
+    const lane = (v: number, u = 0): Pt => gw(slope * (v < RC ? (v * v) / (2 * RC) : v - RC / 2) + u, v);
+    for (let row = 0; this.road && row < rows; row++) {
+      // every sheep walks to the far end, spread across the lane, and is gone when it gets there
+      for (let c = 0; c < cols; c++) this.slots.push({ ...lane(RL - 30 - rnd() * 40, (rnd() - 0.5) * (RW - 24)), face: 0, gone: true });
+    }
+    for (let row = 0; !this.road && row < rows; row++) {
       const line: Slot[] = [];
       for (let c = 0; c < cols; c++) {
         const s = gw((c - (cols - 1) / 2) * SP + (rnd() - 0.5) * 5, PD - 10 - row * SP + (rnd() - 0.5) * 5);
@@ -301,13 +319,41 @@ export class Course {
       this.slots.push(...line);
     }
     this.nextSlot = 0;
-    const penMid = gw(0, PD / 2);
-    const penFloor = groundPlane(PW, PD, this.penMat, 0.3);
-    own(penFloor.geometry);
-    penFloor.position.x = penMid.x;
-    penFloor.position.z = penMid.y;
-    penFloor.rotation.y = -Math.atan2(g.ty, g.tx);
-    add(penFloor, 'pen_floor', 'ground');
+    const ROAD_STEPS = 14;
+    if (this.road) {
+      // a ribbon along the lane's centre line, trodden like the paddock floor
+      const pos: number[] = [];
+      const uv: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= ROAD_STEPS; i++) {
+        const v = (RL * i) / ROAD_STEPS;
+        for (const u of [-RW / 2, RW / 2]) {
+          const pt = lane(v, u);
+          pos.push(pt.x, 0.3, pt.y);
+          uv.push(u / TILE, v / TILE);
+        }
+        if (i < ROAD_STEPS) {
+          const a = i * 2;
+          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a + 2, a + 1, a, a + 2, a + 3, a + 1); // both windings: the gate can be on either side
+        }
+      }
+      const geo = own(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      geo.setIndex(idx);
+      const roadFloor = new THREE.Mesh(geo, this.penMat);
+      roadFloor.receiveShadow = true;
+      add(roadFloor, 'road_floor', 'ground');
+    } else {
+      const penMid = gw(0, PD / 2);
+      const penFloor = groundPlane(PW, PD, this.penMat, 0.3);
+      own(penFloor.geometry);
+      penFloor.position.x = penMid.x;
+      penFloor.position.z = penMid.y;
+      penFloor.rotation.y = -Math.atan2(g.ty, g.tx);
+      add(penFloor, 'pen_floor', 'ground');
+    }
     // worn earth at the gate mouth — the thing to aim the flock at
     const mouth = add(new THREE.Mesh(unitDisc, own(decal(0x7a6242, 0.6))), 'gate_mouth', 'decal');
     mouth.position.set(g.x, 0.45, g.y);
@@ -343,6 +389,14 @@ export class Course {
       const hi = lo === a ? b : a;
       run(lo, gw(-half, 0));
       run(gw(half, 0), hi); // the mouth stays open
+      if (this.road) {
+        // a fence down each side of the lane, from the gate posts out to its end
+        for (const u of [-RW / 2, RW / 2]) {
+          run(gw(Math.sign(u) * half, 0), lane(0, u));
+          for (let i = 0; i < ROAD_STEPS; i++) run(lane((RL * i) / ROAD_STEPS, u), lane((RL * (i + 1)) / ROAD_STEPS, u));
+        }
+        continue;
+      }
       run(gw(-PW / 2, 0), gw(-PW / 2, PD));
       run(gw(-PW / 2, PD), gw(PW / 2, PD));
       run(gw(PW / 2, PD), gw(PW / 2, 0));
@@ -563,7 +617,7 @@ export class Course {
     const pad = this.boundsPad;
     const bx = [r.x0 - pad, r.x1 + pad];
     const by = [r.y0 - pad, r.y1 + pad];
-    for (const c of [gw(-PW / 2, PD + 12), gw(PW / 2, PD + 12)]) {
+    for (const c of this.road ? [] : [gw(-PW / 2, PD + 12), gw(PW / 2, PD + 12)]) {
       bx.push(c.x);
       by.push(c.y);
     }

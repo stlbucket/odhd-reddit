@@ -47,6 +47,7 @@ export class View {
     killed: (s) => assault.killed.has(s),
   };
   private lastMode = '';
+  private lastUpright = false;
   /** The sheep the player has picked while paused (the sim's sheep object), ringed on the ground; null for none. */
   selected: object | null = null;
   private readonly ring: THREE.Mesh;
@@ -142,8 +143,12 @@ export class View {
     const s = this.session;
     const sim = s.sim;
     const time = s.clock;
-    if (s.mode !== this.lastMode) {
-      this.course.boundsPad = s.mode === 'assault' ? 160 + 40 : 30; // BLAST.standoff + 40: room for the mortar stations
+    if (s.mode !== this.lastMode || s.upright !== this.lastUpright) {
+      // BLAST.standoff + 40: room for the mortar stations. The upright field (Reddit, a phone held upright): the pen is a road, the pasture fills the view
+      this.lastUpright = s.upright;
+      this.course.boundsPad = s.mode === 'assault' ? 160 + 40 : s.upright ? 48 : 30; // enough to see the gate and the start of the road on whichever side it is
+      this.course.road = s.upright;
+      this.rig.fill = s.upright;
       if (s.mode !== 'assault') this.assault.hide();
       this.course.gate = null; // force a rebuild
       this.lastMode = s.mode;

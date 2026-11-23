@@ -136,13 +136,23 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
 export const SMALL_FIELD: readonly Mode[] = ['standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'];
 export const SMALL_FIELD_SCALE = 0.7;
 
-/** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed. */
-export function modeParams(mode: Mode, seed: number): Record<string, unknown> {
+/**
+ * The upright field (Reddit's app holds its web view upright and the page cannot turn it: src/ui/platform.ts,
+ * reddit/docs/platform-notes.md): the shape of the screen left under the command pad, seen from straight above (the
+ * top camera, the view the game opens in there). The gate is on any side, as on the pasture; there the pen is drawn
+ * as a road that runs off the screen (view/course.ts `road`). The special sheep games scale the field down like the
+ * pasture's (SMALL_FIELD_SCALE).
+ */
+export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
+
+/** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed; `upright` lays the upright field. */
+export function modeParams(mode: Mode, seed: number, upright = false): Record<string, unknown> {
   const p = buildParams(SETTINGS) as Record<string, unknown>;
   p.seed = seed >>> 0;
   p.randomSeedOnLoad = false;
+  if (upright) Object.assign(p, UPRIGHT_FIELD);
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
-  if (mode !== 'pasture') p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now
+  if (mode !== 'pasture' || upright) p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now; 2026-11-23: and not on Reddit (no popup, no score block there yet)
   if (SMALL_FIELD.includes(mode)) {
     p.canvasW = Math.round((Number(p.canvasW) * SMALL_FIELD_SCALE) / 10) * 10;
     p.canvasH = Math.round((Number(p.canvasH) * SMALL_FIELD_SCALE) / 10) * 10;
