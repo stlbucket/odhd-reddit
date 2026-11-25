@@ -153,14 +153,7 @@ export class ScoreUI {
     host.card.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-card]');
       if (!b) return this.skip(); // a click anywhere on the card skips the count-up
-      const what = b.dataset.card;
-      if (what === 'again') {
-        if (host.params().mode === 'daily') this.setMode('course');
-        else host.newCourse();
-      } else if (what === 'replay') host.restart();
-      else if (what === 'history') this.showHistory();
-      else if (what === 'collection') this.showCollection();
-      else this.dismiss();
+      this.dismiss(); // its one button
     });
     this.panelEl.addEventListener('click', (ev) => {
       if ((ev.target as HTMLElement).closest('button[data-panel="close"]')) this.closePanel();
@@ -506,10 +499,8 @@ export class ScoreUI {
       `<div class="awards">${awards ? '🏅 ' + awards : ''}${awards && objs ? '<br>' : ''}${objs}${firsts}</div>` +
       `<div class="${bestClass}">${[bestHtml, rec.band].filter(Boolean).map(esc).join(' · ')}</div>` +
       `</div><div class="sc-bottom"><div class="foot">${flock} · time ${sc.raw.t.toFixed(0)}s${par} · ${sc.raw.commands} commands · ${sc.strikes} strike${sc.strikes === 1 ? '' : 's'} · ${sc.panics} panics${sc.raw.injuries ? ` · ${sc.raw.injuries} ${lostAny ? 'lost' : 'injured'}` : ''}</div>` +
-      `<div class="actions"><button data-card="history" title="your last runs">history</button><button data-card="collection" title="awards, jackpots, side objectives and special sheep you have earned">collection</button>` +
-      `<button data-card="dismiss" title="close this card and look at the field">dismiss</button>` +
-      `<button data-card="replay" title="play this same course again (R)">replay</button>` +
-      `<button data-card="again" class="primary" title="draw a brand-new random course — new gate, flock, layout and obstacles">play again</button></div></div></div>`;
+      // one button (owner 2026-11-25): what to do next is on the pad, under this card (app.ts `setOver`)
+      `<div class="actions"><button data-card="dismiss" class="primary" title="close this card and look at the field">dismiss</button></div></div></div>`;
     card.classList.remove('done');
     card.style.display = 'block';
     this.open(true);

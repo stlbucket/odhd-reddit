@@ -172,10 +172,15 @@ export class App {
     // a game's end (owner 2026-11-25): over the pad, which is off until the next game, what to do next
     const overPad = doc.createElement('div');
     overPad.id = 'over-pad';
-    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-watch">watch last run</button>';
+    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button>';
     $(doc, 'controls').appendChild(overPad);
     this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
     overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
+    overPad.querySelector('#over-repeat')!.addEventListener('click', () => {
+      this.restartRun(); // the same course again, from the home camera (as the card's replay button did)
+      game.view.rig.set(this.homeCam);
+      game.view.startIntro();
+    });
     this.overWatch.addEventListener('click', () => {
       const no = this.replay ? this.replay.watchLast() : 'not loaded yet';
       if (no) console.info(`[ui] last run not watched: ${no}`);
@@ -810,7 +815,7 @@ export class App {
 
   /**
    * A game ended, or a new one began (owner 2026-11-25). Ended: the dog is called off, every command button is off
-   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `play new` and `watch last run`. On
+   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `play new`, `repeat last run` and `watch last run`. On
    * the upright page the scoring card covers the pad while it is up, so the two show once it is put away.
    */
   private setOver(over: boolean): void {
