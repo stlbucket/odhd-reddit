@@ -76,7 +76,7 @@ const maths = (differ: string[] | null) => (differ === null ? 'not compared' : d
 export function readout(run: SpikeRun, outcome: SpikeOutcome | null, here?: SpikeVerdict | null | 'pending', waited = 0): { tone: 'wait' | 'good' | 'part' | 'bad' | 'none'; lines: string[] } {
   const log = run.log;
   const what = `${log.mode} seed ${log.seed} · ${run.sheep} sheep · ${log.ticks} ticks · ${log.inputs.length} inputs${log.demo ? ' · demo' : ''}${log.upright ? '' : ' · NOT the upright field'}`;
-  const phone = `phone: score ${log.claimed.score}, penned ${log.claimed.penned}, fingerprint ${run.fingerprint}`;
+  const phone = `phone: score ${log.claimed.score}, out ${log.claimed.penned}, fingerprint ${run.fingerprint}`;
   if (outcome === null) return { tone: 'wait', lines: [`Spike B: sending the run… ${Math.floor(waited / 1000)} s`, what, 'the server replays every tick: a long run with a big flock can take 26 s'] };
   if (outcome.kind === 'skipped') return { tone: 'none', lines: ['Spike B: NOT SENT', what, NOT_SENT[outcome.why]] };
   if (outcome.kind === 'failed') {
@@ -98,7 +98,7 @@ export function readout(run: SpikeRun, outcome: SpikeOutcome | null, here?: Spik
   const title = a.gaveUp ? (a.same ? 'Spike B: MATCH SO FAR (the server ran out of time)' : 'Spike B: MISMATCH') : `Spike B: ${a.same ? 'MATCH' : 'MISMATCH'}`;
   const lines = [title, what];
   if (a.gaveUp) lines.push(`the server stopped at tick ${a.ticksReplayed} of ${log.ticks}: no final score or fingerprint`, phone);
-  else lines.push(`score: phone ${a.claimed.score}, server ${a.replayed?.score}: ${same(a.matches)}`, `penned: phone ${a.claimed.penned}, server ${a.replayed?.penned}`, `fingerprint: phone ${a.claimedFingerprint ?? 'none'}, server ${a.fingerprint}: ${same(a.fingerprintMatches)}`);
+  else lines.push(`score: phone ${a.claimed.score}, server ${a.replayed?.score}: ${same(a.matches)}`, `out: phone ${a.claimed.penned}, server ${a.replayed?.penned}`, `fingerprint: phone ${a.claimedFingerprint ?? 'none'}, server ${a.fingerprint}: ${same(a.fingerprintMatches)}`);
   lines.push(
     c.firstDiff === null ? `checkpoints: ${c.same} of ${c.sent} same` : `checkpoints: ${c.same} of ${c.sent} same; they part after tick ${c.lastSame ?? 0}, by tick ${c.firstDiff}`,
     `server replay: ${a.ms} ms, ${(a.ms / Math.max(1, a.ticksReplayed)).toFixed(3)} ms a tick, ${a.sheep} sheep · waited ${secs(outcome.ms)} · sim version ${a.simVersion}`,

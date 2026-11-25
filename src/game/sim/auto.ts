@@ -101,13 +101,13 @@ export class AutoHandler {
     const o = this.o, p = sim.p, d = sim.dog, run = sim.run, RAD = Math.PI / 180
     const act = sim.sheep.filter((s: any) => !s.through && !s.down)
     // 1 — nothing left to work
-    if (run.finished || !act.length) return this.issue(sim, 'that_ll_do', null, 'pen is full — that\'ll do')
+    if (run.finished || !act.length) return this.issue(sim, 'that_ll_do', null, 'they are all out — that\'ll do')
 
     const g = sim.computeGCM(), G = sim.gate
     const ang = (a: any, b: any) => { let x = (a - b) % (Math.PI * 2); if (x > Math.PI) x -= Math.PI * 2; if (x < -Math.PI) x += Math.PI * 2; return x }
     const gate = sim.nextGate ? sim.nextGate() : null               // competition: the gate to take next
     const aim = sim.aim ? sim.aim() : p.goal
-    const what = gate ? 'gate ' + gate.order : 'the pen'
+    const what = gate ? 'gate ' + gate.order : 'the gate out'
     const behind = DMath.atan2(g.y - aim.y, g.x - aim.x)             // bearing (from the flock centre) of the spot a driving dog works from
     const dogB = DMath.atan2(d.pos.y - g.y, d.pos.x - g.x)
     const off = ang(dogB, behind)                                    // + = clockwise of "behind"
@@ -141,7 +141,7 @@ export class AutoHandler {
         if (this.stallT > o.penStall) { this.pressT = o.penPress; this.stallT = 0; return this.issue(sim, 'easy', null, 'the file has stopped — easy, press them on') }
         return this.issue(sim, o.penCmd, null, 'they are filing in — ' + (o.penCmd === 'lie_down' ? 'lie down' : 'that\'ll do') + ', let them walk')
       }
-      if (atPen(o.easyFromPen)) return this.issue(sim, 'easy', null, 'at the pen — easy')
+      if (atPen(o.easyFromPen)) return this.issue(sim, 'easy', null, 'at the gate out — easy')
       return this.issue(sim, 'walk_on', null, 'behind them — walk on to ' + what)
     }
 

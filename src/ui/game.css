@@ -475,20 +475,34 @@ html.upright #demo-exit.on { display: block; }
 #replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
 #replay-bar { display: none; }
 body.replay-mode #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
-#replay-bar select, #center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
-#replay-bar select { width: 150px; min-width: 0; text-overflow: ellipsis; }
+#center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
 #center-stack #replay-bar button { width: auto; }
 #replay-bar button { border-color: #4c8a5e; color: #eafaef; }
-#replay-bar button:disabled, #replay-bar select:disabled { opacity: 0.5; cursor: default; }
+#replay-bar button:disabled { opacity: 0.5; cursor: default; }
 #replay-bar button.no { border-color: #7a4a3f; color: #f0b9a8; }
 html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
 /* the upright page: a row of its own between the pasture and the command pad, so it covers neither (nor the scoring card) */
 html.upright:not(#_) body.replay-mode #replay-bar { flex: 0 0 auto; margin: 5px 8px 0; border-radius: 18px; }
-html.upright:not(#_) #replay-bar select { flex: 1 1 0; width: auto; height: 36px; font-size: 13px; }
 html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 36px; padding: 0 12px; font: inherit; font-size: 13px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
-#replay-bar #replay-how { width: auto; }
-html.upright:not(#_) #replay-bar #replay-how { flex: 0 0 auto; }
+#replay-bar #replay-choose-btn { min-width: 76px; border-color: #7fd79a; font-weight: 600; text-transform: capitalize; }
+/* the popup of that button: how a recorded game is watched (three radios), which game (a dropdown), and play */
+#replay-choose[hidden] { display: none; }
+#replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+#replay-choose .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; max-height: 100%; overflow: auto; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+#replay-choose fieldset { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#replay-choose legend { padding: 0 0 4px; color: #7b8894; font-size: 12px; }
+#replay-choose fieldset label { display: grid; grid-template-columns: 22px 1fr; align-items: center; column-gap: 6px; padding: 7px 8px; border: 1px solid #232b32; border-radius: 6px; cursor: pointer; }
+#replay-choose fieldset label:has(input:checked) { border-color: #4c8a5e; background: #14201a; }
+#replay-choose fieldset input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
+#replay-choose fieldset b { color: #eafaef; text-transform: capitalize; }
+#replay-choose fieldset span { color: #7b8894; font-size: 12px; }
+#replay-choose .game { display: flex; flex-direction: column; gap: 4px; color: #7b8894; font-size: 12px; }
+#replay-choose select { width: 100%; height: 38px; padding: 0 8px; border: 1px solid #37424c; border-radius: 6px; background: #14181c; color: #cdd6df; font: 13px system-ui, sans-serif; text-overflow: ellipsis; }
+#replay-choose .btns { display: flex; justify-content: flex-end; gap: 8px; }
+#replay-choose button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
+#replay-choose #replay-choose-play { min-width: 84px; background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+#replay-choose :is(button, select):disabled { opacity: 0.5; cursor: default; }
 /* a demo's or a tutorial's stop at a command (replay.ts `syncStop`): the popup over the foot of the pasture, clear of the pad and of the middle of the picture, and the button the tutorial waits for */
 #replay-coach { display: none; position: absolute; left: 0; top: 0; z-index: 12; box-sizing: border-box; width: min(340px, 86%); padding: 9px 11px 8px; border-radius: 12px; background: rgba(16, 21, 25, 0.95); border: 1px solid #4c8a5e; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #dfe7ee; font: 12.5px/1.35 system-ui, sans-serif; text-align: left; pointer-events: auto; }
 body.replay-mode #replay-coach.on { display: block; }
@@ -508,9 +522,6 @@ html.upright #replay-coach .head kbd { display: none; }
 @keyframes coach-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .coach-press:not(#_) { outline: 3px solid #9fd0ff; outline-offset: 2px; animation: coach-press 0.9s ease-in-out infinite; }
 @keyframes coach-press { 50% { outline-color: rgba(159, 208, 255, 0.25); box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
-#replay-flash { display: none; position: absolute; left: 0; right: 0; top: 34%; z-index: 12; text-align: center; color: #ffd66b; font: 800 clamp(44px, 12vw, 96px)/1 system-ui, sans-serif; letter-spacing: 0.04em; text-shadow: 0 4px 22px rgba(0, 0, 0, 0.7); pointer-events: none; opacity: 0; }
-body.replay-mode #replay-flash.on { display: block; animation: replay-flash 0.6s ease-in-out 3; }
-@keyframes replay-flash { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
 #replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 body.replay-mode #replay-say.on { display: block; }
 #replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
@@ -636,7 +647,7 @@ body.replay-mode #replay-say.on { display: block; }
 /* the upright page: small, along the foot of the field, the dog's at the left and the sheep's at the right, the same size */
 html.upright:not(#_) #face-off:not([hidden]) { left: 8px; right: 8px; top: auto; bottom: 8px; flex-direction: row-reverse; justify-content: space-between; align-items: stretch; transform: none; zoom: 0.68; }
 /* and short (owner 2026-11-23: half the height): the name, and the three rows that matter while it lasts; no picture, no second line */
-html.upright:not(#_) #face-off .fc :is(svg, p), html.upright:not(#_) #face-off .fc dl > :not([data-r="boldness"], [data-r="stress now"], [data-r="penned now"], [data-r="pace"], [data-r="to their middle"], [data-r="pressure reach"]) { display: none; }
+html.upright:not(#_) #face-off .fc :is(svg, p), html.upright:not(#_) #face-off .fc dl > :not([data-r="boldness"], [data-r="stress now"], [data-r="out now"], [data-r="pace"], [data-r="to their middle"], [data-r="pressure reach"]) { display: none; }
 html.upright:not(#_) #face-off .fc .head { grid-template-columns: minmax(0, 1fr); margin-bottom: 3px; }
 #face-off .fc { position: static; }
 #face-off .fc .x { display: none; }

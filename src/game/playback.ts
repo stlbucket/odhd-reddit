@@ -1,4 +1,5 @@
-import type { Recording } from './recording';
+import { inputKey, type Moment } from './coach';
+import { firstCommandAt, isCommand, type Recording } from './recording';
 import { fingerprintOf, SIM_VERSION } from './runlog';
 import type { RunInput } from './runlog';
 import type { Session, TickDriver } from './session';
@@ -17,6 +18,13 @@ import type { Session, TickDriver } from './session';
  * falls between two ticks and the command lands on the tick it was recorded on, so a game watched this way still
  * comes to the recording's fingerprint.
  *
+ * With `stops` it also stops at two things that are not commands (`moment`, owner 2026-11-25): the first time a
+ * special sheep of each kind comes inside the dog's pressure radius (`R_flee`), the first time a bull turns a sheep
+ * aside, and each time a ram's or a
+ * bellwether's confrontation with the dog begins (the sim's `interaction`), before any of it has played. It sees them
+ * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. `repeat` says the command, or the
+ * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
+ *
  * It behaves as the demo handler does: any input that is not its own takes the session from it (session.ts), the game
  * goes on from where it stands, and the run is never a best and never kept. No DOM: it runs in Node.
  */
@@ -30,6 +38,12 @@ export type PlaybackState =
   /** The player (or the demo, or a new course) took the game before the end. */
   | 'taken';
 
+/**
+ * The most of a game that is left to watch before its first command, once the opening is answered, in ticks (2 s;
+ * owner 2026-11-25). A game watched with stops is run to here before it is shown.
+ */
+export const LEAD_TICKS = 120;
+
 export class Playback implements TickDriver {
   state: PlaybackState = 'playing';
   /** The game's fingerprint at the recording's end (`exact`, `differs`). */
@@ -37,12 +51,28 @@ export class Playback implements TickDriver {
   /** The command the game is stopped at, about to be given (`stops`); null while it runs. */
   pending: RunInput | null = null;
   private pendingAt = -1;
+  /** What the game is stopped at that is no command (`stops`): a special sheep come near, a confrontation begun. */
+  moment: Moment | null = null;
+  /** The command or the moment the game is stopped at was explained earlier in this game. */
+  repeat = false;
+  /** What has been explained: commands by `inputKey`, moments by their kind and the sheep's (`near:ram`, `bull:bull`). */
+  private readonly told = new Set<string>();
+  /** The kinds of special sheep that have been inside the dog's pressure radius, and `bull` once one has turned a sheep. */
+  private readonly near = new Set<string>();
+  /** The sim's interaction as last seen: one that is not this one has just begun. */
+  private metWith: unknown = null;
   /**
-   * The opening of a game watched with stops: it holds on its first tick, nothing given, until `open` (the page
-   * flashes the word and waits a moment first, src/ui/replay.ts). Real time before the first tick, so nothing of the
-   * game changes.
+   * The opening of a game watched with stops: it holds, nothing more given, until `open` (the page says what the game
+   * is for first, and waits for `ok`: src/ui/replay.ts). Real time between two ticks, so nothing of the game changes.
+   *
+   * Before it holds, `start` runs the game unseen up to `LEAD_TICKS` before its first command (`lead`): what a
+   * recording has before that is the player looking at the field, and whoever watches would wait through it. The
+   * ticks are stepped as any others are, with the recording's inputs, so the game still comes to its fingerprint: the
+   * recording is not cut, which would make it another game.
    */
   opening = false;
+  /** The ticks `start` ran before the opening. */
+  lead = 0;
   private next = 0;
 
   constructor(
@@ -67,7 +97,7 @@ export class Playback implements TickDriver {
   }
 
   get waiting(): boolean {
-    return this.opening || this.pending !== null;
+    return this.opening || this.pending !== null || this.moment !== null;
   }
 
   /** The opening is over: the game goes on, or stops at once at a command on its first tick. */
@@ -77,14 +107,9 @@ export class Playback implements TickDriver {
     this.onChange(this);
   }
 
-  /**
-   * Whether the recording's `i`th input is one to stop at. Not the F key's end of the run, which is no command, and
-   * not the that'll do the page itself gives as a game opens (app.ts `startMode`).
-   */
+  /** Whether the recording's `i`th input is one to stop at (recording.ts `isCommand`). */
   explains(i: number): boolean {
-    const input = this.recording.log.inputs[i];
-    if (!input || input[1] === 'finish') return false;
-    return !(i === 0 && input[0] === 0 && input[1] === 'cmd' && input[2] === 'that_ll_do');
+    return isCommand(this.recording.log.inputs, i);
   }
 
   /** How many commands the recording stops at, and which of them `pending` is (from 1; 0 when none is). */
@@ -101,23 +126,89 @@ export class Playback implements TickDriver {
 
   /** Stop before `tick`, the next to be stepped, if a command to explain lands on it. */
   private look(tick: number): void {
-    if (!this.stopping || this.state !== 'playing' || this.pending || tick >= this.recording.log.ticks) return;
+    if (!this.stopping || this.state !== 'playing' || this.pending || this.moment || tick >= this.recording.log.ticks) return;
     const inputs = this.recording.log.inputs;
     for (let i = this.next; i < inputs.length && inputs[i]![0] <= tick; i++) {
       if (!this.explains(i)) continue;
       this.pending = inputs[i]!;
       this.pendingAt = i;
+      this.repeat = this.told.has(inputKey(this.pending));
       this.onChange(this);
       return;
     }
   }
 
   /**
-   * The watcher has seen the command the game is stopped at: it is given (with anything recorded before it on the
+   * After a tick: stop at a special sheep of a kind not yet seen that is inside the dog's pressure radius (the
+   * nearest), or else at a ram's or a bellwether's confrontation that this tick began.
+   */
+  private notice(): void {
+    if (this.state !== 'playing' || this.moment) return;
+    const sim = this.session.sim;
+    const it = (sim.interaction ?? null) as { i: number; kind: string } | null;
+    if (!this.stopping) {
+      this.metWith = it; // (watched as a replay: nothing to stop at, and no stop later for one already under way)
+      return;
+    }
+    const dog = (sim.dog as { pos: { x: number; y: number } }).pos;
+    const R = sim.p.R_flee as number;
+    const sheep = sim.sheep as { pos: { x: number; y: number }; kind?: string; through?: unknown; down?: unknown; lost?: unknown }[];
+    let best = -1;
+    let bestD = R * R;
+    for (let i = 0; i < sheep.length; i++) {
+      const s = sheep[i]!;
+      if (!s.kind || s.kind === 'ewe' || s.through || s.down || s.lost || this.near.has(s.kind)) continue;
+      const d = (s.pos.x - dog.x) * (s.pos.x - dog.x) + (s.pos.y - dog.y) * (s.pos.y - dog.y);
+      if (d <= bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (best >= 0) {
+      const of = sheep[best]!.kind!;
+      this.near.add(of);
+      return this.stopAt({ kind: 'near', sheep: best, of });
+    }
+    // a bull: the first time a sheep is inside the room the flock gives him, where he turns it aside (flock.ts obstacleForce)
+    const bulls = (sim.bulls ?? []) as { x: number; y: number; r: number }[];
+    if (bulls.length && !this.near.has('bull')) {
+      const room = (sim.p.r_obstacle as number) + (sim.p.bullBerth as number);
+      for (let i = 0; i < sheep.length; i++) {
+        const s = sheep[i]!;
+        if (s.through || s.down || s.lost) continue;
+        if (!bulls.some((b) => (s.pos.x - b.x) * (s.pos.x - b.x) + (s.pos.y - b.y) * (s.pos.y - b.y) < (b.r + room) * (b.r + room))) continue;
+        this.near.add('bull');
+        return this.stopAt({ kind: 'bull', sheep: i, of: 'bull' });
+      }
+    }
+    const begun = it && it !== this.metWith;
+    this.metWith = it;
+    if (begun && (it.kind === 'ram' || it.kind === 'bell')) this.stopAt({ kind: 'confront', sheep: it.i, of: it.kind });
+  }
+
+  private stopAt(moment: Moment): void {
+    this.moment = moment;
+    this.repeat = this.told.has(`${moment.kind}:${moment.of}`);
+    this.onChange(this);
+  }
+
+  /**
+   * The watcher has seen what the game is stopped at. A command: it is given (with anything recorded before it on the
    * same tick), and the game goes on unless the next command lands on this tick too.
    */
   ack(): void {
-    if (!this.pending || this.state !== 'playing') return;
+    if (this.state !== 'playing') return;
+    if (this.moment) {
+      // a moment: nothing to give. The game goes on unless the tick it was seen after had another, or the next has a command
+      this.told.add(`${this.moment.kind}:${this.moment.of}`);
+      this.moment = null;
+      this.notice();
+      if (!this.moment) this.look(this.session.runTick);
+      this.onChange(this);
+      return;
+    }
+    if (!this.pending) return;
+    this.told.add(inputKey(this.pending));
     const upTo = this.pendingAt;
     this.pending = null;
     this.pendingAt = -1;
@@ -146,11 +237,20 @@ export class Playback implements TickDriver {
     s.setMode(log.mode, log.seed);
     s.play(this);
     if (log.ticks <= 0) this.finish(); // (a run ended before its first tick)
-    else {
-      this.opening = this.stopping;
-      this.look(0);
-    }
+    else if (this.stopping) {
+      const at = this.leadOf();
+      if (at > 0) s.runTicks(at); // (fewer, if a special sheep or a confrontation stops it on the way)
+      this.lead = s.runTick;
+      this.opening = true;
+      this.look(s.runTick);
+    } else this.look(0);
     return null;
+  }
+
+  /** The tick a game watched with stops opens on: `LEAD_TICKS` before its first command, 0 when that is sooner or there is none. */
+  leadOf(): number {
+    const first = firstCommandAt(this.recording.log);
+    return first < 0 ? 0 : Math.max(0, Math.min(first, this.recording.log.ticks - 1) - LEAD_TICKS);
   }
 
   /** Ticks of the recording played so far. */
@@ -169,7 +269,10 @@ export class Playback implements TickDriver {
 
   afterTick(): void {
     if (this.session.runTick + 1 >= this.recording.log.ticks) this.finish();
-    else this.look(this.session.runTick + 1);
+    else {
+      this.notice();
+      this.look(this.session.runTick + 1);
+    }
   }
 
   /** The recording's last tick was stepped: what was given after it (`replayRun` does the same), then the comparison. */
@@ -186,6 +289,7 @@ export class Playback implements TickDriver {
     if (this.state !== 'playing') return;
     this.pending = null;
     this.pendingAt = -1;
+    this.moment = null;
     this.opening = false;
     this.state = 'taken';
     this.onChange(this);

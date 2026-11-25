@@ -8,7 +8,7 @@ import { parseArgs, slug } from './recording.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const script = join(root, 'scripts', 'recording.mjs');
-const shipped = join(root, 'src', 'game', 'recordings', 'demo-dog-competition-upright.json');
+const shipped = join(root, 'src', 'game', 'recordings', 'pasture-in-33-seconds-upright.json');
 const dir = mkdtempSync(join(tmpdir(), 'odhd-recordings-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -26,7 +26,7 @@ describe('pnpm recording:add', () => {
     // pasted on standard input, with what a console puts round it
     const added = run(['add', '--title', 'A pasted game'], `[replay] ${block}`);
     expect(added.stderr).toBe('');
-    expect(added.stdout).toMatch(/added "A pasted game" as a-pasted-game\.json: competition, seed 5, upright field/);
+    expect(added.stdout).toMatch(/added "A pasted game" as a-pasted-game\.json: pasture, seed 335490, upright field/);
     expect(JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'))).toEqual([{ id: 'a-pasted-game', title: 'A pasted game' }]);
     expect(JSON.parse(readFileSync(join(dir, 'a-pasted-game.json'), 'utf8'))).toEqual(JSON.parse(block));
 

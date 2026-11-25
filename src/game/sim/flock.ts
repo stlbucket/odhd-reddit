@@ -1662,7 +1662,7 @@ export class FlockSim {
       if (all && working > 0) { // FO7 (POC-v15): a cleared gate feeds the multiplier for the rest of the run
         dg.done = true; this.run.gateMult += p.driveGateMult
         const left = this.driveGates.filter((g: any) => !g.done).length
-        this.note('gate', this.compPath ? `GATE ${dg.order} of ${this.driveGates.length} — ` + (left ? 'multiplier +' + p.driveGateMult : 'the pen is open') : 'DRIVE GATE — multiplier +' + p.driveGateMult, dg.x, dg.y, { cleared: true })
+        this.note('gate', this.compPath ? `GATE ${dg.order} of ${this.driveGates.length} — ` + (left ? 'multiplier +' + p.driveGateMult : 'the way out is open') : 'DRIVE GATE — multiplier +' + p.driveGateMult, dg.x, dg.y, { cleared: true })
         if (this.driveGates.every((g: any) => g.done)) this.setObjective('gates', 'met')
       }
     }
@@ -3942,7 +3942,7 @@ export class FlockSim {
   endMultipliers(penned: any, oneGo: any) {
     const p = this.p, run = this.run, n = this.sheep.length, list: any[] = []
     const add = (key: any, label: any, mult: any) => { if (mult > 0 && Math.abs(mult - 1) > 1e-9) list.push({ key, label, mult }) }
-    if (run.won) add('flock', this.targetKind() ? 'Every one of them penned' : 'Full flock', p.multFullFlock)
+    if (run.won) add('flock', this.targetKind() ? 'Every one of them out' : 'Full flock', p.multFullFlock)
     else if (penned > 0 && n > 0) add('flock', `Part of the flock (${penned}/${n})`, 1 + (p.multFullFlock - 1) * penned / n) // SC20
     if (run.won && run.strikes === 0) add('clean', 'Clean run', p.multClean)
     if (penned > 0 && run.tiers.rushed === 0 && (run.won || penned >= n / 2)) add('calm', 'All calm', p.multAllCalm)
@@ -4012,14 +4012,14 @@ export class FlockSim {
     const par = this.par(), T = run.tiers
     const L = (key: any, label: any) => ({ key, label, points: t[key] || 0 })
     const lines = [
-      L('pen', `Sheep penned (${T.perfect} perfect · ${T.calm} calm · ${T.rushed} rushed)`),
+      L('pen', `Sheep out (${T.perfect} perfect · ${T.calm} calm · ${T.rushed} rushed)`),
       L('special', 'Special sheep'),
       L('stream', `Chain (best ×${run.comboBest})`),
       L('frenzy', 'Frenzy'),
       L('gate', 'Drive gates'),
       L('wolf', 'Wolves routed'),
       L('standoff', 'Stand-offs'),
-      L('stray', 'Sheep penned that were not wanted'),
+      L('stray', 'Sheep out that were not wanted'),
       L('file', 'Perfect file'),
       L('finisher', 'Last sheep'),
       L('mult', waves ? `Wave multipliers (${run.wave} wave${run.wave === 1 ? '' : 's'})` : `Run multiplier ×${+run.endMult.toFixed(2)}`),

@@ -60,7 +60,7 @@ const two = (v: number): string => v.toFixed(2);
 export function sheepDoing(s: SimSheep): { text: string; tone?: SheepRow['tone'] } {
   if (s.lost) return { text: 'lost to the wolves', tone: 'bad' };
   if (s.down) return { text: 'injured, down', tone: 'bad' };
-  if (s.through) return { text: 'penned', tone: 'good' };
+  if (s.through) return { text: 'out of the pasture', tone: 'good' };
   if (s.stand || s.defy) return { text: 'standing the dog off', tone: 'warn' };
   if ((s.offV ?? 0) > 0) return { text: s.offKind === 'bolt' ? 'bolting from a nip' : s.offKind === 'fast' ? 'trotting fast from a nip' : 'trotting off from a feint', tone: 'warn' };
   if (s.nipT > 0) return { text: 'running from a heel nip', tone: 'warn' };
@@ -84,11 +84,11 @@ export function sheepFacts(sim: FlockSim, i: number): SheepFacts | null {
   rows.push({ label: 'stress now', value: two(s.stress), bar: clamp01(s.stress), tone: tone(s.stress) });
   rows.push({ label: 'stress lately', value: two(s.stressAvg), bar: clamp01(s.stressAvg), tone: tone(s.stressAvg) });
   rows.push({ label: 'condition', value: `${Math.round(s.cond * 100)}%`, bar: clamp01(s.cond), tone: s.cond >= 0.8 ? 'good' : s.cond >= 0.5 ? 'warn' : 'bad' });
-  if (s.through) rows.push({ label: 'penned at', value: clock(s.penT) });
+  if (s.through) rows.push({ label: 'went out at', value: clock(s.penT) });
   else if (!s.down && !s.lost) {
     const tier = sim.penTier(s) as string;
     const pts = Math.round(sim.penBase(tier) * s.cond * sim.kindWorth(s));
-    rows.push({ label: 'penned now', value: `${tier.toUpperCase()}, ${fmt(pts)} pts`, tone: tier === 'rushed' ? 'bad' : tier === 'calm' ? 'warn' : 'good' });
+    rows.push({ label: 'out now', value: `${tier.toUpperCase()}, ${fmt(pts)} pts`, tone: tier === 'rushed' ? 'bad' : tier === 'calm' ? 'warn' : 'good' });
   }
   rows.push({ label: 'nature', value: s.wanderer ? 'a wanderer' : 'keeps with its group' });
   const mates = sheep.reduce((n, q) => n + (q.group === s.group ? 1 : 0), 0);

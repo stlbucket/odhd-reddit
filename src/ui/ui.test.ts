@@ -327,7 +327,7 @@ describe('sheep guide', () => {
       const p = modeParams(mode, 1);
       const g = gameGuide(p, 5)!;
       expect(g.target.id).toBe(kind);
-      expect(g.rules[0]).toContain('Pen the five');
+      expect(g.rules[0]).toContain('Take the five');
       expect(g.rules[1]).toContain('costs 10,000');
       expect(g.rules[2]).toMatch(/^To get a .* own, take (her|it)\.$/);
       expect(g.rules.length).toBe(kind === 'golden' ? 3 : 4); // the three rules, and a word on the kind where there is one
@@ -379,7 +379,7 @@ describe('sheep card', () => {
     expect(row(f, 'condition')).toBe('100%');
     expect(row(f, 'doing')).toBe('grazing');
     expect(row(f, 'group')).toMatch(/^\d+, \d+ sheep$/);
-    expect(row(f, 'penned now')).toBe(`PERFECT, ${(s.p.penPerfectPoints * s.p.goldenMult).toLocaleString('en-US')} pts`);
+    expect(row(f, 'out now')).toBe(`PERFECT, ${(s.p.penPerfectPoints * s.p.goldenMult).toLocaleString('en-US')} pts`);
     expect(sheepFacts(s, 9999)).toBeNull();
   });
   it('pays what the sim would: a worked-up or worn sheep is worth less', () => {
@@ -387,7 +387,7 @@ describe('sheep card', () => {
     const i = s.sheep.findIndex((q: { kind: string }) => q.kind === 'ewe');
     Object.assign(s.sheep[i], { stress: 0.9, cond: 0.5 });
     expect(s.penTier(s.sheep[i])).toBe('rushed');
-    expect(row(sheepFacts(s, i)!, 'penned now')).toBe(`RUSHED, ${Math.round(s.p.penPoints * 0.5)} pts`);
+    expect(row(sheepFacts(s, i)!, 'out now')).toBe(`RUSHED, ${Math.round(s.p.penPoints * 0.5)} pts`);
   });
   it('ties a lamb to its mother, and says when a sheep was penned', () => {
     const s = sim();
@@ -397,8 +397,8 @@ describe('sheep card', () => {
     expect(row(sheepFacts(s, m)!, 'her lamb')).toBe(`sheep ${l + 1}`);
     Object.assign(s.sheep[m], { through: true, penT: 83 });
     const f = sheepFacts(s, m)!;
-    expect(row(f, 'penned at')).toBe('1:23');
-    expect(row(f, 'penned now')).toBeUndefined();
+    expect(row(f, 'went out at')).toBe('1:23');
+    expect(row(f, 'out now')).toBeUndefined();
   });
   it('the dog has a card too: what he is on, his pace, what he is working', () => {
     const s = sim();

@@ -3,6 +3,30 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A demo or a tutorial opens on the goal of the game, two seconds before its first command
+- Context: Kevin, on pull request #51: a popup that explains the main goal of the game when a demo or a tutorial begins, and after `ok` no more than a couple of seconds before the first command, with the publish-demo skill trimming games to fit.
+- Decision (Kevin): the opening is a popup with the goal of the game and `ok`. It replaces the word flashed three times and the two seconds of stillness (the last decision of the entry two below).
+- Decision (Claude): a recording is never cut. Its inputs are tied to ticks of one game, so one with its first seconds removed is another game: it would not come to its score or its fingerprint, and re-recording it shifted would play out differently from the game Kevin played. The trim is done by the player instead: `Playback.start`, with stops, runs the game unseen to `LEAD_TICKS` (120, 2 s) before its first command and opens there. Every recorded game gets it, the two already in the list too, the game still replays exactly, and `SIM_VERSION` is untouched. A replay is played from its first tick.
+- Decision (Claude): the skill therefore trims nothing. `pnpm recording:add` prints the lead-in and the skill reports it.
+- Decision (Claude): the words are in `src/game/coach.ts` (`goalOf`): the pasture's and the competition's; any other game gets the pasture's until it has its own.
+
+## 2026-11-25: There is no pen: the sheep go out of the pasture
+- Decision (Kevin), on pull request #51: the sheep no longer go into a pen. They go out of the pasture, through the gate. No mention of a pen anywhere.
+- Decision (Claude): done in every text a player or a watcher can read: the start menu and Reddit's splash, the games' blurbs, the controls popup, the demo's and tutorial's words, the sheep guide and the sheep card, the end card and its tally, the field's notes, the challenges, and the title of a recorded game ("Eighty out, 19 million"; its id and file keep their name). "Penned" is "out"; the pen's gate is "the gate out".
+- Not done, and it reads as an inconsistency until it is: the names in the code and in the run log (`penned`, `onPenned`, `penPoints`, the tally key `pen`), the settings drawer's descriptions for developers, the code's comments, and the older documents (`docs/gdd.md`, the vision, earlier entries of this log). The run log's `penned` is part of the recorded-game format and of what Reddit's server checks: renaming it means recording the games again. Nothing in the sim changed, so `SIM_VERSION` is untouched.
+- The picture needed nothing: sheep that have gone through the gate already walk off down the road and are no longer drawn when they reach its end (`view/course.ts` slots, all `gone`; `view/actors.ts`).
+
+## 2026-11-25: A command's first time is told in two steps
+- Decision (Kevin), on pull request #51: the first time a command comes up in a demo or a tutorial the popup shows only what it means in herding; `ok` then shows why it is given now. The same command later shows only the why.
+- Decision (Claude): in a tutorial the first step has `ok` and the button to press is lit on the second. A moment (a special sheep, a bull, a confrontation) keeps both parts on one popup: Kevin asked this of commands.
+
+## 2026-11-25: One button for recorded games, with a popup
+- Context: Kevin, on pull request #51. Replay mode's bar had two dropdowns (the recorded games, and replay | demo | tutorial) beside the capture button.
+- Decision (Kevin): one button instead of the two dropdowns, named for how a recorded game is watched, `demo` at first. It opens a popup with three radios (demo, tutorial, replay; demo the default) and the dropdown of recorded games. The radio is the mode, and changing it renames the button.
+- Decision (Claude): the popup has a `play` button, and the game starts on that, not on picking from the dropdown: the radio and the game can then be set in either order. The first game of the list is chosen until another is.
+- Decision (Claude): the choice is still kept on the device (`watch`), with its default changed from `replay` to `demo`. A device that had already chosen keeps its choice, so its button may not say `demo` at first. Changing the radio while a game plays still changes how that game is watched. This replaces the "second dropdown" decision of the entry below.
+- Decision (Claude): the capture button stays on the bar beside it.
+
 ## 2026-11-25: A recorded game is watched as a replay, a demo or a tutorial
 - Context: Kevin, on top of the recorded games of issue #46 (pull request #47), which this is built on.
 - Decision (Kevin): three ways to watch a recorded game. **Replay**: it plays as it went. **Demo**: at each command the game stops and a popup says what the command means in herding terms and why it is given now; `ok` carries on. **Tutorial**: the same stops and the same words, and the watcher presses the command's own button to carry on.

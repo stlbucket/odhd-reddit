@@ -40,11 +40,11 @@ export interface Prefs {
  *   tutorial  the same stops and the same words, and the watcher presses the command's own button to carry on
  */
 export type Watch = 'replay' | 'demo' | 'tutorial';
-export const WATCHES: readonly Watch[] = ['replay', 'demo', 'tutorial'];
+export const WATCHES: readonly Watch[] = ['demo', 'tutorial', 'replay'];
 export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
 
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'replay' };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'demo' };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
@@ -263,7 +263,7 @@ export class SettingsUI {
     const check = (key: string, label: string, hint: string) =>
       `<label class="line check"><span>${esc(label)}</span><input type="checkbox" data-check="${key}" aria-label="${esc(label)}" /><span class="hint">${hint}</span></label>`;
     const phone =
-      (this.canFullscreen ? check('fullscreen', 'full screen', 'a tap on the game fills the screen') : '') + (this.canVibrate ? check('vibrate', 'vibration', 'a buzz on a strike and on a penned sheep') : '');
+      (this.canFullscreen ? check('fullscreen', 'full screen', 'a tap on the game fills the screen') : '') + (this.canVibrate ? check('vibrate', 'vibration', 'a buzz on a strike and when a sheep goes out') : '');
     const pop = doc.createElement('div');
     pop.id = 'settings-pop';
     pop.innerHTML =

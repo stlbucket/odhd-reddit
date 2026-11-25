@@ -66,14 +66,14 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   pasture: {
     icon: '🏞️',
     title: 'Pasture',
-    blurb: 'Work the dog round the flock and pen every sheep through the gate.',
+    blurb: 'Work the dog round the flock and take every sheep out of the pasture through the gate.',
     go: 'play Pasture →',
     main: true,
   },
   competition: {
     icon: '🏁',
     title: 'Competition',
-    blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then into the pen. Press the demo button to watch the dog run it.',
+    blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then out of the field. Press the demo button to watch the dog run it.',
     go: 'play Competition →',
     main: true,
   },
@@ -99,19 +99,19 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   golden: {
     icon: '🪙',
     title: 'Gold Rush',
-    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Take This on one and time the Turn on the ring round her: green and she walks away from her group, red and she bolts through it. Pen the three golden ewes and the game is over; every other sheep that goes in costs 10,000.',
+    blurb: 'Three groups of sheep, one large, one medium, one small, and a golden ewe in each, worth five ordinary sheep. Take This on one and time the Turn on the ring round her: green and she walks away from her group, red and she bolts through it. Take the three golden ewes out of the pasture and the game is over; every other sheep that goes out costs 10,000.',
     go: 'play Gold Rush →',
   },
   lamb: {
     icon: '🍼',
     title: 'The Nursery',
-    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight in. Take This on a lamb and hit the Turn twice running to take it: 50,000. Pen the ten lambs and the game is over; every ewe that goes in costs 10,000.',
+    blurb: 'Ten ewes, each with a lamb at her side. A lamb pays when it follows its mother straight out. Take This on a lamb and hit the Turn twice running to take it: 50,000. Take the ten lambs out of the pasture and the game is over; every ewe that goes out costs 10,000.',
     go: 'play The Nursery →',
   },
   black: {
     icon: '🌑',
     title: 'Black Sheep Row',
-    blurb: 'Five nervous black sheep among twenty-five ewes, and each one that panics spooks her neighbours. Go easy. Take This on one and hit the Turn three times running to take her: 100,000. Pen the five and the game is over; every ewe that goes in costs 10,000.',
+    blurb: 'Five nervous black sheep among twenty-five ewes, and each one that panics spooks her neighbours. Go easy. Take This on one and hit the Turn three times running to take her: 100,000. Take the five out of the pasture and the game is over; every ewe that goes out costs 10,000.',
     go: 'play Black Sheep Row →',
   },
   bell: {
@@ -123,7 +123,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   yearling: {
     icon: '🌾',
     title: 'Skittish Flats',
-    blurb: 'Five yearlings among twenty-five ewes, bolting from much further off than the rest. They only pay penned calm. Take This on one and hit the Turn four times running to take her: 200,000. Pen the five and the game is over; every ewe that goes in costs 10,000.',
+    blurb: 'Five yearlings among twenty-five ewes, bolting from much further off than the rest. They only pay if they go out calm. Take This on one and hit the Turn four times running to take her: 200,000. Take the five out of the pasture and the game is over; every ewe that goes out costs 10,000.',
     go: 'play Skittish Flats →',
   },
 };

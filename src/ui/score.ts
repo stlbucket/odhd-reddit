@@ -437,7 +437,7 @@ export class ScoreUI {
       sec('Awards', (AWARDS as { name: string; rarity: string }[]).map((a) => item(a.name, a.name, a.rarity === 'common' ? '' : a.rarity))) +
         sec('Jackpots', (JACKPOTS as { id: string; label: string }[]).map((j) => item(j.id, j.label))) +
         sec('Side objectives', (SIDE_OBJECTIVES as { id: string; label: string }[]).map((o) => item(o.id, o.label))) +
-        sec('Special sheep penned', (SPECIAL_KINDS as { id: string; label: string }[]).map((k) => item(k.id, k.label))),
+        sec('Special sheep out', (SPECIAL_KINDS as { id: string; label: string }[]).map((k) => item(k.id, k.label))),
     );
   }
 
@@ -450,7 +450,7 @@ export class ScoreUI {
     const sheep = sim.sheep as { lost?: boolean }[];
     const lostAny = sheep.some((s) => s.lost);
     const allLost = sheep.length > 0 && sheep.every((s) => s.lost);
-    const title = waves ? 'Time! ⏱' : sc.bust ? 'Three strikes' : sc.won ? (lostAny ? 'Survivors penned 🐑' : 'Penned! 🐑') : allLost ? 'Flock lost 🐺' : 'Run finished';
+    const title = waves ? 'Time! ⏱' : sc.bust ? 'Three strikes' : sc.won ? (lostAny ? 'Survivors out 🐑' : 'All out! 🐑') : allLost ? 'Flock lost 🐺' : 'Run finished';
     let bestHtml = '';
     let bestClass = 'best';
     const tuned = isTuned(this.defaults, p);
@@ -499,7 +499,7 @@ export class ScoreUI {
     const awards = (sc.awardList as { rarity: string; name: string }[]).map((a) => `<span class="${a.rarity}">${esc(a.name)}</span>`).join(' · ');
     const objs = sc.objectives.length ? (sc.objectives as { state: string; label: string }[]).map((o) => (o.state === 'met' ? '✓ ' : '✗ ') + esc(o.label)).join(' · ') : '';
     const firsts = rec.firsts.length ? `<div class="new">NEW in your collection: ${rec.firsts.map((id) => esc(names[id] ?? id)).join(' · ')}</div>` : '';
-    const flock = waves ? `${sc.raw.crossings} penned` : `penned ${sc.penned}/${sim.sheep.length}`;
+    const flock = waves ? `${sc.raw.crossings} out` : `out ${sc.penned}/${sim.sheep.length}`;
     const par = waves ? '' : ` · par ${sc.par.toFixed(0)}s`;
     card.innerHTML =
       `<div class="sc-grid"><div class="sc-head"><h2>${title}</h2>${rankHtml}<div class="big">0</div></div><div class="sc-lines">${rows}</div><div class="sc-tail">${grades}` +

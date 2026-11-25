@@ -64,10 +64,26 @@ export function checkBlock(block: unknown): Checked {
   if (log.simVersion !== SIM_VERSION) return { ok: false, message: `recorded on sim version ${String(log.simVersion)}, this is version ${SIM_VERSION}: it cannot be played` };
   const replay = replayRun(log);
   if (!replay.ok) return { ok: false, message: `it does not replay: ${replay.message}` };
-  if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} penned, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
+  if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} out, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
   const got = replayFingerprint(replay);
   if (got !== b.fingerprint) return { ok: false, message: `the replay ended at fingerprint ${got}, the recording says ${b.fingerprint}` };
   return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '' } };
+}
+
+/**
+ * Whether a log's `i`th input is a command a demo or a tutorial stops at (playback.ts). Not the F key's end of the
+ * run, which is no command, and not the that'll do the page itself gives as a game opens (app.ts `startMode`).
+ */
+export function isCommand(inputs: RunLog['inputs'], i: number): boolean {
+  const input = inputs[i];
+  if (!input || input[1] === 'finish') return false;
+  return !(i === 0 && input[0] === 0 && input[1] === 'cmd' && input[2] === 'that_ll_do');
+}
+
+/** The tick of a log's first command, or -1 when it has none: how long the game runs before anything is asked of the dog. */
+export function firstCommandAt(log: Pick<RunLog, 'inputs'>): number {
+  for (let i = 0; i < log.inputs.length; i++) if (isCommand(log.inputs, i)) return log.inputs[i]![0];
+  return -1;
 }
 
 /** The length of a recording as m:ss (60 ticks a second). */

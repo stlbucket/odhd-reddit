@@ -957,7 +957,7 @@ export class App {
     const goFull = (ev: Event) => {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
       // … nor from the settings, where the switch that turns this off is
-      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop, #replay-coach')) return;
+      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop, #replay-choose, #replay-coach')) return;
       // no orientation lock: held upright the phone gets the upright page (owner 2026-11-23)
       el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     };
@@ -989,7 +989,7 @@ export class App {
     const hud =
       `fps ${this.fps.toFixed(0)}  cmd ${s.battle ? 'battle_stations' : d.command}${d.flankEasy ? '·easy' : ''}${d.lieSide ? (d.lieSide < 0 ? '·left' : '·right') : ''}${d.impulse ? ' ⚡' + d.impulse.name : ''}\n` +
       `intensity ${d.intensity.toFixed(2)}${d.impulseFactor > 1 ? ' ×' + d.impulseFactor.toFixed(2) : ''}  crush ${sim.crush.toFixed(1)}/${(p.crushThreshold as number).toFixed(1)}\n` +
-      `trot ${sheep.reduce((n, q) => n + (q.trot ? 1 : 0), 0)}  injuries ${sim.injuries}  penned ${sc.penned}/${sheep.length}\n` +
+      `trot ${sheep.reduce((n, q) => n + (q.trot ? 1 : 0), 0)}  injuries ${sim.injuries}  out ${sc.penned}/${sheep.length}\n` +
       this.score.hud(sim);
     const hudEl = $(doc, 'hud');
     if (hudEl.textContent !== hud) hudEl.textContent = hud;
