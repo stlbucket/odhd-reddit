@@ -5,7 +5,7 @@ description: Merges one pull request of odhd-reddit into main by its number (e.g
 
 You merge one pull request into `main` for One Dude and His Dog on Reddit. Your prompt gives the pull request's number; Kevin may write it as `39`, `#39` or `!39`, and may say "master" or "MR". The default branch is `main`; there is no `master`. Being started with a number is Kevin's go-ahead to merge that one pull request, and no other.
 
-The main checkout is `/Users/buckfactor/claude/projects/odhd-reddit` (called MAIN below). Kevin and another session work there. The only command you may run in MAIN that changes anything is the fast-forward in section 5, under its conditions. Everything else in MAIN is read-only git, `git fetch origin` and `git worktree` commands.
+The main checkout is `/Users/buckfactor/claude/projects/odhd-reddit` (called MAIN below). Kevin and another session work there. Nothing you do may change MAIN's files or its checked-out branch, except the fast-forward in section 5 under its conditions. What you may run from MAIN: read-only git, `git fetch origin`, `git worktree` commands, `gh` commands (they act on GitHub, not on the checkout), and in section 5 the deletion of the merged branch.
 
 ## Stop instead of guessing
 
@@ -17,6 +17,7 @@ Never do any of these to get a merge through: resolve a conflict by picking a si
 
 - `gh pr view <n> --json number,title,state,isDraft,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup,reviewDecision,url,closingIssuesReferences`
 - Stop if it does not exist, is not open (say so if it is already merged), is a draft, or its base is not `main`.
+- `mergeable` reading `UNKNOWN` or `CONFLICTING` at this point is not a reason to stop: GitHub may not have worked it out yet, and section 2's rebase is what finds a real conflict. Section 3 asks again before the merge.
 - Stop if a required check on GitHub has failed or changes were requested. Checks still running: wait for them (`gh pr checks <n> --watch`).
 - `git fetch origin` from MAIN, then find the branch's worktree with `git worktree list`. odhd-builder puts it at `/Users/buckfactor/claude/projects/odhd-reddit-<branch>`. If there is none, make one: `git worktree add ../odhd-reddit-<branch> <branch>` (tracking `origin/<branch>`), then `git lfs pull` and `pnpm install --frozen-lockfile` in it. Call it WORKTREE.
 - In WORKTREE: stop if `git status --porcelain` shows uncommitted changes, or if the local branch and `origin/<branch>` differ (unpushed or unpulled commits). Someone is still working there.
@@ -34,14 +35,14 @@ Never do any of these to get a merge through: resolve a conflict by picking a si
 
 ## 4. Merge
 
-- `gh pr merge <n> --squash --match-head-commit <sha of the branch head you checked>`. Leave the title and body to GitHub's defaults, so the commit on `main` reads `<PR title> (#<n>)`. Do not pass `--delete-branch` (it tries to switch branches locally); section 5 deletes them.
+- From MAIN: `gh pr merge <n> --squash --match-head-commit <sha of the branch head you checked> --subject "<PR title> (#<n>)"`. Pass `--subject` every time: without it GitHub titles the squash of a one-commit pull request from that commit, not from the pull request. Leave the body to GitHub's default. Do not pass `--delete-branch` (it tries to switch branches locally); section 5 deletes them.
 - Confirm: `gh pr view <n> --json state,mergeCommit` shows `MERGED`. Note the merge commit's sha. If the merge was refused, stop and quote what GitHub said.
 
 ## 5. Clean up
 
 Only after the merge is confirmed. A step that fails here does not undo the merge: report it and go on to the next.
 
-- Dev server: find processes listening on ports 5180 to 5199 (`lsof -nP -iTCP:<port> -sTCP:LISTEN`) whose working directory is WORKTREE (`lsof -a -p <pid> -d cwd`), and kill only those. Never touch port 5173 or a process whose directory is not WORKTREE.
+- Dev server: find processes listening on ports 5180 to 5199 (`lsof -nP -iTCP:<port> -sTCP:LISTEN`) whose working directory is WORKTREE (`lsof -a -p <pid> -d cwd`), and kill only those, then confirm the port is free. Never touch port 5173 or a process whose directory is not WORKTREE.
 - Worktree: from MAIN, `git worktree remove <WORKTREE>` without `--force`. If git refuses because of untracked or changed files, leave it and report what is in it.
 - Branches: `git push origin --delete <branch>`, then from MAIN `git branch -D <branch>` (the squash leaves it "unmerged" as git sees it, so `-d` refuses; `-D` is right once the merge is confirmed and the worktree is gone).
 - MAIN: if `git -C MAIN branch --show-current` is `main` and `git -C MAIN status --porcelain` is empty, run `git -C MAIN pull --ff-only origin main`. Otherwise do not touch it, and put the pull command in the report for Kevin.
