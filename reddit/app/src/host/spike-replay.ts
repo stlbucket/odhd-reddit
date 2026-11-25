@@ -77,7 +77,7 @@ export function readout(run: SpikeRun, outcome: SpikeOutcome | null, here?: Spik
   const log = run.log;
   const what = `${log.mode} seed ${log.seed} · ${run.sheep} sheep · ${log.ticks} ticks · ${log.inputs.length} inputs${log.demo ? ' · demo' : ''}${log.upright ? '' : ' · NOT the upright field'}`;
   const phone = `phone: score ${log.claimed.score}, penned ${log.claimed.penned}, fingerprint ${run.fingerprint}`;
-  if (outcome === null) return { tone: 'wait', lines: [`Spike B: sending the run… ${Math.floor(waited / 1000)} s`, what, 'the server replays every tick: a long run with a big flock can take 20 s'] };
+  if (outcome === null) return { tone: 'wait', lines: [`Spike B: sending the run… ${Math.floor(waited / 1000)} s`, what, 'the server replays every tick: a long run with a big flock can take 26 s'] };
   if (outcome.kind === 'skipped') return { tone: 'none', lines: ['Spike B: NOT SENT', what, NOT_SENT[outcome.why]] };
   if (outcome.kind === 'failed') {
     return {
