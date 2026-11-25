@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { captureLabel, optionLabel, placePopup, playable } from './replay';
-import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, writePrefs } from './settings';
+import { captureLabel, chooseLabel, optionLabel, placePopup, playable, WATCH_SAYS } from './replay';
+import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
   private readonly m = new Map<string, string>();
@@ -41,6 +41,17 @@ describe('replay mode', () => {
     expect(new Set(reddit.map((r) => r.log.mode))).toEqual(new Set(['pasture']));
     expect(playable(RECORDINGS, false, DEFAULT_HOST.modes)).toEqual([]); // (the landscape page: its dropdown says so)
     expect(optionLabel(reddit[0]!)).toBe('Trial Champion run · Pasture · 0:33');
+  });
+
+  it('has one button for recorded games, named for how they are watched: demo at first, and whatever the radio is set to', () => {
+    const kv = new MemKV();
+    expect(chooseLabel(readPrefs(kv).watch)).toBe('demo');
+    expect(WATCHES).toEqual(['demo', 'tutorial', 'replay']); // the radios, in this order
+    for (const w of WATCHES) {
+      writePrefs(kv, { ...PREFS_DEFAULTS, watch: w });
+      expect(chooseLabel(readPrefs(kv).watch)).toBe(w);
+      expect(WATCH_SAYS[w]).not.toBe('');
+    }
   });
 
   it('says on the button when the last game cannot be captured', () => {

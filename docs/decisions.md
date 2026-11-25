@@ -3,6 +3,13 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: One button for recorded games, with a popup
+- Context: Kevin, on pull request #51. Replay mode's bar had two dropdowns (the recorded games, and replay | demo | tutorial) beside the capture button.
+- Decision (Kevin): one button instead of the two dropdowns, named for how a recorded game is watched, `demo` at first. It opens a popup with three radios (demo, tutorial, replay; demo the default) and the dropdown of recorded games. The radio is the mode, and changing it renames the button.
+- Decision (Claude): the popup has a `play` button, and the game starts on that, not on picking from the dropdown: the radio and the game can then be set in either order. The first game of the list is chosen until another is.
+- Decision (Claude): the choice is still kept on the device (`watch`), with its default changed from `replay` to `demo`. A device that had already chosen keeps its choice, so its button may not say `demo` at first. Changing the radio while a game plays still changes how that game is watched. This replaces the "second dropdown" decision of the entry below.
+- Decision (Claude): the capture button stays on the bar beside it.
+
 ## 2026-11-25: A recorded game is watched as a replay, a demo or a tutorial
 - Context: Kevin, on top of the recorded games of issue #46 (pull request #47), which this is built on.
 - Decision (Kevin): three ways to watch a recorded game. **Replay**: it plays as it went. **Demo**: at each command the game stops and a popup says what the command means in herding terms and why it is given now; `ok` carries on. **Tutorial**: the same stops and the same words, and the watcher presses the command's own button to carry on.

@@ -957,7 +957,7 @@ export class App {
     const goFull = (ev: Event) => {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
       // … nor from the settings, where the switch that turns this off is
-      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop, #replay-coach')) return;
+      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop, #replay-choose, #replay-coach')) return;
       // no orientation lock: held upright the phone gets the upright page (owner 2026-11-23)
       el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     };
