@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: The recorded-games buttons sit in the top right corner of the field
+- Decision (Kevin), on pull request #52, from a screenshot of Reddit's page: the tutorial button and the capture button go in the upper right of the field view, the capture button only when it is active. The row they had between the pasture and the pad is gone.
+- Decision (Claude): "active" is a finished run to capture; until there is one the button is not shown, on either page. The landscape page keeps its place for the bar (beside the demo button): its top right corner is the command pad. Both buttons still belong to replay mode, the switch in the diagnostics popup.
+
 ## 2026-11-25: A tutorial stops only at commands; no popup says what a special sheep is worth
 - Decision (Kevin), on pull request #52: no demo or tutorial popup mentions the point value of a special sheep. A tutorial shows only the popups about commands: nothing about the special sheep, the bull or anything else.
 - Decision (Claude): the popups of a special sheep now say how she behaves and how she is worked, and nothing of her worth, in numbers or in words ("worth more if she goes out calm" is gone too). The sheep guide and the sheep card still give the worth: they are not demo or tutorial popups.

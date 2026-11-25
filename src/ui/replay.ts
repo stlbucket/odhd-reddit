@@ -41,8 +41,9 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
  *
- * The bar sits beside the demo button on the landscape page, and on the upright page in a row of its own between the
- * pasture and the command pad, where it covers neither. It is a setting of the page, the same wherever the game runs,
+ * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
+ * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
+ * a finished run to capture. It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
  */
 export interface ReplayHost {
@@ -253,7 +254,7 @@ export class ReplayUI {
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;
-    if (upright) doc.getElementById('app')?.insertBefore(this.bar, doc.getElementById('side'));
+    if (upright) doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
     else doc.querySelector('#center-stack .aux')?.after(this.bar);
     this.fill();
   }
