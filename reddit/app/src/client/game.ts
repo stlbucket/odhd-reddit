@@ -1,8 +1,7 @@
 // Hands the web view over to the game: the same production build that goes to function-bucket.com, copied into
-// public/game/ by tools/copy-game.sh. `?platform=reddit` tells it where it is (the game's src/ui/platform.ts).
+// public/game/ by tools/copy-game.sh, which also adds the script that tells the game it is on Reddit (src/host/).
 const target = new URL('./game/index.html', window.location.href);
 target.search = window.location.search;
-target.searchParams.set('platform', 'reddit');
 target.hash = window.location.hash;
 
 fetch(target, { method: 'HEAD' })

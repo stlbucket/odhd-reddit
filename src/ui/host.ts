@@ -1,0 +1,93 @@
+import { isMode, MODES, type Mode } from '../game/modes';
+import { isPad, type PadId } from './controls';
+
+/**
+ * The host: everything the game's surroundings decide (reddit/docs/plan.md, M0; docs/decisions.md 2026-11-24).
+ *
+ * The game never asks where it is running. It reads a `Host`. With no config at all it gets `DEFAULT_HOST`, the
+ * website: that is how the standalone build on function-bucket.com runs, with no server. Somewhere that embeds the
+ * game (Reddit: reddit/app/src/host/) loads a script ahead of the game's own that sets `window.__sheepHost` to the
+ * entries it changes, and `resolveHost` lays those over the default.
+ *
+ * Today the host holds values only. Every call the game will make to a server goes here too, as a function whose
+ * default does nothing: the step that first needs one adds it (M1 onward). `layer` already carries functions.
+ */
+export interface Host {
+  /** The games offered, in the start menu and by `?mode=`. */
+  modes: readonly Mode[];
+  /** `'auto'`: the upright page only on a phone held upright. `'always'`: the page is held upright and cannot turn. */
+  upright: 'auto' | 'always';
+  /** The one command pad there is (its pickers are hidden), or null: the player picks, and the choice is kept. */
+  pad: PadId | null;
+  /** A tap on a phone may take the page full screen. */
+  fullscreen: boolean;
+  /** The start menu offers the home-screen install. */
+  install: boolean;
+}
+
+/** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
+export type HostOverride = Partial<Host>;
+
+/** The website: what the game does with no config. */
+export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true };
+
+type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
+
+/**
+ * `base` with the entries of `override` laid over it. An entry is taken when `base` has that key and the value passes
+ * the key's check (with no check: when it is of the same type as the base's, a function for a function). Anything
+ * else is left out and reported through `warn`, so a bad config can change nothing it does not name correctly.
+ */
+export function layer<T extends object>(base: T, override: unknown, checks: Checks<T> = {}, warn: (message: string) => void = () => {}): T {
+  const out = { ...base };
+  if (override === undefined || override === null) return out;
+  if (typeof override !== 'object') {
+    warn(`the host config is not an object: ignored`);
+    return out;
+  }
+  for (const [key, value] of Object.entries(override)) {
+    if (!Object.hasOwn(base, key)) {
+      warn(`unknown entry "${key}": ignored`);
+      continue;
+    }
+    const k = key as keyof T;
+    const ok = checks[k] ? checks[k](value) : typeof value === typeof base[k];
+    if (ok) out[k] = value as T[keyof T];
+    else warn(`entry "${key}" has a value the game cannot use: ignored`);
+  }
+  return out;
+}
+
+const HOST_CHECKS: Checks<Host> = {
+  modes: (v) => Array.isArray(v) && v.length > 0 && v.every((m) => typeof m === 'string' && isMode(m)),
+  upright: (v) => v === 'auto' || v === 'always',
+  pad: (v) => v === null || isPad(v),
+  fullscreen: (v) => typeof v === 'boolean',
+  install: (v) => typeof v === 'boolean',
+};
+
+/** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */
+export function resolveHost(override?: unknown, warn: (message: string) => void = (m) => console.warn(`[host] ${m}`)): Host {
+  return layer<Host>(DEFAULT_HOST, override, HOST_CHECKS, warn);
+}
+
+/** A phone held upright: a touch screen, taller than wide, and narrow. */
+export const UPRIGHT_QUERY = '(pointer: coarse) and (orientation: portrait) and (max-width: 600px)';
+
+/** The page is laid out upright (game.css `html.upright`). `matches`: the page's `matchMedia(query).matches`. */
+export function isUpright(host: Pick<Host, 'upright'>, matches: (query: string) => boolean): boolean {
+  return host.upright === 'always' || matches(UPRIGHT_QUERY);
+}
+
+/** The game a page load opens behind the start menu, and the one `?mode=` asks for if this host offers it. */
+export function hostMode(host: Pick<Host, 'modes'>, asked: Mode | null): { urlMode: Mode | null; mode: Mode } {
+  const urlMode = asked && host.modes.includes(asked) ? asked : null;
+  return { urlMode, mode: urlMode ?? (host.modes.includes('pasture') ? 'pasture' : host.modes[0]!) };
+}
+
+declare global {
+  interface Window {
+    /** Set by an embedding page's script before the game's own runs. The website sets nothing. */
+    __sheepHost?: HostOverride;
+  }
+}

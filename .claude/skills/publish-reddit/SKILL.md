@@ -6,7 +6,7 @@ argument-hint: "[playtest | upload]"
 
 # /publish-reddit: build, copy, playtest or upload
 
-The Reddit version is the same build as the web one (`publish-prototype` puts that on function-bucket.com). The game finds out it is on Reddit at start-up (`src/ui/platform.ts`) and lays itself out upright. Nothing is built specially for Reddit: only copied.
+The Reddit version is the same build as the web one (`publish-prototype` puts that on function-bucket.com). The copy step adds Reddit's host config (`reddit/app/src/host/`, built to `host.js`) to the copied page; the game reads it at start-up (`src/ui/host.ts`) and lays itself out upright. The game itself is not built specially for Reddit: only copied. `pnpm reddit:preview` serves the copy locally, to see Reddit's page without Reddit.
 
 | What | Where |
 |---|---|

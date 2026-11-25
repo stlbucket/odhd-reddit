@@ -73,6 +73,8 @@ export class PadUI {
   constructor(
     private readonly doc: Document,
     private readonly kv: KV | null,
+    /** The host's one pad (src/ui/host.ts), or null: the player's saved choice. */
+    fixed: PadId | null,
     private readonly opts: { home(): void; reopenScore(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
@@ -107,9 +109,9 @@ export class PadUI {
     } catch {
       saved = null;
     }
-    // Reddit gets the arcade pad only (owner 2026-11-23): a shepherd pad saved before that is not brought back, and
-    // the controls popup and the settings popup hide their pad pickers (game.css `html.reddit`)
-    this.setPad(isPad(saved) && !doc.documentElement.classList.contains('reddit') ? saved : 'arcade', false);
+    // a host with one pad (Reddit: arcade only, owner 2026-11-23): a pad saved before that is not brought back, and
+    // the controls popup and the settings popup hide their pad pickers (game.css `html.fixed-pad`)
+    this.setPad(fixed ?? (isPad(saved) ? saved : 'arcade'), false);
   }
 
   /** Shedding is on: take these, take those and get in can be offered. Only ever on the shepherd pad, and not on the assault (no toggle there). */

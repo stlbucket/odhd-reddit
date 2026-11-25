@@ -4,7 +4,7 @@ import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { DOG_PICK } from '../game/view';
-import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, REDDIT_MODES, type Mode } from '../game/modes';
+import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/modes';
 import type { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
@@ -13,7 +13,7 @@ import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './cont
 import { DemoUI } from './demo';
 import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
-import { UPRIGHT_QUERY } from './platform';
+import { UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
@@ -60,7 +60,7 @@ export class App {
   private fpsAcc = 0;
   private fpsFrames = 0;
   private startOpen = false;
-  /** The page is laid out upright (Reddit, or a phone held upright: src/ui/platform.ts, game.css `html.upright`). */
+  /** The page is laid out upright (a host that holds it so, or a phone held upright: src/ui/host.ts, game.css `html.upright`). */
   private upright = false;
   private welcomed = false;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
@@ -80,18 +80,19 @@ export class App {
     private readonly doc: Document,
     private readonly game: Game,
     /** What only the page's renderer can do (src/main.ts). */
-    host: { setQuality(quality: Quality): void },
+    page: { setQuality(quality: Quality): void },
+    /** What the game's surroundings decide (src/ui/host.ts): the website's values, or what Reddit changed. */
+    host: Host,
   ) {
     const session = game.session;
     this.s = session;
-    const reddit = doc.documentElement.classList.contains('reddit');
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
     const kv = browserStorage();
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
-    this.pad = new PadUI(doc, kv, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
+    this.pad = new PadUI(doc, kv, host.pad, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
     this.score = new ScoreUI(
       {
         stage,
@@ -126,7 +127,7 @@ export class App {
       gameAudio: sound,
     });
     this.sound.unlockOn(window);
-    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: host.setQuality, pad: () => this.pad.id, setPad: (id) => this.pad.setPad(id) });
+    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, setPad: (id) => this.pad.setPad(id) });
     session.onStrike((_sim, reason, counted) => {
       this.sound.strike(reason, counted);
       if (counted) this.settings.buzz([70, 50, 70]);
@@ -297,18 +298,19 @@ export class App {
       `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
       `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`;
     // the two main games on top; the rest below them, three to a row on smaller cards (what is not playable yet goes last)
-    const more = MODES.filter((m) => !MODE_INFO[m].main && (!reddit || REDDIT_MODES.includes(m))); // Reddit has only the two main games
+    const offered = MODES.filter((m) => host.modes.includes(m)); // the host's games (Reddit has only the two main ones), in the menu's order
+    const more = offered.filter((m) => !MODE_INFO[m].main);
     menu.querySelector<HTMLElement>('.more-title')!.hidden = more.length === 0;
-    menu.querySelector('.versions')!.innerHTML = MODES.filter((m) => MODE_INFO[m].main).map(card).join('');
+    menu.querySelector('.versions')!.innerHTML = offered.filter((m) => MODE_INFO[m].main).map(card).join('');
     menu.querySelector('.more')!.innerHTML = [...more.filter((m) => !MODE_INFO[m].soon), ...more.filter((m) => MODE_INFO[m].soon)].map(card).join('');
     menu.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-mode]');
       if (b && !MODE_INFO[b.dataset.mode as Mode].soon) this.startMode(b.dataset.mode as Mode);
     });
 
-    // Reddit's web view cannot go full screen (src/ui/platform.ts)
-    if (!reddit) this.fullscreenOnTouch();
-    this.watchLayout(reddit);
+    // not where the page cannot go full screen (Reddit's web view)
+    if (host.fullscreen) this.fullscreenOnTouch();
+    this.watchLayout(host.upright === 'always');
     this.syncMode();
     this.issue(session.sim.dog.command);
   }
@@ -804,10 +806,10 @@ export class App {
   /**
    * The upright page (game.css `html.upright`, owner 2026-11-23): the pasture on top, the command pad under it, and
    * at the foot, outside the pasture, one row of icon buttons: a switch between the top and orbit cameras, pause, the
-   * other icon buttons, and `new` as an icon. Reddit is always upright; a phone is while it is held upright, and
-   * goes back to the landscape page when it is turned (src/ui/platform.ts).
+   * other icon buttons, and `new` as an icon. A host may hold the page upright always (Reddit does); a phone is while
+   * it is held upright, and goes back to the landscape page when it is turned (src/ui/host.ts).
    */
-  private watchLayout(reddit: boolean): void {
+  private watchLayout(always: boolean): void {
     const doc = this.doc;
     const rig = this.game.view.rig;
     const cam = $(doc, 'cam-toggle');
@@ -831,7 +833,7 @@ export class App {
     new ResizeObserver(topColumn).observe($(doc, 'stage'));
     new MutationObserver(topColumn).observe(doc.body, { attributes: true, attributeFilter: ['class'] }); // the pad changing sides
     const mq = matchMedia(UPRIGHT_QUERY);
-    const sync = () => this.setUpright(reddit || mq.matches, bar);
+    const sync = () => this.setUpright(always || mq.matches, bar);
     mq.addEventListener('change', sync);
     this.upright = !this.upright; // so the first sync lays the page out
     sync();

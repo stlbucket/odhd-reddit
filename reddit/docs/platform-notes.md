@@ -116,7 +116,7 @@ Measured with the probe page of the Devvit app (now `reddit/app`, Devvit 0.15.4)
 - **The page is the top-level document of the webview**, not in an iframe.
 - **A CSS-rotated landscape works as a fallback:** the page drawn turned 90° gives a 672 × 420 (16:10) play area with the phone held sideways. Reddit's bars then sit at the left and right, also sideways.
 - **The game's own build runs there unchanged:** WebGL, the wasm decoders and the assets all load from a 14 MB client upload, with no inline script. Sound is not confirmed yet.
-- **What the game does about it:** it lays itself out upright (`src/ui/platform.ts`, `docs/decisions.md` 2026-11-23). The hand-off page adds `?platform=reddit`; detecting Reddit from the web view's host name (`*.devvit.net`) is in the code but not verified.
+- **What the game does about it:** it lays itself out upright (`docs/decisions.md` 2026-11-23) when the host config says so (`src/ui/host.ts`, `docs/decisions.md` 2026-11-24). The copy step adds Reddit's config (`reddit/app/src/host/`) to the game's page; the game no longer looks at the URL or the web view's host name to find out.
 
 ## Not verified
 

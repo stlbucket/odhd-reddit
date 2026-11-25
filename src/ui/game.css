@@ -635,7 +635,7 @@ body.pad-left #cam-hint { left: auto; right: 8px; }
 }
 html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }
 
-/* ---- THE UPRIGHT PAGE (html.upright, src/ui/platform.ts; app.ts `watchLayout`) ----
+/* ---- THE UPRIGHT PAGE (html.upright, src/ui/host.ts; app.ts `watchLayout`) ----
    Reddit's app holds its web view upright, about 420 x 670 CSS px on a phone, and the page cannot turn it or go
    full screen (reddit/docs/platform-notes.md); a phone held upright gets the same page anywhere else (owner
    2026-11-23, in place of the "rotate your phone" screen). The page stacks: the pasture on top, the command pad in a
@@ -684,8 +684,9 @@ html.upright:not(#_) #reseed-btn .i { display: block; width: calc(var(--cs2-h) *
    `fit` draws it smaller when it is too tall). Dismissed, the scoring button in the foot bar brings it back. */
 html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
-/* Reddit only: no home-screen install from inside Reddit's app */
-html.reddit #start-menu #install-btn { display: none; }
-/* Reddit has the arcade pad only, under the pasture (owner 2026-11-23; pad.ts keeps it on arcade): no pad picker in
-   the controls popup, and no command pad section (which pad, which side) in settings */
-html.reddit #controls-pop .sets, html.reddit #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }
+/* a host without it (src/ui/host.ts `install`; Reddit: no home-screen install from inside Reddit's app) */
+html.no-install #start-menu #install-btn { display: none; }
+/* a host with one pad (src/ui/host.ts `pad`; Reddit has the arcade pad only, under the pasture, owner 2026-11-23;
+   pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
+   side) in settings */
+html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }

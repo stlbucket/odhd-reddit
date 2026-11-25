@@ -1,13 +1,14 @@
 # Reddit port
 
-The game runs on Reddit as a Devvit Web app, from this repo: the same build that goes to function-bucket.com, which lays itself out upright when it finds itself on Reddit (`src/ui/platform.ts`). The app is in [app/](app/); how to run and publish it is below. The rest of this folder is the plan.
+The game runs on Reddit as a Devvit Web app, from this repo: the same build that goes to function-bucket.com, which lays itself out upright when Reddit's host config tells it to (`app/src/host/`, read by the game's `src/ui/host.ts`). The website's build has no config and runs as the website. The app is in [app/](app/); how to run and publish it is below. The rest of this folder is the plan.
 
 ## The app
 
 | What | Where |
 |---|---|
 | Devvit app `one-dude-and-his-dog` (splash post, hand-off page, probe page) | [app/](app/), its own npm package |
-| The game it shows | this repo's `dist/`, copied to `app/public/game/` by `pnpm reddit:copy` (generated, not committed) |
+| The game it shows | this repo's `dist/`, copied to `app/public/game/` by `pnpm reddit:copy` (generated, not committed), with the host config (`host.js`) added to the copy |
+| See Reddit's page in a browser, without Reddit | `pnpm reddit:preview` (builds, copies, serves the copy; add `--port N` to pick the port) |
 | Playtest in the private dev subreddit | `pnpm reddit:playtest` (builds, copies, runs `devvit playtest`; keeps running and prints the link) |
 | Upload a new version | `pnpm reddit:upload` (the full `pnpm check`, copy, `devvit upload`) |
 

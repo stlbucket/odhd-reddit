@@ -20,6 +20,7 @@
     "gltf:check": "node scripts/gltf-check.mjs",
     "check": "pnpm manifest:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "reddit:copy": "pnpm build && sh reddit/app/tools/copy-game.sh",
+    "reddit:preview": "pnpm reddit:copy && vite preview --outDir reddit/app/public/game",
     "reddit:playtest": "pnpm reddit:copy && npm --prefix reddit/app run dev",
     "reddit:check": "npm --prefix reddit/app run check",
     "reddit:upload": "pnpm check && pnpm reddit:check && sh reddit/app/tools/copy-game.sh && npm --prefix reddit/app run deploy",
