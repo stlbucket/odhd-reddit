@@ -1,12 +1,12 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "../dist/types/server",
-    "tsBuildInfoFile": "../dist/types/server/tsconfig.tsbuildinfo",
+    "composite": false,
+    "noEmit": true,
     "customConditions": [],
     "types": ["node"],
     "exactOptionalPropertyTypes": false,
-    "rootDir": "../src/server"
+    "noUnusedParameters": false
   },
   "include": ["../src/server/**/*"],
   "exclude": [],

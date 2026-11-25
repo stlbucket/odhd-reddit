@@ -21,7 +21,8 @@
     "check": "pnpm manifest:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "reddit:copy": "pnpm build && sh reddit/app/tools/copy-game.sh",
     "reddit:playtest": "pnpm reddit:copy && npm --prefix reddit/app run dev",
-    "reddit:upload": "pnpm check && sh reddit/app/tools/copy-game.sh && npm --prefix reddit/app run deploy",
+    "reddit:check": "npm --prefix reddit/app run check",
+    "reddit:upload": "pnpm check && pnpm reddit:check && sh reddit/app/tools/copy-game.sh && npm --prefix reddit/app run deploy",
     "test:proto": "node test/sim.test.cjs",
     "test:proto:pages": "node test/pages.test.cjs",
     "serve:proto": "npx --yes http-server@14.1.1 . -p 5089 -c-1 -s"

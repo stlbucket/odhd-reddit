@@ -2,15 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MODES, type Mode } from './modes';
-import { type Replay, replayRun, type RunInput, type RunLog, SIM_VERSION } from './runlog';
+import { type Replay, replayFingerprint, replayRun, type RunInput, type RunLog, SIM_VERSION } from './runlog';
 import { Session } from './session';
-
-/** FNV-1a hash of a string as 8 hex digits. */
-function fingerprint(text: string): string {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
 
 const ok = (r: Replay) => {
   if (!r.ok) throw new Error(`replay refused: ${r.message}`);
@@ -195,7 +188,7 @@ describe('SIM_VERSION', () => {
     simVersion: number;
     runs: { log: RunLog; fingerprint: string }[];
   }
-  const print = (r: Replay) => fingerprint(JSON.stringify([ok(r).bodies, ok(r).result]));
+  const print = (r: Replay) => replayFingerprint(ok(r));
 
   function record(): Fixture {
     const runs = ([['competition', 7, 6000], ['pasture', 2026, 1800]] as const).map(([mode, seed, cap]) => {
