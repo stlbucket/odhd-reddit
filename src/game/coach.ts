@@ -1,3 +1,4 @@
+import type { Mode } from './modes';
 import type { RunInput } from './runlog';
 import type { CommandOpts } from './session';
 import { AUTO_DEFAULTS, type FlockSim } from './sim';
@@ -141,6 +142,20 @@ const NAMES: Record<string, string> = {
 };
 
 /** What an input is, as `MEANS` and the special buttons know it: a command's verb, or `takeThis`, `takeThose`… */
+/**
+ * What a demo or a tutorial says before its first command (src/ui/replay.ts): what the game is for, and what the
+ * player has to do it with. A game with no words of its own here gets the pasture's.
+ */
+const GOALS: Partial<Record<Mode, string>> = {
+  pasture: 'Get the whole flock into the pen. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Send him round the flock to gather it, then walk him up behind it to drive it through the gate into the pen. Calm, quiet work scores more than a rush.',
+  competition: 'A sheepdog trial: take the flock through the numbered gates, in order, and then into the pen. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Calm, quiet work scores more than a rush.',
+};
+export const goalOf = (mode: Mode): string => GOALS[mode] ?? GOALS.pasture!;
+
+/** What the opening says about how the game will be watched. */
+export const watchSays = (tutorial: boolean): string =>
+  tutorial ? 'The game stops before each command and says what it means and why it is given now. Press the lit button on the pad to give it yourself.' : 'The game stops before each command and says what it means and why it is given now. Press ok to carry on.';
+
 export function inputKey(input: RunInput): string {
   if (input[1] === 'cmd') return input[2];
   if (input[1] === 'takeThese') return input[2] === 1 ? 'takeThose' : 'takeThese';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inputKey, lessonFor, momentLesson, pressesFor, readField } from './coach';
-import { Playback } from './playback';
+import { LEAD_TICKS, Playback } from './playback';
+import { RECORDINGS } from './recordings';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
 import { Session } from './session';
@@ -186,16 +187,43 @@ describe('the recorded-game player', () => {
 });
 
 describe('a recorded game watched as a demo or a tutorial', () => {
+  it('opens no more than two seconds before its first command, and still replays exactly', () => {
+    const recording = RECORDINGS[0]!;
+    const first = recording.log.inputs.find((_, i) => new Playback(new Session('pasture', 1, true), recording).explains(i))![0];
+    expect(first).toBeGreaterThan(LEAD_TICKS); // (a person's game: it begins with a look at the field)
+    const s = new Session('pasture', 1, recording.log.upright);
+    const p = new Playback(s, recording, undefined, true);
+    expect(p.start()).toBeNull();
+    expect(p.opening).toBe(true);
+    expect(s.runTick).toBe(first - LEAD_TICKS);
+    expect(p.lead).toBe(first - LEAD_TICKS);
+    s.runTicks(600); // it holds there until it is answered
+    expect(s.runTick).toBe(first - LEAD_TICKS);
+    p.open();
+    s.runTicks(LEAD_TICKS);
+    expect(p.pending?.[0]).toBe(first);
+    for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
+      if (p.pending || p.moment) p.ack();
+      else s.runTicks(30);
+    }
+    expect(p.state).toBe('exact');
+    // watched as a replay it is played from its first tick
+    const r = new Session('pasture', 1, recording.log.upright);
+    const q = new Playback(r, recording);
+    expect(q.start()).toBeNull();
+    expect(r.runTick).toBe(0);
+  });
+
   it('stops before each command, gives it on its own tick when answered, and still replays exactly', () => {
     const { recording } = played('competition', 9, true);
     for (const drive of [(s: Session, n: number) => s.runTicks(n), frames]) {
       const s = new Session('pasture', 1, true);
       const p = new Playback(s, recording, undefined, true);
       expect(p.start()).toBeNull();
-      expect(p.opening).toBe(true); // it holds on its first tick until the page has flashed its word
+      expect(p.opening).toBe(true); // it holds until the page has said what the game is for and been answered
+      expect(s.runTick).toBe(p.leadOf());
       drive(s, 30);
-      expect(s.runTick).toBe(0);
-      expect(s.runLog().inputs).toEqual([]);
+      expect(s.runTick).toBe(p.lead);
       p.open();
       const stops: [number, string][] = [];
       for (let guard = 0; p.state === 'playing' && guard < 10000; guard++) {

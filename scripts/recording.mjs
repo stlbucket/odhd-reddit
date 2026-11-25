@@ -65,7 +65,12 @@ export function fileRecording(dir, recording, title) {
   return id;
 }
 
-const describe = (g, r) => `${r.log.mode}, seed ${r.log.seed}, ${r.log.upright ? 'upright' : 'landscape'} field, ${g.recording.lengthOf(r.log.ticks)}, ${r.log.inputs.length} inputs, score ${r.log.claimed.score}${r.log.demo ? ', demo handler' : ''}`;
+const describe = (g, r) => `${r.log.mode}, seed ${r.log.seed}, ${r.log.upright ? 'upright' : 'landscape'} field, ${g.recording.lengthOf(r.log.ticks)}, ${r.log.inputs.length} inputs, score ${r.log.claimed.score}${r.log.demo ? ', demo handler' : ''}, lead-in ${leadIn(g, r)}`;
+/** How long the game runs before its first command: a demo or a tutorial skips all of it but two seconds (src/game/playback.ts `LEAD_TICKS`). */
+const leadIn = (g, r) => {
+  const first = g.recording.firstCommandAt(r.log);
+  return first < 0 ? 'none (no commands)' : `${(first / 60).toFixed(1)} s`;
+};
 
 async function readStdin() {
   let text = '';

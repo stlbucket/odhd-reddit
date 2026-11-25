@@ -1,4 +1,4 @@
-import { lessonFor, type Moment, momentLesson, pressesFor } from '../game/coach';
+import { goalOf, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
 import { MODE_INFO, type Mode } from '../game/modes';
 import { Playback } from '../game/playback';
 import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
@@ -29,9 +29,13 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    what it means to a shepherd and why it is given now (src/game/coach.ts), and `ok` carries on.
  *                    Tutorial stops the same way with the same words, lights the command's own button on the pad and
  *                    waits for that press (or its key); a command the pad on the page has no button for gets `ok`.
- *                    Both also stop, with `ok`, the first time a special sheep of each kind comes inside the dog's
+ *                    Both open with a popup that says what the game is for (coach.ts `goalOf`) and how it will be
+ *                    watched; the game is already run to two seconds before its first command (playback.ts
+ *                    `LEAD_TICKS`), so after `ok` that command comes at once. Both also stop, with `ok`, the first time a special sheep of each kind comes inside the dog's
  *                    pressure radius, the first time a bull turns a sheep aside, and before each confrontation with a ram or the bellwether (playback.ts
- *                    `moment`). A command or a moment explained once in a game is given only its "why now" after that.
+ *                    `moment`). A command's first time in a game is told in two steps: what it means in herding, and
+ *                    after `ok` why it is given now (in a tutorial the button is lit, and waited for, on the second).
+ *                    A command or a moment explained once in a game is given only its "why now" after that.
  *                    Either way the command lands on the tick it was recorded on, so the game still replays exactly.
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
@@ -94,10 +98,6 @@ const SPECIAL_BUTTONS: Record<string, string> = {
   nip: 'nip-btn', takeThis: 'take-this-btn', turn: 'turn-btn', leaveIt: 'leave-it-btn', takeThese: 'take-these-btn', takeThose: 'take-those-btn', getIn: 'get-in-btn', leaveThese: 'leave-these-btn',
 };
 
-/** The opening of a demo or a tutorial: the word's three flashes (game.css `replay-flash`), then the game stands this long before the first command. */
-export const FLASH_MS = 1800;
-export const OPENING_PAUSE_MS = 2000;
-
 /** What the popup's last line says in a tutorial: the press it waits for, or that this pad has no button for it. */
 export function tutorialLine(name: string, hasButton: boolean): string {
   return hasButton ? `Press ${name.toUpperCase()} on the pad to carry on.` : `This pad has no button for ${name.toUpperCase()}: ok carries on.`;
@@ -137,16 +137,18 @@ export class ReplayUI {
   private readonly sayEl: HTMLElement;
   /** The popup of a demo's or a tutorial's stop, over the pasture. */
   private readonly coach: HTMLElement;
-  /** What the popup is up for (the playback's `pending` command, or its `moment`), and how it was being watched when it went up. */
-  private stopAt: RunInput | Moment | null = null;
+  /** What the popup is up for (the playback's opening, its `pending` command or its `moment`), and how it was being watched when it went up. */
+  private stopAt: RunInput | Moment | 'opening' | null = null;
   private stopAs: Watch = 'replay';
+  /**
+   * A command's first time in a game is told in two steps (owner 2026-11-25): what it means in herding, and after
+   * `ok` why it comes now. True while the popup is on the first. A command told before has only the second.
+   */
+  private meaning = false;
   /** Tutorial: the press that carries on, and its button; null when `ok` does. */
   private want: string | null = null;
   private lit: HTMLElement | null = null;
   private holding = false;
-  /** The mode's word, flashed over the pasture as a demo or a tutorial opens. */
-  private readonly flash: HTMLElement;
-  private opener = 0;
   private readonly list: readonly ListedRecording[] = RECORDINGS;
   private shown: ListedRecording[] = [];
   private playback: Playback | null = null;
@@ -217,10 +219,6 @@ export class ReplayUI {
       else host.session.stopPlayback(); // take the dog: the game goes on from here, the player's
     });
     doc.getElementById('stage')?.appendChild(this.coach);
-    this.flash = doc.createElement('div');
-    this.flash.id = 'replay-flash';
-    this.flash.setAttribute('aria-hidden', 'true');
-    doc.getElementById('stage')?.appendChild(this.flash);
     // while the popup is up: Escape takes the dog, and where it has an ok button Enter and space press it (before the page's own keys)
     doc.defaultView?.addEventListener(
       'keydown',
@@ -298,26 +296,7 @@ export class ReplayUI {
     this.title = r.title;
     this.note = '';
     console.info(`[replay] playing ${r.id} as ${this.host.watch()}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
-    this.opening(p);
-  }
-
-  /**
-   * A demo or a tutorial opens: its word flashes three times over the pasture, the game stands two seconds more, and
-   * only then does the first command come (with its popup). A replay just plays.
-   */
-  private opening(p: Playback): void {
-    const win = this.doc.defaultView;
-    win?.clearTimeout(this.opener);
-    this.flash.classList.remove('on');
-    if (!p.opening || !win) return this.syncStop();
-    this.flash.textContent = this.host.watch() === 'tutorial' ? 'Tutorial' : 'Demo';
-    void this.flash.offsetWidth; // (restart the animation)
-    this.flash.classList.add('on');
-    this.opener = win.setTimeout(() => {
-      this.flash.classList.remove('on');
-      p.open();
-      this.syncStop();
-    }, FLASH_MS + OPENING_PAUSE_MS);
+    this.syncStop();
   }
 
   /** The playback ended or was taken, or it stopped at a command or went on from one (the frame shows that: `syncStop`). */
@@ -345,10 +324,16 @@ export class ReplayUI {
   /** Put the popup up for the command the playback is stopped at, or take it down: once per frame and after each answer. */
   private syncStop(): void {
     const p = this.playback;
-    if (!p || p.state !== 'playing' || !p.opening) this.flash.classList.remove('on'); // (taken, or switched to a replay, while it opened)
-    const at = p && p.state === 'playing' && !p.opening ? (p.pending ?? p.moment) : null;
+    const at = p && p.state === 'playing' ? (p.opening ? 'opening' : (p.pending ?? p.moment)) : null;
     const as = this.host.watch();
     if (at === this.stopAt && (!at || as === this.stopAs)) return;
+    this.meaning = !!at && at !== 'opening' && !!p?.pending && !p.repeat && (at !== this.stopAt || this.meaning); // (a change of how it is watched keeps the step)
+    this.showStop(at, as);
+  }
+
+  /** Draw the popup for what the game is stopped at, at the step it is on. */
+  private showStop(at: RunInput | Moment | 'opening' | null, as: Watch): void {
+    const p = this.playback;
     this.lit?.classList.remove('coach-press');
     this.lit = null;
     this.want = null;
@@ -357,10 +342,22 @@ export class ReplayUI {
     this.coach.classList.toggle('on', !!at);
     if (this.holding !== !!at) this.host.hold((this.holding = !!at));
     if (!at || !p) return;
+    if (at === 'opening') {
+      // what the game is for, before its first command (owner 2026-11-25)
+      const mode = p.recording.log.mode;
+      this.coach.className = `on ${as}`;
+      this.coach.innerHTML =
+        `<p class="head"><span class="cmd">${esc(as === 'tutorial' ? 'Tutorial' : 'Demo')}: ${esc(MODE_INFO[mode].title)}</span></p>` +
+        `<p><i>The goal</i>${esc(goalOf(mode))}</p><p><i>How this ${as} goes</i>${esc(watchSays(as === 'tutorial'))}</p>` +
+        `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button><button type="button" data-coach="ok">ok</button></div>`;
+      this.placeStop();
+      console.info(`[replay] opening at tick ${this.host.session.runTick}: ${as} of ${mode}`);
+      return;
+    }
     const sim = this.host.session.sim;
     const cmd = p.pending;
     const lesson = cmd ? lessonFor(sim, cmd) : momentLesson(sim, p.moment!);
-    if (as === 'tutorial' && cmd) {
+    if (as === 'tutorial' && cmd && !this.meaning) {
       for (const name of pressesFor(cmd, sim.dog as { command: string })) {
         const el = this.button(name);
         if (!el) continue;
@@ -373,16 +370,17 @@ export class ReplayUI {
     const n = p.stopCount;
     const ok = this.want ? '' : '<button type="button" data-coach="ok">ok</button>';
     const count = cmd ? `${n.at} of ${n.of}` : '';
-    // told before in this game: only why it comes now (owner 2026-11-25)
-    const means = p.repeat ? '' : `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>`;
-    const line = as === 'tutorial' && cmd ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
+    // a command told before in this game: only why it comes now. Its first time: what it means, then (after ok) why. A moment's first time has both at once
+    const means = p.repeat || (cmd && !this.meaning) ? '' : `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>`;
+    const why = this.meaning ? '' : `<p><i>Why now</i>${esc(lesson.why)}</p>`;
+    const line = as === 'tutorial' && cmd && !this.meaning ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
     this.coach.className = `on ${as}`;
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${count}</span></p>` +
-      `${means}<p><i>Why now</i>${esc(lesson.why)}</p>${line}` +
+      `${means}${why}${line}` +
       `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button>${ok}</div>`;
     this.placeStop();
-    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${p.repeat ? ', why only' : ''}`);
+    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : p.repeat || cmd ? ', why now' : ''}`);
   }
 
   /** Put the popup where the dog is not, and off the pad (`placePopup`). The game is stopped, so he stays where he is. */
@@ -404,9 +402,15 @@ export class ReplayUI {
   /** The watcher answered the stop: the command is given and the game goes on (or stops at the next, if it lands on this tick too). */
   private carryOn(): void {
     const p = this.playback;
-    if (!p?.pending && !p?.moment) return;
+    if (!p?.opening && !p?.pending && !p?.moment) return;
+    if (this.meaning) {
+      // the first step of a command's first time is answered: now why it comes
+      this.meaning = false;
+      return this.showStop(this.stopAt, this.stopAs);
+    }
     if (this.holding) this.host.hold((this.holding = false)); // first: the command is spoken as it lands
-    p.ack();
+    if (p.opening) p.open();
+    else p.ack();
     this.syncStop();
   }
 
@@ -417,7 +421,7 @@ export class ReplayUI {
    */
   press(name: string): boolean {
     const p = this.playback;
-    if (!this.stopAt || !p || (!p.pending && !p.moment)) return false;
+    if (!this.stopAt || !p || (!p.opening && !p.pending && !p.moment)) return false;
     if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)

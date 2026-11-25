@@ -3,6 +3,17 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A demo or a tutorial opens on the goal of the game, two seconds before its first command
+- Context: Kevin, on pull request #51: a popup that explains the main goal of the game when a demo or a tutorial begins, and after `ok` no more than a couple of seconds before the first command, with the publish-demo skill trimming games to fit.
+- Decision (Kevin): the opening is a popup with the goal of the game and `ok`. It replaces the word flashed three times and the two seconds of stillness (the last decision of the entry two below).
+- Decision (Claude): a recording is never cut. Its inputs are tied to ticks of one game, so one with its first seconds removed is another game: it would not come to its score or its fingerprint, and re-recording it shifted would play out differently from the game Kevin played. The trim is done by the player instead: `Playback.start`, with stops, runs the game unseen to `LEAD_TICKS` (120, 2 s) before its first command and opens there. Every recorded game gets it, the two already in the list too, the game still replays exactly, and `SIM_VERSION` is untouched. A replay is played from its first tick.
+- Decision (Claude): the skill therefore trims nothing. `pnpm recording:add` prints the lead-in and the skill reports it.
+- Decision (Claude): the words are in `src/game/coach.ts` (`goalOf`): the pasture's and the competition's; any other game gets the pasture's until it has its own.
+
+## 2026-11-25: A command's first time is told in two steps
+- Decision (Kevin), on pull request #51: the first time a command comes up in a demo or a tutorial the popup shows only what it means in herding; `ok` then shows why it is given now. The same command later shows only the why.
+- Decision (Claude): in a tutorial the first step has `ok` and the button to press is lit on the second. A moment (a special sheep, a bull, a confrontation) keeps both parts on one popup: Kevin asked this of commands.
+
 ## 2026-11-25: One button for recorded games, with a popup
 - Context: Kevin, on pull request #51. Replay mode's bar had two dropdowns (the recorded games, and replay | demo | tutorial) beside the capture button.
 - Decision (Kevin): one button instead of the two dropdowns, named for how a recorded game is watched, `demo` at first. It opens a popup with three radios (demo, tutorial, replay; demo the default) and the dropdown of recorded games. The radio is the mode, and changing it renames the button.
