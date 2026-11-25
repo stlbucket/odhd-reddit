@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inputKey, lessonFor, momentLesson, pressesFor, readField } from './coach';
-import { LEAD_TICKS, Playback } from './playback';
+import { LEAD_TICKS, type Moments, Playback } from './playback';
 import { RECORDINGS } from './recordings';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
@@ -289,7 +289,7 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
   }
 
   /** Watch it with stops, answering each: what it stopped at, in order. */
-  function watch(recording: Recording, moments = true): { p: Playback; stops: { what: string; repeat: boolean; lesson: string }[] } {
+  function watch(recording: Recording, moments: Moments = 'all'): { p: Playback; stops: { what: string; repeat: boolean; lesson: string }[] } {
     const s = new Session('pasture', 1, true);
     const p = new Playback(s, recording, undefined, true);
     p.moments = moments;
@@ -331,10 +331,20 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     expect(offs.map((x) => x.repeat)).toEqual(offs.map((_, i) => i > 0)); // the first is explained in full, the rest say only why
   });
 
-  it('watched as a tutorial, stops at the commands only', () => {
+  it('watched as a tutorial, stops at the commands and the confrontations only', () => {
     const recording = handled('standoff', 3, 60 * 60);
     const demo = watch(recording);
-    const { p, stops } = watch(recording, false);
+    const { p, stops } = watch(recording, 'confront');
+    expect(p.state).toBe('exact');
+    expect(stops.filter((x) => x.what.startsWith('confront:')).length).toBeGreaterThan(1);
+    expect(stops.filter((x) => x.what.startsWith('near:') || x.what.startsWith('bull:'))).toEqual([]); // no special sheep met, no bull
+    expect(stops.map((x) => x.what)).toEqual(demo.stops.filter((x) => !x.what.startsWith('near:') && !x.what.startsWith('bull:')).map((x) => x.what)); // the demo's, but for those
+  });
+
+  it('with no stops at moments, stops at the commands only', () => {
+    const recording = handled('standoff', 3, 60 * 60);
+    const demo = watch(recording);
+    const { p, stops } = watch(recording, 'none');
     expect(p.state).toBe('exact');
     expect(stops.length).toBeGreaterThan(0);
     expect(stops.filter((x) => x.what.includes(':'))).toEqual([]); // no special sheep, no stand-off
@@ -351,7 +361,7 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
       else s.runTicks(5);
     }
     expect(p.moment).not.toBeNull();
-    p.moments = false;
+    p.moments = 'confront'; // (the first moment of this game is a ram met, not a stand-off)
     expect(p.moment).toBeNull();
   });
 

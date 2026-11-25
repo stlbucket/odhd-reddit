@@ -18,11 +18,10 @@ import type { Session, TickDriver } from './session';
  * falls between two ticks and the command lands on the tick it was recorded on, so a game watched this way still
  * comes to the recording's fingerprint.
  *
- * With `stops` and `moments` (the demo; not the tutorial, which stops only at commands: owner 2026-11-25) it also
- * stops at things that are not commands (`moment`): the first time a
- * special sheep of each kind comes inside the dog's pressure radius (`R_flee`), the first time a bull turns a sheep
- * aside, and each time a ram's or a
- * bellwether's confrontation with the dog begins (the sim's `interaction`), before any of it has played. It sees them
+ * With `stops` and `moments` it also stops at things that are not commands (`moment`). `'all'` (the demo): the first
+ * time a special sheep of each kind comes inside the dog's pressure radius (`R_flee`), the first time a bull turns a
+ * sheep aside, and each time a ram's or a bellwether's confrontation with the dog begins (the sim's `interaction`),
+ * before any of it has played. `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
  * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
@@ -44,6 +43,9 @@ export type PlaybackState =
  * owner 2026-11-25). A game watched with stops is run to here before it is shown.
  */
 export const LEAD_TICKS = 120;
+
+/** What a playback with `stops` stops at besides the commands: everything (`notice`), a ram's or a bellwether's confrontation only, or nothing. */
+export type Moments = 'all' | 'confront' | 'none';
 
 export class Playback implements TickDriver {
   state: PlaybackState = 'playing';
@@ -75,7 +77,7 @@ export class Playback implements TickDriver {
   /** The ticks `start` ran before the opening. */
   lead = 0;
   private next = 0;
-  private withMoments = true;
+  private withMoments: Moments = 'all';
 
   constructor(
     private readonly session: Session,
@@ -98,15 +100,15 @@ export class Playback implements TickDriver {
     }
   }
 
-  /** With `stops`: stop at what is not a command too (`moment`). */
-  get moments(): boolean {
+  /** With `stops`: what it stops at that is not a command (`moment`). */
+  get moments(): Moments {
     return this.withMoments;
   }
 
-  /** Switch the stops at moments on or off while it plays; off lets go of the one it is at. */
-  set moments(on: boolean) {
-    this.withMoments = on;
-    if (!on && this.moment) this.ack();
+  /** Change the stops at moments while it plays; it lets go of one it is at that it would no longer stop at. */
+  set moments(which: Moments) {
+    this.withMoments = which;
+    if (this.moment && (which === 'none' || (which === 'confront' && this.moment.kind !== 'confront'))) this.ack();
   }
 
   get waiting(): boolean {
@@ -159,10 +161,22 @@ export class Playback implements TickDriver {
     if (this.state !== 'playing' || this.moment) return;
     const sim = this.session.sim;
     const it = (sim.interaction ?? null) as { i: number; kind: string } | null;
-    if (!this.stopping || !this.withMoments) {
-      this.metWith = it; // (watched as a replay or a tutorial: nothing to stop at, and no stop later for one already under way)
+    if (!this.stopping || this.withMoments === 'none') {
+      this.metWith = it; // (watched as a replay: nothing to stop at, and no stop later for one already under way)
       return;
     }
+    if (this.withMoments === 'all') {
+      const at = this.met();
+      if (at) return this.stopAt(at);
+    }
+    const begun = it && it !== this.metWith;
+    this.metWith = it;
+    if (begun && (it.kind === 'ram' || it.kind === 'bell')) this.stopAt({ kind: 'confront', sheep: it.i, of: it.kind });
+  }
+
+  /** A special sheep of a kind not yet seen inside the dog's pressure radius (the nearest), or a bull turning his first sheep aside. */
+  private met(): Moment | null {
+    const sim = this.session.sim;
     const dog = (sim.dog as { pos: { x: number; y: number } }).pos;
     const R = sim.p.R_flee as number;
     const sheep = sim.sheep as { pos: { x: number; y: number }; kind?: string; through?: unknown; down?: unknown; lost?: unknown }[];
@@ -180,7 +194,7 @@ export class Playback implements TickDriver {
     if (best >= 0) {
       const of = sheep[best]!.kind!;
       this.near.add(of);
-      return this.stopAt({ kind: 'near', sheep: best, of });
+      return { kind: 'near', sheep: best, of };
     }
     // a bull: the first time a sheep is inside the room the flock gives him, where he turns it aside (flock.ts obstacleForce)
     const bulls = (sim.bulls ?? []) as { x: number; y: number; r: number }[];
@@ -191,12 +205,10 @@ export class Playback implements TickDriver {
         if (s.through || s.down || s.lost) continue;
         if (!bulls.some((b) => (s.pos.x - b.x) * (s.pos.x - b.x) + (s.pos.y - b.y) * (s.pos.y - b.y) < (b.r + room) * (b.r + room))) continue;
         this.near.add('bull');
-        return this.stopAt({ kind: 'bull', sheep: i, of: 'bull' });
+        return { kind: 'bull', sheep: i, of: 'bull' };
       }
     }
-    const begun = it && it !== this.metWith;
-    this.metWith = it;
-    if (begun && (it.kind === 'ram' || it.kind === 'bell')) this.stopAt({ kind: 'confront', sheep: it.i, of: it.kind });
+    return null;
   }
 
   private stopAt(moment: Moment): void {

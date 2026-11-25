@@ -1,12 +1,13 @@
 import { goalOf, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
 import { MODE_INFO, type Mode } from '../game/modes';
-import { Playback } from '../game/playback';
+import { type Moments, Playback } from '../game/playback';
 import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import type { RunInput } from '../game/runlog';
 import type { Session } from '../game/session';
 import { copyBox } from './diag';
 import { esc } from './format';
+import { listedRuns, type PlayedRun } from './run-history';
 import { isWatch, type Watch, WATCHES } from './settings';
 
 /**
@@ -30,10 +31,10 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    waits for that press (or its key); a command the pad on the page has no button for gets `ok`.
  *                    Both open with a popup that says what the game is for (coach.ts `goalOf`) and how it will be
  *                    watched; the game is already run to two seconds before its first command (playback.ts
- *                    `LEAD_TICKS`), so after `ok` that command comes at once. A tutorial has no other popups than
- *                    these. A demo also stops, with `ok`, the first time a special sheep of each kind comes inside the dog's
- *                    pressure radius, the first time a bull turns a sheep aside, and before each confrontation with a ram or the bellwether (playback.ts
- *                    `moment`). A command's first time in a game is told in two steps: what it means in herding, and
+ *                    `LEAD_TICKS`), so after `ok` that command comes at once. Both also stop, with `ok`, before each
+ *                    confrontation with a ram or the bellwether; a demo also the first time a special sheep of each kind
+ *                    comes inside the dog's pressure radius and the first time a bull turns a sheep aside (playback.ts
+ *                    `moment`, `MOMENTS` below). A command's first time in a game is told in two steps: what it means in herding, and
  *                    after `ok` why it is given now (in a tutorial the button is lit, and waited for, on the second).
  *                    A command or a moment explained once in a game is given only its "why now" after that.
  *                    Either way the command lands on the tick it was recorded on, so the game still replays exactly.
@@ -43,8 +44,9 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
  * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
  * a finished run to capture. With the switch off (every player, owner 2026-11-25) the bar is there all the same
- * wherever the page has a recorded game to play, with the one button and no capture, and its popup has `replay`
- * disabled; on a first visit that popup comes up by itself (`offer`). It is a setting of the page, the same wherever the game runs,
+ * wherever the page has a game to play, with the one button and no capture. Chosen as `replay`, the dropdown lists
+ * the player's own last ten games before the recorded ones (run-history.ts). On a first visit the popup comes up
+ * by itself, with `replay` disabled (`offer`). It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
  */
 export interface ReplayHost {
@@ -54,6 +56,8 @@ export interface ReplayHost {
   /** The page is laid out upright: the field its recordings must be of. */
   upright(): boolean;
   on(): boolean;
+  /** The player's last games, the newest first (run-history.ts). */
+  runs(): readonly PlayedRun[];
   /** Start a recorded game through the picture (app.ts `playRecording`): the page makes way, `start` begins it. Why not, or null. */
   play(start: () => string | null): string | null;
   watch(): Watch;
@@ -113,6 +117,9 @@ export function playable(list: readonly ListedRecording[], upright: boolean, mod
 
 export const optionLabel = (r: ListedRecording): string => `${r.title} · ${MODE_INFO[r.log.mode].title} · ${lengthOf(r.log.ticks)}`;
 
+/** When a game of the player's finished, as the dropdown says it: "Nov 25, 2:42 PM" in the device's own way. */
+const whenOf = (at: number): string => new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
 /** The game the first visit's popup offers: the first one listed of the game just started, or none. */
 export const firstGame = (shown: readonly ListedRecording[], mode: Mode): ListedRecording | null => shown.find((r) => r.log.mode === mode) ?? null;
 
@@ -128,6 +135,9 @@ export const WATCH_SAYS: Readonly<Record<Watch, string>> = {
   demo: 'the same stops, and ok carries on: you only watch',
   replay: 'plays the game as it went, without stopping',
 };
+
+/** What each way of watching stops at besides the commands (playback.ts): a tutorial at the confrontations only (owner 2026-11-25). */
+export const MOMENTS: Readonly<Record<Watch, Moments>> = { demo: 'all', tutorial: 'confront', replay: 'none' };
 
 export class ReplayUI {
   private readonly bar: HTMLElement;
@@ -161,7 +171,6 @@ export class ReplayUI {
   /** A line that is not the playback's (why a run was not captured), and when it goes (performance.now() ms). */
   private note = '';
   private noteUntil = 0;
-  private on = false;
   /** The popup is up as a first visit's (`offer`): what to do when it closes. */
   private offered: (() => void) | null = null;
 
@@ -202,10 +211,11 @@ export class ReplayUI {
       if (el.name !== 'replay-watch' || !isWatch(el.value)) return;
       host.setWatch(el.value);
       if (this.playback) {
-        this.playback.moments = el.value === 'demo';
+        this.playback.moments = MOMENTS[el.value];
         this.playback.stops = el.value !== 'replay';
       }
       this.syncWatch();
+      this.fill(); // `replay` lists the player's own games too
       this.syncStop();
     });
     this.captureBtn = doc.createElement('button');
@@ -268,14 +278,14 @@ export class ReplayUI {
   private syncWatch(): void {
     const watch = this.host.watch();
     this.chooseBtn.textContent = chooseLabel(watch);
-    this.chooseBtn.title = `recorded games: pick one and watch it as a ${watch} (or as a ${this.watches().filter((w) => w !== watch).join(' or a ')})`;
+    this.chooseBtn.title = `recorded games: pick one and watch it as a ${watch} (or as a ${WATCHES.filter((w) => w !== watch).join(' or a ')})`;
     for (const r of this.pop.querySelectorAll<HTMLInputElement>('input[name="replay-watch"]')) r.checked = r.value === watch;
   }
 
   /** Show or hide the popup of recorded games. */
   private openPop(on: boolean): void {
     if (on) {
-      const plain = !this.host.on() || !!this.offered; // no replay to be had
+      const plain = !!this.offered; // a first visit: no replay to be had
       if (plain && this.host.watch() === 'replay') this.host.setWatch('tutorial');
       this.replayRadio().disabled = plain;
       this.syncWatch();
@@ -288,11 +298,6 @@ export class ReplayUI {
       closed();
     }
     if (on) this.pop.querySelector<HTMLInputElement>('input[name="replay-watch"]:checked')?.focus();
-  }
-
-  /** How a recorded game can be watched on this page now: `replay` only with replay mode on. */
-  private watches(): readonly Watch[] {
-    return this.host.on() ? WATCHES : WATCHES.filter((w) => w !== 'replay');
   }
 
   private replayRadio(): HTMLInputElement {
@@ -317,9 +322,13 @@ export class ReplayUI {
   }
 
   private fill(): void {
-    this.shown = playable(this.list, this.host.upright(), this.host.modes);
+    // watched as a replay: the player's own last games first (owner 2026-11-25), then the recorded ones
+    const mine = this.host.watch() === 'replay' ? listedRuns(this.host.runs(), this.host.upright(), this.host.modes, whenOf) : [];
+    const recorded = playable(this.list, this.host.upright(), this.host.modes);
+    this.shown = [...mine, ...recorded];
     const was = this.pick.value;
-    this.pick.innerHTML = this.shown.length ? this.shown.map((r) => `<option value="${esc(r.id)}">${esc(optionLabel(r))}</option>`).join('') : '<option value="">no recorded games for this page</option>';
+    const opts = (rs: readonly ListedRecording[]) => rs.map((r) => `<option value="${esc(r.id)}">${esc(optionLabel(r))}</option>`).join('');
+    this.pick.innerHTML = !this.shown.length ? '<option value="">no recorded games for this page</option>' : mine.length ? `<optgroup label="your last games">${opts(mine)}</optgroup><optgroup label="recorded games">${opts(recorded)}</optgroup>` : opts(recorded);
     this.pick.disabled = this.playBtn.disabled = this.shown.length === 0;
     if (this.shown.some((r) => r.id === was)) this.pick.value = was; // else the first
   }
@@ -329,19 +338,41 @@ export class ReplayUI {
     const r = this.shown.find((e) => e.id === this.pick.value);
     if (!r) return;
     this.openPop(false);
-    const p = new Playback(this.host.session, r, () => this.changed(), this.host.watch() !== 'replay');
-    p.moments = this.host.watch() === 'demo';
+    this.begin(r, this.host.watch());
+  }
+
+  /** Why the game that last finished cannot be watched again, or null when it can (`watchLast`). */
+  lastWhy(): string | null {
+    const run = this.host.session.lastRun;
+    if (!run) return 'no game of yours has finished yet';
+    const why = whyNotRecorded(run.log);
+    return why ? `the last game ${why}` : null;
+  }
+
+  /** Watch the game that last finished again, as it went (the pad's `watch last run` at a game's end, app.ts). Why not, or null. */
+  watchLast(): string | null {
+    const run = this.host.session.lastRun;
+    const why = this.lastWhy();
+    if (!run || why) return why;
+    return this.begin({ ...recordingOf(run), id: 'last-run', title: 'your last run' }, 'replay');
+  }
+
+  /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
+  private begin(r: ListedRecording, watch: Watch): string | null {
+    const p = new Playback(this.host.session, r, () => this.changed(), watch !== 'replay');
+    p.moments = MOMENTS[watch];
     const no = this.host.play(() => p.start());
     if (no) {
       this.say(`not played: ${no}`);
       console.info(`[replay] not played: ${r.id}: ${no}`);
-      return;
+      return no;
     }
     this.playback = p;
     this.title = r.title;
     this.note = '';
-    console.info(`[replay] playing ${r.id} as ${this.host.watch()}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
+    console.info(`[replay] playing ${r.id} as ${watch}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
     this.syncStop();
+    return null;
   }
 
   /** The playback ended or was taken, or it stopped at a command or went on from one (the frame shows that: `syncStop`). */
@@ -524,12 +555,8 @@ export class ReplayUI {
 
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
-    const hide = !this.host.on() && this.shown.length === 0; // nothing for a player to pick
+    const hide = !this.host.on() && this.shown.length === 0 && this.host.runs().length === 0; // nothing for a player to pick
     if (this.bar.hidden !== hide) this.bar.hidden = hide;
-    if (this.on !== this.host.on()) {
-      this.on = this.host.on();
-      this.syncWatch(); // (the button's title)
-    }
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
