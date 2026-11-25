@@ -24,6 +24,7 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Demo handler | `src/game/sim/auto.ts`, plays by pad commands only |
 | Sound | Jason's prototype sound, ported (spoken commands, bleats, chewing, panting), with a mute button and volumes |
 | Golden replay test | `src/game/sim/replay.test.ts`: the same seed and commands give the same run, bit for bit, in Node |
+| Command recorder and `simVersion` (M3) | `Session` records every input that changes a run with the tick it landed on: pad commands as the sim takes them, the special buttons (`nip`, `takeThis`, `turn`, `leaveIt`, `takeThese`, `getIn`, `leaveThese`), the F key's end of the run, and the demo handler's presses. `session.runLog()` gives the log; `replayRun` in `src/game/runlog.ts` plays it on a fresh session and reads the score; `SIM_VERSION` (1) is stamped into every log and guarded by a fingerprint test. Only a run begun on a new sim replays (`fresh`): one begun with restart or "new" is refused, so M5 and M10 must begin the scored run with a page load, `reset` or `setMode` |
 | Eight more games | Sheep Jerky, Standoff City, Gold Rush, The Nursery, Black Sheep Row, Skittish Flats, Bell Town (unfinished), Assault (not playable). Not in the first plan. **Hidden on Reddit** (Q19); they stay on the website |
 
 ### Not done
@@ -32,7 +33,6 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 |---|---|
 | Server | The template's counter (`/api/init`, `/increment`, `/decrement`), an example form, a "create a new post" menu item, an install trigger that makes a bare post. No Redis keys of ours, no scheduler, no post data |
 | Daily course | `dailySeed()` in `src/ui/format.ts` still reads the device's date, and the daily mode has had no button since 20 Nov |
-| Command recorder | None. `Session.makeSim` already wraps `sim.setCommand`, so the hook is there, but the special buttons (`heelNip`, `takeThis`, `turn`, `takeThese`, `getIn`) reach the sim by other calls and must be recorded too |
 | Score on the upright page | The score block, banners, stress bar, command flash, demo and controls buttons are all hidden on Reddit. A player there sees no score and no end card |
 | Splash | A placeholder: an emoji, the name, Play, a diagnostics link |
 | Float determinism (Spike B) | Not run. An iPhone runs JavaScriptCore, the server runs V8; the sim uses `Math.sin`, `atan2`, `hypot` |
@@ -104,7 +104,8 @@ The two things named, daily games and the leaderboard, need more than themselves
 | Path | Contents |
 |---|---|
 | `src/game/sim/`, `src/game/session.ts`, `src/game/modes.ts` | The one copy of the physics, used by the web client and by the Reddit server |
-| `src/game/daily.ts` (new) | Day number ↔ UTC date ↔ seed per game; the course preset for a day; the run-log format; `simVersion`. Pure, tested in Node |
+| `src/game/runlog.ts` | The run-log format, `SIM_VERSION` and `replayRun` (M3). `Session` only records. Pure, tested in Node |
+| `src/game/daily.ts` (new) | Day number ↔ UTC date ↔ seed per game; the course preset for a day. Pure, tested in Node |
 | `src/ui/` | The upright page gains the score line, the result card and the guided run; a small `reddit.ts` talks to `/api/*` and is a no-op on the website |
 | `reddit/app/src/client/splash.*` | The inline splash (entry `default`), plain DOM |
 | `reddit/app/src/client/leaderboard.*` | The board page |
@@ -121,7 +122,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 | `GET /api/init` | splash, game | Day number; per game its seed, preset and whether the player's scored run is unused, in progress or spent; the player's name, streaks, today's scores; today's top three; logged in or not; the player's saved settings and flags |
 | `POST /api/start` | game, at the first command of a scored run | Spends the player's one scored attempt at `{ day, game }`. Refused if already spent; the client then runs as practice |
 | `POST /api/checkpoint` | game, every few seconds and on `visibilitychange` | Stores the command log so far |
-| `POST /api/run` | game, at the result card | Receives `{ day, game, simVersion, inputs: [[tick, kind, args]…], ticks, claimed }`; validates (section 7); writes the board and streak if this is the scored run; returns rank and place |
+| `POST /api/run` | game, at the result card | Receives `{ day, game }` and the run log of `src/game/runlog.ts` (`simVersion`, `inputs: [[tick, kind, …]…]`, `ticks`, `claimed`); validates (section 7); writes the board and streak if this is the scored run; returns rank and place |
 | `GET /api/board?game=…&scope=day|week|all&day=N` | board page, result card | Top N plus the caller's row |
 | `GET /api/replay?day=N&game=…&user=…` | game | The stored log of that run |
 | `POST /api/settings` | game | Saves settings and "seen it" flags |

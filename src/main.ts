@@ -3,6 +3,7 @@ import { createLoaders } from './assets/loaders';
 import { seedFrom } from './core/rng';
 import { Game } from './game/game';
 import { parseMode, REDDIT_MODES } from './game/modes';
+import { replayRun } from './game/runlog';
 import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
@@ -84,6 +85,19 @@ async function start(): Promise<void> {
       state: () => app.sound.state(),
       sim: () => game.session.sim,
       messUp: () => app.sound.messUp(),
+    };
+    // …and the run's record (runlog.ts): the log so far, and a replay of it here in the page beside the live game
+    window.__sheepRun = {
+      log: () => game.session.runLog(),
+      verify: () => {
+        const log = game.session.runLog();
+        const live = JSON.stringify(game.session.bodies());
+        const replay = replayRun(log);
+        const positions = replay.ok && JSON.stringify(replay.bodies) === live;
+        if (replay.ok) console.info(`[run] replayed ${log.ticks} ticks, ${log.inputs.length} inputs: live score ${log.claimed.score}, replay score ${replay.result.score}, positions ${positions ? 'match' : 'DIFFER'}`);
+        else console.info(`[run] not replayed: ${replay.message}`);
+        return { replay, positions };
+      },
     };
   }
   app.setCamera(params.get('cam'));
