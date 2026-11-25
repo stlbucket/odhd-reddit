@@ -126,8 +126,8 @@ export const chooseLabel = (watch: Watch): string => watch;
 
 /** What each radio of the popup says under its name. */
 export const WATCH_SAYS: Readonly<Record<Watch, string>> = {
-  demo: 'stops at each command and says what it means and why it is given now',
-  tutorial: 'the same stops, and you press the command yourself to carry on',
+  tutorial: 'stops at each command, says what it means and why it is given now, and waits for you to press it yourself',
+  demo: 'the same stops, and ok carries on: you only watch',
   replay: 'plays the game as it went, without stopping',
 };
 
