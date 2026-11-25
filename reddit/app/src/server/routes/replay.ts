@@ -14,12 +14,19 @@ import {
  * fingerprint the sender took of its own live game, and its checkpoints), or a bare run log. It replays the log on
  * the server's own copy of the sim, and logs and returns what the sender claims beside what the replay reached: the
  * result, the final fingerprint, the first checkpoint at which the two differ, and which maths functions the two
- * engines round differently. It stores nothing and checks
+ * engines round differently (the sim's own, from stdlib, which must be alike; and the engine's, which are not). A
+ * replay that would pass `REPLAY_BUDGET_MS` stops and answers for the checkpoints it reached. It stores nothing and checks
  * nothing about who is asking. It imports nothing from Devvit, so tools/test-replay.mjs can call it in Node.
  */
 
 /** The longest log replayed: about five and a half minutes of play. A longer one is refused before any replay. */
 export const MAX_REPLAY_TICKS = 20_000;
+
+/**
+ * The longest a replay may take. Devvit ends a request at 30 s, and the sender would then get no answer at all: the
+ * replay stops here instead and answers with how far it got and whether every checkpoint up to there was the same.
+ */
+export const REPLAY_BUDGET_MS = 20_000;
 
 export type ReplayResponse =
   | ({
@@ -85,7 +92,7 @@ spike.post('/replay', async (c) => {
   const began = performance.now();
   let r: ReturnType<typeof judgeRun>;
   try {
-    r = judgeRun(body);
+    r = judgeRun(body, REPLAY_BUDGET_MS);
   } catch (error) {
     return refuse(
       'bad-log',
@@ -98,21 +105,29 @@ spike.post('/replay', async (c) => {
   const v = r.verdict;
   const word = (same: boolean | null) =>
     same === null ? 'not compared' : same ? 'match' : 'MISMATCH';
+  const maths = (differ: string[] | null) =>
+    differ === null
+      ? 'not compared'
+      : differ.length
+        ? `differ in ${differ.join(', ')}`
+        : 'alike';
   const cp = v.checkpoints;
   console.info(
-    `[replay] ${log.mode} seed ${log.seed}${log.upright ? ' upright' : ''} ticks ${log.ticks} inputs ${log.inputs.length}: ` +
-      `claimed ${log.claimed.score}, replayed ${v.replayed.score}, ${word(v.matches)}; ` +
-      `penned claimed ${log.claimed.penned}, replayed ${v.replayed.penned}; ` +
-      `fingerprint claimed ${v.claimedFingerprint ?? 'none'}, replayed ${v.fingerprint}, ${word(v.fingerprintMatches)}; ` +
+    `[replay] ${log.mode} seed ${log.seed}${log.upright ? ' upright' : ''} sheep ${v.sheep} ticks ${log.ticks} inputs ${log.inputs.length}: ` +
+      (v.gaveUp
+        ? `GAVE UP after ${ms} ms at tick ${v.ticksReplayed}; `
+        : `claimed ${log.claimed.score}, replayed ${v.replayed?.score}, ${word(v.matches)}; ` +
+          `penned claimed ${log.claimed.penned}, replayed ${v.replayed?.penned}; ` +
+          `fingerprint claimed ${v.claimedFingerprint ?? 'none'}, replayed ${v.fingerprint}, ${word(v.fingerprintMatches)}; `) +
       `checkpoints ${cp.same} of ${cp.sent} same` +
       (cp.firstDiff === null
         ? ''
         : `, part after tick ${cp.lastSame ?? 0}, by tick ${cp.firstDiff}`) +
-      `; ${v.same ? 'SAME' : 'DIFFERENT'}; ` +
-      `maths ${v.mathsDiffer === null ? 'not compared' : v.mathsDiffer.length ? `differ in ${v.mathsDiffer.join(', ')}` : 'alike'}; ` +
-      `${ms} ms; ua "${ua}"`
+      `; ${v.same ? (v.gaveUp ? 'SAME SO FAR' : 'SAME') : 'DIFFERENT'}; ` +
+      `sim maths ${maths(v.mathsDiffer)}; engine maths ${maths(v.engineMathsDiffer)}; ` +
+      `${ms} ms, ${(ms / Math.max(1, v.ticksReplayed)).toFixed(3)} ms a tick; ua "${ua}"`
   );
-  if (!v.matches) {
+  if (v.matches === false) {
     console.info(
       `[replay] results: claimed ${JSON.stringify(log.claimed)}, replayed ${JSON.stringify(v.replayed)}`
     );

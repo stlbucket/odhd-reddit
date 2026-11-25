@@ -1,5 +1,6 @@
 // Ported from web/sheep/lib/sheep-sim.js (§1 SIM helpers: vec2, PRNG, hull, obstacle items) (the prototype, a classic script) to an ES module.
 // Behaviour is byte-for-byte the prototype's: only `export`, imports and type annotations were added.
+import { DMath } from '../../core/dmath'; // the maths every engine rounds alike: never Math.sin and its relatives here (eslint)
 // ============================================================================
 // §1 SIM  ◀── PURE, DOM-FREE — ports to Godot FlockSim 1:1.
 //   NOTHING here may touch canvas / document / window / lil-gui.
@@ -9,16 +10,16 @@ export const vec2 = {
   add:  (a: any, b: any) => ({ x: a.x + b.x, y: a.y + b.y }),
   sub:  (a: any, b: any) => ({ x: a.x - b.x, y: a.y - b.y }),
   scale:(a: any, s: any) => ({ x: a.x * s,   y: a.y * s   }),
-  len:  (a: any)    => Math.hypot(a.x, a.y),
+  len:  (a: any)    => DMath.hypot(a.x, a.y),
   norm: (a: any) => {
-    const l = Math.hypot(a.x, a.y)
+    const l = DMath.hypot(a.x, a.y)
     return l > 1e-9 ? { x: a.x / l, y: a.y / l } : { x: 0, y: 0 }
   },
-  dist: (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y),
+  dist: (a: any, b: any) => DMath.hypot(a.x - b.x, a.y - b.y),
 }
 
 export function clampLen(v: any, max: any) {
-  const l = Math.hypot(v.x, v.y)
+  const l = DMath.hypot(v.x, v.y)
   if (l > max && l > 1e-9) return { x: (v.x / l) * max, y: (v.y / l) * max }
   return v
 }
@@ -39,8 +40,8 @@ export function smoothstep(e0: any, e1: any, x: any) {
 // falloff crosses HALF strength, the same contour §2's drawEye draws — to
 // the equivalent cos^k exponent: k = ln ½ / ln cos(width/2).
 export function coneKFromDeg(deg: any) {
-  const c = Math.cos(Math.min(178, Math.max(1, deg)) / 2 * Math.PI / 180)
-  return Math.log(0.5) / Math.log(Math.max(1e-6, c))
+  const c = DMath.cos(Math.min(178, Math.max(1, deg)) / 2 * Math.PI / 180)
+  return DMath.log(0.5) / DMath.log(Math.max(1e-6, c))
 }
 
 // Distance from point p to segment a→b (for path-deviation scoring).
@@ -49,7 +50,7 @@ export function distToSeg(p: any, a: any, b: any) {
   const len2 = abx * abx + aby * aby
   let t = len2 > 1e-9 ? ((p.x - a.x) * abx + (p.y - a.y) * aby) / len2 : 0
   t = Math.max(0, Math.min(1, t))
-  return Math.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby))
+  return DMath.hypot(p.x - (a.x + t * abx), p.y - (a.y + t * aby))
 }
 
 // Tiny seeded PRNG (mulberry32) — pure & reproducible so P7 reseed replays a run.
@@ -91,11 +92,11 @@ export function convexHull(pts: any) {
 export function distToHull(hull: any, pt: any) {
   const n = hull.length
   if (n === 0) return Infinity
-  if (n === 1) return Math.hypot(pt.x - hull[0].x, pt.y - hull[0].y)
+  if (n === 1) return DMath.hypot(pt.x - hull[0].x, pt.y - hull[0].y)
   const segDist = (a: any, b: any) => {
     const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((pt.x - a.x) * vx + (pt.y - a.y) * vy) / L2)) : 0
-    return Math.hypot(pt.x - (a.x + t * vx), pt.y - (a.y + t * vy))
+    return DMath.hypot(pt.x - (a.x + t * vx), pt.y - (a.y + t * vy))
   }
   if (n === 2) return segDist(hull[0], hull[1])
   let inside = true, best = Infinity
@@ -119,7 +120,7 @@ export function obstacleItems(o: any) {
     const extra = Math.floor(rnd() * 3)
     for (let k = 0; k < extra; k++) {
       const a = rnd() * Math.PI * 2, r = o.r * (0.25 + rnd() * 0.2)
-      items.push({ x: o.x + Math.cos(a) * (o.r - r), y: o.y + Math.sin(a) * (o.r - r), r, tone: rnd() })
+      items.push({ x: o.x + DMath.cos(a) * (o.r - r), y: o.y + DMath.sin(a) * (o.r - r), r, tone: rnd() })
     }
     return items
   }
@@ -129,8 +130,8 @@ export function obstacleItems(o: any) {
     let best = null, bestD = -1
     for (let t = 0; t < 8; t++) { // best-of-8: spread the crowns over the stand
       const a = rnd() * Math.PI * 2, d = (o.r - r * 0.8) * Math.sqrt(rnd())
-      const c = { x: o.x + Math.cos(a) * d, y: o.y + Math.sin(a) * d }
-      const near = items.length ? Math.min(...items.map((q) => Math.hypot(q.x - c.x, q.y - c.y))) : Infinity
+      const c = { x: o.x + DMath.cos(a) * d, y: o.y + DMath.sin(a) * d }
+      const near = items.length ? Math.min(...items.map((q) => DMath.hypot(q.x - c.x, q.y - c.y))) : Infinity
       if (near > bestD) { bestD = near; best = c }
     }
     items.push({ x: best!.x, y: best!.y, r, tone: rnd() })

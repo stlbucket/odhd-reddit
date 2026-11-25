@@ -1,5 +1,6 @@
 // Ported from web/sheep/lib/sheep-auto.js (the prototype, a classic script) to an ES module.
 // Behaviour is byte-for-byte the prototype's: only `export`, imports and type annotations were added.
+import { DMath } from '../../core/dmath'; // the maths every engine rounds alike: never Math.sin and its relatives here (eslint)
 // ============================================================================
 // sheep-auto.js — the DEMO HANDLER (owner 2026-11-18). DOM-free, like sheep-sim.js.
 //
@@ -107,20 +108,20 @@ export class AutoHandler {
     const gate = sim.nextGate ? sim.nextGate() : null               // competition: the gate to take next
     const aim = sim.aim ? sim.aim() : p.goal
     const what = gate ? 'gate ' + gate.order : 'the pen'
-    const behind = Math.atan2(g.y - aim.y, g.x - aim.x)             // bearing (from the flock centre) of the spot a driving dog works from
-    const dogB = Math.atan2(d.pos.y - g.y, d.pos.x - g.x)
+    const behind = DMath.atan2(g.y - aim.y, g.x - aim.x)             // bearing (from the flock centre) of the spot a driving dog works from
+    const dogB = DMath.atan2(d.pos.y - g.y, d.pos.x - g.x)
     const off = ang(dogB, behind)                                    // + = clockwise of "behind"
     const offAbs = Math.abs(off)
-    const penDist = gate ? Infinity : Math.hypot(g.x - G.x, g.y - G.y)
-    const objDist = gate ? Math.hypot(g.x - gate.x, g.y - gate.y) : penDist
+    const penDist = gate ? Infinity : DMath.hypot(g.x - G.x, g.y - G.y)
+    const objDist = gate ? DMath.hypot(g.x - gate.x, g.y - gate.y) : penDist
     const flanking = d.command === 'come_by' || d.command === 'away'
     const name = (sign: any) => (sign > 0 ? 'come by' : 'away')
 
     // how strung out are they? (furthest sheep from the centre, against the radius of a bunch this size)
     let far = 0, farLat = 0, panics = 0
-    const ax = Math.cos(behind), ay = Math.sin(behind)
+    const ax = DMath.cos(behind), ay = DMath.sin(behind)
     for (const s of act) {
-      const dx = s.pos.x - g.x, dy = s.pos.y - g.y, r = Math.hypot(dx, dy)
+      const dx = s.pos.x - g.x, dy = s.pos.y - g.y, r = DMath.hypot(dx, dy)
       if (r > far) { far = r; farLat = dx * -ay + dy * ax }           // + = clockwise side
       if (s.panic) panics++
     }

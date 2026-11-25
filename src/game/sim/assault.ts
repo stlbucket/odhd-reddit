@@ -1,5 +1,6 @@
 // Ported from web/sheep/lib/assault-sim.js (the prototype, a classic script) to an ES module.
 // Behaviour is byte-for-byte the prototype's: only `export`, imports and type annotations were added.
+import { DMath } from '../../core/dmath'; // the maths every engine rounds alike: never Math.sin and its relatives here (eslint)
 import { distToSeg, makePRNG, smoothstep } from './math';
 // ============================================================================
 // lib/assault-sim.js — the wolf-mortar assault's PHYSICS (§A, sim half).
@@ -100,8 +101,8 @@ export function makeTeam(sim: any, k: any) {
   // start out of sight behind the hill crest in the view's background (no view / looking straight down → straight out from the fence)
   const c = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }
   const view = ASSAULT_ENV.viewAngle ? ASSAULT_ENV.viewAngle() : null
-  const ang = (view !== null && view !== undefined ? view : Math.atan2(n!.y, n!.x)) + (a.rng() - 0.5) * 0.7
-  const ux = Math.cos(ang), uy = Math.sin(ang)
+  const ang = (view !== null && view !== undefined ? view : DMath.atan2(n!.y, n!.x)) + (a.rng() - 0.5) * 0.7
+  const ux = DMath.cos(ang), uy = DMath.sin(ang)
   let crest = 4600, top = 0
   if (ASSAULT_ENV.groundHeight) for (let d = 2600; d <= 6400; d += 60) { const h = ASSAULT_ENV.groundHeight(c.x + ux * d, c.y + uy * d); if (h > top) { top = h; crest = d } }
   const start = { x: c.x + ux * (crest + 320), y: c.y + uy * (crest + 320) }
@@ -111,7 +112,7 @@ export function makeTeam(sim: any, k: any) {
   if (side === 0) box.y0 = st.y + 2; else if (side === 1) box.x1 = st.x - 2; else if (side === 2) box.y1 = st.y - 2; else box.x0 = st.x + 2
   const path = routeAround(start, st, box)
   let runLen = 0
-  path.forEach((p, i) => { if (i) runLen += Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y); p.s = runLen })
+  path.forEach((p, i) => { if (i) runLen += DMath.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y); p.s = runLen })
   const A = path[path.length - 2], endDir = { x: (st.x - A.x) / (runLen - A.s), y: (st.y - A.y) / (runLen - A.s) }
   return {
     st, path, runLen, tx, ty, inx: -n!.x, iny: -n!.y,                    // st: the mortar spot · (tx, ty): along the fence · (inx, iny): into the field
@@ -138,7 +139,7 @@ export function routeAround(from: any, to: any, box: any) {
   const dist = N.map((_, i) => i ? Infinity : 0), prev = N.map(() => -1)
   for (let pass = 0; pass < N.length; pass++) for (let i = 0; i < N.length; i++) for (let j = 1; j < N.length; j++) {
     if (i === j || dist[i] === Infinity || segHitsBox(N[i], N[j], box)) continue
-    const d = dist[i]! + Math.hypot(N[j].x - N[i].x, N[j].y - N[i].y)
+    const d = dist[i]! + DMath.hypot(N[j].x - N[i].x, N[j].y - N[i].y)
     if (d < dist[j]! - 1e-6) { dist[j] = d; prev[j] = i }
   }
   if (dist[N.length - 1] === Infinity) return [{ ...from }, { ...to }]
@@ -170,9 +171,9 @@ export function assaultGuns(sim: any) {
   const C = [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }]
   const N = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
   const mount = (corner: any, toward: any, side: any) => {                           // the fence run corner → toward, posts every ~postGap
-    const n = Math.max(1, Math.round(Math.hypot(toward.x - corner.x, toward.y - corner.y) / LASER.postGap))
+    const n = Math.max(1, Math.round(DMath.hypot(toward.x - corner.x, toward.y - corner.y) / LASER.postGap))
     if (n < 2) return                                                  // no post between the corner and the run's far end
-    guns.push({ x: corner.x + (toward.x - corner.x) / n, y: corner.y + (toward.y - corner.y) / n, nx: N[side]!.x, ny: N[side]!.y, side, aim: Math.atan2(N[side]!.y, N[side]!.x) })
+    guns.push({ x: corner.x + (toward.x - corner.x) / n, y: corner.y + (toward.y - corner.y) / n, nx: N[side]!.x, ny: N[side]!.y, side, aim: DMath.atan2(N[side]!.y, N[side]!.x) })
   }
   for (let side = 0; side < 4; side++) {
     const a = C[side], b = C[(side + 1) % 4]
@@ -208,8 +209,8 @@ export function nearestGun(pos: any, inRange: any) {
   const ws = wolvesInPlay()
   let best = null, bd = Infinity
   for (const gun of assault.guns) {
-    if (!ws.some((w) => gunSees(gun, w) && (!inRange || Math.hypot(w.x - gun.x, w.y - gun.y) <= LASER.range))) continue
-    const dist = Math.hypot(gun.x - pos.x, gun.y - pos.y)
+    if (!ws.some((w) => gunSees(gun, w) && (!inRange || DMath.hypot(w.x - gun.x, w.y - gun.y) <= LASER.range))) continue
+    const dist = DMath.hypot(gun.x - pos.x, gun.y - pos.y)
     if (dist < bd) { bd = dist; best = gun }
   }
   return best
@@ -233,12 +234,12 @@ export function stepBattle(sim: any, dt: any) {
   if (b!.state === 'shoot' && !sim.run.finished) {
     let best = Infinity
     for (const w of wolvesInPlay()) {
-      const dist = Math.hypot(w.x - gun.x, w.y - gun.y)
+      const dist = DMath.hypot(w.x - gun.x, w.y - gun.y)
       if (!gunSees(gun, w) || dist > LASER.range) continue
       const rank = dist + (w.T.state === 'flee' ? LASER.range : 0)
       if (rank < best) { best = rank; tgt = w; tgt.dist = dist }
     }
-    if (tgt) { gun.aim = Math.atan2(tgt.y - gun.y, tgt.x - gun.x); b!.idle = 0 }
+    if (tgt) { gun.aim = DMath.atan2(tgt.y - gun.y, tgt.x - gun.x); b!.idle = 0 }
     else if ((b!.idle += dt) > 1.5) {                                   // nothing left for this gun: off to the nearest one that has a wolf in range
       b!.idle = 0
       const next = nearestGun(d.pos, true)
@@ -246,17 +247,17 @@ export function stepBattle(sim: any, dt: any) {
     }
   }
   // he stands behind the gun, on the field side of the fence, and shuffles round as it swings
-  let ux = Math.cos(gun.aim) + gun.nx * 0.5, uy = Math.sin(gun.aim) + gun.ny * 0.5
-  const ul = Math.hypot(ux, uy) || 1
+  let ux = DMath.cos(gun.aim) + gun.nx * 0.5, uy = DMath.sin(gun.aim) + gun.ny * 0.5
+  const ul = DMath.hypot(ux, uy) || 1
   const sx = gun.x - ux / ul * LASER.stand, sy = gun.y - uy / ul * LASER.stand
-  const dx = sx - b!.x, dy = sy - b!.y, dist = Math.hypot(dx, dy)
+  const dx = sx - b!.x, dy = sy - b!.y, dist = DMath.hypot(dx, dy)
   const v = sim.p.dogVMax * Math.min(1, 0.15 + dist / 40), stepLen = Math.min(dist, v * dt)
   if (dist > 1e-6) { b!.x += dx / dist * stepLen; b!.y += dy / dist * stepLen }
   if (b!.state === 'run' && sim.obstacles && sim.obstacles.length) { const q = { x: b!.x, y: b!.y }; sim.pushOut(q, sim.p.L + 2); b!.x = q.x; b!.y = q.y }   // round the stands and rocks
   d.pos.x = b!.x; d.pos.y = b!.y
   d.vel.x = dist > 1e-6 ? dx / dist * stepLen / dt : 0; d.vel.y = dist > 1e-6 ? dy / dist * stepLen / dt : 0
   if (b!.state === 'run') {
-    if (dist > 1e-6) d.facing = Math.atan2(dy, dx)
+    if (dist > 1e-6) d.facing = DMath.atan2(dy, dx)
     if (dist < 1.5) { b!.state = 'shoot'; b!.cool = 0.7 }                // up on his hind legs, a beat to shoulder the rifle
     return
   }
@@ -266,11 +267,11 @@ export function stepBattle(sim: any, dt: any) {
 }
 export function fireLaser(gun: any, w: any, sim: any) {
   const a = assault, T = w.T
-  const dx = w.x - gun.x, dy = w.y - gun.y, dist = Math.hypot(dx, dy) || 1
+  const dx = w.x - gun.x, dy = w.y - gun.y, dist = DMath.hypot(dx, dy) || 1
   const sd = 1 + dist * 0.07 * (1 - Math.max(0, Math.min(1, ASSAULT.dogAccuracy)))   // scatter grows with the range: ~4 px at 300 with the default 0.85
-  const mag = sd * Math.sqrt(-2 * Math.log(1 - a.rng() * 0.999999)), ang = a.rng() * Math.PI * 2
-  const el = mag * Math.cos(ang), ev = mag * Math.sin(ang)             // across / up-down, as seen down the beam, off the wolf's centre
-  const result = Math.hypot(el, ev - LASER.headUp) <= LASER.head ? 'head' : mag <= LASER.vital ? 'torso'
+  const mag = sd * Math.sqrt(-2 * DMath.log(1 - a.rng() * 0.999999)), ang = a.rng() * Math.PI * 2
+  const el = mag * DMath.cos(ang), ev = mag * DMath.sin(ang)             // across / up-down, as seen down the beam, off the wolf's centre
+  const result = DMath.hypot(el, ev - LASER.headUp) <= LASER.head ? 'head' : mag <= LASER.vital ? 'torso'
                : mag <= LASER.body ? 'hit' : mag <= LASER.near ? 'near' : 'miss'
   a.shots++
   if (result === 'head' || result === 'torso') {                       // a kill — and every other wolf breaks
@@ -309,7 +310,7 @@ export function assaultStep(sim: any, dt: any) {
     s.vel.x += (e.dx * top - s.vel.x) * 0.3 * k; s.vel.y += (e.dy * top - s.vel.y) * 0.3 * k
     s.pos.x = Math.max(r.x0, Math.min(r.x1, s.pos.x + e.dx * extra))
     s.pos.y = Math.max(r.y0, Math.min(r.y1, s.pos.y + e.dy * extra))
-    s.facing = Math.atan2(s.vel.y, s.vel.x)
+    s.facing = DMath.atan2(s.vel.y, s.vel.x)
     s.idle = false; s.calmT = 0
     const want = 0.45 + 0.55 * k
     lift += Math.max(0, want - s.stress); s.stress = Math.max(s.stress, want)
@@ -362,10 +363,10 @@ export function assaultStep(sim: any, dt: any) {
 }
 export function fireMortar(T: any, target: any, r: any) {
   const a = assault
-  const sd = 6 + 150 * Math.pow(1 - Math.max(0, Math.min(1, ASSAULT.accuracy)), 1.5)   // scatter: 6 px (perfect) … 156 px (hopeless)
-  const mag = sd * Math.sqrt(-2 * Math.log(1 - a.rng() * 0.999999)), ang = a.rng() * Math.PI * 2
-  const x1 = Math.max(r.x0 + 4, Math.min(r.x1 - 4, target.pos.x + Math.cos(ang) * mag))
-  const y1 = Math.max(r.y0 + 4, Math.min(r.y1 - 4, target.pos.y + Math.sin(ang) * mag))
+  const sd = 6 + 150 * DMath.pow(1 - Math.max(0, Math.min(1, ASSAULT.accuracy)), 1.5)   // scatter: 6 px (perfect) … 156 px (hopeless)
+  const mag = sd * Math.sqrt(-2 * DMath.log(1 - a.rng() * 0.999999)), ang = a.rng() * Math.PI * 2
+  const x1 = Math.max(r.x0 + 4, Math.min(r.x1 - 4, target.pos.x + DMath.cos(ang) * mag))
+  const y1 = Math.max(r.y0 + 4, Math.min(r.y1 - 4, target.pos.y + DMath.sin(ang) * mag))
   const sh = { x0: T.st.x + T.inx * 5, y0: T.st.y + T.iny * 5, x1, y1, t: 0 }   // lands at (x1, y1) once t reaches BLAST.flight
   a.shells.push(sh)
   a.rounds++
@@ -379,7 +380,7 @@ export function explode(sim: any, x: any, y: any) {
   let kills = 0
   for (const s of sim.sheep) {
     if (s.down || s.through) continue
-    const dx = s.pos.x - x, dy = s.pos.y - y, d = Math.hypot(dx, dy)
+    const dx = s.pos.x - x, dy = s.pos.y - y, d = DMath.hypot(dx, dy)
     if (d <= BLAST.panic && rocks.some((o: any) => distToSeg(o, at, s.pos) < o.r - 1)) continue
     if (d <= BLAST.kill) {
       s.down = true; s.lost = true; s.vel = { x: 0, y: 0 }; s.stress = 1; s.trot = false // lost: out of the flock for the sim's full-pen test (SC11)

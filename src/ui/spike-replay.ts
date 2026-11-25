@@ -1,5 +1,5 @@
 import type { Session } from '../game/session';
-import { CHECKPOINT_TICKS, judgeRun, mathsProbe, sessionFingerprint, type Checkpoint, type SpikeRun, type SpikeVerdict } from '../game/spike';
+import { CHECKPOINT_TICKS, engineMathsProbe, judgeRun, mathsProbe, sessionFingerprint, type Checkpoint, type SpikeRun, type SpikeVerdict } from '../game/spike';
 
 /**
  * THROWAWAY (reddit/docs/plan.md, Spike B; issue #44): M5 replaces it with the real run submission.
@@ -15,6 +15,9 @@ import { CHECKPOINT_TICKS, judgeRun, mathsProbe, sessionFingerprint, type Checkp
  * command. A checkpoint is taken only on a frame that moved the run on, so every input of that tick is still to come:
  * exactly the state `replayRun` hands its `watch` after the same number of ticks.
  */
+/** The longest the replay on this device may hold the page still: it then answers for the checkpoints it reached. */
+export const REPLAY_HERE_BUDGET_MS = 15_000;
+
 export class SpikeReplay {
   private run: unknown = null;
   private lastTick = -1;
@@ -53,10 +56,10 @@ export class SpikeReplay {
     if ((s.sim.run as { finished?: boolean }).finished) {
       this.ended = true;
       const log = s.runLog();
-      const run: SpikeRun = { log, fingerprint: sessionFingerprint(s), checkpoints: this.checkpoints, maths: mathsProbe(), skipped: !log.fresh ? 'not-fresh' : log.tuned ? 'tuned' : null };
-      console.info(`[spike] run ended: ${log.mode} seed ${log.seed}, ${log.ticks} ticks, ${log.inputs.length} inputs, score ${log.claimed.score}, fingerprint ${run.fingerprint}${run.skipped ? `, not to be sent (${run.skipped})` : ''}`);
+      const run: SpikeRun = { log, fingerprint: sessionFingerprint(s), checkpoints: this.checkpoints, sheep: s.sim.sheep.length, maths: mathsProbe(), engineMaths: engineMathsProbe(), skipped: !log.fresh ? 'not-fresh' : log.tuned ? 'tuned' : null };
+      console.info(`[spike] run ended: ${log.mode} seed ${log.seed}, ${run.sheep} sheep, ${log.ticks} ticks, ${log.inputs.length} inputs, score ${log.claimed.score}, fingerprint ${run.fingerprint}${run.skipped ? `, not to be sent (${run.skipped})` : ''}`);
       this.report(run, () => {
-        const r = judgeRun(run);
+        const r = judgeRun(run, REPLAY_HERE_BUDGET_MS);
         return r.ok ? r.verdict : null;
       });
       return;

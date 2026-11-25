@@ -2,14 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mode } from '../game/modes';
 import type { RunInput } from '../game/runlog';
 import { Session } from '../game/session';
-import { CHECKPOINT_TICKS, judgeRun, mathsProbe, sessionFingerprint, type SpikeBody, type SpikeRun, type SpikeVerdict } from '../game/spike';
+import { CHECKPOINT_TICKS, engineMathsProbe, judgeRun, mathsProbe, sessionFingerprint, type SpikeBody, type SpikeRun, type SpikeVerdict } from '../game/spike';
 import { resolveHost } from './host';
 import { SpikeReplay } from './spike-replay';
 
 /** THROWAWAY with Spike B (reddit/docs/plan.md; issue #44). */
 
+/** `mathsProbe()` wherever it runs: stdlib is built from exact operations only. A change here is a change to dmath.ts, and to SIM_VERSION. */
+const SIM_MATHS_EVERYWHERE = { sin: '184a1247', cos: '865afe96', asin: '20946ef8', atan2: 'c363c42a', hypot: '0d6db618', pow: '13389685', log: '78f489ec', sqrt: '24142ed8' };
+
 /** As it arrives at a server. */
-const posted = (run: SpikeRun): SpikeBody => JSON.parse(JSON.stringify({ log: run.log, fingerprint: run.fingerprint, checkpoints: run.checkpoints, maths: run.maths })) as SpikeBody;
+const posted = (run: SpikeRun): SpikeBody => JSON.parse(JSON.stringify({ log: run.log, fingerprint: run.fingerprint, checkpoints: run.checkpoints, maths: run.maths, engineMaths: run.engineMaths })) as SpikeBody;
 
 const judged = (body: SpikeBody) => {
   const r = judgeRun(body);
@@ -121,16 +124,35 @@ describe('the run the game hands the host when it ends', () => {
   it('carries what the device\'s maths comes to, and the judge names the functions another engine rounds differently', () => {
     const { runs } = playLive('competition', 7, { finishAt: 200 });
     expect(runs[0]!.maths).toEqual(mathsProbe());
-    expect(Object.keys(runs[0]!.maths)).toEqual(['sin', 'cos', 'tan', 'asin', 'atan2', 'hypot', 'pow', 'log', 'sqrt']);
+    expect(runs[0]!.engineMaths).toEqual(engineMathsProbe());
+    expect(runs[0]!.sheep).toBe(8);
+    expect(Object.keys(runs[0]!.maths)).toEqual(['sin', 'cos', 'asin', 'atan2', 'hypot', 'pow', 'log', 'sqrt']);
     const body = posted(runs[0]!);
-    expect(judged(body).mathsDiffer).toEqual([]);
+    expect(judged(body)).toMatchObject({ mathsDiffer: [], engineMathsDiffer: [], sheep: 8, gaveUp: false, ticksReplayed: body.log.ticks });
     body.maths = { ...body.maths, sin: '00000000', atan2: '00000000' };
-    expect(judged(body)).toMatchObject({ mathsDiffer: ['sin', 'atan2'], same: true }); // the run itself still agreed
+    body.engineMaths = { ...body.engineMaths, log: '00000000' };
+    expect(judged(body)).toMatchObject({ mathsDiffer: ['sin', 'atan2'], engineMathsDiffer: ['log'], same: true }); // the run itself still agreed
+  });
+
+  it('the sim\'s maths is stdlib\'s, not the engine\'s: these fingerprints are the same in every engine', () => {
+    // recorded in Node 24 on a Mac; Chrome, JavaScriptCore and a Linux Chrome give the same (reddit/docs/spike-b-playtest.md)
+    expect(mathsProbe()).toEqual(SIM_MATHS_EVERYWHERE);
+  });
+
+  it('a replay that runs out of time stops and answers for the checkpoints it reached', () => {
+    const { runs } = playLive('competition', 7, { finishAt: 900 });
+    let looks = 0;
+    const r = judgeRun(posted(runs[0]!), 1000, () => (looks++ < 6 ? 0 : 2000)); // the clock is read at the start, then every 60 ticks
+    if (!r.ok) throw new Error(r.message);
+    expect(r.verdict).toMatchObject({ gaveUp: true, ticksReplayed: 360, replayed: null, matches: null, fingerprint: null, fingerprintMatches: null, same: true, sheep: 8 });
+    expect(r.verdict.checkpoints).toMatchObject({ same: r.verdict.checkpoints.sent, firstDiff: null });
+    expect(r.verdict.checkpoints.sent).toBeGreaterThanOrEqual(5);
+    expect(r.verdict.checkpoints.lastSame).toBeLessThanOrEqual(360);
   });
 
   it('a bare run log is judged on its score alone', () => {
     const { runs } = playLive('competition', 7, { finishAt: 600 });
-    expect(judged({ log: runs[0]!.log })).toMatchObject({ matches: true, claimedFingerprint: null, fingerprintMatches: null, same: true, mathsDiffer: null, checkpoints: { sent: 0, same: 0, lastSame: null, firstDiff: null } });
+    expect(judged({ log: runs[0]!.log })).toMatchObject({ matches: true, claimedFingerprint: null, fingerprintMatches: null, same: true, mathsDiffer: null, engineMathsDiffer: null, checkpoints: { sent: 0, same: 0, lastSame: null, firstDiff: null } });
   });
 
   it('a live session\'s fingerprint is the replay\'s own', () => {

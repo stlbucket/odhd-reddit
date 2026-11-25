@@ -236,18 +236,21 @@ assert.deepEqual(match.answer.checkpoints, {
   firstDiff: null,
 });
 assert.deepEqual(match.answer.mathsDiffer, []);
+assert.deepEqual(match.answer.engineMathsDiffer, []);
+assert.equal(match.answer.gaveUp, false);
+assert.equal(match.answer.sheep, 8);
 assert.equal(readout(run, match).lines[0], 'Spike B: MATCH');
 assert.equal(replayHere().same, true, 'the game does not replay its own run');
 const line = lines.find((l) => l.startsWith('[replay] competition seed 7 '));
 assert.ok(line, `no [replay] line: ${lines.join(' / ')}`);
 for (const part of [
-  `ticks ${run.log.ticks} inputs ${run.log.inputs.length}`,
+  `sheep 8 ticks ${run.log.ticks} inputs ${run.log.inputs.length}`,
   `claimed ${run.log.claimed.score}, replayed ${run.log.claimed.score}, match`,
   `fingerprint claimed ${run.fingerprint}, replayed ${run.fingerprint}, match`,
   `checkpoints ${run.checkpoints.length} of ${run.checkpoints.length} same`,
   'SAME',
-  'maths alike',
-  ' ms; ',
+  'sim maths alike; engine maths alike',
+  ' ms a tick; ',
   `ua "${UA}"`,
 ]) {
   assert.ok(line.includes(part), `the log line lacks "${part}": ${line}`);

@@ -1,14 +1,21 @@
 // SC-18 / FO-1 from test/sim.test.cjs: the flock and dog physics replay the run recorded in
-// test/golden-replay.json exactly (sha256 of every sheep + dog position after a 40 s driven run).
+// replay.golden.json exactly (sha256 of every sheep + dog position after a 40 s driven run).
+//
+// Until 2026-11-25 the recording was the prototype's own (test/golden-replay.json, made by web/sheep/lib in Node), and
+// this test held the port to it bit for bit. The sim's maths then moved from the engine's Math.sin and its relatives
+// to src/core/dmath.ts (stdlib), so that a run replays the same on every engine (docs/decisions.md 2026-11-25). The
+// last digits of every position changed with that, and the recording was made again from this sim:
+//   UPDATE_GOLDEN_REPLAY=1 pnpm vitest run src/game/sim/replay.test.ts
+// It now guards this sim against itself, on any engine. The prototype's file is left as it was.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildParams, FlockSim, SETTINGS } from './index';
 
 const DT = 1 / 60;
-const GOLDEN = fileURLToPath(new URL('../../../test/golden-replay.json', import.meta.url));
-const gold = JSON.parse(readFileSync(GOLDEN, 'utf8')) as { digest: Record<string, string> };
+const GOLDEN = fileURLToPath(new URL('./replay.golden.json', import.meta.url));
+const gold = JSON.parse(readFileSync(GOLDEN, 'utf8')) as { note: string; digest: Record<string, string> };
 
 // mkc() in test/sim.test.cjs: a course from the schema params plus overrides.
 function mkc(over: Record<string, unknown>): FlockSim {
@@ -29,6 +36,10 @@ describe('golden replay', () => {
     }
     const state = a.sheep.map((q: { pos: { x: number; y: number } }) => [q.pos.x, q.pos.y]).concat([[a.dog.pos.x, a.dog.pos.y]]);
     const digest = createHash('sha256').update(JSON.stringify(state)).digest('hex');
+    if (process.env.UPDATE_GOLDEN_REPLAY) {
+      gold.digest[String(seed)] = digest;
+      writeFileSync(GOLDEN, `${JSON.stringify(gold, null, 2)}\n`);
+    }
     expect(digest).toBe(gold.digest[String(seed)]);
   });
 

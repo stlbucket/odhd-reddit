@@ -1,5 +1,6 @@
 // Ported from web/sheep/lib/sheep-sim.js (§1 SIM: COMMANDS + FlockSim) (the prototype, a classic script) to an ES module.
 // Behaviour is byte-for-byte the prototype's: only `export`, imports and type annotations were added.
+import { DMath } from '../../core/dmath'; // the maths every engine rounds alike: never Math.sin and its relatives here (eslint)
 import { angleDiff, clampLen, coneKFromDeg, convexHull, distToHull, distToSeg, makePRNG, smoothstep, vec2 } from './math';
 import { friendFor } from './friends';
 import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } from './settings';
@@ -125,7 +126,7 @@ export class FlockSim {
     let t = this.p.parBase + this.p.parPerSheep * this.sheep.length
     if (this.compPath) { // CC: plus the required path at half a walk
       const q = this.idealPath
-      for (let i = 0; i + 1 < q.length; i++) t += Math.hypot(q[i + 1].x - q[i].x, q[i + 1].y - q[i].y) / Math.max(1, this.p.walkSpeed * 0.5)
+      for (let i = 0; i + 1 < q.length; i++) t += DMath.hypot(q[i + 1].x - q[i].x, q[i + 1].y - q[i].y) / Math.max(1, this.p.walkSpeed * 0.5)
     }
     return t
   }
@@ -336,9 +337,9 @@ export class FlockSim {
   // point, so a bisection finds it. Empty flock → the offset itself.
   perimeterRadius(theta: any, offset: any) {
     if (this.hull.length === 0) return offset
-    const g = this.gcm, ux = Math.cos(theta), uy = Math.sin(theta)
+    const g = this.gcm, ux = DMath.cos(theta), uy = DMath.sin(theta)
     let far = 0
-    for (const v of this.hull) far = Math.max(far, Math.hypot(v.x - g.x, v.y - g.y))
+    for (const v of this.hull) far = Math.max(far, DMath.hypot(v.x - g.x, v.y - g.y))
     let lo = 0, hi = far + offset + 1
     for (let i = 0; i < 24; i++) {
       const mid = (lo + hi) / 2
@@ -361,19 +362,19 @@ export class FlockSim {
       const c = hull[0]
       for (let k = 0; k < 4; k++) {
         const a = -Math.PI / 2 + k * Math.PI / 2
-        markers.push({ x: c.x + m * Math.cos(a), y: c.y + m * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a), kind: 'compass' })
+        markers.push({ x: c.x + m * DMath.cos(a), y: c.y + m * DMath.sin(a), nx: DMath.cos(a), ny: DMath.sin(a), kind: 'compass' })
       }
       return markers
     }
     const n = hull.length
-    const normalAngle = (a: any, b: any) => Math.atan2(-(b.x - a.x), b.y - a.y) // (dy, -dx) for cross>0 order
+    const normalAngle = (a: any, b: any) => DMath.atan2(-(b.x - a.x), b.y - a.y) // (dy, -dx) for cross>0 order
     for (let i = 0; i < n; i++) {
       const prev = hull[(i - 1 + n) % n], v = hull[i], next = hull[(i + 1) % n]
       let a0 = normalAngle(prev, v), a1 = normalAngle(v, next)
       if (a1 < a0) a1 += Math.PI * 2            // turn is always a left turn (≤ 180°)
       const am = (a0 + a1) / 2                   // corner apex (mid-arc)
-      markers.push({ x: v.x + m * Math.cos(am), y: v.y + m * Math.sin(am), nx: Math.cos(am), ny: Math.sin(am), kind: 'corner' })
-      const nx = Math.cos(a1), ny = Math.sin(a1) // side midpoint, pushed out along the edge normal
+      markers.push({ x: v.x + m * DMath.cos(am), y: v.y + m * DMath.sin(am), nx: DMath.cos(am), ny: DMath.sin(am), kind: 'corner' })
+      const nx = DMath.cos(a1), ny = DMath.sin(a1) // side midpoint, pushed out along the edge normal
       markers.push({ x: (v.x + next.x) / 2 + m * nx, y: (v.y + next.y) / 2 + m * ny, nx, ny, kind: 'side' })
     }
     return markers
@@ -389,7 +390,7 @@ export class FlockSim {
     let best = null, bestRel = Infinity
     for (const mk of this.perimeterMarkers(offset)) {
       if (mk.kind === 'side') continue
-      const b = Math.atan2(mk.y - g.y, mk.x - g.x)
+      const b = DMath.atan2(mk.y - g.y, mk.x - g.x)
       const rel = sign * angleDiff(b, from)
       if (rel > 1e-3 && rel < bestRel) { bestRel = rel; best = b }
     }
@@ -412,23 +413,23 @@ export class FlockSim {
   gateLineBearing(sign: any, offset: any) {
     const g = this.gcm, p = this.p
     const goal = this.aim(), G = goal === p.goal ? this.gate : goal // CC6: the line is drawn from the current objective
-    const fallback = Math.atan2(g.y - goal.y, g.x - goal.x)
+    const fallback = DMath.atan2(g.y - goal.y, g.x - goal.x)
     if (this.hull.length === 0) return fallback
-    const ref = Math.atan2(g.y - G.y, g.x - G.x)
+    const ref = DMath.atan2(g.y - G.y, g.x - G.x)
     let bestRel = -Infinity, best = null
     for (const v of this.hull) {
-      const dx = v.x - G.x, dy = v.y - G.y, D = Math.hypot(dx, dy)
+      const dx = v.x - G.x, dy = v.y - G.y, D = DMath.hypot(dx, dy)
       if (D <= offset) return fallback
-      const phi = Math.atan2(dy, dx), alpha = Math.asin(offset / D)
+      const phi = DMath.atan2(dy, dx), alpha = DMath.asin(offset / D)
       const ang = phi + sign * alpha
       const rel = sign * angleDiff(ang, ref)
       if (rel > bestRel) {
         bestRel = rel
         const L = Math.sqrt(D * D - offset * offset)
-        best = { x: G.x + L * Math.cos(ang), y: G.y + L * Math.sin(ang) }
+        best = { x: G.x + L * DMath.cos(ang), y: G.y + L * DMath.sin(ang) }
       }
     }
-    return Math.atan2(best!.y - g.y, best!.x - g.x)
+    return DMath.atan2(best!.y - g.y, best!.x - g.x)
   }
 
   // F1 (POC-v4): at spawn and on every reseed the dog watches the flock from
@@ -436,7 +437,7 @@ export class FlockSim {
   // hardcoded angle.
   faceFlock() {
     const g0 = this.computeGCM()
-    this.dog.facing = Math.atan2(g0.y - this.dog.pos.y, g0.x - this.dog.pos.x)
+    this.dog.facing = DMath.atan2(g0.y - this.dog.pos.y, g0.x - this.dog.pos.x)
   }
 
   // Strömbom f(N): the flock is cohesive (→ drive) when every sheep is within
@@ -445,7 +446,7 @@ export class FlockSim {
     const p = this.p
     const active = this.sheep.filter((s: any) => !s.down && !s.through)
     if (!active.length) return true
-    const fN = p.r_sep * Math.pow(active.length, 2 / 3)
+    const fN = p.r_sep * DMath.pow(active.length, 2 / 3)
     for (const s of active) if (vec2.dist(s.pos, this.gcm) > fN) return false
     return true
   }
@@ -557,8 +558,8 @@ export class FlockSim {
     d.lieSide = cmd === 'lie_down' ? Math.sign(opts.side || 0) : 0
     if (cmd === 'come_by' || cmd === 'away') {    // start the flank from current bearing
       const sign = cmd === 'come_by' ? 1 : -1
-      d.flankAngle = Math.atan2(d.pos.y - g.y, d.pos.x - g.x)
-      d.flankR = Math.hypot(d.pos.x - g.x, d.pos.y - g.y) // seed ring at the dog's radius
+      d.flankAngle = DMath.atan2(d.pos.y - g.y, d.pos.x - g.x)
+      d.flankR = DMath.hypot(d.pos.x - g.x, d.pos.y - g.y) // seed ring at the dog's radius
       d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.parkT = 0; d.handoff = null // fresh flank → fresh C8 gate-line watch
       // C10 (POC-v8, owner 2026-08-23): a dog NOT close to the herd perimeter
       // — further than flankCornerFrom outside the dotted line; 0 since Q46,
@@ -577,7 +578,7 @@ export class FlockSim {
           // d.target before it recomputes it, and the stale heel target
           // would read as arrived and release the hold on the first tick
           const rr = this.perimeterRadius(corner, p.perimeterMargin)
-          d.target = { x: g.x + rr * Math.cos(corner), y: g.y + rr * Math.sin(corner) }
+          d.target = { x: g.x + rr * DMath.cos(corner), y: g.y + rr * DMath.sin(corner) }
         }
       }
     }
@@ -718,7 +719,7 @@ export class FlockSim {
     else if (result === 'stomp') {
       so.stomps++; so.rear = 0; so.hop = 0
       const g = vec2.dist(this.dog.pos, s.pos) // the jump's line: at the dog, as he stands now
-      so.hopDir = g > 1e-6 ? vec2.scale(vec2.sub(this.dog.pos, s.pos), 1 / g) : { x: Math.cos(s.facing), y: Math.sin(s.facing) }
+      so.hopDir = g > 1e-6 ? vec2.scale(vec2.sub(this.dog.pos, s.pos), 1 / g) : { x: DMath.cos(s.facing), y: DMath.sin(s.facing) }
       const m = this.standoffAt(s); this.fine('standoff', p.standoffStompCost, m.x, m.y, 'STOMP −' + Math.round(p.standoffStompCost), so.i, { zone: 'stomp' })
     } else {
       const m = this.standoffAt(s)
@@ -803,7 +804,7 @@ export class FlockSim {
     const p = this.p, d = this.dog
     this.gcm = this.computeGCM(); this.computeHull()
     const ng = this.gcm
-    d.flankAngle = Math.atan2(d.pos.y - ng.y, d.pos.x - ng.x) // a live flank picks the new flock up from where he stands
+    d.flankAngle = DMath.atan2(d.pos.y - ng.y, d.pos.x - ng.x) // a live flank picks the new flock up from where he stands
     d.flankT = 0; d.flankParked = false; d.flankArmed = false; d.flankWaypoint = false; d.parkT = 0; d.handoff = null
     d.driveDist = p.R_drive; d.driveT = 0; d.stallT = 0; d.fwdEMA = p.stallSpeed * 3
     d.back = null; d.shove = null; d.nip = null
@@ -827,7 +828,7 @@ export class FlockSim {
     }
     if (!n) { x = ax; y = ay; n = an }
     if (!n) return null
-    const dx = g.x - x / n, dy = g.y - y / n, dd = Math.hypot(dx, dy)
+    const dx = g.x - x / n, dy = g.y - y / n, dd = DMath.hypot(dx, dy)
     return dd > 1e-6 ? { x: g.x + (dx / dd) * 1000, y: g.y + (dy / dd) * 1000 } : null
   }
   enterTake() {
@@ -837,8 +838,8 @@ export class FlockSim {
     const a = this.splitAimPt()
     if (!a) { d.splitAim = false; return }
     const g = this.gcm
-    const station = Math.atan2(g.y - a.y, g.x - a.x) // behind them on that line: the side the rest are on
-    let dv = (station - Math.atan2(d.pos.y - g.y, d.pos.x - g.x)) % (2 * Math.PI)
+    const station = DMath.atan2(g.y - a.y, g.x - a.x) // behind them on that line: the side the rest are on
+    let dv = (station - DMath.atan2(d.pos.y - g.y, d.pos.x - g.x)) % (2 * Math.PI)
     if (dv > Math.PI) dv -= 2 * Math.PI
     if (dv < -Math.PI) dv += 2 * Math.PI
     this.autoCmd = true
@@ -969,7 +970,7 @@ export class FlockSim {
     const l1 = half + disc, l2 = half - disc
     const flat = l2 > 1e-9 ? Math.sqrt(l1 / l2) : Infinity
     if (!(flat >= p.getInFlat)) return null
-    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ax = Math.cos(ang), ay = Math.sin(ang)
+    const ang = 0.5 * DMath.atan2(2 * sxy, sxx - syy), ax = DMath.cos(ang), ay = DMath.sin(ang)
     const along = (i: any) => (this.sheep[i].pos.x - mx) * ax + (this.sheep[i].pos.y - my) * ay
     const order = c.slice().sort((i: any, j: any) => along(i) - along(j) || i - j)
     // both sides must be takeable (takeTheseMin to takeTheseMax sheep) so the choice is always between two; a group too small or too big for that is cut at its widest gap all the same
@@ -1003,7 +1004,7 @@ export class FlockSim {
   openSplit(c: any) { // he is in the gap: each side walks off along the wall away from it for getInPartDur; then the takes are on offer and the field holds for the choice (updateGetIn)
     const sp = this.split, p = this.p
     sp.in = true; sp.partT = Math.max(0, p.getInPartDur)
-    const ax = -(c.exit.y - c.cut.y), ay = c.exit.x - c.cut.x, al = Math.hypot(ax, ay) // along the wall: square to his run
+    const ax = -(c.exit.y - c.cut.y), ay = c.exit.x - c.cut.x, al = DMath.hypot(ax, ay) // along the wall: square to his run
     if (!(al > 1e-6) || !(p.getInPartDur > 0)) return
     for (const h of [sp.a, sp.b]) {
       let mx = 0, my = 0, n = 0
@@ -1076,7 +1077,7 @@ export class FlockSim {
     const p = this.p, d = this.dog, s = this.sheep[i]
     const h = this.herdletOf(i) || d.pos
     const off = vec2.sub(s.pos, h)
-    const green = vec2.len(off) > 1e-6 ? Math.atan2(off.y, off.x) : this.rng() * 2 * Math.PI
+    const green = vec2.len(off) > 1e-6 ? DMath.atan2(off.y, off.x) : this.rng() * 2 * Math.PI
     const r = p.goldTurnShotLens * p.L, c = r * 0.72 // the corner: inside the shot's circle, a dog's length clear of the ring
     const corner = { x: s.pos.x + (d.pos.x >= s.pos.x ? c : -c), y: s.pos.y + (d.pos.y >= s.pos.y ? c : -c) }
     if (this.solids().length) this.pushOut(corner, p.L + 2)
@@ -1146,7 +1147,7 @@ export class FlockSim {
         const h = this.herdletOf(gt.i) || this.dog.pos, to = vec2.sub(h, s.pos), flee = vec2.sub(s.pos, this.dog.pos)
         const dir = vec2.len(to) > 1e-6 && h !== this.dog.pos ? to : vec2.len(flee) > 1e-6 ? flee : { x: 1, y: 0 }
         s.turnDir = vec2.norm(dir); s.boltT = p.turnBoltQuick; s.boltDur = p.turnBoltQuick
-      } else { s.turnDir = { x: -Math.cos(gt.green), y: -Math.sin(gt.green) }; s.boltT = p.goldTurnBoltDur; s.boltDur = 0 }
+      } else { s.turnDir = { x: -DMath.cos(gt.green), y: -DMath.sin(gt.green) }; s.boltT = p.goldTurnBoltDur; s.boltDur = 0 }
       if (p.goldTurnCost >= 0.5) this.fine('standoff', p.goldTurnCost, s.pos.x, s.pos.y, 'BOLTS −' + Math.round(p.goldTurnCost), gt.i, { zone: 'stomp' })
       else this.note('standoff', 'BOLTS', s.pos.x, s.pos.y, { zone: 'stomp', i: gt.i })
     }
@@ -1294,7 +1295,7 @@ export class FlockSim {
     if (s.kind !== 'ram') return
     const start = p.standoffStartLens * p.L
     if (bestD < start) { // too close for a stand-off: he is put back to its starting distance, on the line he came in on
-      const back = bestD > 1e-6 ? vec2.scale(vec2.sub(d.pos, s.pos), 1 / bestD) : { x: -Math.cos(d.facing), y: -Math.sin(d.facing) }
+      const back = bestD > 1e-6 ? vec2.scale(vec2.sub(d.pos, s.pos), 1 / bestD) : { x: -DMath.cos(d.facing), y: -DMath.sin(d.facing) }
       d.pos = vec2.add(s.pos, vec2.scale(back, start)); d.vel = { x: 0, y: 0 }
       if (this.solids().length) this.pushOut(d.pos, p.L * 0.5)
       const r = this.playRect()
@@ -1337,10 +1338,10 @@ export class FlockSim {
     const sim = this, d = sim.dog, g = sim.gcm, gt = sim.gate, p = sim.p
     const r1 = (v: any) => Math.round(v), deg = (a: any) => r1(((a * 180 / Math.PI) % 360 + 360) % 360)
     const pt = (o: any) => ({ x: r1(o.x), y: r1(o.y) })
-    const bearing = (o: any) => deg(Math.atan2(o.y - g.y, o.x - g.x))
+    const bearing = (o: any) => deg(DMath.atan2(o.y - g.y, o.x - g.x))
     const raw = sim.perimeterMarkers(p.perimeterMargin)
     let start = 0, sd = Infinity // marker #1 = the one nearest the gate (as numbered on the 2D canvas)
-    raw.forEach((mk, k) => { const dd = (mk.x - gt.x) ** 2 + (mk.y - gt.y) ** 2; if (dd < sd) { sd = dd; start = k } })
+    raw.forEach((mk, k) => { const dd = (mk.x - gt.x) * (mk.x - gt.x) + (mk.y - gt.y) * (mk.y - gt.y); if (dd < sd) { sd = dd; start = k } })
     const markers = raw.map((_, k) => {
       const mk = raw[(start + k) % raw.length]
       return { n: k + 1, kind: mk.kind, x: r1(mk.x), y: r1(mk.y), bearing: bearing(mk) }
@@ -1348,14 +1349,14 @@ export class FlockSim {
     const nearestMarker = (o: any) => {
       if (!markers.length) return null
       let best = null, bd = Infinity
-      for (const mk of markers) { const dd = Math.hypot(mk.x - o.x, mk.y - o.y); if (dd < bd) { bd = dd; best = mk } }
+      for (const mk of markers) { const dd = DMath.hypot(mk.x - o.x, mk.y - o.y); if (dd < bd) { bd = dd; best = mk } }
       return { n: best!.n, dist: r1(bd) }
     }
     const playRect = sim.playRect()
     const act = sim.sheep.filter((s: any) => !s.down && !s.through)
     const flanking = d.command === 'come_by' || d.command === 'away'
     const lineCW = sim.gateLineBearing(1, p.perimeterMargin), lineCCW = sim.gateLineBearing(-1, p.perimeterMargin)
-    const linePt = (a: any) => { const r = sim.perimeterRadius(a, p.perimeterMargin); return { x: g.x + r * Math.cos(a), y: g.y + r * Math.sin(a) } }
+    const linePt = (a: any) => { const r = sim.perimeterRadius(a, p.perimeterMargin); return { x: g.x + r * DMath.cos(a), y: g.y + r * DMath.sin(a) } }
     const lineInfo = (a: any) => ({ bearing: deg(a), ...pt(linePt(a)), nearestMarker: nearestMarker(linePt(a)) })
     const station = deg((flanking && d.command === 'away' ? lineCCW : lineCW) + (flanking && d.command === 'away' ? -1 : 1) * p.flankOvershootDeg * Math.PI / 180)
     const out = {
@@ -1368,8 +1369,8 @@ export class FlockSim {
       flock: { gcm: pt(g), cohesive: sim.isCohesive(), hull: sim.hull.map(pt), perimeterMargin: p.perimeterMargin },
       markers,
       dog: {
-        command: d.command, pos: pt(d.pos), vel: pt(d.vel), speed: r1(Math.hypot(d.vel.x, d.vel.y)),
-        facingDeg: deg(d.facing), bearingFromGCM: bearing(d.pos), distFromGCM: r1(Math.hypot(d.pos.x - g.x, d.pos.y - g.y)),
+        command: d.command, pos: pt(d.pos), vel: pt(d.vel), speed: r1(DMath.hypot(d.vel.x, d.vel.y)),
+        facingDeg: deg(d.facing), bearingFromGCM: bearing(d.pos), distFromGCM: r1(DMath.hypot(d.pos.x - g.x, d.pos.y - g.y)),
         target: pt(d.target), targetBearing: bearing(d.target), targetNearestMarker: nearestMarker(d.target),
         nearestMarker: nearestMarker(d.pos), distOutsideHull: sim.hull.length ? r1(sim.distToHull(d.pos)) : null, // = perimeterMargin when he is ON the dotted line
         intensity: +d.intensity.toFixed(2),
@@ -1402,7 +1403,7 @@ export class FlockSim {
   // standard-normal via Box–Muller off the seeded stream
   gauss(mean: any, sd: any) {
     const u = 1 - this.rng(), v = this.rng()
-    return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+    return mean + sd * Math.sqrt(-2 * DMath.log(u)) * DMath.cos(2 * Math.PI * v)
   }
 
   // (re)seed the PRNG, place the course, and respawn the whole herd —
@@ -1461,13 +1462,13 @@ export class FlockSim {
       if (rnd() >= p.driveGateChance) continue
       for (let tries = 0; tries < 60; tries++) {
         const x = r.x0 + inset + rnd() * w, y = r.y0 + inset + rnd() * h, ang = rnd() * Math.PI
-        const tx = Math.cos(ang), ty = Math.sin(ang)
+        const tx = DMath.cos(ang), ty = DMath.sin(ang)
         const e0 = { x: x - tx * span, y: y - ty * span }, e1 = { x: x + tx * span, y: y + ty * span }
         const a0 = { x: x - tx * half, y: y - ty * half }, a1 = { x: x + tx * half, y: y + ty * half }
-        if (Math.hypot(x - gt.x, y - gt.y) < gateClear) continue
-        if (Math.hypot(x - this.home.x, y - this.home.y) < 50 + span) continue
+        if (DMath.hypot(x - gt.x, y - gt.y) < gateClear) continue
+        if (DMath.hypot(x - this.home.x, y - this.home.y) < 50 + span) continue
         if (this.obstacles.some((o: any) => distToSeg(o, e0, e1) < o.r + p.r_obstacle + p.L)) continue
-        if (this.driveGates.some((d: any) => Math.hypot(d.x - x, d.y - y) < 2 * span + p.clusterMinGap / 2)) continue
+        if (this.driveGates.some((d: any) => DMath.hypot(d.x - x, d.y - y) < 2 * span + p.clusterMinGap / 2)) continue
         if (this.sheep.some((s: any) => distToSeg(s.pos, e0, a0) < p.L * 1.5 || distToSeg(s.pos, a1, e1) < p.L * 1.5)) continue
         this.driveGates.push({ x, y, angle: ang, tx, ty, nx: -ty, ny: tx, half, e0, a0, a1, e1, done: false, passed: new Set(), sides: new Map() })
         break
@@ -1540,7 +1541,7 @@ export class FlockSim {
       ux = ux / un - d.x; uy = uy / un - d.y
       missed = ux * d.nx + uy * d.ny > (d.approach ? -20 : 10) && Math.abs(ux * d.tx + uy * d.ty) > d.half
     }
-    const rx = d.x - g.x, ry = d.y - g.y, rd = Math.hypot(rx, ry)
+    const rx = d.x - g.x, ry = d.y - g.y, rd = DMath.hypot(rx, ry)
     const a = -(rx * d.nx + ry * d.ny)                               // flock centre's progress through the gate (− = still short of it)
     const cos = rd > 1e-6 ? (rx * d.nx + ry * d.ny) / rd : 1         // 1 = dead in front of the gate, on its line
     const wide = a < -30 && cos < (d.approach ? 0.8 : 0.55)
@@ -1566,7 +1567,7 @@ export class FlockSim {
     const mouth = { x: gt.x, y: gt.y }
     const penClear = Math.max(p.spawnGateClear, p.gateAttractR, 100) + span
     const maxTurn = p.compTurnMax * Math.PI / 180
-    const turn = (a: any, b: any, c: any) => Math.abs(angleDiff(Math.atan2(c.y - b.y, c.x - b.x), Math.atan2(b.y - a.y, b.x - a.x)))
+    const turn = (a: any, b: any, c: any) => Math.abs(angleDiff(DMath.atan2(c.y - b.y, c.x - b.x), DMath.atan2(b.y - a.y, b.x - a.x)))
     const segHit = (a: any, b: any, c: any, d: any) => { // do segments ab and cd cross?
       const o = (u: any, v: any, t: any) => Math.sign((v.x - u.x) * (t.y - u.y) - (v.y - u.y) * (t.x - u.x))
       return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b)
@@ -1577,10 +1578,10 @@ export class FlockSim {
         let got = null
         for (let t = 0; t < 40 && !got; t++) {
           const c = { x: r.x0 + inset + rnd() * w, y: r.y0 + inset + rnd() * h }
-          if (Math.hypot(c.x - mouth.x, c.y - mouth.y) < penClear) continue
-          if (Math.hypot(c.x - this.home.x, c.y - this.home.y) < 60 + span) continue
-          if (i === 0 && Math.hypot(c.x - mouth.x, c.y - mouth.y) < Math.min(w, h)) continue // the flock starts well away from the pen
-          if (pts.some((q) => Math.hypot(q.x - c.x, q.y - c.y) < legMin)) continue
+          if (DMath.hypot(c.x - mouth.x, c.y - mouth.y) < penClear) continue
+          if (DMath.hypot(c.x - this.home.x, c.y - this.home.y) < 60 + span) continue
+          if (i === 0 && DMath.hypot(c.x - mouth.x, c.y - mouth.y) < Math.min(w, h)) continue // the flock starts well away from the pen
+          if (pts.some((q) => DMath.hypot(q.x - c.x, q.y - c.y) < legMin)) continue
           if (i >= 2 && turn(pts[i - 2], pts[i - 1], c) > maxTurn) continue
           let cross = false
           for (let k = 0; k + 2 < i && !cross; k++) cross = segHit(pts[k], pts[k + 1], pts[i - 1], c)
@@ -1595,7 +1596,7 @@ export class FlockSim {
       }
       // the last leg, into the pen: long enough, no hairpin, clear of the other gates and legs
       const last = pts[n]
-      if (Math.hypot(last!.x - mouth.x, last!.y - mouth.y) < legMin) return null
+      if (DMath.hypot(last!.x - mouth.x, last!.y - mouth.y) < legMin) return null
       if (n >= 1 && turn(pts[n - 1], last, mouth) > maxTurn) return null
       for (let k = 1; k < n; k++) if (distToSeg(pts[k], last, mouth) < span + 30) return null
       for (let k = 0; k + 1 < n; k++) if (segHit(pts[k], pts[k + 1], last, mouth)) return null
@@ -1624,7 +1625,7 @@ export class FlockSim {
     for (let i = 1; i < pts.length - 1; i++) {
       const nrm = vec2.norm(vec2.sub(pts[i], pts[i - 1])) // square to the leg IN: the flock walks straight through, then turns
       const x = pts[i].x, y = pts[i].y, tx = -nrm.y, ty = nrm.x
-      this.driveGates.push({ x, y, angle: Math.atan2(ty, tx), tx, ty, nx: nrm.x, ny: nrm.y, half, order: i,
+      this.driveGates.push({ x, y, angle: DMath.atan2(ty, tx), tx, ty, nx: nrm.x, ny: nrm.y, half, order: i,
         e0: { x: x - tx * span, y: y - ty * span }, a0: { x: x - tx * half, y: y - ty * half }, a1: { x: x + tx * half, y: y + ty * half }, e1: { x: x + tx * span, y: y + ty * span },
         done: false, approach: false, passed: new Set(), sides: new Map() })
     }
@@ -1692,7 +1693,7 @@ export class FlockSim {
         for (let l = 1; l < n; l += 2) {
           const mum = this.sheep[l - 1], s = this.sheep[l], a = rnd() * Math.PI * 2
           s.kind = 'lamb'; s.mother = l - 1; s.group = mum.group; s.wanderer = false; mum.wanderer = false
-          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
+          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + DMath.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + DMath.sin(a) * p.L)) }
           this.pushOut(s.pos, 3)
         }
         return
@@ -1725,7 +1726,7 @@ export class FlockSim {
       if (m >= 0 && l >= 0) {
         const mum = this.sheep[m], s = this.sheep[l], r = this.playRect(), a = rnd() * Math.PI * 2
         s.kind = 'lamb'; s.mother = m; s.group = mum.group; s.wanderer = false; mum.wanderer = false
-        s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
+        s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + DMath.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + DMath.sin(a) * p.L)) }
         this.pushOut(s.pos, 3)
       }
     }
@@ -1759,7 +1760,7 @@ export class FlockSim {
           if (m < 0 || l < 0) continue
           const mum = this.sheep[m], s = this.sheep[l], r = this.playRect(), a = rnd() * Math.PI * 2
           s.kind = 'lamb'; s.mother = m; s.group = mum.group; s.wanderer = false; mum.wanderer = false
-          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + Math.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + Math.sin(a) * p.L)) }
+          s.pos = { x: Math.max(r.x0, Math.min(r.x1, mum.pos.x + DMath.cos(a) * p.L)), y: Math.max(r.y0, Math.min(r.y1, mum.pos.y + DMath.sin(a) * p.L)) }
           this.pushOut(s.pos, 3)
           continue
         }
@@ -1859,9 +1860,9 @@ export class FlockSim {
     // mouth and its approach, off the handler's post, a gap from other groups
     const fits = (c: any, group: any) => {
       if (c.x - c.r < r.x0 + gap || c.x + c.r > r.x1 - gap || c.y - c.r < r.y0 + gap || c.y + c.r > r.y1 - gap) return false
-      if (Math.hypot(c.x - gt.x, c.y - gt.y) < gateClear + c.r) return false
-      if (Math.hypot(c.x - this.home.x, c.y - this.home.y) < 50 + c.r) return false
-      for (const o of this.obstacles) if (o.group !== group && Math.hypot(c.x - o.x, c.y - o.y) < c.r + o.r + gap) return false
+      if (DMath.hypot(c.x - gt.x, c.y - gt.y) < gateClear + c.r) return false
+      if (DMath.hypot(c.x - this.home.x, c.y - this.home.y) < 50 + c.r) return false
+      for (const o of this.obstacles) if (o.group !== group && DMath.hypot(c.x - o.x, c.y - o.y) < c.r + o.r + gap) return false
       return true
     }
     for (let g = 0; g < groups; g++) {
@@ -1878,7 +1879,7 @@ export class FlockSim {
           else { // clumped onto an earlier member, overlapping it by 10–40 % of the smaller radius
             const b: any = members[Math.floor(rnd() * members.length)], a = rnd() * Math.PI * 2
             const d = b.r + rad - Math.min(b.r, rad) * (0.1 + rnd() * 0.3)
-            c = { x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, r: rad }
+            c = { x: b.x + DMath.cos(a) * d, y: b.y + DMath.sin(a) * d, r: rad }
           }
           if (fits(c, g)) placed = c
         }
@@ -1916,7 +1917,7 @@ export class FlockSim {
       for (let tries = 0; tries < 60; tries++) {
         const c = { x: area.x0 + rnd() * (area.x1 - area.x0), y: area.y0 + rnd() * (area.y1 - area.y0) }
         if (!this.bullSpotOk(c, rad, null)) continue
-        if (this.sheep.some((s: any) => Math.hypot(s.pos.x - c.x, s.pos.y - c.y) < rad + p.r_obstacle + p.bullBerth)) continue // nobody starts inside his berth
+        if (this.sheep.some((s: any) => DMath.hypot(s.pos.x - c.x, s.pos.y - c.y) < rad + p.r_obstacle + p.bullBerth)) continue // nobody starts inside his berth
         const heading = rnd() * Math.PI * 2
         this.bulls.push({ x: c.x, y: c.y, r: rad, kind: 'bull', group: -1000 - k, seed: Math.floor(rnd() * 4294967296),
           heading, vx: 0, vy: 0, state: 'graze', wait: p.bullGrazeMin + rnd() * Math.max(0, p.bullGrazeMax - p.bullGrazeMin), tx: c.x, ty: c.y, left: 0 })
@@ -1939,11 +1940,11 @@ export class FlockSim {
   // and of the other bulls (`self` excluded).
   bullSpotOk(c: any, rad: any, self: any) {
     const p = this.p, gt = this.gate
-    if (Math.hypot(c.x - gt.x, c.y - gt.y) < this.bullGateClear(rad)) return false
-    if (Math.hypot(c.x - this.home.x, c.y - this.home.y) < this.bullHomeClear(rad)) return false
-    for (const d of this.driveGates) if (Math.hypot(c.x - d.x, c.y - d.y) < d.half + p.driveGatePanel + rad) return false
-    for (const o of this.obstacles) if (Math.hypot(c.x - o.x, c.y - o.y) < o.r + rad + p.r_obstacle) return false
-    for (const b of this.bulls) if (b !== self && Math.hypot(c.x - b.x, c.y - b.y) < b.r + rad + p.obstacleMinGap) return false
+    if (DMath.hypot(c.x - gt.x, c.y - gt.y) < this.bullGateClear(rad)) return false
+    if (DMath.hypot(c.x - this.home.x, c.y - this.home.y) < this.bullHomeClear(rad)) return false
+    for (const d of this.driveGates) if (DMath.hypot(c.x - d.x, c.y - d.y) < d.half + p.driveGatePanel + rad) return false
+    for (const o of this.obstacles) if (DMath.hypot(c.x - o.x, c.y - o.y) < o.r + rad + p.r_obstacle) return false
+    for (const b of this.bulls) if (b !== self && DMath.hypot(c.x - b.x, c.y - b.y) < b.r + rad + p.obstacleMinGap) return false
     return true
   }
   bullGateClear(rad: any) { const p = this.p; return Math.max(p.spawnGateClear, p.gateAttractR, 100) + rad + p.r_obstacle + p.bullBerth } // his berth never reaches the pen approach
@@ -1974,21 +1975,21 @@ export class FlockSim {
         }
         if (!to) { b.wait = p.bullGrazeMin; continue } // boxed in for now — graze on, look again later
         b.tx = to.x; b.ty = to.y; b.state = 'walk'
-        b.left = 2 * Math.hypot(to.x - b.x, to.y - b.y) / p.bullSpeed + Math.PI / p.bullTurnRate // twice the trip + a full turn; then he gives up and grazes
+        b.left = 2 * DMath.hypot(to.x - b.x, to.y - b.y) / p.bullSpeed + Math.PI / p.bullTurnRate // twice the trip + a full turn; then he gives up and grazes
       }
-      const dx = b.tx - b.x, dy = b.ty - b.y, dist = Math.hypot(dx, dy)
+      const dx = b.tx - b.x, dy = b.ty - b.y, dist = DMath.hypot(dx, dy)
       b.left -= dt
       if (dist < 1 || b.left <= 0 || p.bullSpeed <= 0) {
         b.state = 'graze'; b.wait = p.bullGrazeMin + rnd() * Math.max(0, p.bullGrazeMax - p.bullGrazeMin)
         continue
       }
-      let diff = Math.atan2(dy, dx) - b.heading
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+      let diff = DMath.atan2(dy, dx) - b.heading
+      diff = DMath.atan2(DMath.sin(diff), DMath.cos(diff))
       const turn = Math.max(-p.bullTurnRate * dt, Math.min(p.bullTurnRate * dt, diff))
       b.heading += turn
-      const sp = Math.min(p.bullSpeed * Math.max(0, Math.cos(diff - turn)), dist / dt)
+      const sp = Math.min(p.bullSpeed * Math.max(0, DMath.cos(diff - turn)), dist / dt)
       const ox = b.x, oy = b.y
-      b.x += Math.cos(b.heading) * sp * dt; b.y += Math.sin(b.heading) * sp * dt
+      b.x += DMath.cos(b.heading) * sp * dt; b.y += DMath.sin(b.heading) * sp * dt
       // solid against the static obstacles and the other bulls; never out of his range
       for (const o of this.obstacles) this.bullPush(b, o, o.r + b.r)
       for (const o of this.bulls) if (o !== b) this.bullPush(b, o, o.r + b.r + p.L)
@@ -1997,7 +1998,7 @@ export class FlockSim {
     }
   }
   bullPush(b: any, o: any, R: any) {
-    let dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy)
+    let dx = b.x - o.x, dy = b.y - o.y, d = DMath.hypot(dx, dy)
     if (d >= R) return
     if (d < 1e-6) { dx = 1; dy = 0; d = 1 }
     b.x = o.x + (dx / d) * R; b.y = o.y + (dy / d) * R
@@ -2024,7 +2025,7 @@ export class FlockSim {
     let moved = false
     for (let pass = 0; pass < 2; pass++) {
       for (const o of this.solids()) {
-        let dx = pos.x - o.x, dy = pos.y - o.y, d = Math.hypot(dx, dy)
+        let dx = pos.x - o.x, dy = pos.y - o.y, d = DMath.hypot(dx, dy)
         const R = o.r + pad
         if (d >= R) continue
         if (d < 1e-6) { dx = 1; dy = 0; d = 1 }
@@ -2050,11 +2051,11 @@ export class FlockSim {
     let fx = 0, fy = 0, a = 0
     const solids = this.solids()
     if (!solids.length) return { x: 0, y: 0, a: 0 }
-    const sp = Math.hypot(s.vel.x, s.vel.y)
+    const sp = DMath.hypot(s.vel.x, s.vel.y)
     const hx = sp > 1 ? s.vel.x / sp : 0, hy = sp > 1 ? s.vel.y / sp : 0
     for (const o of solids) {
       const rx = o.x - s.pos.x, ry = o.y - s.pos.y
-      const d = Math.hypot(rx, ry), edge = d - o.r
+      const d = DMath.hypot(rx, ry), edge = d - o.r
       const berth = o.kind === 'bull' ? p.bullBerth : 0 // B3: a bull is a rock the sheep give more room
       const range = p.r_obstacle + berth, look = p.obstacleLook + berth
       if (edge > Math.max(look, range)) continue
@@ -2115,9 +2116,9 @@ export class FlockSim {
       if (!best) break
       blocked = true
       if (!side) side = best.cross >= 0 ? -1 : 1
-      const dist = Math.hypot(best.rx, best.ry)
-      const ang = Math.atan2(best.ry, best.rx) + side * (Math.asin(Math.min(1, best.R / Math.max(dist, 1e-6))) + 0.04)
-      out = { x: Math.cos(ang), y: Math.sin(ang) }
+      const dist = DMath.hypot(best.rx, best.ry)
+      const ang = DMath.atan2(best.ry, best.rx) + side * (DMath.asin(Math.min(1, best.R / Math.max(dist, 1e-6))) + 0.04)
+      out = { x: DMath.cos(ang), y: DMath.sin(ang) }
     }
     d.avoidSide = blocked ? side : 0
     return out
@@ -2181,14 +2182,14 @@ export class FlockSim {
         this.holes.push(c)
         for (let l = 1; l < lobes; l++) {
           const ang = this.rng() * Math.PI * 2, dist = this.rng() * c.r
-          c = { x: c.x + Math.cos(ang) * dist, y: c.y + Math.sin(ang) * dist, r: rr(), hole: h }
+          c = { x: c.x + DMath.cos(ang) * dist, y: c.y + DMath.sin(ang) * dist, r: rr(), hole: h }
           this.holes.push(c)
         }
       }
       const holes = this.holes, pad = p.clusterSpread // members jitter → keep seeds a spread outside
       return {
         sample: () => uniformField(),
-        ok: (c: any) => holes.every((d: any) => Math.hypot(c.x - d.x, c.y - d.y) >= d.r + pad),
+        ok: (c: any) => holes.every((d: any) => DMath.hypot(c.x - d.x, c.y - d.y) >= d.r + pad),
         start: () => null,
       }
     }
@@ -2204,7 +2205,7 @@ export class FlockSim {
       for (let t = 0; t < 50; t++) {
         const c = { x: r.x0 + inset + this.rng() * (r.x1 - r.x0 - 2 * inset), y: r.y0 + inset + this.rng() * (r.y1 - r.y0 - 2 * inset) }
         if (!f) f = c
-        if (Math.hypot(c.x - gt.x, c.y - gt.y) >= keepOut) { f = c; break }
+        if (DMath.hypot(c.x - gt.x, c.y - gt.y) >= keepOut) { f = c; break }
       }
       this.focus = { x: f!.x, y: f!.y, r: R }
       let coreGroups = 0
@@ -2216,11 +2217,11 @@ export class FlockSim {
         sample: (grow: any, g: any) => {
           if (g < coreGroups) {
             const ang = this.rng() * Math.PI * 2, dist = R * Math.sqrt(this.rng())
-            return { x: f!.x + Math.cos(ang) * dist, y: f!.y + Math.sin(ang) * dist }
+            return { x: f!.x + DMath.cos(ang) * dist, y: f!.y + DMath.sin(ang) * dist }
           }
           return uniformField()
         },
-        ok: (c: any, g: any) => g < coreGroups || Math.hypot(c.x - f!.x, c.y - f!.y) >= R + p.clusterMinGap,
+        ok: (c: any, g: any) => g < coreGroups || DMath.hypot(c.x - f!.x, c.y - f!.y) >= R + p.clusterMinGap,
         gap: (g: any) => (g < coreGroups ? p.clusterMinGap * p.focusGapScale : p.clusterMinGap),
         start: () => null,
       }
@@ -2252,10 +2253,10 @@ export class FlockSim {
     // F8: shared clearance — no group seed within spawnGateClear (+ the member
     // jitter radius) of the gate mouth, any archetype. 0 disables.
     const clearR = p.spawnGateClear > 0 ? p.spawnGateClear + p.clusterSpread : 0
-    const clearGate = (c: any) => clearR === 0 || Math.hypot(c.x - gt.x, c.y - gt.y) >= clearR
+    const clearGate = (c: any) => clearR === 0 || DMath.hypot(c.x - gt.x, c.y - gt.y) >= clearR
     // …and no group seed inside (or a member-jitter short of) an obstacle. With
     // no obstacles this rejects nothing, so the draws are the old ones exactly.
-    const clear = (c: any) => clearGate(c) && this.obstacles.every((o: any) => Math.hypot(c.x - o.x, c.y - o.y) >= o.r + p.clusterSpread * 0.5)
+    const clear = (c: any) => clearGate(c) && this.obstacles.every((o: any) => DMath.hypot(c.x - o.x, c.y - o.y) >= o.r + p.clusterSpread * 0.5)
     // H1 (P8): group sizes draw uniformly 1..clusterSizeMax — singletons are
     // legal idle groups, so no lone-remainder guard. Group COUNT still derives
     // from sheepCount (draw until the herd is exhausted).
@@ -2279,7 +2280,7 @@ export class FlockSim {
         last = c
         if (!clear(c) || !sampler.ok(c, g)) continue // F8 / archetype rejection: never a fallback candidate
         a++
-        const d = seeds.length ? Math.min(...seeds.map((q) => Math.hypot(q!.x - c.x, q!.y - c.y))) : Infinity
+        const d = seeds.length ? Math.min(...seeds.map((q) => DMath.hypot(q!.x - c.x, q!.y - c.y))) : Infinity
         if (d >= gap) { best = c; break }
         if (d > bestD) { bestD = d; best = c } // fall back to the most-isolated ACCEPTABLE try
       }
@@ -2341,8 +2342,8 @@ export class FlockSim {
     // chain into one cluster the way gaussian tails would
     const jAng = this.rng() * Math.PI * 2, jRad = spread * Math.sqrt(this.rng())
     const pos = {
-      x: clamp(seed.x + Math.cos(jAng) * jRad, r.x0, r.x1),
-      y: clamp(seed.y + Math.sin(jAng) * jRad, r.y0, r.y1),
+      x: clamp(seed.x + DMath.cos(jAng) * jRad, r.x0, r.x1),
+      y: clamp(seed.y + DMath.sin(jAng) * jRad, r.y0, r.y1),
     }
     this.pushOut(pos, 3) // a member jittered into a stand / rock stands beside it instead
     this.sheep.push({
@@ -2434,7 +2435,7 @@ export class FlockSim {
         uy = (a.pos.y - b.pos.y) / n.d
       } else {                             // exact overlap → deterministic nudge
         const ang = (i + 1) * 2.399963 + n.j
-        ux = Math.cos(ang); uy = Math.sin(ang)
+        ux = DMath.cos(ang); uy = DMath.sin(ang)
       }
       fx += ux * mag; fy += uy * mag
     }
@@ -2543,7 +2544,7 @@ export class FlockSim {
   spookOn(a: any) {
     const b = this.blackPanic, p = this.p
     if (!b || a.kind === 'black') return null
-    const dx = a.pos.x - b.x, dy = a.pos.y - b.y, d = Math.hypot(dx, dy)
+    const dx = a.pos.x - b.x, dy = a.pos.y - b.y, d = DMath.hypot(dx, dy)
     if (d >= p.blackSpookRadius || d < 1e-6) return null
     return { x: dx / d, y: dy / d, t: p.blackSpookThreat * (1 - d / p.blackSpookRadius) }
   }
@@ -2552,7 +2553,7 @@ export class FlockSim {
   // the target at dogVMax. Facing is DERIVED (eye on GCM) — no manual head control.
   stepDog(dt: any) {
     const p = this.p, d = this.dog, g = this.gcm
-    const faceGCM = Math.atan2(g.y - d.pos.y, g.x - d.pos.x)
+    const faceGCM = DMath.atan2(g.y - d.pos.y, g.x - d.pos.x)
     d.intensity = 1                              // default; lie_down lowers it
     if (d.eyeFade > 0) d.eyeFade -= dt
     d.impulseFactor = 1                          // default; an easy impulse (E3) raises it
@@ -2634,19 +2635,19 @@ export class FlockSim {
         // ≤ 5 px/tick (the ease: 7–22 px). A fresh flank still seeds flankR
         // at the dog's own radius in setCommand for the advance cap above.
         d.flankR = rr
-        let px = g.x + d.flankR * Math.cos(d.flankAngle)
-        let py = g.y + d.flankR * Math.sin(d.flankAngle)
+        let px = g.x + d.flankR * DMath.cos(d.flankAngle)
+        let py = g.y + d.flankR * DMath.sin(d.flankAngle)
         // clearance floor: the flank point never sits closer than ~0.6×margin
         // to any sheep — extend the radius outward until clear (a safety net
         // only since C8: the offset hull already guarantees the full margin
         // once flankR has converged)
         const clear = p.perimeterMargin * 0.6
         let minD = Infinity
-        for (const s of act) minD = Math.min(minD, Math.hypot(px - s.pos.x, py - s.pos.y))
+        for (const s of act) minD = Math.min(minD, DMath.hypot(px - s.pos.x, py - s.pos.y))
         if (minD < clear) {
           d.flankR += clear - minD
-          px = g.x + d.flankR * Math.cos(d.flankAngle)
-          py = g.y + d.flankR * Math.sin(d.flankAngle)
+          px = g.x + d.flankR * DMath.cos(d.flankAngle)
+          py = g.y + d.flankR * DMath.sin(d.flankAngle)
         }
         // fence seek (C2): near a boundary, pull the flank point toward it so
         // the dog passes between sheep and fence; then clamp into the field.
@@ -2698,7 +2699,7 @@ export class FlockSim {
         // flock side (sign of the flank direction); face the flock when slow
         const speed = vec2.len(d.vel)
         d.facing = speed > 20
-          ? Math.atan2(d.vel.y, d.vel.x) + sign * (p.flankConeDeg * Math.PI / 180)
+          ? DMath.atan2(d.vel.y, d.vel.x) + sign * (p.flankConeDeg * Math.PI / 180)
           : faceGCM
         break
       }
@@ -2708,7 +2709,7 @@ export class FlockSim {
         d.facing = faceGCM                        // aimed forward drive
         // Survey the sheep he is DRIVING (his front hemisphere) — stragglers
         // beside/behind must not freeze him.
-        const fx = Math.cos(d.facing), fy = Math.sin(d.facing)
+        const fx = DMath.cos(d.facing), fy = DMath.sin(d.facing)
         const goal = this.aim() // CC6: the pen centre, or the next gate of a competition course
         let nearest = Infinity, fwdSum = 0, fwdN = 0, movingAhead = false
         d.driveT += dt
@@ -2716,7 +2717,7 @@ export class FlockSim {
           if (s.down || s.through) continue       // penned sheep aren't "ahead"
           if ((d.take >= 0 || d.these) && d.work && !d.work.has(s)) continue // a take: only what he has taken is his to drive; the others near him do not hold him up
           const dx = s.pos.x - d.pos.x, dy = s.pos.y - d.pos.y
-          const dd = Math.hypot(dx, dy)
+          const dd = DMath.hypot(dx, dy)
           if (dd > 1e-6 && (dx * fx + dy * fy) / dd < 0.3) continue // not ahead
           if (dd < nearest) nearest = dd
           if (dd < p.R_flee * (1 + p.driveConeExt)) { // in the pressure arc (E5: the drive eye reaches further)
@@ -2799,7 +2800,7 @@ export class FlockSim {
         // and en-route intensity is live). At heel he stands down (A7,
         // heelIntensity) but WATCHES the flock — F1: pressure-free eye.
         d.facing = home ? faceGCM
-                        : Math.atan2(d.pos.y - g.y, d.pos.x - g.x)
+                        : DMath.atan2(d.pos.y - g.y, d.pos.x - g.x)
         if (home) d.intensity = p.heelIntensity
         break
       }
@@ -2816,20 +2817,20 @@ export class FlockSim {
       d.shove.t += dt
       if (d.shove.t > p.shoveTime) d.shove = null
       else {
-        const fx = Math.cos(faceGCM), fy = Math.sin(faceGCM)
+        const fx = DMath.cos(faceGCM), fy = DMath.sin(faceGCM)
         let best: any = null, bestD = Infinity
         for (const s of this.sheep) {
           if (s.down || s.through || s.lost) continue
           const dx = s.pos.x - d.pos.x, dy = s.pos.y - d.pos.y
-          const dd = Math.hypot(dx, dy)
+          const dd = DMath.hypot(dx, dy)
           if (dd > 1e-6 && (dx * fx + dy * fy) / dd < 0.3) continue // not in front
           if (dd < bestD) { bestD = dd; best = s }
         }
         const aimAt = best ? best.pos : g
-        const dx = aimAt.x - d.pos.x, dy = aimAt.y - d.pos.y, dd = Math.hypot(dx, dy)
+        const dx = aimAt.x - d.pos.x, dy = aimAt.y - d.pos.y, dd = DMath.hypot(dx, dy)
         const stop = best ? Math.min(dd, p.L) : 0
         d.target = dd > 1e-6 ? { x: aimAt.x - dx / dd * stop, y: aimAt.y - dy / dd * stop } : { x: d.pos.x, y: d.pos.y }
-        d.facing = Math.atan2(dy, dx)
+        d.facing = DMath.atan2(dy, dx)
         d.intensity = 1                          // even from a lie-down: he is up and walking in
         d.impulseFactor = p.shovePress
         d.atHeel = false
@@ -2848,10 +2849,10 @@ export class FlockSim {
         let from: any = g, bestD = Infinity
         for (const s of this.sheep) {
           if (s.down || s.through || s.lost || (d.work && !d.work.has(s))) continue
-          const dd = Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y)
+          const dd = DMath.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y)
           if (dd < bestD) { bestD = dd; from = s.pos }
         }
-        const dx = d.pos.x - from.x, dy = d.pos.y - from.y, dd = Math.hypot(dx, dy)
+        const dx = d.pos.x - from.x, dy = d.pos.y - from.y, dd = DMath.hypot(dx, dy)
         if (dd > 1e-6) d.target = { x: d.pos.x + dx / dd * 80, y: d.pos.y + dy / dd * 80 }
         d.facing = faceGCM
         d.atHeel = false
@@ -2878,7 +2879,7 @@ export class FlockSim {
         d.nip = null
       } else {
         d.target = { x: s.pos.x, y: s.pos.y }
-        d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+        d.facing = DMath.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         nipping = true
       }
     }
@@ -2892,7 +2893,7 @@ export class FlockSim {
       const so = this.standoff, s = this.sheep[this.interaction.i]
       d.target = { x: d.pos.x, y: d.pos.y }
       if (s) {
-        d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+        d.facing = DMath.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         const gap = vec2.dist(d.pos, s.pos), stop = p.standoffCreepTo
         if (so && so.phase === 'close' && gap > 1e-6) { // the stand-off game's approach: quickly, to its starting distance
           soMove = p.dogVMax
@@ -2924,7 +2925,7 @@ export class FlockSim {
       if (s) {
         const gap = vec2.dist(d.pos, s.pos), stop = p.interactionRadius * 0.9
         d.target = gap > stop ? vec2.add(s.pos, vec2.scale(vec2.sub(d.pos, s.pos), stop / gap)) : { x: d.pos.x, y: d.pos.y }
-        d.facing = Math.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
+        d.facing = DMath.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x)
         d.atHeel = false
         coming = true
       }
@@ -2934,7 +2935,7 @@ export class FlockSim {
     if (d.getIn && !nipping && !this.interaction) {
       const to = d.getIn.in ? d.getIn.exit : d.getIn.cut
       d.target = { x: to.x, y: to.y }
-      if (vec2.dist(to, d.pos) > 1e-6) d.facing = Math.atan2(to.y - d.pos.y, to.x - d.pos.x)
+      if (vec2.dist(to, d.pos) > 1e-6) d.facing = DMath.atan2(to.y - d.pos.y, to.x - d.pos.x)
       d.intensity = 1 // even from a lie-down: he is up and running
       d.atHeel = false
       cutting = true
@@ -3042,7 +3043,7 @@ export class FlockSim {
       return { x: 3 * a.partDir.x, y: 3 * a.partDir.y }
     }
     if (a.offV > 0) {                         // sent off by a stand-off (driveOff): straight away from the dog, in a burst that dies away fast
-      a.offV *= Math.pow(0.5, dt / Math.max(p.standoffRunHalf, 1e-3))
+      a.offV *= DMath.pow(0.5, dt / Math.max(p.standoffRunHalf, 1e-3))
       if (a.offV < 0.5 * Math.min(p.walkSpeed, p.vMax)) { a.offV = 0; a.offKind = '' }
       if (a.standCool > 0) a.standCool -= dt
       if (a.protest > 0) a.protest -= dt
@@ -3093,7 +3094,7 @@ export class FlockSim {
     // D4 (POC-v10): an offset down swings the whole directional term — the eye
     // axis is facing + lieSide × downConeOffsetDeg (lieSide is 0 off lie-down).
     const eyeDir = d.facing + d.lieSide * p.downConeOffsetDeg * Math.PI / 180
-    const cosT = Math.max(0, dir.x * Math.cos(eyeDir) + dir.y * Math.sin(eyeDir))
+    const cosT = Math.max(0, dir.x * DMath.cos(eyeDir) + dir.y * DMath.sin(eyeDir))
     // Posture profile (POC-v3 D1, reshaped POC-v9 D3): a lying dog is a WALL,
     // not a pusher — a fierce NARROW beam (lieConeDeg wide, reaching Rb) with
     // faint SHORT ambient flanks (postureRange — darting space, gate relief).
@@ -3104,13 +3105,13 @@ export class FlockSim {
     else if (block > 0) {
       const gp = dist < Rp ? smoothstep(Rp, 0, dist) : 0      // flanks fade out at postureRange
       const gb = smoothstep(Rb, 0, dist)                      // beam fades out at its extended reach
-      T = gp * p.ambient * p.lieDownIntensity + gb * Math.pow(cosT, coneKFromDeg(p.lieConeDeg)) * block
+      T = gp * p.ambient * p.lieDownIntensity + gb * DMath.pow(cosT, coneKFromDeg(p.lieConeDeg)) * block
     } else {
       const gA = smoothstep(Rf, 0, dist)                      // ambient floor: 1 at contact → 0 at R_flee
       const gC = smoothstep(Rc, 0, dist)                      // eye cone: 1 at contact → 0 at the (extended) reach
       const kEye = easy ? coneKFromDeg(p.easyConeDeg) : p.coneK // E6: easy's tight cone
-      let eye = p.ambient * gA + (1 - p.ambient) * gC * Math.pow(cosT, kEye) // = g·eye of v6 when Rc = R_flee
-      if (standing) eye = p.ambient * gA + (1 - p.ambient) * gC * Math.pow(cosT, kEye) * p.standPress // Stand: the cone presses harder
+      let eye = p.ambient * gA + (1 - p.ambient) * gC * DMath.pow(cosT, kEye) // = g·eye of v6 when Rc = R_flee
+      if (standing) eye = p.ambient * gA + (1 - p.ambient) * gC * DMath.pow(cosT, kEye) * p.standPress // Stand: the cone presses harder
       T = eye * d.intensity * (d.impulseFactor || 1)          // E3 from easy scales the drive eye (POC-v6 Q32)
     }
     // Cover: a stand / rock between the dog and this sheep hides it from him —
@@ -3191,7 +3192,7 @@ export class FlockSim {
       }
       s.pos.x = Math.max(4, Math.min(p.canvasW - 4, s.pos.x))
       s.pos.y = Math.max(4, Math.min(p.canvasH - 4, s.pos.y))
-      if (vec2.len(s.vel) > 2) s.facing = Math.atan2(s.vel.y, s.vel.x)
+      if (vec2.len(s.vel) > 2) s.facing = DMath.atan2(s.vel.y, s.vel.x)
       return
     }
     const nbrs = this.neighborsOf(i)   // one query, shared by all forces
@@ -3234,8 +3235,8 @@ export class FlockSim {
       const cone = this.gateCone
       if (cone.len > 0 && !s.idle && gdist > 1e-6) {
         const half = p.gateConeDeg / 2 * Math.PI / 180
-        const cosT = ((s.pos.x - gt.x) * Math.cos(cone.ang) + (s.pos.y - gt.y) * Math.sin(cone.ang)) / gdist
-        reach += cone.len * smoothstep(Math.cos(half), Math.cos(half * 0.5), cosT)
+        const cosT = ((s.pos.x - gt.x) * DMath.cos(cone.ang) + (s.pos.y - gt.y) * DMath.sin(cone.ang)) / gdist
+        reach += cone.len * smoothstep(DMath.cos(half), DMath.cos(half * 0.5), cosT)
       }
       let pull = p.gateAttractR > 0 && this.penOpen() ? smoothstep(reach, p.gateAttractR * 0.5, gdist) : 0 // CC4: a shut pen draws nobody
       let lead = -1
@@ -3322,7 +3323,7 @@ export class FlockSim {
         if (b.group !== s.group) { cx += b.pos.x; cy += b.pos.y; crowd++ }
       }
       if (crowd > p.crowdTolerance) { // B2: too many strangers → find some space
-        s.heading = Math.atan2(s.pos.y - cy / crowd, s.pos.x - cx / crowd)
+        s.heading = DMath.atan2(s.pos.y - cy / crowd, s.pos.x - cx / crowd)
         grazeTarget = p.grazeSpeed
       } else {
         s.grazeTimer -= dt
@@ -3334,7 +3335,7 @@ export class FlockSim {
         if (s.stepTime > 0) { s.stepTime -= dt; grazeTarget = p.grazeSpeed } else grazeTarget = 0
       }
     }
-    const gdir = { x: Math.cos(s.heading), y: Math.sin(s.heading) }
+    const gdir = { x: DMath.cos(s.heading), y: DMath.sin(s.heading) }
     const fGrz = vec2.scale(vec2.sub(vec2.scale(gdir, grazeTarget), s.vel), 1 / p.vMax)
 
     // A8: soft keep-out around a stood-down dog — idle sheep drift away from it.
@@ -3342,7 +3343,7 @@ export class FlockSim {
     let fAvoid = { x: 0, y: 0 }
     if (idle && this.dog.atHeel) {
       const adx = s.pos.x - this.dog.pos.x, ady = s.pos.y - this.dog.pos.y
-      const ad = Math.hypot(adx, ady)
+      const ad = DMath.hypot(adx, ady)
       if (ad < p.dogAvoidRadius && ad > 1e-4) {
         const m = 1 - ad / p.dogAvoidRadius        // 1 at contact → 0 at radius
         fAvoid = { x: (adx / ad) * m, y: (ady / ad) * m }
@@ -3361,8 +3362,8 @@ export class FlockSim {
       } else {
         // G5: a lead the gate is drawing re-locks its column heading to where
         // it is actually going, so the line bends into the mouth, not past it
-        if (s.gatePullNext > 0 && vec2.len(s.vel) > 2) s.trotHeading = Math.atan2(s.vel.y, s.vel.x)
-        tdir = { x: Math.cos(s.trotHeading), y: Math.sin(s.trotHeading) }
+        if (s.gatePullNext > 0 && vec2.len(s.vel) > 2) s.trotHeading = DMath.atan2(s.vel.y, s.vel.x)
+        tdir = { x: DMath.cos(s.trotHeading), y: DMath.sin(s.trotHeading) }
       }
       fTrot = vec2.scale(vec2.sub(vec2.scale(tdir, this.trotPace(s)), s.vel), 1 / p.vMax)
     } else if (s.trotEase > 0) {
@@ -3372,7 +3373,7 @@ export class FlockSim {
       if (s.stress > 0 || p.trotWindDown <= 0) s.trotEase = 0
       else {
         const u = Math.min(1, s.trotEase / p.trotWindDown)
-        const tdir = { x: Math.cos(s.trotEaseDir), y: Math.sin(s.trotEaseDir) }
+        const tdir = { x: DMath.cos(s.trotEaseDir), y: DMath.sin(s.trotEaseDir) }
         fTrot = vec2.scale(vec2.sub(vec2.scale(tdir, this.trotPace(s) * u), s.vel), 1 / p.vMax)
         s.trotEase = Math.max(0, s.trotEase - dt)
       }
@@ -3433,8 +3434,8 @@ export class FlockSim {
     }
 
     // stable facing: track heading only when actually moving (no flicker at rest)
-    if (s.stand) s.facing = Math.atan2(this.dog.pos.y - s.pos.y, this.dog.pos.x - s.pos.x) // FO6: he faces the dog
-    else if (vec2.len(s.vel) > 2) s.facing = Math.atan2(s.vel.y, s.vel.x)
+    if (s.stand) s.facing = DMath.atan2(this.dog.pos.y - s.pos.y, this.dog.pos.x - s.pos.x) // FO6: he faces the dog
+    else if (vec2.len(s.vel) > 2) s.facing = DMath.atan2(s.vel.y, s.vel.x)
   }
 
   // Trot (POC-v9 flock-behavior T1–T3, owner 2026-08-24). T1: a cluster of
@@ -3460,7 +3461,7 @@ export class FlockSim {
 
   updateTrot(dt: any) {
     const p = this.p
-    const roll = (perSec: any) => this.rng() < 1 - Math.pow(1 - Math.min(1, perSec), dt)
+    const roll = (perSec: any) => this.rng() < 1 - DMath.pow(1 - Math.min(1, perSec), dt)
     // housekeeping: penned/injured sheep leave the trot; a follower whose
     // lead dropped out carries on as a lead on its own current heading
     for (const s of this.sheep) {
@@ -3486,7 +3487,7 @@ export class FlockSim {
       if (!s.trot || s.trotLead < 0) continue
       if (!this.sheep[s.trotLead].trot) {
         s.trotLead = -1
-        s.trotHeading = vec2.len(s.vel) > 2 ? Math.atan2(s.vel.y, s.vel.x) : s.facing
+        s.trotHeading = vec2.len(s.vel) > 2 ? DMath.atan2(s.vel.y, s.vel.x) : s.facing
       }
     }
     const active = []
@@ -3517,27 +3518,27 @@ export class FlockSim {
         // be enough, and a group across the field could trot off.
         if (going || felt < Math.max(1, Math.ceil(p.trotPressFrac * members.length))) continue // already going / not pressed
         if (fresh * 2 < members.length) continue                // T6: most of them are still resting from the last trot
-        const mag = Math.hypot(vx, vy)
+        const mag = DMath.hypot(vx, vy)
         const flowing = mag / members.length >= p.trotMoveSpeed && sp > 1e-6 && mag / sp >= p.trotAlignMin
         let h
         if (turning) {
           // T5: away from the dog — a bunched, standing group qualifies. If it
           // is already flowing roughly away, split the difference with its line.
           let ax = cx / members.length - dg0.pos.x, ay = cy / members.length - dg0.pos.y
-          const al = Math.hypot(ax, ay)
+          const al = DMath.hypot(ax, ay)
           if (al < 1e-6) continue
           ax /= al; ay /= al
           if (flowing && vx * ax + vy * ay > 0) { ax += vx / mag; ay += vy / mag }
           if (!roll(p.trotTurnProb)) continue
-          h = Math.atan2(ay, ax)
+          h = DMath.atan2(ay, ax)
         } else {
           if (!flowing || p.trotTriggerProb <= 0) continue      // T1: not really moving / not one direction
           if (this.trotDriveT < p.trotDriveDelay) continue      // T9: no sustained walk-on behind them
           if (!roll(p.trotTriggerProb)) continue
-          h = Math.atan2(vy, vx)
+          h = DMath.atan2(vy, vx)
         }
         // triggered: the frontmost trotLeadCount along the group heading lead off
-        const ux = Math.cos(h), uy = Math.sin(h)
+        const ux = DMath.cos(h), uy = DMath.sin(h)
         // T9: the leaders are FRONT AND CENTRE — furthest forward along the
         // heading, marked down by how far out to the side of the group they are
         const mx = cx / members.length, my = cy / members.length
@@ -3582,16 +3583,16 @@ export class FlockSim {
     // flip the dog is behind, so there is no flip-flop.
     if (p.trotReverseDeg > 0) {
       const dg = this.dog
-      const cosLim = Math.cos(p.trotReverseDeg / 2 * Math.PI / 180)
+      const cosLim = DMath.cos(p.trotReverseDeg / 2 * Math.PI / 180)
       for (const s of this.sheep) {
         if (!s.trot || s.down || s.through || s.stress <= 0) continue
         const h = s.trotLead >= 0
-          ? Math.atan2(this.sheep[s.trotLead].pos.y - s.pos.y, this.sheep[s.trotLead].pos.x - s.pos.x)
+          ? DMath.atan2(this.sheep[s.trotLead].pos.y - s.pos.y, this.sheep[s.trotLead].pos.x - s.pos.x)
           : s.trotHeading
         const dx = dg.pos.x - s.pos.x, dy = dg.pos.y - s.pos.y
-        const dd = Math.hypot(dx, dy)
+        const dd = DMath.hypot(dx, dy)
         if (dd < 1e-6) continue
-        if ((dx * Math.cos(h) + dy * Math.sin(h)) / dd >= cosLim) {
+        if ((dx * DMath.cos(h) + dy * DMath.sin(h)) / dd >= cosLim) {
           s.trotHeading = h + Math.PI
           s.trotLead = -1                      // it leads the turn itself
         }
@@ -3611,7 +3612,7 @@ export class FlockSim {
       s.trot = false; s.trotLead = -1; s.trotFreeT = 0; s.trotT = 0
       s.trotRest = p.trotRest
       s.trotEase = ease ? p.trotWindDown : 0
-      s.trotEaseDir = vec2.len(s.vel) > 2 ? Math.atan2(s.vel.y, s.vel.x) : s.facing
+      s.trotEaseDir = vec2.len(s.vel) > 2 ? DMath.atan2(s.vel.y, s.vel.x) : s.facing
     }
     for (const s of this.sheep) {
       if (!s.trot) {
@@ -3644,8 +3645,8 @@ export class FlockSim {
     const step = p.gateConeGrow * dt
     if (n > 0 && step > 0 && p.gateConeMax > 0 && p.gateAttractR > 0) {
       const ax = cx / n - gt.x, ay = cy / n - gt.y
-      c.ang = Math.atan2(ay, ax)
-      c.len = Math.min(c.len + step, p.gateConeMax, Math.max(0, Math.hypot(ax, ay) - p.gateAttractR * 0.5))
+      c.ang = DMath.atan2(ay, ax)
+      c.len = Math.min(c.len + step, p.gateConeMax, Math.max(0, DMath.hypot(ax, ay) - p.gateAttractR * 0.5))
     } else c.len = step > 0 ? Math.max(0, c.len - step) : 0
   }
 
@@ -3678,7 +3679,7 @@ export class FlockSim {
     let count = 0, sumFwd = 0
     for (const s of this.sheep) {
       if (s.down) continue
-      if (Math.hypot(s.pos.x - mx, s.pos.y - my) < p.crushRadius) {
+      if (DMath.hypot(s.pos.x - mx, s.pos.y - my) < p.crushRadius) {
         count++; sumFwd += s.fwdPush
       }
     }
@@ -3697,7 +3698,7 @@ export class FlockSim {
     let best = -1, bestD = p.crushRadius
     for (let i = 0; i < this.sheep.length; i++) {
       const s = this.sheep[i]; if (s.down) continue
-      const d = Math.hypot(s.pos.x - mx, s.pos.y - my)
+      const d = DMath.hypot(s.pos.x - mx, s.pos.y - my)
       if (d < bestD) { bestD = d; best = i }
     }
     if (best >= 0) {

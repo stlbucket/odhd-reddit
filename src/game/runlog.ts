@@ -17,7 +17,7 @@ import { type Body, type CommandOpts, Session } from './session';
  * their fingerprints, and fails when they change. Then: bump this number and update the fixture
  * (`UPDATE_RUNLOG_FIXTURE=1 pnpm vitest run src/game/runlog.test.ts`).
  */
-export const SIM_VERSION = 1;
+export const SIM_VERSION = 2;
 
 /**
  * One input: `[tick, kind, …]`. `tick` counts from the run's start; an input lands before that tick is stepped.
