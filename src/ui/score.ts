@@ -153,7 +153,8 @@ export class ScoreUI {
     host.card.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-card]');
       if (!b) return this.skip(); // a click anywhere on the card skips the count-up
-      this.dismiss(); // its one button
+      if (b.dataset.card === 'collection') this.showCollection();
+      else this.dismiss();
     });
     this.panelEl.addEventListener('click', (ev) => {
       if ((ev.target as HTMLElement).closest('button[data-panel="close"]')) this.closePanel();
@@ -392,35 +393,6 @@ export class ScoreUI {
     this.panelEl.style.display = 'none';
   }
 
-  showHistory(): void {
-    const runs = this.records.readHistory();
-    if (!runs || !runs.length) {
-      this.openPanel('Run history', `<div class="empty">${runs ? 'No finished runs yet.' : 'This browser is not saving anything, so there is no history.'}</div>`);
-      return;
-    }
-    let top = -1;
-    let best = -1;
-    runs.forEach((r, i) => {
-      if (!r.tuned && typeof r.percent === 'number' && r.percent > best) {
-        best = r.percent;
-        top = i;
-      }
-    });
-    const g = (r: { grades?: Record<string, string> }) => ['calm', 'flow', 'control', 'safety'].map((k) => r.grades?.[k] ?? '–').join(' ');
-    this.openPanel(
-      `Run history — last ${runs.length}`,
-      '<table><tr><th>date</th><th>mode</th><th class="num">sheep</th><th class="num">total</th><th class="num">percent</th><th>rank</th><th title="calm · flow · control · safety">C F C S</th></tr>' +
-        runs
-          .map(
-            (r, i) =>
-              `<tr class="${i === top ? 'top' : ''}${r.tuned ? ' tuned' : ''}"><td>${esc(r.date)}</td><td>${esc(r.mode)}${r.tuned ? ' · tuned' : ''}</td><td class="num">${r.sheep}</td><td class="num">${fmt(r.total)}</td>` +
-              `<td class="num">${typeof r.percent === 'number' ? pct(r.percent) : '–'}</td><td>${esc(r.rank || '')}${i === top ? ' ◀ best' : ''}</td><td>${g(r)}</td></tr>`,
-          )
-          .join('') +
-        '</table>',
-    );
-  }
-
   showCollection(): void {
     const col = this.records.readCollection() ?? {};
     const item = (id: string, label: string, cls = '') => `<div class="item${col[id] ? '' : ' none'}"><span class="${cls}">${esc(label)}</span><span>${col[id] ? '×' + col[id] : '—'}</span></div>`;
@@ -499,8 +471,8 @@ export class ScoreUI {
       `<div class="awards">${awards ? '🏅 ' + awards : ''}${awards && objs ? '<br>' : ''}${objs}${firsts}</div>` +
       `<div class="${bestClass}">${[bestHtml, rec.band].filter(Boolean).map(esc).join(' · ')}</div>` +
       `</div><div class="sc-bottom"><div class="foot">${flock} · time ${sc.raw.t.toFixed(0)}s${par} · ${sc.raw.commands} commands · ${sc.strikes} strike${sc.strikes === 1 ? '' : 's'} · ${sc.panics} panics${sc.raw.injuries ? ` · ${sc.raw.injuries} ${lostAny ? 'lost' : 'injured'}` : ''}</div>` +
-      // one button (owner 2026-11-25): what to do next is on the pad, under this card (app.ts `setOver`)
-      `<div class="actions"><button data-card="dismiss" class="primary" title="close this card and look at the field">dismiss</button></div></div></div>`;
+      // dismiss, and the collection, which is opened from here only (owner 2026-11-25): what to do next is on the pad, under this card (app.ts `setOver`)
+      `<div class="actions"><button data-card="collection" class="minor" title="awards, jackpots, side objectives and special sheep you have earned">collection</button><button data-card="dismiss" class="primary" title="close this card and look at the field">dismiss</button></div></div></div>`;
     card.classList.remove('done');
     card.style.display = 'block';
     this.open(true);
