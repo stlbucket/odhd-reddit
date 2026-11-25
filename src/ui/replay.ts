@@ -332,19 +332,41 @@ export class ReplayUI {
     const r = this.shown.find((e) => e.id === this.pick.value);
     if (!r) return;
     this.openPop(false);
-    const p = new Playback(this.host.session, r, () => this.changed(), this.host.watch() !== 'replay');
-    p.moments = MOMENTS[this.host.watch()];
+    this.begin(r, this.host.watch());
+  }
+
+  /** Why the game that last finished cannot be watched again, or null when it can (`watchLast`). */
+  lastWhy(): string | null {
+    const run = this.host.session.lastRun;
+    if (!run) return 'no game of yours has finished yet';
+    const why = whyNotRecorded(run.log);
+    return why ? `the last game ${why}` : null;
+  }
+
+  /** Watch the game that last finished again, as it went (the pad's `watch last run` at a game's end, app.ts). Why not, or null. */
+  watchLast(): string | null {
+    const run = this.host.session.lastRun;
+    const why = this.lastWhy();
+    if (!run || why) return why;
+    return this.begin({ ...recordingOf(run), id: 'last-run', title: 'your last run' }, 'replay');
+  }
+
+  /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
+  private begin(r: ListedRecording, watch: Watch): string | null {
+    const p = new Playback(this.host.session, r, () => this.changed(), watch !== 'replay');
+    p.moments = MOMENTS[watch];
     const no = this.host.play(() => p.start());
     if (no) {
       this.say(`not played: ${no}`);
       console.info(`[replay] not played: ${r.id}: ${no}`);
-      return;
+      return no;
     }
     this.playback = p;
     this.title = r.title;
     this.note = '';
-    console.info(`[replay] playing ${r.id} as ${this.host.watch()}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
+    console.info(`[replay] playing ${r.id} as ${watch}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
     this.syncStop();
+    return null;
   }
 
   /** The playback ended or was taken, or it stopped at a command or went on from one (the frame shows that: `syncStop`). */

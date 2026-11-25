@@ -101,6 +101,14 @@ body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture:
 #controls > button[data-cmd="battle_stations"][hidden] { display: none; }
 #controls > button[data-cmd="battle_stations"].active { background: #7a2f26; border-color: #b0503f; color: #ffece4; }
 body.drawer-closed #controls { position: relative; }
+/* a game's end (app.ts `setOver`): every command button off, and over the pad what to do next */
+#over-pad { display: none; }
+body.run-over #controls { position: relative; }
+body.run-over #controls > :not(#over-pad) { opacity: 0.25; pointer-events: none; }
+body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 3; align-items: center; justify-content: center; gap: 10px; pointer-events: auto; }
+#controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 14px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+#controls #over-pad #over-new:not(#_) { background: #1fa64a; border-color: #8df0ad; color: #fff; }
+#controls #over-pad button:disabled:not(#_) { opacity: 0.45; cursor: default; }
 /* the grid's areas and its buttons come from the pad in use (src/ui/controls.ts, laid out by pad.ts) */
 #controls .pad { --pad-row: 35.2px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--pad-row); gap: 6px; align-items: center; justify-items: stretch; }
 #controls button { font: inherit; font-size: 12.1px; text-transform: lowercase; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 17.6px; padding: 4px 6px; height: 35.2px; white-space: nowrap; cursor: pointer; }

@@ -71,6 +71,9 @@ export class App {
   /** The page is laid out upright (a host that holds it so, or a phone held upright: src/ui/host.ts, game.css `html.upright`). */
   private upright = false;
   private welcomed = false;
+  /** The run on the field has finished: the pad is off and under its two buttons (`setOver`). */
+  private over = false;
+  private readonly overWatch: HTMLButtonElement;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
   /** Sheep in the pen at the last frame: one more is a buzz on a phone. */
@@ -166,6 +169,17 @@ export class App {
       });
     }
     this.syncReplay();
+    // a game's end (owner 2026-11-25): over the pad, which is off until the next game, what to do next
+    const overPad = doc.createElement('div');
+    overPad.id = 'over-pad';
+    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-watch">watch last run</button>';
+    $(doc, 'controls').appendChild(overPad);
+    this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
+    overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
+    this.overWatch.addEventListener('click', () => {
+      const no = this.replay ? this.replay.watchLast() : 'not loaded yet';
+      if (no) console.info(`[ui] last run not watched: ${no}`);
+    });
     void this.loadReplay(); // the tutorial / demo button is every player's (owner 2026-11-25)
 
     // ---- the pad -----------------------------------------------------------------------------------
@@ -548,6 +562,7 @@ export class App {
   }
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
+    if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on; the arcade pad's are what they say
     const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
@@ -793,6 +808,19 @@ export class App {
     }
   }
 
+  /**
+   * A game ended, or a new one began (owner 2026-11-25). Ended: the dog is called off, every command button is off
+   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `play new` and `watch last run`. On
+   * the upright page the scoring card covers the pad while it is up, so the two show once it is put away.
+   */
+  private setOver(over: boolean): void {
+    this.over = over;
+    this.doc.body.classList.toggle('run-over', over);
+    if (!over) return;
+    this.s.callOff();
+    console.info('[ui] game over: pad off');
+  }
+
   restartRun(): void {
     this.s.restart();
     this.score.hide();
@@ -993,6 +1021,14 @@ export class App {
     this.spike.frame(); // first: before anything this frame can give the dog a command
     const s = this.s;
     const sim = s.sim;
+    const over = !!(sim.run as { finished?: boolean }).finished;
+    if (over !== this.over) this.setOver(over);
+    if (over) {
+      const why = this.replay ? this.replay.lastWhy() : 'not loaded yet';
+      if (this.overWatch.disabled !== !!why) this.overWatch.disabled = !!why;
+      const title = why ?? 'watch the game you just played again, as it went';
+      if (this.overWatch.title !== title) this.overWatch.title = title;
+    }
     const doc = this.doc;
     this.fpsAcc += delta;
     this.fpsFrames++;

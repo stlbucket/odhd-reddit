@@ -334,6 +334,17 @@ export class Session {
     return !!this.sim.leaveThese();
   }
 
+  /**
+   * The run is over: the dog is called off (that'll do), as the page does at a game's end (owner 2026-11-25). Not an
+   * input of the run: its log ended where it finished (`keepFinished`), so nothing is recorded and a recorded game
+   * that is being played is not taken. False: the run is still on.
+   */
+  callOff(): boolean {
+    if (!(this.sim.run as { finished?: boolean }).finished) return false;
+    this.sim.setCommand('that_ll_do');
+    return true;
+  }
+
   /** End the run as it stands (the F key): whatever is penned counts. */
   finishRun(): void {
     this.record('finish');

@@ -49,6 +49,21 @@ describe('Session', () => {
     expect(hash(new Session('pasture', 43))).not.toBe(hash(new Session('pasture', 42)));
   });
 
+  it('calls the dog off once the run is over, without adding to the run that was kept', () => {
+    const s = new Session('pasture', 7);
+    s.issue('come_by');
+    s.runTicks(120);
+    expect(s.callOff()).toBe(false); // the run is still on: nothing happens
+    expect(s.sim.dog.command).not.toBe('that_ll_do');
+    s.finishRun();
+    const kept = JSON.stringify(s.lastRun);
+    const inputs = s.runLog().inputs.length;
+    expect(s.callOff()).toBe(true);
+    expect(s.sim.dog.command).toBe('that_ll_do');
+    expect(s.runLog().inputs.length).toBe(inputs); // not an input of the run
+    expect(JSON.stringify(s.lastRun)).toBe(kept);
+  });
+
   it('advances in whole fixed ticks of real time, none while paused', () => {
     const s = new Session('pasture', 1);
     s.advance(0.1);
