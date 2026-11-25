@@ -165,6 +165,10 @@ body.drawer-closed #controls { position: relative; }
 /* the stand-off game: the feint → nip bar, bottom centre, while a ram stands the dog off (app.ts moves the marker) */
 #standoff { position: fixed; left: 50%; bottom: 18px; z-index: 7; transform: translateX(-50%); width: min(380px, 44vw); display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 12px 10px; box-sizing: border-box; border-radius: 14px; background: rgba(16, 20, 24, 0.82); border: 1px solid #ffb066; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
 #standoff[hidden] { display: none; }
+/* the upright page: the bar in the top corner of the pasture away from the nip button, which has the other (pad.ts `place` sets the two properties) */
+html.upright:not(#_) #standoff { left: 8px; right: auto; top: var(--so-top, 8px); bottom: auto; transform: none; width: var(--so-w, 44vw); gap: 4px; padding: 6px 8px 8px; }
+html.upright:not(#_) body.pad-left #standoff { left: auto; right: 8px; }
+html.upright:not(#_) #standoff .so-title { font-size: 12px; }
 #standoff .so-title { text-align: center; font: 800 15px/1.2 system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #ffd9b0; }
 #standoff .so-bar { position: relative; display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.35); }
 #standoff .so-zone { display: flex; align-items: center; justify-content: center; min-width: 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); }
@@ -386,6 +390,9 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 
 /* ---- lib/sheep-demo-ui.js ---- */
 #demo-say { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; display: none; }
+/* the upright page's way out of the demo (it has no demo button): faint, in the field's upper right */
+#demo-exit { display: none; position: absolute; top: 8px; right: 8px; z-index: 6; padding: 6px 12px; border-radius: 16px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 600 13px system-ui, sans-serif; opacity: 0.45; cursor: pointer; }
+html.upright #demo-exit.on { display: block; }
 #demo-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
 #demo-say .cmd { color: #ffd66b; font-weight: 600; margin-right: 8px; }
 #controls button[data-cmd].demo-pulse { box-shadow: 0 0 0 2px #ffd66b, 0 0 14px 2px rgba(255, 214, 107, 0.55); }
@@ -571,6 +578,11 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 /* THE FACE-OFF (app.ts faceOffFrame): in a confrontation the sheep's card over the dog's, on the side away from the pad; the look is the sheep card's */
 #face-off { position: absolute; left: 8px; top: 50%; z-index: 6; display: flex; flex-direction: column; gap: 6px; transform: translateY(-50%); transform-origin: left center; pointer-events: none; }
 #face-off[hidden] { display: none; }
+/* the upright page: small, along the foot of the field, the dog's at the left and the sheep's at the right, the same size */
+html.upright:not(#_) #face-off:not([hidden]) { left: 8px; right: 8px; top: auto; bottom: 8px; flex-direction: row-reverse; justify-content: space-between; align-items: stretch; transform: none; zoom: 0.68; }
+/* and short (owner 2026-11-23: half the height): the name, and the three rows that matter while it lasts; no picture, no second line */
+html.upright:not(#_) #face-off .fc :is(svg, p), html.upright:not(#_) #face-off .fc dl > :not([data-r="boldness"], [data-r="stress now"], [data-r="penned now"], [data-r="pace"], [data-r="to their middle"], [data-r="pressure reach"]) { display: none; }
+html.upright:not(#_) #face-off .fc .head { grid-template-columns: minmax(0, 1fr); margin-bottom: 3px; }
 #face-off .fc { position: static; }
 #face-off .fc .x { display: none; }
 body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center; }
@@ -627,8 +639,8 @@ html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }
    Reddit's app holds its web view upright, about 420 x 670 CSS px on a phone, and the page cannot turn it or go
    full screen (reddit/docs/platform-notes.md); a phone held upright gets the same page anywhere else (owner
    2026-11-23, in place of the "rotate your phone" screen). The page stacks: the pasture on top, the command pad in a
-   block under it (in thumb reach), then a bar of icon buttons. The score block, stress bar, demo, controls and home
-   are hidden for now. `:not(#_)` only adds weight, so these win over the phone, pad-left and installed rules above. */
+   block under it (in thumb reach), then a bar of icon buttons. The score block (but for its strikes), stress bar, demo, controls and
+   home are hidden for now. `:not(#_)` only adds weight, so these win over the phone, pad-left and installed rules above. */
 html.upright:not(#_) #app { flex-direction: column; gap: 0; padding: 0; --cs-w: 62px; --cs-h: 30px; --cs-f: 12px; --cs-g: 5px; --cs-p: 3px; --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
 html.upright:not(#_) #side { position: static; flex: 0 0 auto; width: auto; max-height: none; padding: 6px 8px; overflow: visible; pointer-events: auto; zoom: 1; }
 html.upright:not(#_) #side > section:not(#side-dog) { display: none; }
@@ -640,7 +652,18 @@ html.upright:not(#_) #controls button kbd, html.upright:not(#_) #controls .herd,
 html.upright:not(#_) #controls > button[data-cmd="that_ll_do"] { margin-left: 0; margin-right: 0; } /* centred under the pad, with shedding beside it on the shepherd pad */
 html.upright:not(#_) #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 html.upright:not(#_) #stage { min-height: 0; border-width: 0 0 1px; box-shadow: none; }
-html.upright:not(#_) :is(#cam-group, #menu-btn, #score-banner, #stress, #cam-hint, #score-hud, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
+html.upright:not(#_) :is(#cam-group, #menu-btn, #score-banner:not(.strike), #stress, #cam-hint, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
+/* of the score block only the strikes show: the row of marks in the top left corner of the pasture (owner 2026-11-23).
+   They make way for the stand-off bar, which has that corner while a ram stands the dog off. */
+html.upright:not(#_) #score-hud { top: 6px; left: 8px; right: auto; bottom: auto; min-width: 0; max-width: none; padding: 0; }
+html.upright:not(#_) #score-hud > :not(.mid), html.upright:not(#_) #score-hud .value, html.upright:not(#_) body:has(#standoff:not([hidden])) #score-hud { display: none; }
+html.upright:not(#_) #score-hud .strikes b { width: 14px; height: 14px; margin-right: 4px; font-size: 11px; line-height: 13px; background: rgba(10, 13, 16, 0.35); }
+html.upright:not(#_) #score-hud .strikes b.on { background: #b3352b; }
+/* and the strike banner flashes beside the marks (the other banners stay hidden). It lives in the foot bar's stack, so
+   it is fixed to the page: the pasture is at the top of the upright page. */
+html.upright:not(#_) #score-banner.strike { position: fixed; top: 4px; left: 76px; z-index: 7; transform-origin: left top; max-width: calc(100vw - 84px); box-sizing: border-box; padding: 3px 9px 4px; border-width: 1px; border-radius: 6px; font-size: 14px; white-space: normal; text-align: left; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }
+html.upright:not(#_) #score-banner.strike.bust { font-size: 16px; }
+html.upright:not(#_) #score-banner.strike small { margin-top: 1px; font-size: 11px; }
 /* the foot bar, outside the pasture: one row of icon buttons. The switch between the top and orbit cameras first,
    pause second, then overlays, the guide, mute, settings, scoring (only after its card is dismissed), and new last.
    The two rows' own boxes are taken out of the layout so their buttons line up as one row, ordered here. */
@@ -663,3 +686,6 @@ html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
 /* Reddit only: no home-screen install from inside Reddit's app */
 html.reddit #start-menu #install-btn { display: none; }
+/* Reddit has the arcade pad only, under the pasture (owner 2026-11-23; pad.ts keeps it on arcade): no pad picker in
+   the controls popup, and no command pad section (which pad, which side) in settings */
+html.reddit #controls-pop .sets, html.reddit #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }

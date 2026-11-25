@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createLoaders } from './assets/loaders';
 import { seedFrom } from './core/rng';
 import { Game } from './game/game';
-import { parseMode } from './game/modes';
+import { parseMode, REDDIT_MODES } from './game/modes';
 import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
@@ -31,13 +31,14 @@ async function start(): Promise<void> {
   const pinned = params.get('seed');
   // a pinned ?seed= replays a course; otherwise each load draws a new one
   const seed = pinned !== null ? seedFrom(pinned, 1) : freshSeed();
-  const urlMode = parseMode(params.get('mode'));
-  const mode = urlMode ?? 'pasture';
   const coarse = matchMedia('(pointer: coarse)').matches;
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
   // Reddit's app holds the page upright, and so may a phone: the upright layout and field (src/ui/platform.ts, game.css `html.upright`)
   const platform = detectPlatform(location.search, location.hostname);
   const upright = isUpright(platform, (q) => matchMedia(q).matches);
+  const asked = parseMode(params.get('mode'));
+  const urlMode = asked && (platform !== 'reddit' || REDDIT_MODES.includes(asked)) ? asked : null; // Reddit has only the two dailies
+  const mode = urlMode ?? 'pasture';
   document.documentElement.classList.toggle('reddit', platform === 'reddit');
   document.documentElement.classList.toggle('upright', upright);
   installMobile(document);

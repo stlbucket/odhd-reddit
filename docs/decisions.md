@@ -3,6 +3,16 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-24: Every game has the road; the paddock pen is gone
+- Context: the road that runs off the screen was drawn only on the upright page (Reddit, a phone held upright), so the desktop and landscape pages still drew the paddock pen. Kevin: "all games should always have the road".
+- Decision: `src/game/view/course.ts` draws the road in every game and layout, and the paddock (floor, fence, standing slots) is removed along with the `road` switch. Penned sheep always walk off down the road and are no longer drawn. The top camera frames the pasture with a 48 px margin everywhere (200 in the assault), enough to see the gate and the start of the road. Trees are kept off the road as they were kept off the paddock.
+- Consequences: nothing shows the penned flock standing together any more; the count is the score's. The upright page still differs in its field size, layout and opening camera.
+
+## 2026-11-23: Reddit has only Pasture and Competition
+- Decision (Kevin): the other eight games are hidden on Reddit; they stay on the website. The two dailies are called Competition and Pasture there, and the Pasture flock range stays 30–80 (`reddit/docs/plan.md`, Q13, Q18, Q19).
+- Decision (Claude): `REDDIT_MODES` in `src/game/modes.ts` lists the two. On Reddit the start menu draws only those cards and no "more games" heading, and a `?mode=` naming any other game is ignored (`src/main.ts`), so the menu opens instead.
+- Consequences: the special-sheep games can only be tried on Reddit's upright page through a phone held upright on the website.
+
 ## 2026-11-23: The landscape orbit view starts closer in
 - Context: Kevin zoomed the orbit camera in on his phone until the pasture filled the screen and asked for that as the default (screenshot, 2026-11-23).
 - Decision: on a landscape view `homePose` (`src/game/view/camera.ts`) frames the fenced pasture as his screenshot did: 31.4° down, the near fence across 93% of the view's width and 87% of the way down it; a field too deep for that is stood back from until its far fence is in view. An upright view keeps the older, further pose (29° down), since the upright page opens in the top camera.

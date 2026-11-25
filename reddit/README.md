@@ -19,9 +19,9 @@ Plans for shipping the sheepdog game as a Devvit Web app on Reddit and entering 
 
 | Doc | What it holds |
 |---|---|
-| [docs/plan.md](docs/plan.md) | The plan: what the Reddit game is, architecture, daily course, leaderboards, challenges, migration work, criteria mapping, schedule, risks, submission checklist, open questions |
+| [docs/plan.md](docs/plan.md) | The plan, trued up 2026-11-23: where things stand, what is left (must, should, cut), architecture, daily course, leaderboards and verification, onboarding, schedule, risks, submission checklist, decisions and open questions |
 | [docs/contest.md](docs/contest.md) | The hackathon: dates, prizes, judging criteria (quoted), submission requirements, what the judges say they want and do not want |
 | [docs/platform-notes.md](docs/platform-notes.md) | What Devvit Web allows and forbids, with the limits that shape the plan, and how to wire the Devvit MCP server into Claude Code |
 | [docs/spike-c-playtest.md](docs/spike-c-playtest.md) | Spike C, done 2026-11-23: the playtest post that settled that expanded mode does not turn to landscape or go full screen (results in platform-notes.md) |
 
-Start with the open questions at the bottom of [docs/plan.md](docs/plan.md): each has a recommended default in bold, and the plan is written on those defaults.
+Start with section 2 of [docs/plan.md](docs/plan.md) (where things stand) and the open questions in its section 12.

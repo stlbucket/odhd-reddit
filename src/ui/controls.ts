@@ -326,9 +326,10 @@ interface OfferSim {
  * Which special buttons are on offer for the sim's state, nearest the pad first (the big pause button is the page's
  * own). A game's own press (turn, the bar's nip) has the place to itself. `groups`: take these, take those and get in
  * can be offered (the shepherd pad with shedding on). `flk` and `cut` are what those buttons mean: the flocklets
- * and the weak spot. One rule for the page (app.ts) and the popup's animations (preview.ts).
+ * and the weak spot. `single`: take this can be offered (the shepherd pad, or a game of one special kind: owner
+ * 2026-11-23; without it turn and leave it never come up either). One rule for the page (app.ts) and the popup's animations (preview.ts).
  */
-export function specialsOffered(flock: object, groups: boolean): { up: SpecialId[]; flk: number[][]; cut: { cut: { x: number; y: number } } | null } {
+export function specialsOffered(flock: object, groups: boolean, single = true): { up: SpecialId[]; flk: number[][]; cut: { cut: { x: number; y: number } } | null } {
   const sim = flock as OfferSim; // (the FlockSim: its fields are untyped)
   const so = sim.standoff, gt = sim.goldTurn, dog = sim.dog;
   const on = groups && !so && !gt;
@@ -338,7 +339,7 @@ export function specialsOffered(flock: object, groups: boolean): { up: SpecialId
   if (gt && gt.phase === 'ring') up.push('turn'); // the ring of a golden ewe, lamb, black sheep or yearling is live
   else if (so) { if (so.phase === 'bar') up.push('nip'); } // the nip is the ram's stand-off game's press and nothing else (owner 2026-11-21)
   else {
-    if (sim.takeThisTarget() >= 0) up.push('takeThis'); // a golden ewe, lamb, black sheep or yearling inside his Take This ring
+    if (single && sim.takeThisTarget() >= 0) up.push('takeThis'); // a golden ewe, lamb, black sheep or yearling inside his Take This ring
     if (flk[0]) up.push('takeThese'); // a flocklet inside his Take This ring
     if (flk[1]) up.push('takeThose'); // …and a second one (then there is no Take This: sim takeThisTarget)
     const leave: SpecialId | null = dog.take >= 0 ? 'leaveIt' : dog.these ? 'leaveThese' : null; // he has a golden ewe taken, or a flocklet

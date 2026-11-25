@@ -157,7 +157,7 @@ export function sheepCardHtml(sim: FlockSim, i: number | 'dog'): string {
   const rows = f.rows
     .map(
       (r) =>
-        `<dt>${esc(r.label)}</dt><dd${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.value)}` +
+        `<dt data-r="${esc(r.label)}">${esc(r.label)}</dt><dd data-r="${esc(r.label)}"${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.value)}` +
         (r.bar === undefined ? '' : `<span class="bar"><i style="width:${Math.round(r.bar * 100)}%"></i></span>`) +
         `</dd>`,
     )

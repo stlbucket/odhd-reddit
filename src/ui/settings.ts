@@ -245,9 +245,9 @@ export class SettingsUI {
       '<h3>Sound</h3>' +
       SLIDERS.map((s) => `<label class="line" title="${esc(s.title)}"><span>${s.label}</span><input type="range" min="0" max="100" step="1" data-vol="${s.key}" aria-label="${s.label}" /><span class="out"></span></label>`).join('') +
       check('muted', 'mute', '<kbd>M</kbd> or the speaker button') +
-      '<h3>Command pad</h3>' +
-      `<div class="line"><span>pad</span>${seg('pad', (Object.keys(PADS) as PadId[]).map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
-      `<div class="line"><span>side</span>${seg('side', [['left', 'left'], ['right', 'right']])}</div>` +
+      '<h3 class="pad-head">Command pad</h3>' +
+      `<div class="line pad-kind"><span>pad</span>${seg('pad', (Object.keys(PADS) as PadId[]).map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
+      `<div class="line pad-side"><span>side</span>${seg('side', [['left', 'left'], ['right', 'right']])}</div>` +
       '<h3>Graphics</h3>' +
       `<div class="line"><span>quality</span>${seg('quality', [['low', 'low'], ['medium', 'medium'], ['high', 'high']])}</div>` +
       '<p class="quality-what"></p>' +

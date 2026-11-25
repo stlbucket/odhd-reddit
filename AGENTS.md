@@ -2,7 +2,7 @@
 
 A three.js web game (WebGL, Vite + TypeScript, Rapier physics) for desktop **and** mobile browsers. Read `docs/gdd.md` (what we're building), `docs/style-guide.md` if present (how it should look) and `docs/decisions.md` (what's settled). `docs/vision/` holds the art and audio direction.
 
-This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Build). Claude Code reads it through `CLAUDE.md`, which only imports it (`@AGENTS.md`): edit this file, not that one. Skills live in `.claude/skills/` (`threejs-conventions`, `sheep-project`, `sheep`, `publish-prototype`, `publish-reddit`). `.agents/skills/` is a hand-kept copy of `threejs-conventions` and `sheep-project` for harnesses that read it there: change both together.
+This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Build). Claude Code reads it through `CLAUDE.md`, which only imports it (`@AGENTS.md`): edit this file, not that one. Skills live in `.claude/skills/` (`threejs-conventions`, `sheep-project`, `sheep`, `publish-prototype`, `publish-reddit`, `publish-everywhere`). `.agents/skills/` is a hand-kept copy of `threejs-conventions` and `sheep-project` for harnesses that read it there: change both together.
 
 ## Layout
 - `src/main.ts`: entry: renderer, game, frame loop. `src/core/`: fixed-step loop and seeded RNG.
@@ -18,7 +18,7 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 ## URL knobs
 - `?mode=pasture|competition|assault|jerky|standoff|golden|lamb|black|bell|yearling` skips the start menu, `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
 - `?dev-mode=1` shows the settings and capture buttons and lets D open the settings drawer. Players don't see them without it.
-- `?platform=reddit` lays the page out as Reddit's app shows it (the upright page, `src/ui/platform.ts`); `?platform=web` turns that off. A phone held upright gets the upright page too.
+- `?platform=reddit` lays the page out as Reddit's app shows it (the upright page, `src/ui/platform.ts`); `?platform=web` turns that off. A phone held upright gets the upright page too. On Reddit only Pasture and Competition exist (`REDDIT_MODES` in `src/game/modes.ts`): the start menu shows those two and `?mode=` ignores the rest.
 
 ## Rules
 - Determinism: simulation code advances only in fixed ticks (`FixedStepLoop`) and takes randomness only from `Rng` (src/core/rng.ts). `Math.random()` is a lint error.

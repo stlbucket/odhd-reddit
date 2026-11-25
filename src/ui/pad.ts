@@ -26,6 +26,8 @@ const USED = 'sheep.controlsUsed.v1';
  */
 /** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pad never shows them, in play or in the controls popup. */
 const SHEPHERD_ONLY = new Set(['shedding', 'take_these', 'get_in', 'leave_these']);
+/** Take this and what follows it: the shepherd pad's, and the arcade pad's only in a game of one special kind (golden, lamb, black, yearling: owner 2026-11-23). */
+const TAKE_ONE = new Set(['take_this', 'turn', 'leave_it']);
 export { SPECIAL_IDS, type SpecialId };
 /** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
 /** A special button's size as a share of two command buttons each way, and the least space between two of them (px). */
@@ -71,7 +73,7 @@ export class PadUI {
   constructor(
     private readonly doc: Document,
     private readonly kv: KV | null,
-    private readonly opts: { home(): void; reopenScore(): void; isPaused(): boolean; togglePause(): void; assault(): boolean },
+    private readonly opts: { home(): void; reopenScore(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
     this.flashEl.id = 'cmd-flash';
@@ -105,12 +107,19 @@ export class PadUI {
     } catch {
       saved = null;
     }
-    this.setPad(isPad(saved) ? saved : 'arcade', false);
+    // Reddit gets the arcade pad only (owner 2026-11-23): a shepherd pad saved before that is not brought back, and
+    // the controls popup and the settings popup hide their pad pickers (game.css `html.reddit`)
+    this.setPad(isPad(saved) && !doc.documentElement.classList.contains('reddit') ? saved : 'arcade', false);
   }
 
   /** Shedding is on: take these, take those and get in can be offered. Only ever on the shepherd pad, and not on the assault (no toggle there). */
   get shedding(): boolean {
     return this.shedOn && this.id === 'shepherd' && !this.opts.assault();
+  }
+
+  /** Take this can be offered: always on the shepherd pad, on the arcade pad only in a game of one special kind. */
+  get takesOne(): boolean {
+    return this.id === 'shepherd' || this.opts.target();
   }
 
   setShedding(on: boolean): void {
@@ -240,7 +249,7 @@ export class PadUI {
       sets.innerHTML = (Object.keys(PADS) as PadId[])
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id === 'arcade' && SHEPHERD_ONLY.has(c.cmd)))];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id === 'arcade' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);
@@ -320,11 +329,12 @@ export class PadUI {
   showSpecials(on: SpecialId[]): void {
     for (const id of SPECIAL_IDS) {
       const slot = on.indexOf(id);
-      this.place(this.specials[id], slot);
+      this.place(this.specials[id], slot, on.includes('nip'));
     }
   }
 
-  private place(btn: HTMLButtonElement, slot: number): void {
+  /** `corner`: the stand-off game on the upright page, where the nip has a top corner of the pasture and the bar the other. */
+  private place(btn: HTMLButtonElement, slot: number, corner = false): void {
     const on = slot >= 0;
     btn.hidden = !on;
     const cell = on ? this.nipAnchor?.getBoundingClientRect() : null;
@@ -343,8 +353,19 @@ export class PadUI {
     // under it, along the top of the pasture, from the left
     const upright = this.doc.documentElement.classList.contains('upright');
     const under = upright ? (this.doc.getElementById('stage')?.getBoundingClientRect().top ?? grid.bottom) + 8 : 0;
-    const x = Math.round(upright ? grid.left + out : padLeft ? grid.right + gap + out : grid.left - gap - w - out);
-    const y = Math.round(upright ? under : grid.bottom - h);
+    let x = Math.round(upright ? grid.left + out : padLeft ? grid.right + gap + out : grid.left - gap - w - out);
+    let y = Math.round(upright ? under : grid.bottom - h);
+    // the stand-off game on the upright page (owner 2026-11-23): the nip in the pasture's upper right (upper left with
+    // the controls reversed), the big pause under it, and the bar in the other top corner, as wide as what is left
+    // (game.css `html.upright #standoff` reads the two properties)
+    const stage = upright && corner ? this.doc.getElementById('stage')?.getBoundingClientRect() : null;
+    if (stage) {
+      x = Math.round(padLeft ? stage.left + 8 : stage.right - 8 - w);
+      y = Math.round(stage.top + 8 + slot * (h + gap));
+      const root = this.doc.documentElement.style;
+      root.setProperty('--so-top', `${Math.round(stage.top + 8)}px`);
+      root.setProperty('--so-w', `${Math.max(120, Math.round(stage.width - w - 24))}px`);
+    }
     const at = `${x},${y},${w},${h}`;
     if (at === this.placed.get(btn)) return;
     this.placed.set(btn, at);

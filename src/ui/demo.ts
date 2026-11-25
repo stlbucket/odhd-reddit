@@ -17,6 +17,7 @@ const WELCOMED = 'sheep.welcomed.v1';
 export class DemoUI {
   private readonly btn: HTMLButtonElement | null = null;
   private readonly sayEl: HTMLElement;
+  private readonly exitBtn: HTMLButtonElement;
   private used = false;
   private lastCmd = '';
   private pulse = 0;
@@ -38,6 +39,13 @@ export class DemoUI {
     this.sayEl = doc.createElement('div');
     this.sayEl.id = 'demo-say';
     doc.getElementById('stage')?.appendChild(this.sayEl);
+    // the upright page has no demo button to switch it off with (game.css hides it): a faint one floats over the field
+    this.exitBtn = doc.createElement('button');
+    this.exitBtn.id = 'demo-exit';
+    this.exitBtn.type = 'button';
+    this.exitBtn.textContent = 'exit demo';
+    this.exitBtn.addEventListener('click', () => this.set(false));
+    doc.getElementById('stage')?.appendChild(this.exitBtn);
     const aux = doc.querySelector('#center-stack .aux');
     if (aux) {
       const btn = doc.createElement('button');
@@ -85,6 +93,7 @@ export class DemoUI {
       this.btn.textContent = v ? 'demo ■' : 'demo ▶';
     }
     this.sayEl.style.display = v ? 'block' : 'none';
+    this.exitBtn.classList.toggle('on', v);
     if (!v) for (const b of this.doc.querySelectorAll('#controls button.demo-pulse')) b.classList.remove('demo-pulse');
   }
 

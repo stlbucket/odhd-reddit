@@ -144,10 +144,10 @@ export class View {
     const sim = s.sim;
     const time = s.clock;
     if (s.mode !== this.lastMode || s.upright !== this.lastUpright) {
-      // BLAST.standoff + 40: room for the mortar stations. The upright field (Reddit, a phone held upright): the pen is a road, the pasture fills the view
+      // BLAST.standoff + 40: room for the mortar stations. Otherwise enough to see the gate and the start of the road on whichever side it is.
+      // The upright field (Reddit, a phone held upright): the pasture fills the view
       this.lastUpright = s.upright;
-      this.course.boundsPad = s.mode === 'assault' ? 160 + 40 : s.upright ? 48 : 30; // enough to see the gate and the start of the road on whichever side it is
-      this.course.road = s.upright;
+      this.course.boundsPad = s.mode === 'assault' ? 160 + 40 : 48;
       this.rig.fill = s.upright;
       if (s.mode !== 'assault') this.assault.hide();
       this.course.gate = null; // force a rebuild

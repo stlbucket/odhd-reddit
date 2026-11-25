@@ -4,7 +4,7 @@ import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { DOG_PICK } from '../game/view';
-import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/modes';
+import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, REDDIT_MODES, type Mode } from '../game/modes';
 import type { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
@@ -91,7 +91,7 @@ export class App {
     const kv = browserStorage();
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
-    this.pad = new PadUI(doc, kv, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault' });
+    this.pad = new PadUI(doc, kv, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
     this.score = new ScoreUI(
       {
         stage,
@@ -297,7 +297,8 @@ export class App {
       `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
       `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`;
     // the two main games on top; the rest below them, three to a row on smaller cards (what is not playable yet goes last)
-    const more = MODES.filter((m) => !MODE_INFO[m].main);
+    const more = MODES.filter((m) => !MODE_INFO[m].main && (!reddit || REDDIT_MODES.includes(m))); // Reddit has only the two main games
+    menu.querySelector<HTMLElement>('.more-title')!.hidden = more.length === 0;
     menu.querySelector('.versions')!.innerHTML = MODES.filter((m) => MODE_INFO[m].main).map(card).join('');
     menu.querySelector('.more')!.innerHTML = [...more.filter((m) => !MODE_INFO[m].soon), ...more.filter((m) => MODE_INFO[m].soon)].map(card).join('');
     menu.addEventListener('click', (ev) => {
@@ -485,7 +486,7 @@ export class App {
 
   /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius). */
   takeThis(): void {
-    if (this.s.takeThis()) this.pad.flash('TAKE THIS');
+    if (this.pad.takesOne && this.s.takeThis()) this.pad.flash('TAKE THIS');
   }
 
   /** Turn: the press in the golden ewe's game; the sim reads the marker going round her (standoffFrame calls out what it was). */
@@ -571,11 +572,12 @@ export class App {
     const lost = dog.takeLost ?? 0;
     if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
     this.takeLost = lost;
-    // take these, take those and get in are the shepherd pad's, and only while its shedding toggle is on (owner 2026-11-21): otherwise none of them appears, nor their outlines; take this still does
+    // take these, take those and get in are the shepherd pad's, and only while its shedding toggle is on (owner 2026-11-21): otherwise none of them appears, nor their outlines.
+    // take this is the shepherd pad's too, and the arcade pad's only in a game of one special kind (owner 2026-11-23)
     const groups = this.pad.shedding && !this.startOpen && !so && !gt;
     this.game.view.overlays.takes = groups;
     // the special buttons, nearest the pad first (controls.ts specialsOffered: the popup's animations show the same ones)
-    const offer = specialsOffered(sim, groups);
+    const offer = specialsOffered(sim, groups, this.pad.takesOne);
     const flk = offer.flk, cut = offer.cut;
     const up: SpecialId[] = this.startOpen ? [] : offer.up;
     if (up.includes('takeThis')) { // a golden ewe, lamb, black sheep or yearling inside his Take This ring (two thirds of his pressure radius)
