@@ -41,7 +41,7 @@ npx --prefix reddit/app devvit logs one_dude_and_his__dev
 | **80 (Pasture today)** | **0.72 to 0.90** | **about 2.2 to 2.7** | **about 7,400 to 9,000** | **about 2 minutes to 2 minutes 30 s** |
 
 - "Three times" is one reading: Kevin's Competition run took 0.18 ms a tick on Reddit's server against 0.06 on the Mac (before the swap). Pasture on Reddit's server has not been measured; run 1 is the first reading, and the box and the log line give it (`ms a tick`, `80 sheep`). It doubles as Spike D's first number.
-- Past 20 s the server stops by itself and answers with how far it got (`MATCH SO FAR`). Devvit ends a request at 30 s, and then there is no answer at all.
+- Past 26 s (20 s until 2026-11-25, when run 2 of table 2 fell just short) the server stops by itself and answers with how far it got (`MATCH SO FAR`). Devvit ends a request at 30 s, and then there is no answer at all.
 - A log over 20,000 ticks (five and a half minutes) is refused before any replay: `REFUSED (too-long)`. Nothing is compared, so end the run before that.
 
 ## How to begin a run that is sent
@@ -72,7 +72,7 @@ engine maths (not used by the sim): phone and server DIFFER in sin, cos, asin, a
 | Colour and first line | What it says |
 |---|---|
 | Green, `MATCH` | Everything compared is the same: the result, the final fingerprint and every checkpoint |
-| Teal, `MATCH SO FAR (the server ran out of time)` | The server stopped at its 20 s and says at which tick; every checkpoint up to there was the same. No final score or fingerprint. For the float question this is a match |
+| Teal, `MATCH SO FAR (the server ran out of time)` | The server stopped at its 26 s (20 s for run 2 of table 2) and says at which tick; every checkpoint up to there was the same. No final score or fingerprint. For the float question this is a match |
 | Red, `MISMATCH` | Something differs: the result, the final fingerprint or a checkpoint |
 | Amber, `NO ANSWER after N s (not a mismatch)` | The request failed or was cut off; the time waited and the HTTP status are shown. At 25 s or more it is almost certainly the server's time limit. Nothing was compared: play a shorter run |
 | Amber, `NOT SENT` | The run did not begin from the start menu (see above), or was played on changed settings |
@@ -102,8 +102,9 @@ When it runs out of time: `… ticks 14400 inputs 90: GAVE UP after 20012 ms at 
 
 | # | Device and app | Game | Sheep | Seed | Ticks | First line of the box | Score phone / server | Fingerprint phone / server | Checkpoints same, and where they part or stopped | Sim maths | Engine maths | Server ms, and ms a tick | Waited |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | iPhone, Reddit app | Pasture, about 2 minutes | 80 | | | | | | | | | | |
-| 2 | iPhone, Reddit app | Pasture, long | 80 | | | | | | | | | | |
+| 1 | iPhone, Reddit app (2026-11-25) | Pasture, 96 s, ended on three strikes | 80 | 488001 | 5,754 | MATCH | 4,759,745 / 4,759,745 (penned 54 / 54) | 7b9da846 / 7b9da846 | 95 of 95 | alike | differ in sin, cos, asin, atan2, hypot, pow, log (not used by the sim) | 7,697 ms, 1.338 ms a tick | 8.5 s |
+| 2 | iPhone, Reddit app (2026-11-25) | Pasture, 275 s, all 80 penned (par 285 s) | 80 | 431601 | 16,490 | MATCH SO FAR (the server ran out of time) | phone 3,999,071, penned 80; the server stopped at tick 16,200 of 16,490, no final score | phone a93249d1; none from the server | 270 of 270 up to tick 16,200 | alike | differ in sin, cos, asin, atan2, hypot, pow, log (not used by the sim) | 20,051 ms (its own 20 s stop), 1.238 ms a tick | 21.9 s |
+| 2b | iPhone, Reddit app (2026-11-25), the server's stop raised to 26 s | Pasture, 298 s, three strikes, none penned (par 285 s) | 80 | 230709 | 17,885 | MATCH | 0 / 0 (penned 0 / 0) | 53c88ae6 / 53c88ae6 | 298 of 298 | alike | differ in sin, cos, asin, atan2, hypot, pow, log (not used by the sim) | 20,997 ms, 1.174 ms a tick | 22.4 s |
 | 3 | iPhone, Reddit app (fallback) | Competition | 8 | | | | | | | | | | |
 
 User agent string from the `[replay]` lines:
@@ -119,7 +120,7 @@ User agent string from the `[replay]` lines:
 | `MISMATCH`, and `sim maths` names a function | stdlib does not give the same bits for that function on the two engines | Stop with that finding. No functions of our own |
 | `MISMATCH`, `sim maths` alike, `replayed here` ends where the game did | Something else in the sim differs between the engines | Stop; find it from the tick where the runs part. The board stays on bounds |
 | `MISMATCH`, and `replayed here` does NOT end where the game did | The recorder or the sender lost something | A bug, fixed here |
-| `NO ANSWER` after 25 s or more | The server ran out of time before its own 20 s stop could answer | Play a shorter run; report the time |
+| `NO ANSWER` after 28 s or more | The server ran out of time before its own 26 s stop could answer | Play a shorter run; report the time |
 | `REFUSED (version)` | The phone is running the build from before the swap | Close the post and open it again |
 
 ## At the desk, after stdlib (2026-11-25)
@@ -154,7 +155,7 @@ The other rows planned for the first test (two more Competition runs, Pasture, d
 
 - When a run ends, the game hands the run to the host (`spikeRunEnded` in `src/ui/host.ts`; the website's does nothing). Reddit's (`reddit/app/src/host/spike-replay.ts`) posts it to `POST /api/spike/replay`.
 - What is posted: the run log, a fingerprint of the phone's own live game at the end (not of a replay), a fingerprint about every second of the run (checkpoints), and the two maths probes.
-- The server replays the log and compares all of it, for at most 20 s. Its log line starts with `[replay]`.
+- The server replays the log and compares all of it, for at most 26 s. Its log line starts with `[replay]`.
 - After a mismatch the phone replays the log itself, for at most 15 s, and adds a last line: `replayed here: ends where this game did` (the log is sound, the engines differ) or `NOT where this game did` (the recorder is at fault).
 
 ## What this step did not do

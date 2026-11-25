@@ -25,8 +25,10 @@ export const MAX_REPLAY_TICKS = 20_000;
 /**
  * The longest a replay may take. Devvit ends a request at 30 s, and the sender would then get no answer at all: the
  * replay stops here instead and answers with how far it got and whether every checkpoint up to there was the same.
+ * 26 s, raised from 20 s on 2026-11-25 (Kevin): at the 1.24 ms a tick measured on Reddit's server for 80 sheep, 20 s
+ * fell 290 ticks short of a Pasture run played to par (285 s), and 26 s covers `MAX_REPLAY_TICKS` (about 24.8 s).
  */
-export const REPLAY_BUDGET_MS = 20_000;
+export const REPLAY_BUDGET_MS = 26_000;
 
 export type ReplayResponse =
   | ({
