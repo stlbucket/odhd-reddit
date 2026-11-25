@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { captureLabel, chooseLabel, firstGame, optionLabel, placePopup, playable, WATCH_SAYS } from './replay';
+import { CAPTURE_LABEL, chooseLabel, firstGame, optionLabel, placePopup, playable, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -62,9 +62,7 @@ describe('replay mode', () => {
   });
 
   it('says on the button when the last game cannot be captured', () => {
-    expect(captureLabel(false, null)).toBe('capture last game');
-    expect(captureLabel(true, null)).toBe('capture last game');
-    expect(captureLabel(true, 'played on changed settings')).toBe('cannot capture');
+    expect(CAPTURE_LABEL).toBe('Capture');
   });
 });
 

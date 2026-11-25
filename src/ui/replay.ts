@@ -20,7 +20,7 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    field, upright or not, and the host's games) and `play`, which starts the chosen one on a new
  *                    sim, at any time. Changing the radio renames the button, and changes how a game already playing
  *                    is watched (owner 2026-11-25: one button, where there were two dropdowns on the bar)
- *   capture last game  copies the last finished run as one block of JSON (src/game/recording.ts), logs it under
+ *   Capture          copies the last finished run as one block of JSON (src/game/recording.ts), logs it under
  *                    `[replay]` and shows it in a text box to copy by hand; a run that will not replay (one played on settings changed by hand) is not copied,
  *                    and the button and the line say why
  * How a recorded game is watched (settings.ts `Watch`) is kept on the device. Replay plays it
@@ -116,18 +116,16 @@ export const optionLabel = (r: ListedRecording): string => `${r.title} · ${MODE
 /** The game the first visit's popup offers: the first one listed of the game just started, or none. */
 export const firstGame = (shown: readonly ListedRecording[], mode: Mode): ListedRecording | null => shown.find((r) => r.log.mode === mode) ?? null;
 
-/** What the capture button says for the last finished run (`why`: `whyNotRecorded`). */
-export function captureLabel(hasRun: boolean, why: string | null): string {
-  return !hasRun ? 'capture last game' : why ? 'cannot capture' : 'capture last game';
-}
+/** What the capture button says, always (owner 2026-11-25): its colour and its title say when the last game cannot be captured. */
+export const CAPTURE_LABEL = 'Capture';
 
 /** What the bar's one button says: how a recorded game is watched now. */
 export const chooseLabel = (watch: Watch): string => watch;
 
 /** What each radio of the popup says under its name. */
 export const WATCH_SAYS: Readonly<Record<Watch, string>> = {
-  demo: 'stops at each command and says what it means and why it is given now',
-  tutorial: 'the same stops, and you press the command yourself to carry on',
+  tutorial: 'stops at each command, says what it means and why it is given now, and waits for you to press it yourself',
+  demo: 'the same stops, and ok carries on: you only watch',
   replay: 'plays the game as it went, without stopping',
 };
 
@@ -163,7 +161,6 @@ export class ReplayUI {
   /** A line that is not the playback's (why a run was not captured), and when it goes (performance.now() ms). */
   private note = '';
   private noteUntil = 0;
-  private label = '';
   private on = false;
   /** The popup is up as a first visit's (`offer`): what to do when it closes. */
   private offered: (() => void) | null = null;
@@ -218,7 +215,8 @@ export class ReplayUI {
       this.captureBtn.blur();
       this.capture();
     });
-    this.bar.append(this.chooseBtn, this.captureBtn);
+    this.captureBtn.textContent = CAPTURE_LABEL;
+    this.bar.append(this.captureBtn, this.chooseBtn); // the one button stays in the corner, capture comes and goes on its left
     this.syncWatch();
     this.coach = doc.createElement('div');
     this.coach.id = 'replay-coach';
@@ -535,13 +533,8 @@ export class ReplayUI {
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
-    const label = captureLabel(!!s.lastRun, why);
-    if (label !== this.label || this.captureBtn.disabled !== !s.lastRun) {
-      this.label = label;
-      this.captureBtn.textContent = label;
-      this.captureBtn.disabled = !s.lastRun;
-      this.captureBtn.classList.toggle('no', !!why);
-    }
+    if (this.captureBtn.disabled !== !s.lastRun) this.captureBtn.disabled = !s.lastRun;
+    this.captureBtn.classList.toggle('no', !!why);
     const title = !s.lastRun ? 'capture last game: nothing to capture until a game has finished' : why ? `the last game cannot be captured: it ${why}` : 'capture last game: copy the game that just finished, to paste to Claude Code';
     if (this.captureBtn.title !== title) this.captureBtn.title = title;
 
