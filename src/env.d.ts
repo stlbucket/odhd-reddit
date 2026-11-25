@@ -14,4 +14,9 @@ interface Window {
     sim(): import('./game/sim').FlockSim;
     messUp(): void;
   };
+  /** The run's record (src/game/runlog.ts): the log so far, and a replay of it in the page; dev server only. */
+  __sheepRun?: {
+    log(): import('./game/runlog').RunLog;
+    verify(): { replay: import('./game/runlog').Replay; positions: boolean };
+  };
 }

@@ -1,5 +1,6 @@
 import { FixedStepLoop } from '../core/loop';
 import { type Mode, modeParams } from './modes';
+import { type RunInput, type RunLog, SIM_VERSION } from './runlog';
 import { assault, assaultBattleStations, assaultReset, assaultStandDown, assaultStep, AutoHandler, FlockSim } from './sim';
 
 /**
@@ -10,6 +11,11 @@ import { assault, assaultBattleStations, assaultReset, assaultStandDown, assault
  *          writes sim state, by design of the prototype)
  * The view (src/game/view/) and the UI (src/ui/) only read it, and talk to the dog through
  * `issue()`, the pad's own vocabulary. DOM-free and three-free, so Vitest runs it in Node.
+ *
+ * It also records the run (runlog.ts): every input that changes the sim, with the tick of the run it landed on.
+ * The recording is made here, at the session's own entry points (`issue`, `heelNip`, `takeThis`…) and for the demo
+ * handler's calls, and NOT in the `sim.setCommand` wrapper: the sim calls its own `setCommand` from inside a tick
+ * (take this, get in's lie down, the recall at a reseed), and a replay must not give those a second time.
  */
 
 /** Pad buttons that are not plain sim verbs: [verb, setCommand opts] (3d.html §3 VARIANTS). */
@@ -85,6 +91,17 @@ export class Session {
   /** Seconds of played (unpaused) time since the page loaded: the view's animation clock. */
   clock = 0;
   private demoSeenRun: unknown = null;
+  // ---- the run's record (runlog.ts) ----
+  private inputs: RunInput[] = [];
+  /** The loop tick the run began on: `restart` and `setSeed` begin a run without putting the loop back to 0. */
+  private runStart = 0;
+  private runFresh = true;
+  private runDemo = false;
+  private runTuned = false;
+  /** The field the course being played was laid on (`upright` may have been changed since, for the next course). */
+  private fieldUpright: boolean;
+  /** The demo handler is giving its commands (step): what reaches the sim now is recorded as its presses. */
+  private autoDriving = false;
   private readonly commandListeners: CommandListener[] = [];
   private readonly simListeners: ((sim: FlockSim) => void)[] = [];
   private readonly strikeListeners: StrikeListener[] = [];
@@ -99,12 +116,14 @@ export class Session {
     public upright = false,
   ) {
     this.mode = mode;
+    this.fieldUpright = upright;
     this.params = modeParams(mode, seed, upright);
     const dt = Number(this.params.dt) || 1 / 60;
     const maxDelta = Number(this.params.maxFrameDelta) || 0.25;
     // The prototype stepped every whole tick a (clamped) frame covered: no ticks dropped.
     this.loop = new FixedStepLoop({ step: dt, maxTicks: Math.ceil(maxDelta / dt) + 1 });
     this.sim = this.makeSim();
+    this.beginRun(true);
   }
 
   get seed(): number {
@@ -133,9 +152,28 @@ export class Session {
   private makeSim(): FlockSim {
     const sim = new FlockSim(this.params);
     const set0 = sim.setCommand.bind(sim) as (cmd: string, opts?: CommandOpts) => false | undefined;
+    // the demo handler talks to the sim directly (auto.ts: setCommand and heelNip): its presses are recorded here, and
+    // only the outermost call, never a command the sim gives itself inside one
+    let depth = 0;
     sim.setCommand = (cmd: string, opts: CommandOpts = {}) => {
+      if (this.autoDriving && depth === 0) this.recordCommand(cmd, opts);
       for (const fn of this.commandListeners) fn(sim, cmd, opts);
-      return set0(cmd, opts);
+      depth++;
+      try {
+        return set0(cmd, opts);
+      } finally {
+        depth--;
+      }
+    };
+    const nip0 = sim.heelNip.bind(sim) as () => boolean;
+    sim.heelNip = () => {
+      if (this.autoDriving && depth === 0) this.record('nip');
+      depth++;
+      try {
+        return nip0();
+      } finally {
+        depth--;
+      }
     };
     // strikes come from inside the sim (and the assault's mortars): wrapped like setCommand, the result unchanged
     const strike0 = sim.strike.bind(sim) as (reason: string, x: number, y: number) => boolean;
@@ -152,12 +190,14 @@ export class Session {
     this.sim = this.makeSim();
     this.loop.reset();
     this.auto.reset();
+    this.beginRun(true);
     for (const fn of this.simListeners) fn(this.sim);
   }
 
   /** A fresh sim of `mode` on `seed`, tick 0 (start menu). */
   setMode(mode: Mode, seed: number): void {
     this.mode = mode;
+    this.fieldUpright = this.upright;
     this.params = modeParams(mode, seed, this.upright);
     this.replaceSim();
   }
@@ -171,6 +211,7 @@ export class Session {
   /** HOOKS.respawn: re-lay the course from params.seed on the same sim (a new run). */
   respawn(): void {
     this.sim.reseed(this.params.seed);
+    this.beginRun(false); // the same sim: the dog keeps where he stood, so this run is not the one a fresh session plays
   }
 
   /** Replay this course (R, the card's replay). */
@@ -194,44 +235,53 @@ export class Session {
   issue(cmd: string, flavor?: Flavor): boolean {
     if (cmd === 'battle_stations') {
       if (this.mode !== 'assault') return false;
+      this.record('cmd', cmd);
       for (const fn of this.commandListeners) fn(this.sim, cmd, {});
       return !!assaultBattleStations(this.sim);
     }
     if (this.mode === 'assault') assaultStandDown();
     const [verb, vopts] = VARIANTS[cmd] ?? [cmd, {}];
     const own = verb !== 'walk_on'; // only walk on (from easy) is an impulse; every other verb ignores a flavour
-    return this.sim.setCommand(verb, flavor && !own ? { ...vopts, impulse: flavor } : vopts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
+    const opts: CommandOpts = flavor && !own ? { ...vopts, impulse: flavor } : vopts;
+    this.recordCommand(verb, opts);
+    return this.sim.setCommand(verb, opts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
   }
 
   /** Heel nip: the press of the ram's stand-off game, and nothing else (owner 2026-11-21: no nip outside it). False: no game is on. */
   heelNip(): boolean {
     if (!this.sim.standoff) return false;
+    this.record('nip');
     return !!this.sim.heelNip();
   }
 
   /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius) and meets her. False: there is none. */
   takeThis(): boolean {
+    this.record('takeThis');
     if (this.mode === 'assault') assaultStandDown();
     return !!this.sim.takeThis();
   }
 
   /** Turn: the press in the golden ewe's game, read off the marker going round her. False: no ring is live. */
   turn(): boolean {
+    this.record('turn');
     return !!this.sim.turn();
   }
 
   /** Leave it: the dog lets go of the golden ewe he took (take this) and works the whole flock again. False: he has none. */
   leaveIt(): boolean {
+    this.record('leaveIt');
     return !!this.sim.leaveIt();
   }
 
   /** Take these: the flocklet in reach becomes the dog's working flock. False: there is none. */
   takeThese(which = 0): boolean {
+    this.record('takeThese', which);
     return !!this.sim.takeThese(which);
   }
 
   /** Get in: the dog runs across the weak spot of the flat group near him and splits it in two. False: nothing near him can be split. */
   getIn(): boolean {
+    this.record('getIn');
     if (this.mode === 'assault') assaultStandDown();
     return !!this.sim.getIn();
   }
@@ -243,7 +293,111 @@ export class Session {
 
   /** Leave these: the dog works the whole flock again. False: he has no flocklet taken. */
   leaveThese(): boolean {
+    this.record('leaveThese');
     return !!this.sim.leaveThese();
+  }
+
+  /** End the run as it stands (the F key): whatever is penned counts. */
+  finishRun(): void {
+    this.record('finish');
+    this.sim.finishRun();
+  }
+
+  // ---- the run's record (runlog.ts) -----------------------------------------------------------------------------
+
+  /** A run begins here: on a new sim (`fresh`) or on the same sim re-laid (restart, new course). */
+  private beginRun(fresh: boolean): void {
+    this.inputs = [];
+    this.runStart = this.loop.tick;
+    this.runFresh = fresh;
+    this.runDemo = false;
+    this.runTuned = this.tuned();
+  }
+
+  /** The params are no longer the mode's own for this seed and field (the dev drawer, the herd and obstacle sliders). */
+  private tuned(): boolean {
+    // `goal` is the sim's own: it writes where the seed put the pen's mouth into the params (placeGate)
+    const own = (p: Record<string, unknown>) => JSON.stringify({ ...p, goal: undefined });
+    return own(this.params) !== own(modeParams(this.mode, this.seed, this.fieldUpright));
+  }
+
+  private record(kind: Exclude<RunInput[1], 'cmd' | 'takeThese'>): void;
+  private record(kind: 'cmd', verb: string, opts?: CommandOpts): void;
+  private record(kind: 'takeThese', which: number): void;
+  private record(kind: RunInput[1], a?: string | number, opts?: CommandOpts): void {
+    const tick = this.loop.tick - this.runStart;
+    if (kind === 'cmd') this.inputs.push(opts ? [tick, kind, a as string, opts] : [tick, kind, a as string]);
+    else if (kind === 'takeThese') this.inputs.push([tick, kind, a as number]);
+    else this.inputs.push([tick, kind]);
+  }
+
+  /** A command as the sim gets it: the options are copied, and left out when there are none. */
+  private recordCommand(verb: string, opts: CommandOpts): void {
+    const clean = JSON.parse(JSON.stringify(opts)) as CommandOpts; // (no undefined, nothing shared with the caller)
+    if (Object.keys(clean).length) this.record('cmd', verb, clean);
+    else this.record('cmd', verb);
+  }
+
+  /**
+   * The run so far, as plain JSON (runlog.ts): what `replayRun` needs to play it again and the score claimed for it.
+   * `tuned` sticks: once the params were seen changed, the run stays marked.
+   */
+  runLog(): RunLog {
+    if (!this.runTuned) this.runTuned = this.tuned();
+    const sc = this.sim.score();
+    return {
+      simVersion: SIM_VERSION,
+      mode: this.mode,
+      seed: this.seed,
+      upright: this.fieldUpright,
+      fresh: this.runFresh,
+      demo: this.runDemo,
+      tuned: this.runTuned,
+      ticks: this.loop.tick - this.runStart,
+      inputs: this.inputs.map((i) => (i[1] === 'cmd' && i[3] ? [i[0], i[1], i[2], { ...i[3] }] : ([...i] as RunInput))),
+      claimed: { score: sc.total, penned: sc.penned, finished: !!sc.finished, won: !!sc.won, bust: !!sc.bust },
+    };
+  }
+
+  /** One recorded input, given again (replays): the same call the player's press or the demo handler made. */
+  apply(input: RunInput): void {
+    switch (input[1]) {
+      case 'cmd': {
+        const [, , verb, opts = {}] = input;
+        if (verb === 'battle_stations') {
+          this.issue(verb);
+          break;
+        }
+        if (this.mode === 'assault') assaultStandDown();
+        this.recordCommand(verb, opts);
+        this.sim.setCommand(verb, opts);
+        break;
+      }
+      case 'nip':
+        this.heelNip();
+        break;
+      case 'takeThis':
+        this.takeThis();
+        break;
+      case 'turn':
+        this.turn();
+        break;
+      case 'leaveIt':
+        this.leaveIt();
+        break;
+      case 'takeThese':
+        this.takeThese(input[2]);
+        break;
+      case 'getIn':
+        this.getIn();
+        break;
+      case 'leaveThese':
+        this.leaveThese();
+        break;
+      case 'finish':
+        this.finishRun();
+        break;
+    }
   }
 
   /** Battle stations is live (assault). */
@@ -260,7 +414,13 @@ export class Session {
         this.auto.reset();
       }
       this.demoRun = sim.run;
-      this.auto.step(sim, dt);
+      this.runDemo = true;
+      this.autoDriving = true;
+      try {
+        this.auto.step(sim, dt);
+      } finally {
+        this.autoDriving = false;
+      }
     }
     const held = this.holding; // get in's pause for the choice: the wolves hold still too
     sim.step(dt);

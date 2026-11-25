@@ -769,7 +769,7 @@ export class App {
     }
     if (!ev.metaKey && !ev.ctrlKey) {
       const act: Record<string, () => void> = {
-        f: () => this.s.sim.finishRun(),
+        f: () => this.s.finishRun(),
         r: () => this.restartRun(),
         d: () => this.toggleDrawer(),
         p: () => this.togglePause(),
