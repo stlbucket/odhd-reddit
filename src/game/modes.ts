@@ -16,9 +16,6 @@ import { buildParams, SETTINGS } from './sim';
 export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'] as const;
 export type Mode = (typeof MODES)[number];
 
-/** The only games Reddit has (owner 2026-11-23): the two dailies. The rest stay on the website; there no menu and no `?mode=` reaches them. */
-export const REDDIT_MODES: readonly Mode[] = ['pasture', 'competition'];
-
 export function isMode(v: unknown): v is Mode {
   return typeof v === 'string' && (MODES as readonly string[]).includes(v);
 }
@@ -140,7 +137,7 @@ export const SMALL_FIELD: readonly Mode[] = ['standoff', 'golden', 'lamb', 'blac
 export const SMALL_FIELD_SCALE = 0.7;
 
 /**
- * The upright field (Reddit's app holds its web view upright and the page cannot turn it: src/ui/platform.ts,
+ * The upright field (Reddit's app holds its web view upright and the page cannot turn it: src/ui/host.ts,
  * reddit/docs/platform-notes.md): the shape of the screen left under the command pad, seen from straight above (the
  * top camera, the view the game opens in there). The gate is on any side, as on the pasture. The special sheep games
  * scale the field down like the pasture's (SMALL_FIELD_SCALE).

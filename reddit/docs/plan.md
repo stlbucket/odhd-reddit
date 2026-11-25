@@ -18,13 +18,14 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 |---|---|
 | The game | TypeScript, three.js, in `src/`. The sim (`src/game/sim/`) and the session (`src/game/session.ts`: params, sim, fixed-step loop) are DOM-free, so a server can run them |
 | The Devvit app | `reddit/app`, app name `one-dude-and-his-dog`, Devvit 0.15.4, dev subreddit `r/one_dude_and_his__dev`. Entry points `default` (splash), `game`, `probe`. `pnpm reddit:playtest` and `pnpm reddit:upload` build and ship it |
-| The game on Reddit | The `game` entry hands the web view to the same `dist/` as the website, with `?platform=reddit`. It loads and plays on an iPhone in the Reddit app (WebGL, decoders, 14 MB of assets) |
+| The game on Reddit | The `game` entry hands the web view to the same `dist/` as the website; the copy step adds Reddit's host config to it (M0). It loads and plays on an iPhone in the Reddit app (WebGL, decoders, 14 MB of assets) |
 | Layout (was Spike C) | Expanded mode is upright, 420 × 672 px on the test phone, cannot turn or go full screen. The game has an upright page: a 790 × 850 field seen from above, the command pad under it, an icon bar at the foot (`docs/decisions.md` 2026-11-23) |
 | Controls and help | Two command pads, a controls popup that animates every button on a small real sim, a welcome popup, a sheep guide |
 | Demo handler | `src/game/sim/auto.ts`, plays by pad commands only |
 | Sound | Jason's prototype sound, ported (spoken commands, bleats, chewing, panting), with a mute button and volumes |
 | Golden replay test | `src/game/sim/replay.test.ts`: the same seed and commands give the same run, bit for bit, in Node |
 | Command recorder and `simVersion` (M3) | `Session` records every input that changes a run with the tick it landed on: pad commands as the sim takes them, the special buttons (`nip`, `takeThis`, `turn`, `leaveIt`, `takeThese`, `getIn`, `leaveThese`), the F key's end of the run, and the demo handler's presses. `session.runLog()` gives the log; `replayRun` in `src/game/runlog.ts` plays it on a fresh session and reads the score; `SIM_VERSION` (1) is stamped into every log and guarded by a fingerprint test. Only a run begun on a new sim replays (`fresh`): one begun with restart or "new" is refused, so M5 and M10 must begin the scored run with a page load, `reset` or `setMode` |
+| Host config (M0) | The game no longer asks whether it is on Reddit. It reads a `Host` (`src/ui/host.ts`: `modes`, `upright`, `pad`, `fullscreen`, `install`) whose defaults are the website's, so the build on function-bucket.com runs with no config and no server. Reddit's config is `reddit/app/src/host/`, built to `host.js` and added to the copied page by `copy-game.sh`. `?platform=reddit` is gone; `pnpm reddit:preview` shows Reddit's page locally. No function is declared yet: each server call is added to the host by the step that first needs it |
 | The sim on the server (M4) | `reddit/app`'s server bundle is built from the game's own `src/game/runlog.ts` (one import, in `reddit/app/src/server/core/sim.ts`; no copy), 239 KB more and nothing from the browser. A throwaway endpoint for Spike B, `POST /api/spike/replay`, replays a posted run log and logs and returns the claimed score, the replayed score, whether they match, the time and a fingerprint of where everything ended; it refuses logs over 20,000 ticks. `pnpm reddit:check` runs the app's type check, lint, build and a replay of the two recorded runs through the bundled route. In Node on a Mac: Competition (4,443 ticks) 0.26 s, Pasture at 80 sheep 0.86 ms a tick (`docs/decisions.md` 2026-11-24). M5 deletes the endpoint |
 | Eight more games | Sheep Jerky, Standoff City, Gold Rush, The Nursery, Black Sheep Row, Skittish Flats, Bell Town (unfinished), Assault (not playable). Not in the first plan. **Hidden on Reddit** (Q19); they stay on the website |
 
@@ -49,6 +50,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 
 | # | Item | Why it is not optional |
 |---|---|---|
+| M0 | **Host config in place of the platform flag**: the game reads a `Host`; the website's build has no config and no server; Reddit supplies a config that can hold the functions the game calls for server work | One `dist/` goes to both places. Every server call of M1, M5 and M15 would otherwise be another "am I on Reddit?" in the game, and one the website could reach by mistake |
 | M1 | **Daily course from the server**: day number, a seed per game, the course preset, written into the post's data | Everyone must get the same two fields, and not from the phone's clock |
 | M2 | **Scheduled daily post**, an install trigger that makes the first one, a moderator "post today's now" menu item | The post is the daily content. It must run unattended through 16 Dec |
 | M3 | **Command recorder and `simVersion`** in the session | The board, the replay check, checkpoints and "watch the best run" all rest on it |
@@ -107,7 +109,8 @@ The two things named, daily games and the leaderboard, need more than themselves
 | `src/game/sim/`, `src/game/session.ts`, `src/game/modes.ts` | The one copy of the physics, used by the web client and by the Reddit server |
 | `src/game/runlog.ts` | The run-log format, `SIM_VERSION` and `replayRun` (M3). `Session` only records. Pure, tested in Node |
 | `src/game/daily.ts` (new) | Day number ↔ UTC date ↔ seed per game; the course preset for a day. Pure, tested in Node |
-| `src/ui/` | The upright page gains the score line, the result card and the guided run; a small `reddit.ts` talks to `/api/*` and is a no-op on the website |
+| `src/ui/` | The upright page gains the score line, the result card and the guided run; it calls the server only through the host (`src/ui/host.ts`, M0): each call is a function on the `Host` whose default, the website's, does nothing |
+| `reddit/app/src/host/` | Reddit's host config: its values (two games, always upright, the arcade pad) and the functions that talk to `/api/*`. Built to `host.js` and loaded ahead of the game's script |
 | `reddit/app/src/client/splash.*` | The inline splash (entry `default`), plain DOM |
 | `reddit/app/src/client/leaderboard.*` | The board page |
 | `reddit/app/src/server/` | The endpoints below; imports the game code above |
@@ -198,7 +201,7 @@ Two spikes decide how much of layer 2 survives, and they come first this week:
 
 | Phase | Dates | Work | Exit test |
 |---|---|---|---|
-| A. Foundations and spikes | Mon 23 – Wed 25 Nov | M3 recorder and `simVersion`; M4 the sim in the server bundle; **Spike B and Spike D**; `src/game/daily.ts`; M7 score line and result card on the upright page; M10 the page opens straight into a game. Owner: Devpost registration, the public subreddit (M16) | A run played on the phone is replayed on the server and the two scores are compared in the log |
+| A. Foundations and spikes | Mon 23 – Wed 25 Nov | M0 host config; M3 recorder and `simVersion`; M4 the sim in the server bundle; **Spike B and Spike D**; `src/game/daily.ts`; M7 score line and result card on the upright page; M10 the page opens straight into a game. Owner: Devpost registration, the public subreddit (M16) | A run played on the phone is replayed on the server and the two scores are compared in the log |
 | B. Daily loop and board | Thu 26 – Sun 29 Nov | M1, M2, M5, M6, M8, M9, M11, M15; Pasture as the second daily; M19 clean-up | **Minimum cut reached.** Mon 30 Nov's post is made by the scheduler, so the subreddit has nine days of history by the deadline |
 | C. Onboarding and Reddit features | Mon 30 Nov – Thu 3 Dec | M12, M13, M14, the board page; then S1, S2, S3, S4 in that order | A first-time tester pens the flock on the first daily without being told anything |
 | D. Polish | Fri 4 – Sun 6 Dec | M18 device matrix, visual pass on splash and cards, M17 README and Devpost text, S8 video; S5–S7 only if C finished early | Section 11 checklist is green |
@@ -308,6 +311,7 @@ Every step of the schedule (section 9), grouped by phase and read top to bottom.
 ```mermaid
 flowchart TD
   subgraph A["A. Foundations and spikes · 23–25 Nov"]
+    M0["M0 · Host config in place of the platform flag"]
     M3["M3 · Command recorder and simVersion"]
     M4["M4 · The sim on the server"]
     SB["Spike B · Phone run replayed on the server"]
@@ -359,6 +363,11 @@ flowchart TD
     RUN["Keep the daily post running"]
   end
 
+  M0 --> M1
+  M0 --> M5
+  M0 --> M7
+  M0 --> M10
+  M0 --> M15
   M3 --> M4
   M3 --> SD
   M3 --> DAILY
@@ -413,4 +422,4 @@ flowchart TD
   BUF --> RUN
 ```
 
-M9, M15, M17 and M19 depend on nothing and can be done at any point in their phase.
+M0, M9, M17 and M19 depend on nothing and can be done at any point in their phase.

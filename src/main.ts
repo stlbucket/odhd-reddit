@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { createLoaders } from './assets/loaders';
 import { seedFrom } from './core/rng';
 import { Game } from './game/game';
-import { parseMode, REDDIT_MODES } from './game/modes';
+import { parseMode } from './game/modes';
 import { replayRun } from './game/runlog';
 import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
 import { installDiag } from './ui/diag';
+import { hostMode, isUpright, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
-import { detectPlatform, isUpright } from './ui/platform';
 import { QUALITY, type Quality } from './ui/settings';
 
 /**
@@ -34,18 +34,20 @@ async function start(): Promise<void> {
   const seed = pinned !== null ? seedFrom(pinned, 1) : freshSeed();
   const coarse = matchMedia('(pointer: coarse)').matches;
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
-  // Reddit's app holds the page upright, and so may a phone: the upright layout and field (src/ui/platform.ts, game.css `html.upright`)
-  const platform = detectPlatform(location.search, location.hostname);
-  const upright = isUpright(platform, (q) => matchMedia(q).matches);
-  const asked = parseMode(params.get('mode'));
-  const urlMode = asked && (platform !== 'reddit' || REDDIT_MODES.includes(asked)) ? asked : null; // Reddit has only the two dailies
-  const mode = urlMode ?? 'pasture';
-  document.documentElement.classList.toggle('reddit', platform === 'reddit');
-  document.documentElement.classList.toggle('upright', upright);
+  // What the surroundings decide (src/ui/host.ts): the website's values, unless the page was given a config (Reddit's is)
+  const hosted = window.__sheepHost !== undefined;
+  const host = resolveHost(window.__sheepHost);
+  // a host may hold the page upright, and so may a phone: the upright layout and field (game.css `html.upright`)
+  const upright = isUpright(host, (q) => matchMedia(q).matches);
+  const { urlMode, mode } = hostMode(host, parseMode(params.get('mode'))); // a game this host does not offer is not opened
+  const root = document.documentElement.classList;
+  root.toggle('upright', upright);
+  root.toggle('no-install', !host.install); // game.css
+  root.toggle('fixed-pad', host.pad !== null);
   installMobile(document);
   installPrompt(document);
   installDiag(document);
-  console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} platform=${platform} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
+  console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.high.pixelRatio)); // the settings' quality sets it again below
@@ -76,7 +78,7 @@ async function start(): Promise<void> {
     game.view.sun.castShadow = q.shadows;
     console.info(`[scene] quality ${quality}: @${renderer.getPixelRatio()}x, shadows ${q.shadows ? 'on' : 'off'}`);
   };
-  const app = new App(document, game, { setQuality });
+  const app = new App(document, game, { setQuality }, host);
   if (import.meta.env.DEV) {
     // dev server: the sound's played log on the `[sound]` console channel and on window
     app.sound.backend.log = true;

@@ -43,6 +43,20 @@ export default defineConfig([
     },
   },
   {
+    // src/host/: what Reddit tells the game. It imports the game's types (the repo's src/ui/host.ts), which this
+    // package's tsc projects cannot hold, so the game's own type check covers it (the repo's tsconfig.json).
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    files: ['src/host/**/*.{ts,tsx}'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      globals: globals.browser,
+      parserOptions: {
+        project: ['../../tsconfig.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
