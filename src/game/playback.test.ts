@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lessonFor, pressesFor, readField } from './coach';
 import { Playback } from './playback';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
@@ -181,5 +182,108 @@ describe('the recorded-game player', () => {
     const s = new Session('pasture', 1, true);
     expect(new Playback(s, recording).start()).toMatch(/landscape field/);
     expect(s.playing).toBe(false);
+  });
+});
+
+describe('a recorded game watched as a demo or a tutorial', () => {
+  it('stops before each command, gives it on its own tick when answered, and still replays exactly', () => {
+    const { recording } = played('competition', 9, true);
+    for (const drive of [(s: Session, n: number) => s.runTicks(n), frames]) {
+      const s = new Session('pasture', 1, true);
+      const p = new Playback(s, recording, undefined, true);
+      expect(p.start()).toBeNull();
+      expect(p.opening).toBe(true); // it holds on its first tick until the page has flashed its word
+      drive(s, 30);
+      expect(s.runTick).toBe(0);
+      expect(s.runLog().inputs).toEqual([]);
+      p.open();
+      const stops: [number, string][] = [];
+      for (let guard = 0; p.state === 'playing' && guard < 10000; guard++) {
+        if (p.pending) {
+          expect(s.waiting).toBe(true);
+          const tick = s.runTick;
+          expect(p.pending[0]).toBe(tick); // stopped on the tick it lands on, not yet given
+          const before = JSON.stringify(s.bodies());
+          drive(s, 30); // nothing moves while it waits, however long
+          s.advance(1);
+          expect(s.runTick).toBe(tick);
+          expect(JSON.stringify(s.bodies())).toBe(before);
+          stops.push([tick, lessonFor(s.sim, p.pending).name]);
+          expect(p.stopCount.at).toBe(stops.length);
+          p.ack();
+        } else drive(s, 7);
+      }
+      // every input but the page's own that'll do at the start and the F key's finish at the end
+      const want = recording.log.inputs.filter((i, n) => i[1] !== 'finish' && !(n === 0 && i[0] === 0));
+      expect(stops.map((x) => x[0])).toEqual(want.map((i) => i[0]));
+      expect(stops.length).toBe(p.stopCount.of);
+      expect(stops.map((x) => x[1]).slice(0, 3)).toEqual(['Away', 'Walk on', 'Come by, easy']);
+      expect(s.waiting).toBe(false);
+      expect(p.state).toBe('exact');
+      expect(p.endedAt).toBe(recording.fingerprint);
+      const cmds = (list: typeof recording.log.inputs) => list.filter((i) => i[1] !== 'finish'); // (the player gives the F key's end from inside the last tick)
+      expect(cmds(s.runLog().inputs)).toEqual(cmds(recording.log.inputs)); // each on its own tick
+    }
+  });
+
+  it('lets go of its stop when the dog is taken, and when the stops are switched off', () => {
+    const { recording } = played('pasture', 4, true);
+    const s = new Session('pasture', 1, true);
+    let p = new Playback(s, recording, undefined, true);
+    p.start();
+    p.open();
+    expect(p.pending?.[2]).toBe('away'); // the first command, on the first tick, behind the page's that'll do
+    s.issue('walk_on'); // the player's press
+    expect(p.state).toBe('taken');
+    expect(p.pending).toBeNull();
+    expect(s.waiting).toBe(false);
+    s.runTicks(5);
+    expect(s.runTick).toBe(5);
+
+    p = new Playback(s, recording, undefined, true);
+    p.start();
+    expect(s.waiting).toBe(true);
+    p.stops = false; // watched as a plain replay from here
+    expect(s.waiting).toBe(false);
+    s.runTicks(recording.log.ticks + 5);
+    expect(p.state).toBe('exact');
+  });
+});
+
+describe('what a stop says', () => {
+  it('names the command, what it means and a reason read from the game as it stands', () => {
+    const s = new Session('competition', 5, true);
+    s.setDemo(true);
+    const seen = new Map<string, string>();
+    let last = 0;
+    for (let i = 0; i < 60 * 80 && !s.sim.run.finished; i++) {
+      const before = s.sim;
+      const inputs = s.runLog().inputs;
+      for (const input of inputs.slice(last)) {
+        const l = lessonFor(before, input);
+        expect(l.means.length).toBeGreaterThan(20);
+        expect(l.why.length).toBeGreaterThan(20);
+        expect(l.means + l.why).not.toMatch(/\d+\s*°|\d+ ?px|\(. for /); // plain words: no angles, distances or key letters
+        expect(l.keys).toMatch(/^(⇧|⌥)?[←→↑↓⏎]$/);
+        seen.set(l.name, l.why);
+      }
+      last = inputs.length;
+      s.runTicks(1);
+    }
+    expect([...seen.keys()]).toEqual(expect.arrayContaining(['Walk on', 'Lie down']));
+    expect([...seen.values()].join(' ')).toMatch(/gate \d|the pen/);
+    const r = readField(s.sim);
+    expect(r.what).toBe('the pen');
+    expect(Number.isFinite(r.off) && Number.isFinite(r.spread)).toBe(true);
+  });
+
+  it('knows the press that gives a command on either pad', () => {
+    expect(pressesFor([0, 'cmd', 'away'], { command: 'walk_on' })).toEqual(['away']);
+    expect(pressesFor([0, 'cmd', 'come_by', { easy: true }], { command: 'come_by' })).toEqual(['come_by_easy', 'easy', 'come_by']);
+    expect(pressesFor([0, 'cmd', 'come_by', { easy: true }], { command: 'walk_on' })).toEqual(['come_by_easy', 'come_by']);
+    expect(pressesFor([0, 'cmd', 'lie_down', { side: 1 }], { command: 'away' })).toEqual(['lie_down_right', 'lie_down']);
+    expect(pressesFor([0, 'cmd', 'steady'], { command: 'easy' })).toEqual(['steady', 'easy']);
+    expect(pressesFor([0, 'takeThese', 1], { command: 'easy' })).toEqual(['takeThose']);
+    expect(pressesFor([0, 'nip'], { command: 'easy' })).toEqual(['nip']);
   });
 });

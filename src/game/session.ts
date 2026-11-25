@@ -86,6 +86,8 @@ export interface TickDriver {
   /** After it was stepped; `session.runTick` still counts the ticks before it. */
   afterTick(): void;
   taken(): void;
+  /** It has stopped the game before the next tick and waits for the watcher (a demo's or a tutorial's stop at a command). */
+  readonly waiting: boolean;
 }
 
 /** A finished run as it was kept: its log and the fingerprint of where the live game stood (runlog.ts `fingerprintOf`). */
@@ -382,6 +384,14 @@ export class Session {
     return this.driver !== null;
   }
 
+  /**
+   * The recorded game has stopped at a command and waits for the watcher (playback.ts `stops`): no tick is stepped,
+   * as while paused, until the driver lets go. The pad's own pause is separate.
+   */
+  get waiting(): boolean {
+    return !!this.driver?.waiting;
+  }
+
   /** Take the session from the driver, if one has it: the game goes on from where it stands. */
   stopPlayback(): void {
     const d = this.driver;
@@ -522,6 +532,7 @@ export class Session {
     sim.step(dt);
     if (this.mode === 'assault' && !held) assaultStep(sim, dt);
     this.driver?.afterTick();
+    if (this.waiting) this.loop.halt(); // the next tick has a command to explain first: this frame steps no further
   }
 
   setDemo(on: boolean): void {
@@ -532,14 +543,15 @@ export class Session {
 
   /** Real time: whole ticks of `elapsed` seconds (none while paused). */
   advance(elapsed: number): void {
-    if (this.paused) return;
+    if (this.paused || this.waiting) return;
     this.loop.advance(elapsed, (dt) => this.step(dt));
     this.keepFinished();
     if (!this.holding) this.clock += elapsed;
   }
 
-  /** Exactly `n` ticks (replays, tests). */
+  /** Exactly `n` ticks (replays, tests), or as many as there are before a recorded game stops at a command (`waiting`). */
   runTicks(n: number): void {
+    if (this.waiting) return;
     this.loop.runTicks(n, (dt) => this.step(dt));
     this.keepFinished();
     this.clock += n * this.loop.step;

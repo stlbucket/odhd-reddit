@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { captureLabel, optionLabel, playable } from './replay';
+import { captureLabel, optionLabel, placePopup, playable } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, writePrefs } from './settings';
 
 class MemKV {
@@ -47,5 +47,25 @@ describe('replay mode', () => {
     expect(captureLabel(false, null)).toBe('capture last game');
     expect(captureLabel(true, null)).toBe('capture last game');
     expect(captureLabel(true, 'played on changed settings')).toBe('cannot capture');
+  });
+});
+
+describe('the popup of a stop', () => {
+  const stage = { w: 1000, h: 600 };
+  const box = { w: 340, h: 200 };
+  const under = (at: { x: number; y: number }, p: { x: number; y: number }) => p.x >= at.x && p.x <= at.x + box.w && p.y >= at.y && p.y <= at.y + box.h;
+
+  it('is never over the dog, wherever he is', () => {
+    for (let x = 0; x <= stage.w; x += 50) {
+      for (let y = 0; y <= stage.h; y += 50) expect(under(placePopup(stage, box, { x, y }, []), { x, y })).toBe(false);
+    }
+  });
+
+  it('keeps off the pad, and goes to the foot of the pasture when the dog is not in the picture', () => {
+    const pad = { x: 650, y: 0, w: 350, h: 180 };
+    const at = placePopup(stage, box, { x: 200, y: 500 }, [pad]); // the dog bottom left: the far corner is the pad's
+    expect(at.x + box.w <= pad.x || at.y >= pad.y + pad.h).toBe(true);
+    expect(under(at, { x: 200, y: 500 })).toBe(false);
+    expect(placePopup(stage, box, null, [])).toEqual({ x: 330, y: 356 });
   });
 });

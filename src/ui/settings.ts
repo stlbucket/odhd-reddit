@@ -29,10 +29,22 @@ export interface Prefs {
   vibrate: boolean;
   /** Replay mode (the diagnostics popup's switch; src/ui/replay.ts): the capture button and the recorded games are on the page. */
   replayMode: boolean;
+  /** How a recorded game is watched (src/ui/replay.ts). */
+  watch: Watch;
 }
 
+/**
+ * How a recorded game is watched:
+ *   replay    it plays as it went
+ *   demo      it stops before each command and a popup says what the command means and why it comes now; ok carries on
+ *   tutorial  the same stops and the same words, and the watcher presses the command's own button to carry on
+ */
+export type Watch = 'replay' | 'demo' | 'tutorial';
+export const WATCHES: readonly Watch[] = ['replay', 'demo', 'tutorial'];
+export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
+
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'replay' };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
@@ -64,6 +76,7 @@ export function readPrefs(kv: KV | null): Prefs {
       fullscreen: flag(o.fullscreen, d.fullscreen),
       vibrate: flag(o.vibrate, d.vibrate),
       replayMode: flag(o.replayMode, d.replayMode),
+      watch: isWatch(o.watch) ? o.watch : d.watch,
     };
   } catch {
     return { ...d };
@@ -184,6 +197,12 @@ export class SettingsUI {
     this.prefs.replayMode = on;
     this.apply();
     console.info(`[ui] replay mode ${on ? 'on' : 'off'}`);
+  }
+
+  setWatch(watch: Watch): void {
+    this.prefs.watch = watch;
+    this.apply();
+    console.info(`[ui] recorded games play as ${watch}`);
   }
 
   /** A short vibration (ms, or an on/off pattern), when the phone can and the player wants it. */
