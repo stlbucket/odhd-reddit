@@ -420,7 +420,7 @@ export class App {
     this.replayLoading = true;
     import('./replay').then(
       ({ ReplayUI }) => {
-        this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, play: (start) => this.playRecording(start) });
+        this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, play: (start) => this.playRecording(start), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } });
       },
       (error: unknown) => {
         this.replayLoading = false;
@@ -516,7 +516,16 @@ export class App {
     q.setAttribute('aria-label', 'help');
   }
 
+  /**
+   * A recorded game is stopped at a command (replay.ts, a demo or a tutorial): the press answers the popup, or is not
+   * the one it asked for, and either way it goes no further. False: nothing is stopped, the press is the player's.
+   */
+  private stopped(press: string): boolean {
+    return this.replay?.press(press) ?? false;
+  }
+
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
+    if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on; the arcade pad's are what they say
     const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
     this.sayAs = sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
@@ -528,6 +537,7 @@ export class App {
   }
 
   heelNip(): void {
+    if (this.stopped('nip')) return;
     this.s.heelNip(); // only in the stand-off game, which says what the press was (standoffFrame)
   }
 
@@ -565,11 +575,13 @@ export class App {
 
   /** Take This: the dog goes in on the golden ewe inside his Take This ring (two thirds of his pressure radius). */
   takeThis(): void {
+    if (this.stopped('takeThis')) return;
     if (this.pad.takesOne && this.s.takeThis()) this.pad.flash('TAKE THIS');
   }
 
   /** Turn: the press in the golden ewe's game; the sim reads the marker going round her (standoffFrame calls out what it was). */
   turn(): void {
+    if (this.stopped('turn')) return;
     this.s.turn();
   }
 
@@ -587,6 +599,7 @@ export class App {
 
   /** Leave it: the dog lets go of the golden ewe he took, and the commands work the whole flock again. */
   leaveIt(): void {
+    if (this.stopped('leaveIt')) return;
     if (!this.s.leaveIt()) return;
     this.pad.flash('LEAVE IT');
     this.sound.command('LEAVE IT');
@@ -594,6 +607,7 @@ export class App {
 
   /** Take these (0, the nearer flocklet inside his Take This ring) or take those (1, the other one): it becomes the dog's working flock. */
   takeThese(which = 0): void {
+    if (this.stopped(which === 1 ? 'takeThose' : 'takeThese')) return;
     if (!this.s.takeThese(which)) return;
     const said = which ? 'TAKE THOSE' : 'TAKE THESE';
     this.pad.flash(said);
@@ -602,6 +616,7 @@ export class App {
 
   /** Get in: the dog runs across the weak spot of the flat group near him and splits it in two (then take these / take those). */
   getIn(): void {
+    if (this.stopped('getIn')) return;
     if (!this.s.getIn()) return;
     this.pad.flash('GET IN');
     this.sound.command('GET IN');
@@ -634,6 +649,7 @@ export class App {
 
   /** Leave these: the commands work the whole flock again. */
   leaveThese(): void {
+    if (this.stopped('leaveThese')) return;
     if (!this.s.leaveThese()) return;
     this.pad.flash('LEAVE THESE');
     this.sound.command('LEAVE THESE');
@@ -941,7 +957,7 @@ export class App {
     const goFull = (ev: Event) => {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
       // … nor from the settings, where the switch that turns this off is
-      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop')) return;
+      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop, #replay-coach')) return;
       // no orientation lock: held upright the phone gets the upright page (owner 2026-11-23)
       el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     };

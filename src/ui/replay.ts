@@ -1,10 +1,13 @@
+import { lessonFor, pressesFor } from '../game/coach';
 import { MODE_INFO, type Mode } from '../game/modes';
 import { Playback } from '../game/playback';
 import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
+import type { RunInput } from '../game/runlog';
 import type { Session } from '../game/session';
 import { copyBox } from './diag';
 import { esc } from './format';
+import { isWatch, type Watch, WATCHES } from './settings';
 
 /**
  * REPLAY MODE (issue #46): capture the game just played, and watch recorded games.
@@ -18,6 +21,12 @@ import { esc } from './format';
  *   capture last game  copies the last finished run as one block of JSON (src/game/recording.ts), logs it under
  *                    `[replay]` and shows it in a text box to copy by hand; a run that will not replay (one played on settings changed by hand) is not copied,
  *                    and the button and the line say why
+ *   replay / demo / tutorial  how a recorded game is watched (settings.ts `Watch`), kept on the device. Replay plays it
+ *                    as it went. Demo stops the game before each command with a popup over the pasture: the command,
+ *                    what it means to a shepherd and why it is given now (src/game/coach.ts), and `ok` carries on.
+ *                    Tutorial stops the same way with the same words, lights the command's own button on the pad and
+ *                    waits for that press (or its key); a command the pad on the page has no button for gets `ok`.
+ *                    Either way the command lands on the tick it was recorded on, so the game still replays exactly.
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
  *
@@ -34,6 +43,58 @@ export interface ReplayHost {
   on(): boolean;
   /** Start a recorded game through the picture (app.ts `playRecording`): the page makes way, `start` begins it. Why not, or null. */
   play(start: () => string | null): string | null;
+  watch(): Watch;
+  setWatch(watch: Watch): void;
+  /** Hold every sound while the game is stopped at a command, as the pause does. */
+  hold(on: boolean): void;
+  /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
+  project(x: number, y: number): { x: number; y: number } | null;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where on the stage the popup of a stop goes: of nine places (three across, three down) the one furthest from the
+ * dog, never one that covers something in `avoid` (the pad and the bar of buttons, where they lie over the pasture)
+ * unless every place does. The foot of the pasture wins a tie. `foot`: room left under it for the replay line.
+ */
+export function placePopup(stage: { w: number; h: number }, box: { w: number; h: number }, dog: { x: number; y: number } | null, avoid: readonly Box[], margin = 10, foot = 44): { x: number; y: number } {
+  const xs = [(stage.w - box.w) / 2, margin, stage.w - box.w - margin];
+  const ys = [stage.h - box.h - foot, (stage.h - box.h) / 2, margin];
+  let best = { x: xs[0]!, y: ys[0]! };
+  let bestScore = -Infinity;
+  for (const y of ys) {
+    for (const x of xs) {
+      const hits = avoid.some((a) => x < a.x + a.w && a.x < x + box.w && y < a.y + a.h && a.y < y + box.h);
+      // how far the dog is from the box (0: under it)
+      const far = dog ? Math.hypot(Math.max(x - dog.x, 0, dog.x - (x + box.w)), Math.max(y - dog.y, 0, dog.y - (y + box.h))) : 0;
+      const score = far - (hits ? 1e6 : 0);
+      if (score > bestScore + 0.5) {
+        bestScore = score;
+        best = { x, y };
+      }
+    }
+  }
+  return { x: Math.max(0, best.x), y: Math.max(0, best.y) };
+}
+
+/** Where each special button is on the page (index.html), by the name its press goes by (app.ts `stopped`). */
+const SPECIAL_BUTTONS: Record<string, string> = {
+  nip: 'nip-btn', takeThis: 'take-this-btn', turn: 'turn-btn', leaveIt: 'leave-it-btn', takeThese: 'take-these-btn', takeThose: 'take-those-btn', getIn: 'get-in-btn', leaveThese: 'leave-these-btn',
+};
+
+/** The opening of a demo or a tutorial: the word's three flashes (game.css `replay-flash`), then the game stands this long before the first command. */
+export const FLASH_MS = 1800;
+export const OPENING_PAUSE_MS = 2000;
+
+/** What the popup's last line says in a tutorial: the press it waits for, or that this pad has no button for it. */
+export function tutorialLine(name: string, hasButton: boolean): string {
+  return hasButton ? `Press ${name.toUpperCase()} on the pad to carry on.` : `This pad has no button for ${name.toUpperCase()}: ok carries on.`;
 }
 
 /** What the dropdown lists: the recordings of this page's field and of the games it offers, in the list's order. */
@@ -54,7 +115,20 @@ export class ReplayUI {
   private readonly bar: HTMLElement;
   private readonly pick: HTMLSelectElement;
   private readonly captureBtn: HTMLButtonElement;
+  private readonly how: HTMLSelectElement;
   private readonly sayEl: HTMLElement;
+  /** The popup of a demo's or a tutorial's stop, over the pasture. */
+  private readonly coach: HTMLElement;
+  /** The command the popup is up for (the playback's `pending`), and how it was being watched when it went up. */
+  private stopAt: RunInput | null = null;
+  private stopAs: Watch = 'replay';
+  /** Tutorial: the press that carries on, and its button; null when `ok` does. */
+  private want: string | null = null;
+  private lit: HTMLElement | null = null;
+  private holding = false;
+  /** The mode's word, flashed over the pasture as a demo or a tutorial opens. */
+  private readonly flash: HTMLElement;
+  private opener = 0;
   private readonly list: readonly ListedRecording[] = RECORDINGS;
   private shown: ListedRecording[] = [];
   private playback: Playback | null = null;
@@ -86,7 +160,50 @@ export class ReplayUI {
       this.captureBtn.blur();
       this.capture();
     });
-    this.bar.append(this.pick, this.captureBtn);
+    this.how = doc.createElement('select');
+    this.how.id = 'replay-how';
+    this.how.title = 'how a recorded game is watched. replay: as it went. demo: it stops at each command and says what the command means and why it is given now. tutorial: the same, and you press the command to carry on';
+    this.how.setAttribute('aria-label', 'how a recorded game is watched');
+    this.how.innerHTML = WATCHES.map((w) => `<option value="${w}">${w}</option>`).join('');
+    this.how.value = host.watch();
+    this.how.addEventListener('change', () => {
+      this.how.blur();
+      if (!isWatch(this.how.value)) return;
+      host.setWatch(this.how.value);
+      if (this.playback) this.playback.stops = this.how.value !== 'replay';
+      this.syncStop();
+    });
+    this.bar.append(this.pick, this.how, this.captureBtn);
+    this.coach = doc.createElement('div');
+    this.coach.id = 'replay-coach';
+    this.coach.setAttribute('role', 'dialog');
+    this.coach.setAttribute('aria-live', 'polite');
+    this.coach.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-coach]');
+      if (!b) return;
+      if (b.dataset.coach === 'ok') this.carryOn();
+      else host.session.stopPlayback(); // take the dog: the game goes on from here, the player's
+    });
+    doc.getElementById('stage')?.appendChild(this.coach);
+    this.flash = doc.createElement('div');
+    this.flash.id = 'replay-flash';
+    this.flash.setAttribute('aria-hidden', 'true');
+    doc.getElementById('stage')?.appendChild(this.flash);
+    // while the popup is up: Escape takes the dog, and where it has an ok button Enter and space press it (before the page's own keys)
+    doc.defaultView?.addEventListener(
+      'keydown',
+      (ev) => {
+        if (!this.stopAt) return;
+        const ok = !this.want && (ev.key === 'Enter' || ev.key === ' ');
+        if (ev.key !== 'Escape' && !ok) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        if (ev.repeat) return;
+        if (ok) this.carryOn();
+        else host.session.stopPlayback();
+      },
+      true,
+    );
     console.info(`[replay] replay mode: ${this.list.length} recorded games`);
     this.place(host.upright());
   }
@@ -111,7 +228,7 @@ export class ReplayUI {
     const r = this.shown.find((e) => e.id === this.pick.value);
     this.pick.blur(); // the arrow keys are the dog's again, not the list's
     if (!r) return;
-    const p = new Playback(this.host.session, r, () => this.changed());
+    const p = new Playback(this.host.session, r, () => this.changed(), this.host.watch() !== 'replay');
     const no = this.host.play(() => p.start());
     if (no) {
       this.pick.value = '';
@@ -122,13 +239,33 @@ export class ReplayUI {
     this.playback = p;
     this.title = r.title;
     this.note = '';
-    console.info(`[replay] playing ${r.id}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
+    console.info(`[replay] playing ${r.id} as ${this.host.watch()}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
+    this.opening(p);
   }
 
-  /** The playback ended or was taken. */
+  /**
+   * A demo or a tutorial opens: its word flashes three times over the pasture, the game stands two seconds more, and
+   * only then does the first command come (with its popup). A replay just plays.
+   */
+  private opening(p: Playback): void {
+    const win = this.doc.defaultView;
+    win?.clearTimeout(this.opener);
+    this.flash.classList.remove('on');
+    if (!p.opening || !win) return this.syncStop();
+    this.flash.textContent = this.host.watch() === 'tutorial' ? 'Tutorial' : 'Demo';
+    void this.flash.offsetWidth; // (restart the animation)
+    this.flash.classList.add('on');
+    this.opener = win.setTimeout(() => {
+      this.flash.classList.remove('on');
+      p.open();
+      this.syncStop();
+    }, FLASH_MS + OPENING_PAUSE_MS);
+  }
+
+  /** The playback ended or was taken, or it stopped at a command or went on from one (the frame shows that: `syncStop`). */
   private changed(): void {
     const p = this.playback;
-    if (!p) return;
+    if (!p || p.state === 'playing') return;
     this.pick.value = '';
     if (p.state === 'exact') console.info(`[replay] replayed exactly: ${this.title}, fingerprint ${p.endedAt}`);
     else if (p.state === 'differs') console.warn(`[replay] DID NOT replay exactly: ${this.title}: the game ended at fingerprint ${p.endedAt}, the recording says ${p.recording.fingerprint}`);
@@ -137,6 +274,98 @@ export class ReplayUI {
       this.playback = null;
       this.say('replay ended: the dog is yours');
     }
+  }
+
+  // ---- a demo's or a tutorial's stop at a command --------------------------------------------------------------
+
+  /** A button of the pad or beside it that is on the page now, by the name its press goes by. */
+  private button(name: string): HTMLElement | null {
+    const id = SPECIAL_BUTTONS[name];
+    const el = id ? this.doc.getElementById(id) : this.doc.querySelector<HTMLElement>(`#controls button[data-cmd="${name}"]`);
+    return el && !el.hidden && el.getClientRects().length > 0 ? el : null;
+  }
+
+  /** Put the popup up for the command the playback is stopped at, or take it down: once per frame and after each answer. */
+  private syncStop(): void {
+    const p = this.playback;
+    if (!p || p.state !== 'playing' || !p.opening) this.flash.classList.remove('on'); // (taken, or switched to a replay, while it opened)
+    const at = p && p.state === 'playing' && !p.opening ? p.pending : null;
+    const as = this.host.watch();
+    if (at === this.stopAt && (!at || as === this.stopAs)) return;
+    this.lit?.classList.remove('coach-press');
+    this.lit = null;
+    this.want = null;
+    this.stopAt = at;
+    this.stopAs = as;
+    this.coach.classList.toggle('on', !!at);
+    if (this.holding !== !!at) this.host.hold((this.holding = !!at));
+    if (!at || !p) return;
+    const sim = this.host.session.sim;
+    const lesson = lessonFor(sim, at);
+    if (as === 'tutorial') {
+      for (const name of pressesFor(at, sim.dog as { command: string })) {
+        const el = this.button(name);
+        if (!el) continue;
+        this.want = name;
+        this.lit = el;
+        el.classList.add('coach-press');
+        break;
+      }
+    }
+    const n = p.stopCount;
+    const ok = this.want ? '' : '<button type="button" data-coach="ok">ok</button>';
+    const line = as === 'tutorial' ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
+    this.coach.className = `on ${as}`;
+    this.coach.innerHTML =
+      `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${n.at} of ${n.of}</span></p>` +
+      `<p><i>In herding</i>${esc(lesson.means)}</p><p><i>Why now</i>${esc(lesson.why)}</p>${line}` +
+      `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button>${ok}</div>`;
+    this.placeStop();
+    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name} (${n.at} of ${n.of})`);
+  }
+
+  /** Put the popup where the dog is not, and off the pad (`placePopup`). The game is stopped, so he stays where he is. */
+  private placeStop(): void {
+    const stage = this.doc.getElementById('stage');
+    if (!stage) return;
+    const s = stage.getBoundingClientRect();
+    const rel = (id: string): Box | null => {
+      const r = this.doc.getElementById(id)?.getBoundingClientRect();
+      return r && r.width > 0 && r.height > 0 ? { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height } : null;
+    };
+    const avoid = ['side', 'center-stack', 'replay-bar', ...Object.values(SPECIAL_BUTTONS)].map(rel).filter((b): b is Box => !!b);
+    const pos = (this.host.session.sim.dog as { pos: { x: number; y: number } }).pos;
+    const at = placePopup({ w: s.width, h: s.height }, { w: this.coach.offsetWidth, h: this.coach.offsetHeight }, this.host.project(pos.x, pos.y), avoid);
+    this.coach.style.left = `${Math.round(at.x)}px`;
+    this.coach.style.top = `${Math.round(at.y)}px`;
+  }
+
+  /** The watcher answered the stop: the command is given and the game goes on (or stops at the next, if it lands on this tick too). */
+  private carryOn(): void {
+    const p = this.playback;
+    if (!p?.pending) return;
+    if (this.holding) this.host.hold((this.holding = false)); // first: the command is spoken as it lands
+    p.ack();
+    this.syncStop();
+  }
+
+  /**
+   * A press of a pad button, a special button or a command's key while a recorded game is stopped at a command
+   * (app.ts `stopped`). True: the popup took it, whether or not it was the press the tutorial waits for, and the page
+   * does nothing more with it. False: no popup is up, and the press is the player taking the dog.
+   */
+  press(name: string): boolean {
+    const p = this.playback;
+    if (!this.stopAt || !p?.pending) return false;
+    if (this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string })[0])) this.carryOn();
+    else {
+      // not the one: the popup shakes its last line (the button to press stays lit)
+      const el = this.coach.querySelector<HTMLElement>(this.want ? '.do' : '[data-coach="ok"]');
+      el?.classList.remove('nudge');
+      void el?.offsetWidth; // (restart the animation)
+      el?.classList.add('nudge');
+    }
+    return true;
   }
 
   /** A line for a few seconds. */
@@ -200,12 +429,13 @@ export class ReplayUI {
 
     const p = this.playback;
     if (p && p.state !== 'playing' && s.playbackRun !== s.sim.run) this.playback = null; // a new run began: the verdict was the last one's
+    this.syncStop();
     let html = '';
     if (this.note && performance.now() < this.noteUntil) html = esc(this.note);
     else if (this.playback) {
       const q = this.playback;
       const t = esc(this.title);
-      if (q.state === 'playing') html = `<b>REPLAY</b>${t} <span class="t">${lengthOf(q.ticks)} / ${lengthOf(q.recording.log.ticks)}</span>`;
+      if (q.state === 'playing') html = `<b>${q.stops ? this.host.watch().toUpperCase() : 'REPLAY'}</b>${t} <span class="t">${lengthOf(q.ticks)} / ${lengthOf(q.recording.log.ticks)}</span>`;
       else if (q.state === 'exact') html = `<b class="ok">replayed exactly</b>${t}`;
       else if (q.state === 'differs') html = `<b class="bad">DID NOT replay exactly</b>${t} <span class="t">${esc(q.endedAt)} ≠ ${esc(q.recording.fingerprint)}</span>`;
     }

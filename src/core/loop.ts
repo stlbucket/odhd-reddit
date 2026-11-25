@@ -21,6 +21,7 @@ export class FixedStepLoop {
   /** Seconds of real time dropped because a frame needed more than `maxTicks` ticks. */
   dropped = 0;
   private acc = 0;
+  private halted = false;
 
   constructor(opts: LoopOptions = {}) {
     this.step = opts.step ?? 1 / 60;
@@ -39,14 +40,16 @@ export class FixedStepLoop {
    */
   advance(elapsed: number, update: (dt: number, tick: number) => void): number {
     if (!(elapsed > 0)) return this.acc / this.step;
+    this.halted = false;
     this.acc += elapsed;
     let ran = 0;
-    while (this.acc >= this.step && ran < this.maxTicks) {
+    while (this.acc >= this.step && ran < this.maxTicks && !this.halted) {
       update(this.step, this.tick);
       this.tick++;
       this.acc -= this.step;
       ran++;
     }
+    if (this.halted) this.acc = 0; // the game stopped here on purpose: the rest of the frame is not owed
     if (this.acc >= this.step) {
       this.dropped += this.acc - (this.acc % this.step);
       this.acc %= this.step;
@@ -54,11 +57,22 @@ export class FixedStepLoop {
     return this.acc / this.step;
   }
 
-  /** Run exactly `n` ticks (replays, tests): no real time involved. */
-  runTicks(n: number, update: (dt: number, tick: number) => void): void {
-    for (let i = 0; i < n; i++) {
+  /** Run exactly `n` ticks (replays, tests): no real time involved. Fewer if `halt` was called; returns how many ran. */
+  runTicks(n: number, update: (dt: number, tick: number) => void): number {
+    this.halted = false;
+    let i = 0;
+    for (; i < n && !this.halted; i++) {
       update(this.step, this.tick);
       this.tick++;
     }
+    return i;
+  }
+
+  /**
+   * From inside `update`: the tick being stepped is the last of this `advance` or `runTicks`, and the real time not
+   * yet played is let go (a recorded game stopping at a command, session.ts `waiting`).
+   */
+  halt(): void {
+    this.halted = true;
   }
 }
