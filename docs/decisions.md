@@ -7,6 +7,7 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Kevin), on pull request #52: no demo or tutorial popup mentions the point value of a special sheep. A tutorial shows only the popups about commands: nothing about the special sheep, the bull or anything else.
 - Decision (Claude): the popups of a special sheep now say how she behaves and how she is worked, and nothing of her worth, in numbers or in words ("worth more if she goes out calm" is gone too). The sheep guide and the sheep card still give the worth: they are not demo or tutorial popups.
 - Decision (Claude): a tutorial keeps its opening popup (the goal of the game, and "press the lit button"): without it nothing says what the lit button is for. A demo keeps all its stops. `Playback.moments` is the switch (`src/game/playback.ts`); the stops change nothing of the game, so `SIM_VERSION` is untouched.
+- Decision (Kevin): the recorded-games button starts as `tutorial`, and the radios read tutorial, demo, replay. A device that has already kept a choice keeps it.
 - Consequence: a tutorial no longer explains a ram's stand-off before it plays. Heel nip, when the recorded game gives it, is explained as any command is.
 
 ## 2026-11-25: A demo or a tutorial opens on the goal of the game, two seconds before its first command

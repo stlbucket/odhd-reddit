@@ -16,7 +16,7 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * settings. Off, nothing of this shows, and neither this module nor the recordings are loaded: the page imports it
  * the first time the switch is on (app.ts `syncReplay`), so it is a chunk of its own with the recordings in it, and
  * the main script does not carry them. On, the page gets a bar with two buttons:
- *   demo | tutorial | replay  one button, named for how a recorded game is watched now (at first: demo). It opens a
+ *   tutorial | demo | replay  one button, named for how a recorded game is watched now (at first: tutorial). It opens a
  *                    popup with that choice as three radios, a dropdown of the recordings this page can play (its
  *                    field, upright or not, and the host's games) and `play`, which starts the chosen one on a new
  *                    sim, at any time. Changing the radio renames the button, and changes how a game already playing

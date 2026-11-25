@@ -40,11 +40,11 @@ export interface Prefs {
  *   tutorial  the same stops and the same words, and the watcher presses the command's own button to carry on
  */
 export type Watch = 'replay' | 'demo' | 'tutorial';
-export const WATCHES: readonly Watch[] = ['demo', 'tutorial', 'replay'];
+export const WATCHES: readonly Watch[] = ['tutorial', 'demo', 'replay'];
 export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
 
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'demo' };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'tutorial' };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
