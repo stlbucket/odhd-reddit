@@ -1,4 +1,4 @@
-import { lessonFor, pressesFor } from '../game/coach';
+import { lessonFor, type Moment, momentLesson, pressesFor } from '../game/coach';
 import { MODE_INFO, type Mode } from '../game/modes';
 import { Playback } from '../game/playback';
 import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
@@ -26,6 +26,9 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    what it means to a shepherd and why it is given now (src/game/coach.ts), and `ok` carries on.
  *                    Tutorial stops the same way with the same words, lights the command's own button on the pad and
  *                    waits for that press (or its key); a command the pad on the page has no button for gets `ok`.
+ *                    Both also stop, with `ok`, the first time a special sheep of each kind comes inside the dog's
+ *                    pressure radius, the first time a bull turns a sheep aside, and before each confrontation with a ram or the bellwether (playback.ts
+ *                    `moment`). A command or a moment explained once in a game is given only its "why now" after that.
  *                    Either way the command lands on the tick it was recorded on, so the game still replays exactly.
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
@@ -119,8 +122,8 @@ export class ReplayUI {
   private readonly sayEl: HTMLElement;
   /** The popup of a demo's or a tutorial's stop, over the pasture. */
   private readonly coach: HTMLElement;
-  /** The command the popup is up for (the playback's `pending`), and how it was being watched when it went up. */
-  private stopAt: RunInput | null = null;
+  /** What the popup is up for (the playback's `pending` command, or its `moment`), and how it was being watched when it went up. */
+  private stopAt: RunInput | Moment | null = null;
   private stopAs: Watch = 'replay';
   /** Tutorial: the press that carries on, and its button; null when `ok` does. */
   private want: string | null = null;
@@ -289,7 +292,7 @@ export class ReplayUI {
   private syncStop(): void {
     const p = this.playback;
     if (!p || p.state !== 'playing' || !p.opening) this.flash.classList.remove('on'); // (taken, or switched to a replay, while it opened)
-    const at = p && p.state === 'playing' && !p.opening ? p.pending : null;
+    const at = p && p.state === 'playing' && !p.opening ? (p.pending ?? p.moment) : null;
     const as = this.host.watch();
     if (at === this.stopAt && (!at || as === this.stopAs)) return;
     this.lit?.classList.remove('coach-press');
@@ -301,9 +304,10 @@ export class ReplayUI {
     if (this.holding !== !!at) this.host.hold((this.holding = !!at));
     if (!at || !p) return;
     const sim = this.host.session.sim;
-    const lesson = lessonFor(sim, at);
-    if (as === 'tutorial') {
-      for (const name of pressesFor(at, sim.dog as { command: string })) {
+    const cmd = p.pending;
+    const lesson = cmd ? lessonFor(sim, cmd) : momentLesson(sim, p.moment!);
+    if (as === 'tutorial' && cmd) {
+      for (const name of pressesFor(cmd, sim.dog as { command: string })) {
         const el = this.button(name);
         if (!el) continue;
         this.want = name;
@@ -314,14 +318,17 @@ export class ReplayUI {
     }
     const n = p.stopCount;
     const ok = this.want ? '' : '<button type="button" data-coach="ok">ok</button>';
-    const line = as === 'tutorial' ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
+    const count = cmd ? `${n.at} of ${n.of}` : '';
+    // told before in this game: only why it comes now (owner 2026-11-25)
+    const means = p.repeat ? '' : `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>`;
+    const line = as === 'tutorial' && cmd ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
     this.coach.className = `on ${as}`;
     this.coach.innerHTML =
-      `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${n.at} of ${n.of}</span></p>` +
-      `<p><i>In herding</i>${esc(lesson.means)}</p><p><i>Why now</i>${esc(lesson.why)}</p>${line}` +
+      `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${count}</span></p>` +
+      `${means}<p><i>Why now</i>${esc(lesson.why)}</p>${line}` +
       `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button>${ok}</div>`;
     this.placeStop();
-    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name} (${n.at} of ${n.of})`);
+    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${p.repeat ? ', why only' : ''}`);
   }
 
   /** Put the popup where the dog is not, and off the pad (`placePopup`). The game is stopped, so he stays where he is. */
@@ -343,7 +350,7 @@ export class ReplayUI {
   /** The watcher answered the stop: the command is given and the game goes on (or stops at the next, if it lands on this tick too). */
   private carryOn(): void {
     const p = this.playback;
-    if (!p?.pending) return;
+    if (!p?.pending && !p?.moment) return;
     if (this.holding) this.host.hold((this.holding = false)); // first: the command is spoken as it lands
     p.ack();
     this.syncStop();
@@ -356,8 +363,8 @@ export class ReplayUI {
    */
   press(name: string): boolean {
     const p = this.playback;
-    if (!this.stopAt || !p?.pending) return false;
-    if (this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string })[0])) this.carryOn();
+    if (!this.stopAt || !p || (!p.pending && !p.moment)) return false;
+    if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)
       const el = this.coach.querySelector<HTMLElement>(this.want ? '.do' : '[data-coach="ok"]');

@@ -17,11 +17,8 @@ describe('the recorded games', () => {
     for (const r of RECORDINGS) expect(r.title.trim(), r.id).not.toBe('');
   });
 
-  it('has something for every page to play: Pasture and Competition on the upright field, and the landscape field', () => {
-    const has = (mode: string, upright: boolean) => RECORDINGS.some((r) => r.log.mode === mode && r.log.upright === upright);
-    expect(has('pasture', true)).toBe(true);
-    expect(has('competition', true)).toBe(true);
-    expect(RECORDINGS.some((r) => !r.log.upright)).toBe(true);
+  it('has a game for Reddit\'s page to play: Pasture on the upright field (owner 2026-11-25: the one game he recorded, no others)', () => {
+    expect(RECORDINGS.some((r) => r.log.mode === 'pasture' && r.log.upright)).toBe(true);
   });
 
   it.each(RECORDINGS.map((r) => [r.id, r] as const))('%s replays to its score and fingerprint', (_id, r) => {

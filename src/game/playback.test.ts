@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lessonFor, pressesFor, readField } from './coach';
+import { inputKey, lessonFor, momentLesson, pressesFor, readField } from './coach';
 import { Playback } from './playback';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
@@ -246,6 +246,107 @@ describe('a recorded game watched as a demo or a tutorial', () => {
     p.stops = false; // watched as a plain replay from here
     expect(s.waiting).toBe(false);
     s.runTicks(recording.log.ticks + 5);
+    expect(p.state).toBe('exact');
+  });
+});
+
+describe('a moment of a recorded game watched as a demo or a tutorial', () => {
+  /** The demo handler's first `ticks` of a game, as a recording. */
+  function handled(mode: 'standoff' | 'bell', seed: number, ticks: number): Recording {
+    const s = new Session(mode, seed, true);
+    s.setDemo(true);
+    s.runTicks(ticks);
+    if (!s.lastRun) s.finishRun();
+    return recordingOf(s.lastRun!);
+  }
+
+  /** Watch it with stops, answering each: what it stopped at, in order. */
+  function watch(recording: Recording): { p: Playback; stops: { what: string; repeat: boolean; lesson: string }[] } {
+    const s = new Session('pasture', 1, true);
+    const p = new Playback(s, recording, undefined, true);
+    expect(p.start()).toBeNull();
+    p.open();
+    const stops: { what: string; repeat: boolean; lesson: string }[] = [];
+    for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
+      if (p.moment) {
+        expect(s.waiting).toBe(true);
+        expect(p.pending).toBeNull(); // a moment is answered before the command of the next tick is put up
+        const tick = s.runTick;
+        const before = JSON.stringify(s.bodies());
+        s.runTicks(20);
+        expect(s.runTick).toBe(tick);
+        expect(JSON.stringify(s.bodies())).toBe(before);
+        const kind = (s.sim.sheep as { kind: string }[])[p.moment.sheep]!.kind;
+        if (p.moment.kind !== 'bull') expect(kind).toBe(p.moment.of);
+        stops.push({ what: `${p.moment.kind}:${p.moment.of}`, repeat: p.repeat, lesson: momentLesson(s.sim, p.moment).name });
+        p.ack();
+      } else if (p.pending) {
+        stops.push({ what: inputKey(p.pending), repeat: p.repeat, lesson: '' });
+        p.ack();
+      } else s.runTicks(5);
+    }
+    return { p, stops };
+  }
+
+  it('stops once for each kind of special sheep that comes inside the pressure radius, and before each ram stand-off', () => {
+    const recording = handled('standoff', 3, 60 * 60);
+    const { p, stops } = watch(recording);
+    expect(p.state).toBe('exact'); // the stops change nothing of the game
+    expect(p.endedAt).toBe(recording.fingerprint);
+    const whats = stops.map((x) => x.what);
+    expect(whats.filter((w) => w === 'near:ram').length).toBe(1); // a flock of rams: the first one only
+    const offs = stops.filter((x) => x.what === 'confront:ram');
+    expect(offs.length).toBeGreaterThan(1);
+    expect(whats.indexOf('near:ram')).toBeLessThan(whats.indexOf('confront:ram')); // he is met before he is faced
+    expect(offs[0]!.lesson).toBe('Stand-off');
+    expect(offs.map((x) => x.repeat)).toEqual(offs.map((_, i) => i > 0)); // the first is explained in full, the rest say only why
+  });
+
+  it('stops before the bellwether faces the dog', () => {
+    // a dog walked straight on to a flock of bellwethers gets right up to one
+    const s0 = new Session('bell', 3, true);
+    s0.issue('walk_on');
+    s0.runTicks(60 * 40);
+    s0.finishRun();
+    const { p, stops } = watch(recordingOf(s0.lastRun!));
+    expect(p.state).toBe('exact');
+    const whats = stops.map((x) => x.what);
+    expect(whats.filter((w) => w === 'near:bell').length).toBe(1);
+    expect(whats).toContain('confront:bell');
+    expect(stops.find((x) => x.what === 'near:bell')!.lesson).toBe('Bellwether');
+  });
+
+  it('introduces the bull once, when he first turns a sheep aside', () => {
+    // seed 23: a pasture with a bull the demo handler's flock comes up against inside five seconds
+    const s0 = new Session('pasture', 23, true);
+    expect((s0.sim.bulls as unknown[]).length).toBeGreaterThan(0);
+    s0.setDemo(true);
+    s0.runTicks(400);
+    s0.finishRun();
+    const found = recordingOf(s0.lastRun!);
+    const { p, stops } = watch(found);
+    expect(p.state).toBe('exact');
+    expect(stops.filter((x) => x.what === 'bull:bull').map((x) => x.lesson)).toEqual(['Bull']);
+  });
+
+  it('says a command in full the first time and only why after that', () => {
+    const { stops } = watch(handled('bell', 3, 60 * 40));
+    const cmds = stops.filter((x) => !x.what.includes(':'));
+    expect(cmds.length).toBeGreaterThan(3);
+    const seen = new Set<string>();
+    for (const c of cmds) {
+      expect(c.repeat).toBe(seen.has(c.what));
+      seen.add(c.what);
+    }
+    expect(cmds.some((c) => c.repeat)).toBe(true);
+  });
+
+  it('is not stopped at when the game is watched as a replay', () => {
+    const recording = handled('standoff', 3, 60 * 20);
+    const s = new Session('pasture', 1, true);
+    const p = new Playback(s, recording);
+    p.start();
+    s.runTicks(recording.log.ticks);
     expect(p.state).toBe('exact');
   });
 });

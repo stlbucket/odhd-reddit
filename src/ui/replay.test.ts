@@ -36,11 +36,11 @@ describe('replay mode', () => {
     expect(ids(false, ['competition'])).toEqual([]);
   });
 
-  it('has shipped recordings for Reddit and for the website, named with the game and the length', () => {
+  it('has a shipped recording for the upright page, named with the game and the length, and lists none where there is none', () => {
     const reddit = playable(RECORDINGS, true, ['pasture', 'competition']);
-    expect(new Set(reddit.map((r) => r.log.mode))).toEqual(new Set(['pasture', 'competition']));
-    expect(playable(RECORDINGS, false, DEFAULT_HOST.modes).length).toBeGreaterThan(0);
-    expect(optionLabel(reddit[0]!)).toMatch(/ · (Pasture|Competition).* · \d+:\d\d$/i);
+    expect(reddit.map((r) => r.log.mode)).toEqual(['pasture']);
+    expect(playable(RECORDINGS, false, DEFAULT_HOST.modes)).toEqual([]); // (the landscape page: its dropdown says so)
+    expect(optionLabel(reddit[0]!)).toBe('Trial Champion run · Pasture · 0:33');
   });
 
   it('says on the button when the last game cannot be captured', () => {

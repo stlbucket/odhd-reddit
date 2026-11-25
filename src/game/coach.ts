@@ -23,6 +23,18 @@ export interface Lesson {
   keys: string;
 }
 
+/**
+ * A stop of a demo or a tutorial that is not at a command (playback.ts `moment`): a special sheep of a kind not met
+ * yet has come inside the dog's pressure radius (`near`), or a ram's or a bellwether's confrontation with the dog is
+ * about to play (`confront`), or a bull is turning a sheep aside for the first time (`bull`: `sheep` is that sheep,
+ * `of` is `bull`). `sheep`: its index in the sim; `of`: its kind (`ram`, `bell`, `golden`…).
+ */
+export interface Moment {
+  kind: 'near' | 'confront' | 'bull';
+  sheep: number;
+  of: string;
+}
+
 /** What the reasons are read from (`readField`). */
 export interface Reading {
   /** Sheep still to be worked. */
@@ -252,4 +264,71 @@ export function pressesFor(input: RunInput, dog: { command: string }): string[] 
   if (verb === 'steady') list.push('easy'); // steady stands where easy was; the arcade pad has only easy (⇧↑ gives steady off it)
   if (!list.includes(verb)) list.push(verb);
   return list;
+}
+
+const KIND_NAMES: Record<string, string> = { golden: 'Golden ewe', lamb: 'Lamb', ram: 'Ram', black: 'Black sheep', bell: 'Bellwether', yearling: 'Yearling' };
+
+/** "3 times an ordinary sheep", from the sim's own worth of the kind. */
+const worth = (n: unknown) => `${String(n)} times an ordinary sheep`;
+
+/**
+ * The lesson of a moment (`Moment`): `means` is what the sheep, or the confrontation, is; `why` is what it asks of
+ * the handler now. Read from the sim's own values, as a command's is. No key: nothing is pressed.
+ */
+export function momentLesson(sim: FlockSim, m: Moment): Lesson {
+  const p = sim.p;
+  const name = KIND_NAMES[m.of] ?? m.of;
+  let means = 'A special sheep: she does not behave as the ewes round her do.';
+  let now = 'She has come inside the dog\'s pressure.';
+  if (m.kind === 'bull') {
+    return {
+      name: 'Bull',
+      means: 'A bull wanders the pasture on his own: he grazes, then ambles to a new spot. Nothing moves him, not the dog and not the sheep. To the flock he is a rock that walks: sheep steer wide round him, and the dog cannot work sheep that are on the far side of him.',
+      why: `He is in the flock's way: the sheep nearest him are turning aside to give him room, and a flock that meets him square splits round him. The line to ${readField(sim).what} is taken to one side of him, or the dog holds them until he has moved on.`,
+      keys: '',
+    };
+  }
+  if (m.kind === 'confront') {
+    if (m.of === 'ram') {
+      return {
+        name: 'Stand-off',
+        means: 'A ram that will not give way turns and faces the dog. The dog creeps in on him, crouched, and a marker sweeps a bar from feint to nip and back. Heel nip, pressed with the marker on the green at the nip end, bites his heel and sends him off. Pressed in the stomp band below it, the ram rears and stamps at the dog, points are lost and it starts again. Lower still, or no press at all, is a feint: he trots off un-nipped, for a smaller loss.',
+        why: 'The dog pressed this ram from close in and he stood his ground. He is settled before the flock is moved on. The stomp band widens as the dog creeps nearer, so the press gets harder the longer it is left.',
+        keys: '',
+      };
+    }
+    return {
+      name: `${name}: face to face`,
+      means: 'The bellwether does not run from a dog this close: she stops and faces him. He holds her with his eye for a moment, and nothing is pressed. Then she gives way, and she will not face him again until he has been away from her.',
+      why: 'The dog has come right up to her. Watch which way she goes when she gives way: the sheep near her go with her.',
+      keys: '',
+    };
+  }
+  switch (m.of) {
+    case 'golden':
+      means = `A golden ewe is worth ${worth(p.goldenMult)} in the pen. She can also be worked alone: while she is inside the gold ring round the dog, Take This sends him in on her, and her game, the turn, starts.`;
+      now = 'She has come inside the dog\'s pressure, so she moves off him as the others do. Watch for the gold ring round the dog: inside it she can be taken.';
+      break;
+    case 'lamb':
+      means = `A lamb keeps to its mother. It is worth ${worth(p.lambMult)} if it goes into the pen right behind her.`;
+      now = 'The dog\'s pressure has reached it. Move the mother and the lamb comes with her; part them and it pulls back towards her.';
+      break;
+    case 'ram':
+      means = `A ram feels less of the dog than the ewes do, and he is slower. Pressed from close up he stops, turns and faces the dog: a stand-off. He is worth ${worth(p.ramMult)} in the pen.`;
+      now = 'He is inside the dog\'s pressure now. A dog that keeps coming straight at him makes him stand; a dog that stays wide, or lies down and waits, lets him give way.';
+      break;
+    case 'black':
+      means = `A black sheep feels the dog more than the others and startles sooner, and when she panics the sheep near her are spooked too. She is worth ${worth(p.blackMult)} in the pen.`;
+      now = 'She is inside the dog\'s pressure. She is worked gently and from further off, so that she does not set the others running.';
+      break;
+    case 'bell':
+      means = `The bellwether leads: the sheep near her follow where she goes. She is worth ${worth(p.bellMult)} if she is the first sheep through the pen gate.`;
+      now = 'She is inside the dog\'s pressure, so she can be steered: move her and the sheep round her come too. If the dog gets right up to her she stops and faces him.';
+      break;
+    case 'yearling':
+      means = `A yearling is young and skittish: she runs from the dog from much further off than the others. She is worth ${worth(p.yearlingMult)} only if she is penned calm.`;
+      now = 'The dog is nearer to her than she likes. She is worked slowly and from a distance: rushed into the pen she is worth no more than any other sheep.';
+      break;
+  }
+  return { name, means, why: now, keys: '' };
 }
