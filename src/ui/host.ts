@@ -1,4 +1,5 @@
 import { isMode, MODES, type Mode } from '../game/modes';
+import type { SpikeRun, SpikeVerdict } from '../game/spike';
 import { isPad, type PadId } from './controls';
 
 /**
@@ -9,8 +10,8 @@ import { isPad, type PadId } from './controls';
  * game (Reddit: reddit/app/src/host/) loads a script ahead of the game's own that sets `window.__sheepHost` to the
  * entries it changes, and `resolveHost` lays those over the default.
  *
- * Today the host holds values only. Every call the game will make to a server goes here too, as a function whose
- * default does nothing: the step that first needs one adds it (M1 onward). `layer` already carries functions.
+ * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
+ * first needs one adds it (M1 onward). The one there is today, `spikeRunEnded`, is Spike B's and goes with it.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -23,13 +24,21 @@ export interface Host {
   fullscreen: boolean;
   /** The start menu offers the home-screen install. */
   install: boolean;
+  /**
+   * THROWAWAY (plan, Spike B; M5 replaces it): a run just ended, and this is its log with the fingerprints of the live
+   * game (src/ui/spike-replay.ts). The website does nothing with it. Reddit posts it to its server, which replays it,
+   * and shows the answer on the page. `replayHere` replays the log on this device and compares it with the game that
+   * was played (null: the log is one that does not replay): it takes as long as a server's replay, so it is for asking
+   * only when the server's answer was a mismatch.
+   */
+  spikeRunEnded: (run: SpikeRun, replayHere: () => SpikeVerdict | null) => void;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
 export type HostOverride = Partial<Host>;
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, spikeRunEnded: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -64,6 +73,7 @@ const HOST_CHECKS: Checks<Host> = {
   pad: (v) => v === null || isPad(v),
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
+  spikeRunEnded: (v) => typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */

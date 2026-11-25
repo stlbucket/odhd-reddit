@@ -37,7 +37,7 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Daily course | `dailySeed()` in `src/ui/format.ts` still reads the device's date, and the daily mode has had no button since 20 Nov |
 | Score on the upright page | The score block, banners, stress bar, command flash, demo and controls buttons are all hidden on Reddit. A player there sees no score and no end card |
 | Splash | A placeholder: an emoji, the name, Play, a diagnostics link |
-| Float determinism (Spike B) | Not run. An iPhone runs JavaScriptCore, the server runs V8; the sim uses `Math.sin`, `atan2`, `hypot` |
+| Float determinism (Spike B) | Not run on the phone. Built (issue #44): on Reddit the game sends each finished run through the host (`spikeRunEnded`) to `POST /api/spike/replay`, and a box on the page says whether the server's replay matches the phone's own game: score, final fingerprint, a checkpoint every second, and which maths functions the two engines round differently. The steps and the table are in [spike-b-playtest.md](spike-b-playtest.md). At the desk (no phone, no Reddit server) Chrome and JavaScriptCore on the Mac already round `sin`, `cos`, `atan2` and `log` differently from Node, and a 1,378-tick Competition run in a Linux Chrome did not replay to the same positions in Node (`docs/decisions.md` 2026-11-24): expect a mismatch |
 | Pasture cost (Spike D) | Not measured: frame time on a phone and replay time on the server by flock size |
 | Other devices | Android app, mobile web and desktop Reddit are untested. Sound inside the Reddit app is unconfirmed |
 | Submission pieces | No `README.md` in `reddit/app`, no public demo subreddit (the dev one is private), no Journeys package, Devpost registration not recorded here |
@@ -300,7 +300,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S3 flair → S
 
 ## 13. Next three things
 
-- Record a run: add the recorder to `Session`, play Competition on the phone in the playtest post, send the log to a throwaway endpoint, replay it in the server and log both scores. This answers Spike B and proves M3 and M4 in one go.
+- Owner: run Spike B on the phone. The recorder (M3), the server's replay (M4) and the sender are built: follow [spike-b-playtest.md](spike-b-playtest.md) (three Competition runs and one Pasture on the iPhone in the playtest post, one in desktop Chrome), fill in its table, and record the answer here (sections 2 and 7) and in `docs/decisions.md`. The desk measurement says to expect a mismatch, so the step after it is likely the choice between bounds for every run (layer 3) and deterministic replacements for `sin`, `cos`, `atan2`, `hypot`, `pow` and `log`.
 - Time a Pasture replay in Node at 30, 50 and 80 sheep on the upright field, and watch the frame rate on the phone at the same sizes (Spike D).
 - Owner: register on Devpost and create the public demo subreddit.
 

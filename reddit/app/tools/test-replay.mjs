@@ -7,6 +7,9 @@
 //   1. the server bundle holds nothing from the browser, and its size is printed
 //   2. both runs of src/game/runlog.fixture.json replay to their claimed scores and their fingerprints
 //   3. what the route refuses is refused: another simVersion, fresh: false, tuned: true, too many ticks, not a log
+//   4. Spike B (throwaway, issue #44): a run played live, watched as the page watches it, goes through Reddit's host
+//      function (src/host/spike-replay.ts) to the route and comes back a match; with one input altered, or a wrong
+//      fingerprint, a mismatch; and the route's log line says all of it
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -151,6 +154,145 @@ assert.equal(
   200,
   'a log at the limit is replayed'
 );
-console.info = info;
 console.log(`refused: ${refusals.map(([reason]) => reason).join(', ')}`);
+
+// 4. Spike B: the game's side (its own bundle: another copy of the sim, as the phone has) through the host's sender.
+const gameOut = resolve(app, 'dist/test-game');
+await build({
+  root: app,
+  configFile: false,
+  logLevel: 'warn',
+  ssr: { noExternal: true },
+  build: {
+    ssr: true,
+    outDir: gameOut,
+    emptyOutDir: true,
+    minify: false,
+    rollupOptions: {
+      input: {
+        host: resolve(app, 'src/host/spike-replay.ts'),
+        watcher: resolve(app, '../../src/ui/spike-replay.ts'),
+        session: resolve(app, '../../src/game/session.ts'),
+      },
+      output: {
+        format: 'cjs',
+        entryFileNames: '[name].cjs',
+        chunkFileNames: '[name]-[hash].cjs',
+      },
+    },
+  },
+});
+const load = (name) =>
+  createRequire(import.meta.url)(resolve(gameOut, `${name}.cjs`));
+const { sendRun, readout, SPIKE_URL } = load('host');
+const { SpikeReplay } = load('watcher');
+const { Session } = load('session');
+
+const lines = [];
+console.info = (line) => lines.push(String(line));
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) test';
+// what the page's fetch does, landing on the route as Reddit's server mounts it (/api/spike)
+const fetcher = async (url, init) => {
+  assert.equal(url, '/api/spike/replay');
+  assert.equal(url, SPIKE_URL);
+  return spike.fetch(
+    new Request(`http://localhost${url.replace('/api/spike', '')}`, {
+      ...init,
+      headers: { ...init.headers, 'user-agent': UA },
+    })
+  );
+};
+
+// the demo handler plays Competition to its end on the upright field, in frames of 0 to 3 ticks
+const session = new Session('competition', 7, true);
+const ended = [];
+let replayHere;
+const watcher = new SpikeReplay(session, (run, here) => {
+  ended.push(run);
+  replayHere = here;
+});
+session.setDemo(true);
+for (let f = 0; f < 40_000 && !ended.length; f++) {
+  session.runTicks([1, 0, 2, 1, 3, 0, 1][f % 7]);
+  watcher.frame();
+}
+assert.equal(ended.length, 1, 'the run did not end');
+const run = ended[0];
+assert.equal(run.skipped, null);
+assert.ok(run.log.claimed.finished);
+assert.ok(run.checkpoints.length > 30, 'no checkpoints were taken');
+
+lines.length = 0;
+const match = await sendRun(run, fetcher);
+assert.equal(match.kind, 'replayed', JSON.stringify(match));
+assert.equal(match.answer.same, true, JSON.stringify(match.answer));
+assert.equal(match.answer.matches, true);
+assert.equal(match.answer.fingerprintMatches, true);
+assert.equal(match.answer.fingerprint, run.fingerprint);
+assert.deepEqual(match.answer.checkpoints, {
+  sent: run.checkpoints.length,
+  same: run.checkpoints.length,
+  lastSame: run.checkpoints.at(-1)[0],
+  firstDiff: null,
+});
+assert.deepEqual(match.answer.mathsDiffer, []);
+assert.equal(readout(run, match).lines[0], 'Spike B: MATCH');
+assert.equal(replayHere().same, true, 'the game does not replay its own run');
+const line = lines.find((l) => l.startsWith('[replay] competition seed 7 '));
+assert.ok(line, `no [replay] line: ${lines.join(' / ')}`);
+for (const part of [
+  `ticks ${run.log.ticks} inputs ${run.log.inputs.length}`,
+  `claimed ${run.log.claimed.score}, replayed ${run.log.claimed.score}, match`,
+  `fingerprint claimed ${run.fingerprint}, replayed ${run.fingerprint}, match`,
+  `checkpoints ${run.checkpoints.length} of ${run.checkpoints.length} same`,
+  'SAME',
+  'maths alike',
+  ' ms; ',
+  `ua "${UA}"`,
+]) {
+  assert.ok(line.includes(part), `the log line lacks "${part}": ${line}`);
+}
+
+// one input altered: the scores may or may not move, the fingerprint must
+const at = run.log.inputs.findIndex((i) => i[0] > 300 && i[1] === 'cmd');
+const altered = structuredClone(run);
+altered.log.inputs[at] = [
+  altered.log.inputs[at][0],
+  'cmd',
+  altered.log.inputs[at][2] === 'lie_down' ? 'walk_on' : 'lie_down',
+];
+lines.length = 0;
+const differs = await sendRun(altered, fetcher);
+assert.equal(differs.kind, 'replayed');
+assert.equal(differs.answer.same, false, 'an altered input went unnoticed');
+assert.equal(differs.answer.fingerprintMatches, false);
+assert.ok(differs.answer.checkpoints.firstDiff > altered.log.inputs[at][0]);
+assert.equal(readout(altered, differs).lines[0], 'Spike B: MISMATCH');
+assert.ok(lines.some((l) => l.includes('MISMATCH') && l.includes('DIFFERENT')));
+
+// a wrong fingerprint on an honest log: the score matches, the verdict is still a mismatch
+const wrong = await sendRun({ ...run, fingerprint: 'deadbeef' }, fetcher);
+assert.equal(wrong.answer.matches, true);
+assert.equal(wrong.answer.fingerprintMatches, false);
+assert.equal(wrong.answer.same, false);
+assert.equal(readout(run, wrong).lines[0], 'Spike B: MISMATCH');
+
+// a run the game marks as not to be sent is not posted; one the server refuses says why
+let calls = 0;
+const counting = (url, init) => (calls++, fetcher(url, init));
+assert.deepEqual(await sendRun({ ...run, skipped: 'not-fresh' }, counting), {
+  kind: 'skipped',
+  why: 'not-fresh',
+});
+assert.equal(calls, 0);
+const refusedRun = await sendRun(
+  { ...run, log: { ...run.log, simVersion: run.log.simVersion + 1 } },
+  counting
+);
+assert.equal(refusedRun.kind, 'refused');
+assert.equal(refusedRun.reason, 'version');
+console.info = info;
+console.log(
+  `spike B: a live ${run.log.mode} run of ${run.log.ticks} ticks sent through the host: match (score ${match.answer.replayed.score}, fingerprint ${match.answer.fingerprint}, ${run.checkpoints.length} checkpoints, ${match.answer.ms} ms); altered input: mismatch, parted by tick ${differs.answer.checkpoints.firstDiff} (altered at ${altered.log.inputs[at][0]}); wrong fingerprint: mismatch`
+);
 console.log('replay check passed');

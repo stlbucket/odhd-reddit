@@ -18,6 +18,7 @@ import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
+import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
 import { FRIENDS } from '../game/sim/friends';
 import { friendPos, handlerPos } from '../game/view/actors';
@@ -75,6 +76,8 @@ export class App {
   private readonly sheepCard: SheepCard;
   /** What the gate friends and One Dude say to each other (talk.ts). */
   private readonly talk: TalkUI;
+  /** THROWAWAY (plan, Spike B): hands the host each run's log as it ends. */
+  private readonly spike: SpikeReplay;
 
   constructor(
     private readonly doc: Document,
@@ -86,6 +89,7 @@ export class App {
   ) {
     const session = game.session;
     this.s = session;
+    this.spike = new SpikeReplay(session, (run, replayHere) => host.spikeRunEnded(run, replayHere));
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
@@ -873,6 +877,7 @@ export class App {
 
   /** Once per rendered frame: pad highlight, nip button, HUD, stress bar, score, demo line. */
   frame(delta: number): void {
+    this.spike.frame(); // first: before anything this frame can give the dog a command
     const s = this.s;
     const sim = s.sim;
     const doc = this.doc;

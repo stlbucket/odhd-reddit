@@ -134,6 +134,11 @@ export class Session {
     return this.loop.tick;
   }
 
+  /** Ticks played since the run began (`runLog().ticks`). */
+  get runTick(): number {
+    return this.loop.tick - this.runStart;
+  }
+
   /** Every command given (pad, keys, demo): the pad flashes its name from here. */
   onCommand(fn: CommandListener): void {
     this.commandListeners.push(fn);
