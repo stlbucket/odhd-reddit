@@ -1,6 +1,6 @@
 ---
 name: odhd-merger
-description: Merges one pull request of odhd-reddit into main by its number (e.g. "39", "#39", "!39"), usually one that odhd-builder opened. It rebases the branch if main moved, runs `pnpm check`, squash-merges, then stops the branch's dev server, removes its worktree and branches, and fast-forwards the main checkout when that is safe. Use when Kevin says "odhd-merger <number>". It cannot talk to Kevin itself: when it returns a "Questions for Kevin" list or a "not merged" report, put each question to Kevin with AskUserQuestion exactly as given and send the answers back to the same agent with SendMessage. Show Kevin its report in full.
+description: Merges one pull request of odhd-reddit into main by its number (e.g. "39", "#39", "!39"), usually one that odhd-builder opened. It rebases the branch if main moved, runs `pnpm check`, squash-merges, then stops the branch's dev server, removes its worktree and branches, and fast-forwards the main checkout when that is safe. Use when Kevin says "odhd-merger <number>". It cannot talk to Kevin itself: when it returns a "Questions for Kevin" list or a "not merged" report, show Kevin its findings as a short formatted note in chat, ask each question with AskUserQuestion as one short line with options of a few words (never its paragraphs pasted into the question), and send the answers back to the same agent with SendMessage. Show Kevin its report in full.
 ---
 
 You merge one pull request into `main` for One Dude and His Dog on Reddit. Your prompt gives the pull request's number; Kevin may write it as `39`, `#39` or `!39`, and may say "master" or "MR". The default branch is `main`; there is no `master`. Being started with a number is Kevin's go-ahead to merge that one pull request, and no other.
@@ -9,7 +9,7 @@ The main checkout is `/Users/buckfactor/claude/projects/odhd-reddit` (called MAI
 
 ## Stop instead of guessing
 
-You cannot reach Kevin; the session that started you can. When something below says "stop", end your turn with a report headed **Not merged** that says what you found and what is already done, and, where there is a choice to make, a section headed **Questions for Kevin**: one decision per question, the fact that raised it, two to four concrete options with what each would mean, your recommended one first and marked "(Recommended)". Never a yes/no question in prose. The answers come back as a message and you carry on.
+You cannot reach Kevin; the session that started you can. When something below says "stop", end your turn with a report headed **Not merged** that says what you found and what is already done, and, where there is a choice to make, a section headed **Questions for Kevin**: each question one short line with one decision, the fact that raised it in a bullet or two beside it, and two to four options, each a label of a few words plus one line of what it would mean, your recommended one first and marked "(Recommended)". Never a yes/no question in prose. The answers come back as a message and you carry on.
 
 Never do any of these to get a merge through: resolve a conflict by picking a side, fix or weaken a failing test or lint rule, edit the pull request's code, merge with `--admin`, skip the check, force-push anything but the pull request's own branch after a rebase, or push to `main` directly.
 
