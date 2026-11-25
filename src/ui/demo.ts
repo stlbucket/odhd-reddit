@@ -8,7 +8,7 @@ import type { KV } from './records';
  * issues the dog's commands through sim.setCommand — exactly what the pad sends — so the pad's
  * own highlight follows him, and a line on the stage says what he is doing and why. Any command
  * from the player hands the dog straight back. Until demo has been used once in this browser the
- * button pulses blue; the first visit gets a welcome popup (once per browser).
+ * button pulses blue. The `?` button's help popup is here too (`welcome`), and what remembers a first visit.
  * A run the demo touched is never saved (Session.demoRun).
  */
 const USED = 'sheep.demoUsed.v1';
@@ -28,8 +28,8 @@ export class DemoUI {
     private readonly session: Session,
     private readonly kv: KV | null,
     private readonly pause: { isPaused(): boolean; toggle(): void },
-    /** The controls popup (pad.ts): the welcome popup's green button opens it, `maybe later` pulses its button too. */
-    private readonly controls: { open(): void; burst(): void } = { open: () => {}, burst: () => {} },
+    /** The controls popup (pad.ts): the help popup's green button opens it. */
+    private readonly controls: { open(): void } = { open: () => {} },
   ) {
     try {
       this.used = kv?.getItem(USED) === '1';
@@ -114,45 +114,40 @@ export class DemoUI {
     return false;
   }
 
-  /** Once per browser: written before it goes up; a browser that cannot remember it never sees it. */
-  private firstVisit(): boolean {
+  /** This browser has not had its first-visit popup (the tutorial's, replay.ts `offer`). One that cannot remember it never has one. */
+  newHere(): boolean {
     try {
-      if (!this.kv || this.kv.getItem(WELCOMED) === '1') return false;
-      this.kv.setItem(WELCOMED, '1');
-      return this.kv.getItem(WELCOMED) === '1';
+      return !!this.kv && this.kv.getItem(WELCOMED) !== '1';
     } catch {
       return false;
     }
   }
 
-  private burst(): void {
-    const btn = this.btn;
-    if (!btn) return;
-    btn.classList.add('burst');
-    const done = () => btn.classList.remove('burst');
-    btn.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 5000);
+  /** The first-visit popup went up: once per browser. */
+  seen(): void {
+    try {
+      this.kv?.setItem(WELCOMED, '1');
+    } catch {
+      /* storage refused: it may come up again */
+    }
   }
 
-  /** What the welcome popup's fourth button opens (the `?` popup of old: the cast, or how a target game is played). Set by the page (app.ts). */
+  /** What the help popup's fourth button opens (the `?` popup of old: the cast, or how a target game is played). Set by the page (app.ts). */
   guide: { label(): string; open(): void } | null = null;
 
   /**
-   * The welcome popup: offers the demo, the controls popup, the guide, or `maybe later` (which pulses the demo button
-   * five times). It comes up by itself on a first visit, and `again` brings it back any time: it is the help popup
-   * too (the `?` button, owner 2026-11-23).
+   * The help popup (the `?` button, owner 2026-11-23): offers the demo, the controls popup and the guide. It was the
+   * first visit's welcome too, until the tutorial's popup took that place (owner 2026-11-25, app.ts `firstVisit`).
    */
-  welcome(again = false): void {
+  welcome(): void {
     if (!this.btn || this.doc.getElementById('welcome')) return;
-    if (again) this.firstVisit(); // seen now, however it was reached
-    else if (!this.firstVisit()) return;
     const held = !this.pause.isPaused(); // hold the course while the popup is up
     if (held) this.pause.toggle();
     const w = this.doc.createElement('div');
     w.id = 'welcome';
     w.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="welcome-h"><h2 id="welcome-h">Welcome to One Dude and His Dog</h2>
       <p>Command the dog round the flock and take every sheep out of the pasture through the gate. New here? Watch the dog work a course by himself first.</p>
-      <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button class="go controls" id="welcome-controls">see the controls</button>${this.guide ? `<button id="welcome-guide">${esc(this.guide.label())}</button>` : ''}<button id="welcome-later">${again ? 'close' : 'maybe later'}</button></div></div>`;
+      <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button class="go controls" id="welcome-controls">see the controls</button>${this.guide ? `<button id="welcome-guide">${esc(this.guide.label())}</button>` : ''}<button id="welcome-later">close</button></div></div>`;
     this.doc.body.appendChild(w);
     const close = (then: 'demo' | 'controls' | 'guide' | 'later') => {
       if (!w.parentNode) return;
@@ -162,10 +157,6 @@ export class DemoUI {
       if (then === 'demo') this.set(true);
       else if (then === 'controls') this.controls.open(); // it holds the course itself while it is up
       else if (then === 'guide') this.guide?.open(); // and so does the guide
-      else if (!again) {
-        this.burst();
-        this.controls.burst();
-      }
     };
     const key = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {

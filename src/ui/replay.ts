@@ -13,9 +13,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * REPLAY MODE (issue #46): capture the game just played, and watch recorded games.
  *
  * A switch in the diagnostics popup (the start menu's `diagnostics` button), off by default and kept with the other
- * settings. Off, nothing of this shows, and neither this module nor the recordings are loaded: the page imports it
- * the first time the switch is on (app.ts `syncReplay`), so it is a chunk of its own with the recordings in it, and
- * the main script does not carry them. On, the page gets a bar with two buttons:
+ * settings. The page imports this module once it is up (app.ts `loadReplay`), so it is a chunk of its own with the
+ * recordings in it, and the main script does not carry them. On, the page gets a bar with two buttons:
  *   tutorial | demo | replay  one button, named for how a recorded game is watched now (at first: tutorial). It opens a
  *                    popup with that choice as three radios, a dropdown of the recordings this page can play (its
  *                    field, upright or not, and the host's games) and `play`, which starts the chosen one on a new
@@ -43,7 +42,9 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *
  * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
  * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
- * a finished run to capture. It is a setting of the page, the same wherever the game runs,
+ * a finished run to capture. With the switch off (every player, owner 2026-11-25) the bar is there all the same
+ * wherever the page has a recorded game to play, with the one button and no capture, and its popup has `replay`
+ * disabled; on a first visit that popup comes up by itself (`offer`). It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
  */
 export interface ReplayHost {
@@ -112,6 +113,9 @@ export function playable(list: readonly ListedRecording[], upright: boolean, mod
 
 export const optionLabel = (r: ListedRecording): string => `${r.title} · ${MODE_INFO[r.log.mode].title} · ${lengthOf(r.log.ticks)}`;
 
+/** The game the first visit's popup offers: the first one listed of the game just started, or none. */
+export const firstGame = (shown: readonly ListedRecording[], mode: Mode): ListedRecording | null => shown.find((r) => r.log.mode === mode) ?? null;
+
 /** What the capture button says for the last finished run (`why`: `whyNotRecorded`). */
 export function captureLabel(hasRun: boolean, why: string | null): string {
   return !hasRun ? 'capture last game' : why ? 'cannot capture' : 'capture last game';
@@ -160,6 +164,9 @@ export class ReplayUI {
   private note = '';
   private noteUntil = 0;
   private label = '';
+  private on = false;
+  /** The popup is up as a first visit's (`offer`): what to do when it closes. */
+  private offered: (() => void) | null = null;
 
   constructor(
     private readonly doc: Document,
@@ -263,18 +270,52 @@ export class ReplayUI {
   private syncWatch(): void {
     const watch = this.host.watch();
     this.chooseBtn.textContent = chooseLabel(watch);
-    this.chooseBtn.title = `recorded games: pick one and watch it as a ${watch} (or as a ${WATCHES.filter((w) => w !== watch).join(' or a ')})`;
+    this.chooseBtn.title = `recorded games: pick one and watch it as a ${watch} (or as a ${this.watches().filter((w) => w !== watch).join(' or a ')})`;
     for (const r of this.pop.querySelectorAll<HTMLInputElement>('input[name="replay-watch"]')) r.checked = r.value === watch;
   }
 
   /** Show or hide the popup of recorded games. */
   private openPop(on: boolean): void {
     if (on) {
+      const plain = !this.host.on() || !!this.offered; // no replay to be had
+      if (plain && this.host.watch() === 'replay') this.host.setWatch('tutorial');
+      this.replayRadio().disabled = plain;
       this.syncWatch();
       this.fill();
     }
     this.pop.hidden = !on;
+    if (!on && this.offered) {
+      const closed = this.offered;
+      this.offered = null;
+      closed();
+    }
     if (on) this.pop.querySelector<HTMLInputElement>('input[name="replay-watch"]:checked')?.focus();
+  }
+
+  /** How a recorded game can be watched on this page now: `replay` only with replay mode on. */
+  private watches(): readonly Watch[] {
+    return this.host.on() ? WATCHES : WATCHES.filter((w) => w !== 'replay');
+  }
+
+  private replayRadio(): HTMLInputElement {
+    return this.pop.querySelector<HTMLInputElement>('input[name="replay-watch"][value="replay"]')!;
+  }
+
+  /**
+   * A first visit (owner 2026-11-25, app.ts `firstVisit`): this popup comes up by itself, where the welcome popup did,
+   * with a game of `mode` chosen and `replay` not to be had: a new player is here to be shown, not to watch. False,
+   * and nothing is shown, when the page has no recorded game of `mode`. `closed`: the popup went, by `play` or not.
+   */
+  offer(mode: Mode, closed: () => void): boolean {
+    if (!this.pop.hidden) return false;
+    this.fill();
+    const game = firstGame(this.shown, mode);
+    if (!game) return false;
+    this.offered = closed;
+    this.openPop(true);
+    this.pick.value = game.id;
+    console.info(`[replay] first visit: offered ${game.id}`);
+    return true;
   }
 
   private fill(): void {
@@ -485,7 +526,13 @@ export class ReplayUI {
 
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
-    if (!this.host.on()) return;
+    const hide = !this.host.on() && this.shown.length === 0; // nothing for a player to pick
+    if (this.bar.hidden !== hide) this.bar.hidden = hide;
+    if (this.on !== this.host.on()) {
+      this.on = this.host.on();
+      this.syncWatch(); // (the button's title)
+    }
+    if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
     const label = captureLabel(!!s.lastRun, why);

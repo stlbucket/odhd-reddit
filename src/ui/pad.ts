@@ -16,8 +16,8 @@ const USED = 'sheep.controlsUsed.v1';
  *    four command buttons, two by two, just off the left of the grid with its bottom on the grid's, flashing
  *    orange (owner 2026-11-20, the size and place 2026-11-21), on both pads
  *  5 the shepherd pad's pressure row: easy gives way to steady, then to circles (controls.ts `pressureOf`)
- *  6 until the controls popup has been opened once in this browser the `controls` button pulses green,
- *    and `maybe later` on the welcome popup pulses it five times: the demo button's rules (demo.ts), in green
+ *  6 until the controls popup has been opened once in this browser the `controls` button pulses green: the demo
+ *    button's rule (demo.ts), in green
  *  7 the shedding toggle (owner 2026-11-21): on the inner side of that'll do's row, shepherd pad only and never on the
  *    assault. Take these, take those and get in are only offered while it is on (`shedding`). Off at the start of a visit.
  * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
@@ -191,16 +191,6 @@ export class PadUI {
 
   get controlsOpen(): boolean {
     return !!this.pop;
-  }
-
-  /** Five quick green pulses on the `controls` button (the welcome popup's `maybe later`). */
-  burstControls(): void {
-    const btn = this.controlsBtn;
-    if (!btn) return;
-    btn.classList.add('burst');
-    const done = () => btn.classList.remove('burst');
-    btn.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 5500);
   }
 
   /** The popup: pick a pad; every control with its keys, its description and a live animation. */
