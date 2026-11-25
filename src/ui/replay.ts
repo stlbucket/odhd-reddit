@@ -16,7 +16,7 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * settings. Off, nothing of this shows, and neither this module nor the recordings are loaded: the page imports it
  * the first time the switch is on (app.ts `syncReplay`), so it is a chunk of its own with the recordings in it, and
  * the main script does not carry them. On, the page gets a bar with two buttons:
- *   demo | tutorial | replay  one button, named for how a recorded game is watched now (at first: demo). It opens a
+ *   tutorial | demo | replay  one button, named for how a recorded game is watched now (at first: tutorial). It opens a
  *                    popup with that choice as three radios, a dropdown of the recordings this page can play (its
  *                    field, upright or not, and the host's games) and `play`, which starts the chosen one on a new
  *                    sim, at any time. Changing the radio renames the button, and changes how a game already playing
@@ -31,7 +31,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    waits for that press (or its key); a command the pad on the page has no button for gets `ok`.
  *                    Both open with a popup that says what the game is for (coach.ts `goalOf`) and how it will be
  *                    watched; the game is already run to two seconds before its first command (playback.ts
- *                    `LEAD_TICKS`), so after `ok` that command comes at once. Both also stop, with `ok`, the first time a special sheep of each kind comes inside the dog's
+ *                    `LEAD_TICKS`), so after `ok` that command comes at once. A tutorial has no other popups than
+ *                    these. A demo also stops, with `ok`, the first time a special sheep of each kind comes inside the dog's
  *                    pressure radius, the first time a bull turns a sheep aside, and before each confrontation with a ram or the bellwether (playback.ts
  *                    `moment`). A command's first time in a game is told in two steps: what it means in herding, and
  *                    after `ok` why it is given now (in a tutorial the button is lit, and waited for, on the second).
@@ -40,8 +41,9 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
  *
- * The bar sits beside the demo button on the landscape page, and on the upright page in a row of its own between the
- * pasture and the command pad, where it covers neither. It is a setting of the page, the same wherever the game runs,
+ * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
+ * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
+ * a finished run to capture. It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
  */
 export interface ReplayHost {
@@ -195,7 +197,10 @@ export class ReplayUI {
       const el = ev.target as HTMLInputElement;
       if (el.name !== 'replay-watch' || !isWatch(el.value)) return;
       host.setWatch(el.value);
-      if (this.playback) this.playback.stops = el.value !== 'replay';
+      if (this.playback) {
+        this.playback.moments = el.value === 'demo';
+        this.playback.stops = el.value !== 'replay';
+      }
       this.syncWatch();
       this.syncStop();
     });
@@ -249,7 +254,7 @@ export class ReplayUI {
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;
-    if (upright) doc.getElementById('app')?.insertBefore(this.bar, doc.getElementById('side'));
+    if (upright) doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
     else doc.querySelector('#center-stack .aux')?.after(this.bar);
     this.fill();
   }
@@ -286,6 +291,7 @@ export class ReplayUI {
     if (!r) return;
     this.openPop(false);
     const p = new Playback(this.host.session, r, () => this.changed(), this.host.watch() !== 'replay');
+    p.moments = this.host.watch() === 'demo';
     const no = this.host.play(() => p.start());
     if (no) {
       this.say(`not played: ${no}`);

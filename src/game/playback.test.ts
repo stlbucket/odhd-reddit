@@ -289,9 +289,10 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
   }
 
   /** Watch it with stops, answering each: what it stopped at, in order. */
-  function watch(recording: Recording): { p: Playback; stops: { what: string; repeat: boolean; lesson: string }[] } {
+  function watch(recording: Recording, moments = true): { p: Playback; stops: { what: string; repeat: boolean; lesson: string }[] } {
     const s = new Session('pasture', 1, true);
     const p = new Playback(s, recording, undefined, true);
+    p.moments = moments;
     expect(p.start()).toBeNull();
     p.open();
     const stops: { what: string; repeat: boolean; lesson: string }[] = [];
@@ -328,6 +329,40 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     expect(whats.indexOf('near:ram')).toBeLessThan(whats.indexOf('confront:ram')); // he is met before he is faced
     expect(offs[0]!.lesson).toBe('Stand-off');
     expect(offs.map((x) => x.repeat)).toEqual(offs.map((_, i) => i > 0)); // the first is explained in full, the rest say only why
+  });
+
+  it('watched as a tutorial, stops at the commands only', () => {
+    const recording = handled('standoff', 3, 60 * 60);
+    const demo = watch(recording);
+    const { p, stops } = watch(recording, false);
+    expect(p.state).toBe('exact');
+    expect(stops.length).toBeGreaterThan(0);
+    expect(stops.filter((x) => x.what.includes(':'))).toEqual([]); // no special sheep, no stand-off
+    expect(stops.map((x) => x.what)).toEqual(demo.stops.filter((x) => !x.what.includes(':')).map((x) => x.what)); // the demo's commands, all of them
+  });
+
+  it('lets go of a moment when the stops at moments are switched off', () => {
+    const s = new Session('pasture', 1, true);
+    const p = new Playback(s, handled('standoff', 3, 60 * 60), undefined, true);
+    expect(p.start()).toBeNull();
+    p.open();
+    for (let guard = 0; !p.moment && p.state === 'playing' && guard < 100000; guard++) {
+      if (p.pending) p.ack();
+      else s.runTicks(5);
+    }
+    expect(p.moment).not.toBeNull();
+    p.moments = false;
+    expect(p.moment).toBeNull();
+  });
+
+  it('says nothing of what a special sheep is worth', () => {
+    const s = new Session('pasture', 1, true);
+    for (const of of ['golden', 'lamb', 'ram', 'black', 'bell', 'yearling']) {
+      for (const kind of ['near', 'confront'] as const) {
+        const l = momentLesson(s.sim, { kind, sheep: 0, of });
+        expect(`${l.means} ${l.why}`).not.toMatch(/worth|times an ordinary|×|\d/);
+      }
+    }
   });
 
   it('stops before the bellwether faces the dog', () => {

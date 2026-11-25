@@ -43,10 +43,10 @@ describe('replay mode', () => {
     expect(optionLabel(reddit[0]!)).toBe('Trial Champion run · Pasture · 0:33');
   });
 
-  it('has one button for recorded games, named for how they are watched: demo at first, and whatever the radio is set to', () => {
+  it('has one button for recorded games, named for how they are watched: tutorial at first, and whatever the radio is set to', () => {
     const kv = new MemKV();
-    expect(chooseLabel(readPrefs(kv).watch)).toBe('demo');
-    expect(WATCHES).toEqual(['demo', 'tutorial', 'replay']); // the radios, in this order
+    expect(chooseLabel(readPrefs(kv).watch)).toBe('tutorial');
+    expect(WATCHES).toEqual(['tutorial', 'demo', 'replay']); // the radios, in this order
     for (const w of WATCHES) {
       writePrefs(kv, { ...PREFS_DEFAULTS, watch: w });
       expect(chooseLabel(readPrefs(kv).watch)).toBe(w);
