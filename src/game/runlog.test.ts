@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MODES, type Mode } from './modes';
-import { type Replay, replayFingerprint, replayRun, type RunInput, type RunLog, SIM_VERSION } from './runlog';
+import { fingerprintOf, type Replay, replayFingerprint, replayRun, type RunInput, type RunLog, SIM_VERSION } from './runlog';
 import { Session } from './session';
 
 const ok = (r: Replay) => {
@@ -54,7 +54,7 @@ describe('the run log', () => {
     expect(s.runLog().inputs).toHaveLength(7);
   });
 
-  it('starts again whenever a run starts, and only a run on a new sim is fresh', () => {
+  it('starts again whenever a run starts, and every run starts on a new sim', () => {
     const s = new Session('pasture', 3, true);
     s.issue('away');
     s.runTicks(30);
@@ -65,12 +65,90 @@ describe('the run log', () => {
     s.setMode('competition', 4);
     expect(s.runLog()).toMatchObject({ mode: 'competition', seed: 4, fresh: true, ticks: 0, inputs: [] });
     s.runTicks(30);
-    s.restart(); // the same sim, re-laid: the loop's tick runs on, the run's tick starts again
+    const before = s.sim;
+    s.restart(); // a new sim on the same course: the loop's tick and the run's start again together
+    expect(s.sim).not.toBe(before);
+    expect(s.tick).toBe(0);
     s.runTicks(12);
     s.issue('come_by');
-    expect(s.runLog()).toMatchObject({ fresh: false, ticks: 12, inputs: [[0, 'cmd', 'that_ll_do'], [12, 'cmd', 'come_by']] });
+    expect(s.runLog()).toMatchObject({ seed: 4, fresh: true, ticks: 12, inputs: [[0, 'cmd', 'that_ll_do'], [12, 'cmd', 'come_by']] });
     s.setSeed(9);
-    expect(s.runLog()).toMatchObject({ seed: 9, fresh: false, ticks: 0, inputs: [[0, 'cmd', 'that_ll_do']] });
+    expect(s.runLog()).toMatchObject({ seed: 9, fresh: true, ticks: 0, inputs: [[0, 'cmd', 'that_ll_do']] });
+  });
+
+  /**
+   * Every way another run begins (issue #46). Each is played after a first run that left the sim in a state of its
+   * own (the dog far from home, commands live, a run ended or not), then played with commands, and its log must
+   * replay on a fresh session to the live game's own fingerprint. Before, `restart`, `setSeed` and `respawn` re-laid
+   * the course on the same sim and 3 of 4 and 4 of 4 such runs came out differently.
+   *   restart    the R key, the end card's `replay`, the drawer's `reset`
+   *   setSeed    the foot bar's and the centre stack's `new`, the end card's `play again` and `new course`, a seed
+   *              typed in the drawer, the daily course and a course picked from the history (score.ts)
+   *   setMode    the start menu picking a game (again or another), `?mode=`, and `new` after the page was turned
+   *   reset      Game.reset (tests, tools)
+   *   respawn    the herd and obstacle sliders, after they changed the params (so the run is `tuned`: see below)
+   */
+  const WAYS: [string, (s: Session) => void][] = [
+    ['restart', (s) => s.restart()],
+    ['setSeed to a new course', (s) => s.setSeed(77)],
+    ['setSeed to the same course', (s) => s.setSeed(s.seed)],
+    ['setMode to the same game', (s) => (s.setMode(s.mode, 78), s.issue('that_ll_do'))],
+    ['setMode to another game', (s) => (s.setMode(s.mode === 'pasture' ? 'competition' : 'pasture', 79), s.issue('that_ll_do'))],
+    ['reset', (s) => s.reset(80)],
+    ['respawn on the params as they are', (s) => s.respawn()],
+  ];
+  const FIRST: [string, (s: Session) => void][] = [
+    ['a run left half way', (s) => play(s, 300)],
+    ['a run ended by hand', (s) => (play(s, 400), s.finishRun(), s.runTicks(90))],
+    ['a run the demo handler was playing', (s) => (s.setDemo(true), s.runTicks(600), s.setDemo(false))],
+  ];
+  it.each(WAYS)('%s begins a run on a new sim: it is fresh and replays to the live game, whatever came before', (_name, begin) => {
+    // (Pasture's eighty sheep are slow in Node: it gets the first case only)
+    for (const [mode, upright, cases] of [['competition', true, FIRST], ['pasture', false, FIRST.slice(0, 1)]] as const) {
+      for (const [first, before] of cases) {
+        const s = new Session(mode, 5, upright);
+        s.issue('that_ll_do');
+        before(s);
+        const old = s.sim;
+        begin(s);
+        expect(s.sim, first).not.toBe(old);
+        expect(s.runTick).toBe(0);
+        play(s, 400);
+        const log = s.runLog();
+        expect(log, first).toMatchObject({ fresh: true, tuned: false, upright, ticks: 400 });
+        const replay = ok(replayRun(log));
+        expect(replay.matches, first).toBe(true);
+        expect(replayFingerprint(replay), `${mode}, after ${first}`).toBe(fingerprintOf(s.bodies(), log.claimed));
+      }
+    }
+  }, 20_000);
+
+  it('keeps what was changed by hand through a new run, and such a run stays tuned', () => {
+    const s = new Session('pasture', 5, false);
+    s.params.sheepCount = 12; // the herd slider
+    s.respawn();
+    expect(s.sim.sheep).toHaveLength(12);
+    expect(s.runLog()).toMatchObject({ fresh: true, tuned: true });
+    s.restart();
+    s.setSeed(6);
+    expect(s.sim.sheep).toHaveLength(12);
+    expect(s.runLog()).toMatchObject({ seed: 6, fresh: true, tuned: true });
+    expect(replayRun(s.runLog())).toMatchObject({ ok: false, reason: 'tuned' });
+    s.setMode('pasture', 6); // the start menu: the game's own params again
+    expect(s.runLog()).toMatchObject({ fresh: true, tuned: false });
+  });
+
+  it('keeps the demo on or off, the pause and the field through a new run', () => {
+    const s = new Session('competition', 5, true);
+    s.setDemo(true);
+    s.paused = true;
+    s.restart();
+    expect([s.demo, s.paused, s.runLog().upright]).toEqual([true, true, true]);
+    s.paused = false;
+    s.runTicks(300);
+    const log = s.runLog();
+    expect(log).toMatchObject({ fresh: true, demo: true });
+    expect(replayFingerprint(ok(replayRun(log)))).toBe(fingerprintOf(s.bodies(), log.claimed));
   });
 
   it.each(MODES.filter((m) => m !== 'assault'))('%s: a played run is not marked tuned, on either field', (mode) => {
@@ -162,7 +240,7 @@ describe('replayRun', () => {
     expect(r.result.score).toBe(log.claimed.score - 1000);
   });
 
-  it('refuses a log of another sim version, a restarted run and a run on changed params', () => {
+  it('refuses a log of another sim version, one marked as not begun on a new sim and a run on changed params', () => {
     const s = new Session('competition', 7, true);
     play(s, 60);
     const log = s.runLog();
@@ -172,7 +250,7 @@ describe('replayRun', () => {
     expect(replayRun({ ...log, mode: 'nope' as Mode })).toMatchObject({ ok: false, reason: 'mode' });
     s.restart();
     play(s, 60);
-    expect(replayRun(s.runLog())).toMatchObject({ ok: false, reason: 'not-fresh' });
+    expect(replayRun(s.runLog())).toMatchObject({ ok: true, matches: true }); // a restarted run is a run like any other
   });
 });
 

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "demo-dog-pasture-upright",
+    "title": "Demo dog: Pasture (upright)"
+  },
+  {
+    "id": "demo-dog-competition-upright",
+    "title": "Demo dog: Competition (upright)"
+  },
+  {
+    "id": "demo-dog-pasture-landscape",
+    "title": "Demo dog: Pasture (landscape)"
+  },
+  {
+    "id": "demo-dog-competition-landscape",
+    "title": "Demo dog: Competition (landscape)"
+  },
+  {
+    "id": "scripted-keys-after-a-restart-competition-upright",
+    "title": "Scripted keys after a restart: Competition (upright)"
+  }
+]

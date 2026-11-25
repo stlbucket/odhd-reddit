@@ -164,7 +164,7 @@ describe('the run the game hands the host when it ends', () => {
 });
 
 describe('a run that would be refused', () => {
-  it('begun with restart or "new" is handed over marked not-fresh; the next one from a new sim is not', () => {
+  it('there is none in play any more: a run begun with restart or "new" is on a new sim and is handed over like any other', () => {
     const s = new Session('competition', 7, true);
     const runs: SpikeRun[] = [];
     const watcher = new SpikeReplay(s, (run) => runs.push(run));
@@ -180,13 +180,13 @@ describe('a run that would be refused', () => {
     s.finishRun();
     frames(2);
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ skipped: 'not-fresh', log: { fresh: false, ticks: 202 } });
+    expect(runs[0]).toMatchObject({ skipped: null, log: { fresh: true, ticks: 202 } }); // a restart begins on a new sim (issue #46): it is sent like any run
     expect(runs[0]!.checkpoints[0]![0]).toBe(CHECKPOINT_TICKS); // counted from the restart
     s.setSeed(9);
     frames(40);
     s.finishRun();
     frames(1);
-    expect(runs[1]).toMatchObject({ skipped: 'not-fresh', log: { seed: 9 } });
+    expect(runs[1]).toMatchObject({ skipped: null, log: { seed: 9, fresh: true } });
     s.setMode('competition', 11); // the start menu
     frames(40);
     s.finishRun();

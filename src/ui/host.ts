@@ -11,7 +11,7 @@ import { isPad, type PadId } from './controls';
  * entries it changes, and `resolveHost` lays those over the default.
  *
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
- * first needs one adds it (M1 onward). The one there is today, `spikeRunEnded`, is Spike B's and goes with it.
+ * first needs one adds it (M1 onward): `mayDiagnose`, and `spikeRunEnded`, which is Spike B's and goes with it.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -24,6 +24,13 @@ export interface Host {
   fullscreen: boolean;
   /** The start menu offers the home-screen install. */
   install: boolean;
+  /**
+   * May this player see the diagnostics menu, and with it replay mode (issue #46)? The website says yes to everyone.
+   * Reddit asks its server, which looks the player's handle up in a list its moderators keep; until the answer comes,
+   * and whenever it is no or the asking fails, the menu is not shown (src/ui/diag.ts `gateDiag`). It hides the menu
+   * and is not security: a page's own code can be changed by whoever is running it.
+   */
+  mayDiagnose: () => Promise<boolean>;
   /**
    * THROWAWAY (plan, Spike B; M5 replaces it): a run just ended, and this is its log with the fingerprints of the live
    * game (src/ui/spike-replay.ts). The website does nothing with it. Reddit posts it to its server, which replays it,
@@ -38,7 +45,7 @@ export interface Host {
 export type HostOverride = Partial<Host>;
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, spikeRunEnded: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), spikeRunEnded: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -73,6 +80,7 @@ const HOST_CHECKS: Checks<Host> = {
   pad: (v) => v === null || isPad(v),
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
+  mayDiagnose: (v) => typeof v === 'function',
   spikeRunEnded: (v) => typeof v === 'function',
 };
 

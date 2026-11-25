@@ -162,6 +162,45 @@ export async function hardRefresh(win: Window = window): Promise<void> {
   win.location.replace(url);
 }
 
+/**
+ * Copy a text box's text: the browser's own copy command first (it runs inside the tap; iPhones need the text box
+ * editable for it to select anything), then the clipboard API. Resolves to whether either took it.
+ */
+export function copyBox(out: HTMLTextAreaElement, doc: Document, win: Window = window): Promise<boolean> {
+  out.readOnly = false;
+  out.focus();
+  out.select();
+  out.setSelectionRange(0, out.value.length);
+  let ok: boolean;
+  try {
+    ok = doc.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  out.readOnly = true;
+  out.blur();
+  if (ok) return Promise.resolve(true);
+  if (win.navigator.clipboard?.writeText) return win.navigator.clipboard.writeText(out.value).then(() => true, () => false);
+  return Promise.resolve(false);
+}
+
+/**
+ * Show the diagnostics button only to a player the host says may see it (src/ui/host.ts `mayDiagnose`): hidden while
+ * the host is asked, and for good when the answer is no or the asking fails. Resolves to the answer. The website's
+ * host answers yes at once. This hides the menu and is not security.
+ */
+export async function gateDiag(btn: { hidden: boolean | string } | null, ask: () => Promise<boolean>): Promise<boolean> {
+  if (btn) btn.hidden = true;
+  let ok: boolean;
+  try {
+    ok = (await ask()) === true;
+  } catch {
+    ok = false;
+  }
+  if (btn) btn.hidden = !ok;
+  return ok;
+}
+
 export function installDiag(doc: Document, win: Window = window): void {
   const btn = doc.getElementById('diag-btn');
   const pop = doc.getElementById('diag-pop');
@@ -195,25 +234,6 @@ export function installDiag(doc: Document, win: Window = window): void {
       copy.textContent = ok ? 'copied' : 'select the text and copy it';
       setTimeout(() => (copy.textContent = 'copy'), 2500);
     };
-    // The browser's own copy command first (it runs inside the tap; iPhones need the text box
-    // editable for it to select anything), then the clipboard API.
-    const byHand = (): boolean => {
-      out.readOnly = false;
-      out.focus();
-      out.select();
-      out.setSelectionRange(0, out.value.length);
-      let ok: boolean;
-      try {
-        ok = doc.execCommand('copy');
-      } catch {
-        ok = false;
-      }
-      out.readOnly = true;
-      out.blur();
-      return ok;
-    };
-    if (byHand()) done(true);
-    else if (win.navigator.clipboard?.writeText) win.navigator.clipboard.writeText(out.value).then(() => done(true), () => done(false));
-    else done(false);
+    void copyBox(out, doc, win).then(done);
   });
 }

@@ -1,0 +1,36 @@
+import { Hono } from 'hono';
+import { reddit, settings } from '@devvit/web/server';
+import {
+  DIAGNOSTICS_SETTING,
+  isAllowed,
+  type DiagnosticsAllowed,
+} from '../../shared/allow-list';
+
+/**
+ * GET /api/diagnostics/allowed (issue #46): may this player see the game's diagnostics menu, and with it replay mode?
+ * Yes only when their handle is in the subreddit setting `diagnosticsUsers` (devvit.json), which the subreddit's
+ * moderators edit on the app's Install Settings page: no handle is in the code. A player who is not logged in, an
+ * empty list and anything that goes wrong all answer no.
+ *
+ * This decides what the page SHOWS. It is not security: the page's code runs on the player's device and can be
+ * changed there, and nothing the menu gives (a device report, a recording of one's own game) is worth guarding.
+ * Never logs a handle or the list.
+ */
+export const diagnostics = new Hono();
+
+diagnostics.get('/allowed', async (c) => {
+  let allowed = false;
+  try {
+    const [list, username] = await Promise.all([
+      settings.get(DIAGNOSTICS_SETTING),
+      reddit.getCurrentUsername(),
+    ]);
+    allowed = isAllowed(list, username);
+  } catch (error) {
+    console.warn(
+      `[diag] the allow-list could not be read, so the answer is no: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  c.header('cache-control', 'no-store');
+  return c.json<DiagnosticsAllowed>({ allowed });
+});

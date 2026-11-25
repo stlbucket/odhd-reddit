@@ -18,6 +18,7 @@ import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
+import type { ReplayUI } from './replay';
 import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
 import { FRIENDS } from '../game/sim/friends';
@@ -51,6 +52,12 @@ export class App {
   readonly score: ScoreUI;
   readonly pad: PadUI;
   readonly demo: DemoUI;
+  /** Replay mode (replay.ts): the capture button and the recorded games. Null until it is first switched on: its code and the recordings are a chunk of their own. */
+  private replay: ReplayUI | null = null;
+  private replayLoading = false;
+  /** The host lets this player see diagnostics (host.ts `mayDiagnose`): until it says so, replay mode counts as off, whatever was kept. */
+  private diagnostics = false;
+  private readonly modes: readonly Mode[];
   /** The game's sound (src/game/audio/): Jason's prototype rules. */
   readonly sound: SheepAudio;
   /** The gear's popup and the speaker button: sound, the command pad, graphics, the phone's full screen and vibration. */
@@ -89,7 +96,11 @@ export class App {
   ) {
     const session = game.session;
     this.s = session;
-    this.spike = new SpikeReplay(session, (run, replayHere) => host.spikeRunEnded(run, replayHere));
+    this.modes = host.modes;
+    this.spike = new SpikeReplay(session, (run, replayHere) => {
+      if (session.playbackRun === session.sim.run) return; // a recorded game played back is nobody's run: it goes to no server
+      host.spikeRunEnded(run, replayHere);
+    });
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
@@ -145,6 +156,16 @@ export class App {
     });
     this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, { open: () => this.pad.openControls(), burst: () => this.pad.burstControls() });
     this.pad.addControlsButton(); // after `demo`, in the same row
+    // replay mode: the switch in the diagnostics popup (index.html), kept with the settings
+    const replaySwitch = doc.querySelector<HTMLInputElement>('#diag-replay');
+    if (replaySwitch) {
+      replaySwitch.checked = this.settings.prefs.replayMode;
+      replaySwitch.addEventListener('change', () => {
+        this.settings.setReplayMode(replaySwitch.checked);
+        this.syncReplay();
+      });
+    }
+    this.syncReplay();
 
     // ---- the pad -----------------------------------------------------------------------------------
     // one listener for whichever pad is laid out (pad.ts rebuilds the grid when the player switches)
@@ -354,6 +375,58 @@ export class App {
       this.welcomed = true;
       this.demo.welcome();
     }
+  }
+
+  /**
+   * Play a recorded game through the picture (replay.ts, src/game/playback.ts): its game on a new sim, as `startMode`
+   * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
+   */
+  playRecording(start: () => string | null): string | null {
+    this.s.upright = this.upright;
+    this.demo.set(false);
+    const no = start(); // (Playback.start: refused, nothing has changed)
+    if (no) return no;
+    this.startOpen = false;
+    $(this.doc, 'start-menu').hidden = true;
+    this.doc.body.classList.remove('start-open');
+    this.sound.setHeld('menu', false);
+    if (this.s.paused) this.togglePause();
+    this.syncMode();
+    this.score.setPage(PAGE_KEY[this.s.mode]);
+    this.score.hide();
+    this.game.view.rig.set(this.homeCam);
+    this.game.view.update(0, 0);
+    this.game.view.startIntro();
+    this.welcomed = true; // a recorded game is not the moment for the welcome
+    return null;
+  }
+
+  /** Replay mode is on: the switch, and the host's leave to see diagnostics at all. */
+  private get replayOn(): boolean {
+    return this.diagnostics && this.settings.prefs.replayMode;
+  }
+
+  /** The host's answer to `mayDiagnose` (main.ts): without it the diagnostics button is hidden and replay mode is off. */
+  setDiagnostics(allowed: boolean): void {
+    this.diagnostics = allowed;
+    this.syncReplay();
+  }
+
+  /** Replay mode was switched (or the page just loaded): show or hide all of it, and fetch its code the first time it is on. */
+  private syncReplay(): void {
+    const on = this.replayOn;
+    this.doc.body.classList.toggle('replay-mode', on);
+    if (!on || this.replay || this.replayLoading) return;
+    this.replayLoading = true;
+    import('./replay').then(
+      ({ ReplayUI }) => {
+        this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, play: (start) => this.playRecording(start) });
+      },
+      (error: unknown) => {
+        this.replayLoading = false;
+        console.warn('[replay] replay mode did not load:', error);
+      },
+    );
   }
 
   /** When the face-off cards were last written (performance.now() ms), and what they said. */
@@ -856,6 +929,7 @@ export class App {
     const rows = $(doc, 'center-stack');
     if (on) bar.append(rows);
     else $(doc, 'stage').insertBefore(rows, $(doc, 'stress'));
+    this.replay?.place(on);
     this.game.view.rig.set(this.homeCam);
     this.score.fit();
   }
@@ -867,7 +941,7 @@ export class App {
     const goFull = (ev: Event) => {
       // not from the install or diagnostics buttons and dialogs: asking for full screen uses up the tap the install prompt needs
       // … nor from the settings, where the switch that turns this off is
-      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop')) return;
+      if (!this.settings.prefs.fullscreen || this.doc.fullscreenElement || (ev.target as Element | null)?.closest?.('#install-btn, #install-pop, #diag-btn, #diag-pop, #settings-btn, #settings-pop, #replay-bar, #replay-pop')) return;
       // no orientation lock: held upright the phone gets the upright page (owner 2026-11-23)
       el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     };
@@ -935,6 +1009,7 @@ export class App {
     this.sheepCard.frame();
     this.talkFrame();
     this.demo.frame();
+    this.replay?.frame();
     this.sound.frame(delta);
   }
 

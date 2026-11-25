@@ -1,0 +1,77 @@
+import { replayFingerprint, replayRun, type RunLog, SIM_VERSION } from './runlog';
+import type { KeptRun } from './session';
+
+/**
+ * A recorded game (issue #46): one run's log (runlog.ts) with the fingerprint of where the live game ended, as one
+ * block of plain JSON. It is what the capture button copies (src/ui/replay.ts), what `pnpm recording:add` checks and
+ * files under src/game/recordings/, and what the recorded-game player plays (playback.ts). Nothing in it says who
+ * played or on what. Pure and DOM-free: it runs in Node.
+ */
+export interface Recording {
+  kind: 'odhd-recording';
+  log: RunLog;
+  /** `fingerprintOf` the live game at its end: a replay of `log` must come to it. */
+  fingerprint: string;
+  /** Free text, never read by the game. */
+  note: string;
+}
+
+/** A recording as the list has it (src/game/recordings/index.json gives the title and the order). */
+export interface ListedRecording extends Recording {
+  id: string;
+  title: string;
+}
+
+export const RECORDING_KIND = 'odhd-recording';
+
+/** Why a finished run cannot be a recording, in the words the capture button shows, or null when it can. */
+export function whyNotRecorded(log: Pick<RunLog, 'fresh' | 'tuned'>): string | null {
+  if (!log.fresh) return 'did not begin on a new sim'; // a guard: nothing in the game begins a run that way (session.ts)
+  if (log.tuned) return 'was played on changed settings';
+  return null;
+}
+
+export function recordingOf(run: KeptRun, note = ''): Recording {
+  return { kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note };
+}
+
+export type Checked = { ok: true; recording: Recording } | { ok: false; message: string };
+
+/**
+ * Read a pasted block and prove it: it must be a recording of this `SIM_VERSION` whose replay comes to the score it
+ * claims and to its fingerprint. Text around the block (a console prefix, a chat's quoting) is ignored: the block is
+ * taken from its first `{` to its last `}`.
+ */
+export function checkRecording(text: string): Checked {
+  const from = text.indexOf('{');
+  const to = text.lastIndexOf('}');
+  if (from < 0 || to < from) return { ok: false, message: 'no recording found: the text has no { … } block' };
+  let block: unknown;
+  try {
+    block = JSON.parse(text.slice(from, to + 1));
+  } catch (error) {
+    return { ok: false, message: `the block is not JSON (was it cut short?): ${error instanceof Error ? error.message : String(error)}` };
+  }
+  return checkBlock(block);
+}
+
+export function checkBlock(block: unknown): Checked {
+  const b = block as Partial<Recording> | null;
+  if (!b || typeof b !== 'object' || b.kind !== RECORDING_KIND) return { ok: false, message: `not a recording: "kind" is not "${RECORDING_KIND}"` };
+  const log = b.log;
+  if (!log || typeof log !== 'object' || !Array.isArray(log.inputs) || typeof log.ticks !== 'number' || !log.claimed || typeof log.claimed !== 'object') return { ok: false, message: 'not a recording: it has no run log' };
+  if (typeof b.fingerprint !== 'string' || !/^[0-9a-f]{8}$/.test(b.fingerprint)) return { ok: false, message: 'not a recording: it has no fingerprint' };
+  if (log.simVersion !== SIM_VERSION) return { ok: false, message: `recorded on sim version ${String(log.simVersion)}, this is version ${SIM_VERSION}: it cannot be played` };
+  const replay = replayRun(log);
+  if (!replay.ok) return { ok: false, message: `it does not replay: ${replay.message}` };
+  if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} penned, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
+  const got = replayFingerprint(replay);
+  if (got !== b.fingerprint) return { ok: false, message: `the replay ended at fingerprint ${got}, the recording says ${b.fingerprint}` };
+  return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '' } };
+}
+
+/** The length of a recording as m:ss (60 ticks a second). */
+export function lengthOf(ticks: number): string {
+  const s = Math.round(ticks / 60);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

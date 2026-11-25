@@ -1,6 +1,6 @@
 import { FixedStepLoop } from '../core/loop';
 import { type Mode, modeParams } from './modes';
-import { type RunInput, type RunLog, SIM_VERSION } from './runlog';
+import { fingerprintOf, type RunInput, type RunLog, SIM_VERSION } from './runlog';
 import { assault, assaultBattleStations, assaultReset, assaultStandDown, assaultStep, AutoHandler, FlockSim } from './sim';
 
 /**
@@ -76,6 +76,24 @@ export interface Body {
   position: [number, number, number];
 }
 
+/**
+ * What plays a recorded game into a live session (playback.ts): asked at each end of every fixed tick, and told when
+ * the session is taken from it (a press from the player, the demo, a new course).
+ */
+export interface TickDriver {
+  /** Before the tick is stepped: the moment a recorded input lands (runlog.ts `RunInput`). */
+  beforeTick(): void;
+  /** After it was stepped; `session.runTick` still counts the ticks before it. */
+  afterTick(): void;
+  taken(): void;
+}
+
+/** A finished run as it was kept: its log and the fingerprint of where the live game stood (runlog.ts `fingerprintOf`). */
+export interface KeptRun {
+  log: RunLog;
+  fingerprint: string;
+}
+
 export class Session {
   mode: Mode;
   params: Record<string, unknown>;
@@ -91,6 +109,14 @@ export class Session {
   /** Seconds of played (unpaused) time since the page loaded: the view's animation clock. */
   clock = 0;
   private demoSeenRun: unknown = null;
+  /** The last run that finished, kept until the next one does (the capture button, src/ui/replay.ts). Not a run a recording was played into. */
+  lastRun: KeptRun | null = null;
+  /** The run a recorded game was played into (playback.ts): like a demo's it is never a best, and it is never kept or sent anywhere. */
+  playbackRun: unknown = null;
+  private driver: TickDriver | null = null;
+  /** The driver is giving a recorded input: it is not the player taking the dog back. */
+  private driving = false;
+  private runKept = false;
   // ---- the run's record (runlog.ts) ----
   private inputs: RunInput[] = [];
   /** The loop tick the run began on: `restart` and `setSeed` begin a run without putting the loop back to 0. */
@@ -192,6 +218,7 @@ export class Session {
   }
 
   private replaceSim(): void {
+    this.stopPlayback();
     this.sim = this.makeSim();
     this.loop.reset();
     this.auto.reset();
@@ -207,28 +234,31 @@ export class Session {
     this.replaceSim();
   }
 
-  /** A fresh sim on `seed` at tick 0, same mode and settings: deterministic (replays). */
+  /**
+   * A fresh sim on `seed` at tick 0, same mode, field and params (changed by hand or not): deterministic (replays).
+   * Everything that begins another run comes here or to `setMode` (`respawn`, `restart`, `setSeed`), so every run
+   * begins as a page load's does and its log replays (issue #46; before, those three re-laid the course on the same
+   * sim, which carried things over from the run before, and such a run did not replay).
+   */
   reset(seed = this.seed): void {
     this.params.seed = seed >>> 0;
     this.replaceSim();
   }
 
-  /** HOOKS.respawn: re-lay the course from params.seed on the same sim (a new run). */
+  /** HOOKS.respawn: lay the course again from params.seed, on a new sim (the herd and obstacle sliders, after they changed the params). */
   respawn(): void {
-    this.sim.reseed(this.params.seed);
-    this.beginRun(false); // the same sim: the dog keeps where he stood, so this run is not the one a fresh session plays
+    this.reset(Number(this.params.seed));
   }
 
-  /** Replay this course (R, the card's replay). */
+  /** Replay this course (R, the card's replay), on a new sim. */
   restart(): void {
     this.respawn();
     this.issue('that_ll_do');
   }
 
-  /** Lay the course for `seed` (seed box, reseed, daily). */
+  /** Lay the course for `seed` (seed box, reseed, daily), on a new sim. */
   setSeed(seed: number): void {
-    this.params.seed = seed >>> 0;
-    this.respawn();
+    this.reset(seed);
     this.issue('that_ll_do');
   }
 
@@ -306,17 +336,63 @@ export class Session {
   finishRun(): void {
     this.record('finish');
     this.sim.finishRun();
+    this.keepFinished();
   }
 
   // ---- the run's record (runlog.ts) -----------------------------------------------------------------------------
 
-  /** A run begins here: on a new sim (`fresh`) or on the same sim re-laid (restart, new course). */
+  /**
+   * A run begins here. Every caller has just built a new sim, so every run is `fresh`; the flag stays in the log as a
+   * guard, and a way of beginning a run on a sim that has played one must pass false.
+   */
   private beginRun(fresh: boolean): void {
     this.inputs = [];
     this.runStart = this.loop.tick;
     this.runFresh = fresh;
     this.runDemo = false;
     this.runTuned = this.tuned();
+    this.runKept = false;
+  }
+
+  /**
+   * Keep the run once it has finished (`lastRun`). Called between ticks only (after a frame's ticks, after `finishRun`),
+   * where `runLog().ticks` is the number of ticks played: a replay of that many ticks stands exactly here.
+   */
+  private keepFinished(): void {
+    if (this.runKept || !(this.sim.run as { finished?: boolean }).finished) return;
+    this.runKept = true;
+    if (this.playbackRun === this.sim.run) return;
+    const log = this.runLog();
+    this.lastRun = { log, fingerprint: fingerprintOf(this.bodies(), log.claimed) };
+  }
+
+  // ---- a recorded game played into this session (playback.ts) ----------------------------------------------------
+
+  /** Hand the run that just began to `driver`: it gives the inputs from here on, until the session is taken from it. */
+  play(driver: TickDriver): void {
+    this.stopPlayback();
+    this.setDemo(false);
+    this.driver = driver;
+    this.playbackRun = this.sim.run;
+    this.demoRun = this.sim.run; // never a best (src/ui/score.ts)
+  }
+
+  /** A recorded game is giving the inputs. */
+  get playing(): boolean {
+    return this.driver !== null;
+  }
+
+  /** Take the session from the driver, if one has it: the game goes on from where it stands. */
+  stopPlayback(): void {
+    const d = this.driver;
+    if (!d) return;
+    this.driver = null;
+    d.taken();
+  }
+
+  /** The driver is done (the recording ran out): nobody is told. */
+  endPlayback(driver: TickDriver): void {
+    if (this.driver === driver) this.driver = null;
   }
 
   /** The params are no longer the mode's own for this seed and field (the dev drawer, the herd and obstacle sliders). */
@@ -330,6 +406,7 @@ export class Session {
   private record(kind: 'cmd', verb: string, opts?: CommandOpts): void;
   private record(kind: 'takeThese', which: number): void;
   private record(kind: RunInput[1], a?: string | number, opts?: CommandOpts): void {
+    if (this.driver && !this.driving) this.stopPlayback(); // an input that is not the recording's: the player has the dog
     const tick = this.loop.tick - this.runStart;
     if (kind === 'cmd') this.inputs.push(opts ? [tick, kind, a as string, opts] : [tick, kind, a as string]);
     else if (kind === 'takeThese') this.inputs.push([tick, kind, a as number]);
@@ -364,8 +441,21 @@ export class Session {
     };
   }
 
-  /** One recorded input, given again (replays): the same call the player's press or the demo handler made. */
-  apply(input: RunInput): void {
+  /**
+   * One recorded input, given again: the same call the player's press or the demo handler made. The one copy of what
+   * each input does, for `replayRun` (runlog.ts) and for a recorded game played into the live game (playback.ts).
+   */
+  applyInput(input: RunInput): void {
+    const was = this.driving;
+    this.driving = true;
+    try {
+      this.give(input);
+    } finally {
+      this.driving = was;
+    }
+  }
+
+  private give(input: RunInput): void {
     switch (input[1]) {
       case 'cmd': {
         const [, , verb, opts = {}] = input;
@@ -412,6 +502,7 @@ export class Session {
 
   /** One fixed tick: demo → sim → assault, in the prototype's order. */
   step(dt: number): void {
+    this.driver?.beforeTick(); // (it may start nothing new: the sim below is the one it was handed)
     const sim = this.sim;
     if (this.demo) {
       if (sim.run !== this.demoSeenRun) {
@@ -430,9 +521,11 @@ export class Session {
     const held = this.holding; // get in's pause for the choice: the wolves hold still too
     sim.step(dt);
     if (this.mode === 'assault' && !held) assaultStep(sim, dt);
+    this.driver?.afterTick();
   }
 
   setDemo(on: boolean): void {
+    if (on) this.stopPlayback();
     this.demo = on;
     if (on) this.auto.reset();
   }
@@ -441,12 +534,14 @@ export class Session {
   advance(elapsed: number): void {
     if (this.paused) return;
     this.loop.advance(elapsed, (dt) => this.step(dt));
+    this.keepFinished();
     if (!this.holding) this.clock += elapsed;
   }
 
   /** Exactly `n` ticks (replays, tests). */
   runTicks(n: number): void {
     this.loop.runTicks(n, (dt) => this.step(dt));
+    this.keepFinished();
     this.clock += n * this.loop.step;
   }
 
