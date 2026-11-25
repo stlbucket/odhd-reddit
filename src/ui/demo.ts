@@ -151,7 +151,7 @@ export class DemoUI {
     const w = this.doc.createElement('div');
     w.id = 'welcome';
     w.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="welcome-h"><h2 id="welcome-h">Welcome to One Dude and His Dog</h2>
-      <p>Command the dog round the flock and bring every sheep home to the pen. New here? Watch the dog work a course by himself first.</p>
+      <p>Command the dog round the flock and take every sheep out of the pasture through the gate. New here? Watch the dog work a course by himself first.</p>
       <div class="row"><button class="go" id="welcome-demo">watch the demo</button><button class="go controls" id="welcome-controls">see the controls</button>${this.guide ? `<button id="welcome-guide">${esc(this.guide.label())}</button>` : ''}<button id="welcome-later">${again ? 'close' : 'maybe later'}</button></div></div>`;
     this.doc.body.appendChild(w);
     const close = (then: 'demo' | 'controls' | 'guide' | 'later') => {

@@ -400,9 +400,9 @@ describe('what a stop says', () => {
       s.runTicks(1);
     }
     expect([...seen.keys()]).toEqual(expect.arrayContaining(['Walk on', 'Lie down']));
-    expect([...seen.values()].join(' ')).toMatch(/gate \d|the pen/);
+    expect([...seen.values()].join(' ')).toMatch(/gate \d|the gate out/);
     const r = readField(s.sim);
-    expect(r.what).toBe('the pen');
+    expect(r.what).toBe('the gate out');
     expect(Number.isFinite(r.off) && Number.isFinite(r.spread)).toBe(true);
   });
 

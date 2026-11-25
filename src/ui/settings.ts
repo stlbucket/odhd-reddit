@@ -263,7 +263,7 @@ export class SettingsUI {
     const check = (key: string, label: string, hint: string) =>
       `<label class="line check"><span>${esc(label)}</span><input type="checkbox" data-check="${key}" aria-label="${esc(label)}" /><span class="hint">${hint}</span></label>`;
     const phone =
-      (this.canFullscreen ? check('fullscreen', 'full screen', 'a tap on the game fills the screen') : '') + (this.canVibrate ? check('vibrate', 'vibration', 'a buzz on a strike and on a penned sheep') : '');
+      (this.canFullscreen ? check('fullscreen', 'full screen', 'a tap on the game fills the screen') : '') + (this.canVibrate ? check('vibrate', 'vibration', 'a buzz on a strike and when a sheep goes out') : '');
     const pop = doc.createElement('div');
     pop.id = 'settings-pop';
     pop.innerHTML =

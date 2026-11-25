@@ -525,7 +525,7 @@ export const LEVERS: any[] = [
     params: { boldSd: [0.04, 0.22, 0.38], dartBoldness: [0.95, 0.8, 0.62], protestProb: [0.2, 0.6, 0.95], protestDur: [0.12, 0.3, 0.55] } },
   // ---- pasture-builder (respawn on move, Q15) ----
   { key: 'pastureScale', domain: 'pasture-builder', label: 'Scale', blurb: 'How big a job is this. Radii do NOT rescale (Q13) — a bigger field is a harder job.', respawn: true,
-    ends: { 0: 'a nursery pen with a handful of sheep', 1: 'a wide open trial field with a full flock' },
+    ends: { 0: 'a small paddock with a handful of sheep', 1: 'a wide open trial field with a full flock' },
     params: { canvasW: [800, 1120, 1500], canvasH: [520, 720, 960], fenceInset: [40, 56, 80], sheepCount: [18, 80, 150], w_fence: [1.7, 1.5, 1.3], r_fence: [34, 30, 26] } },
   { key: 'pastureGate', domain: 'pasture-builder', label: 'Gate', blurb: 'How punishing the mouth is.', respawn: true,
     ends: { 0: 'a barn door', 1: 'a needle' },
@@ -565,10 +565,10 @@ export const SPECIAL_KINDS = [
   { id: 'black', label: 'Black sheep' }, { id: 'bell', label: 'Bellwether' }, { id: 'yearling', label: 'Skittish yearling' },
 ]
 export const SIDE_OBJECTIVES = [
-  { id: 'last_golden', needs: 'golden', label: 'Save the best for last', hint: 'pen the golden ewe last' },
-  { id: 'lead_bell', needs: 'bell', label: 'Lead them in', hint: 'pen the bellwether first' },
+  { id: 'last_golden', needs: 'golden', label: 'Save the best for last', hint: 'take the golden ewe out last' },
+  { id: 'lead_bell', needs: 'bell', label: 'Lead them in', hint: 'take the bellwether out first' },
   { id: 'gates', needs: 'gate', label: 'Through the gates', hint: 'take the whole flock through every drive gate' },
-  { id: 'no_rush', label: 'No rush', hint: 'pen no sheep RUSHED' },
+  { id: 'no_rush', label: 'No rush', hint: 'let no sheep go out RUSHED' },
   { id: 'long_file', label: 'Long file', hint: 'one chain of at least half the flock' },
   { id: 'few_words', label: 'Few words', hint: 'win within the Quiet Hand command allowance' },
   { id: 'on_feet', label: 'On your feet', hint: 'win without a lie-down' },

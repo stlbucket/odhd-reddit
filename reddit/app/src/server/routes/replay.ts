@@ -119,7 +119,7 @@ spike.post('/replay', async (c) => {
       (v.gaveUp
         ? `GAVE UP after ${ms} ms at tick ${v.ticksReplayed}; `
         : `claimed ${log.claimed.score}, replayed ${v.replayed?.score}, ${word(v.matches)}; ` +
-          `penned claimed ${log.claimed.penned}, replayed ${v.replayed?.penned}; ` +
+          `out claimed ${log.claimed.penned}, replayed ${v.replayed?.penned}; ` +
           `fingerprint claimed ${v.claimedFingerprint ?? 'none'}, replayed ${v.fingerprint}, ${word(v.fingerprintMatches)}; `) +
       `checkpoints ${cp.same} of ${cp.sent} same` +
       (cp.firstDiff === null

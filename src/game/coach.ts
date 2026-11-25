@@ -85,7 +85,7 @@ export function readField(sim: FlockSim): Reading {
   const penDist = gate ? Infinity : Math.hypot(g.x - pen.x, g.y - pen.y);
   return {
     working: act.length,
-    what: gate ? `gate ${gate.order}` : 'the pen',
+    what: gate ? `gate ${gate.order}` : 'the gate out',
     off: off / RAD,
     spread: far / tight,
     panics,
@@ -147,8 +147,8 @@ const NAMES: Record<string, string> = {
  * player has to do it with. A game with no words of its own here gets the pasture's.
  */
 const GOALS: Partial<Record<Mode, string>> = {
-  pasture: 'Get the whole flock into the pen. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Send him round the flock to gather it, then walk him up behind it to drive it through the gate into the pen. Calm, quiet work scores more than a rush.',
-  competition: 'A sheepdog trial: take the flock through the numbered gates, in order, and then into the pen. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Calm, quiet work scores more than a rush.',
+  pasture: 'Take the whole flock out of the pasture. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Send him round the flock to gather it, then walk him up behind it to drive it out through the gate. Calm, quiet work scores more than a rush.',
+  competition: 'A sheepdog trial: take the flock through the numbered gates, in order, and then out of the pasture through the last one. You are the shepherd: you never touch a sheep. You tell the dog where to go, and the sheep move away from him. Calm, quiet work scores more than a rush.',
 };
 export const goalOf = (mode: Mode): string => GOALS[mode] ?? GOALS.pasture!;
 
@@ -195,7 +195,7 @@ function why(key: string, r: Reading, opts: CommandOpts): string {
       if (deg <= o.steerDegFar) return `He is behind the flock with ${r.what} on the far side of them. Now he pushes, and they go straight to it.`;
       return `He is ${deg > 60 ? 'well off to the side of the flock' : 'not quite behind the flock'}, so this push carries them to one side of ${r.what}. Watch for a flank to put it right.`;
     case 'easy':
-      if (atPen) return 'The flock is at the mouth of the pen. Sheep that are rushed here split round the mouth; at a walk they file in.';
+      if (atPen) return 'The flock is at the gate out of the pasture. Sheep that are rushed here split round it; at a walk they file through.';
       if (r.panics > 0 || r.stress > 0.4) return 'The sheep are worked up. Half the pressure lets them settle and keeps them moving.';
       if (r.objDist < o.steerNear) return `The flock is coming up to ${r.what}. Slowly, so they go through together and nobody breaks round it.`;
       return 'Half pace keeps the flock walking the way it is going without winding it up.';
@@ -204,14 +204,14 @@ function why(key: string, r: Reading, opts: CommandOpts): string {
     case 'lie_down': {
       let text: string;
       if (r.panics > 0) text = `${sheepAre(r.panics)} panicking. The drop takes his pressure off until they settle; pressing on would scatter them.`;
-      else if (r.penDist < o.noGatherFromPen) text = 'They are filing into the pen. He drops and lets them walk in by themselves: pressure now would burst them out round the mouth.';
+      else if (r.penDist < o.noGatherFromPen) text = 'They are filing out through the gate. He drops and lets them walk through by themselves: pressure now would burst them apart round it.';
       else if (flanking) text = 'He has got round to where the handler wants him. The drop stops the flank there.';
       else text = 'The pressure comes off so the flock can slow down and settle before the next move.';
       if (opts.side) text += ` His eye is turned to his ${opts.side < 0 ? 'left' : 'right'}, to shut that side.`;
       return text;
     }
     case 'stand':
-      return atPen ? 'At the pen a step too many scatters them. He holds his ground and lets his eye move the last of them in.' : 'He holds his ground: enough pressure to keep them where they are, not enough to move them on.';
+      return atPen ? 'At the gate out a step too many scatters them. He holds his ground and lets his eye move the last of them through.' : 'He holds his ground: enough pressure to keep them where they are, not enough to move them on.';
     case 'that_ll_do':
       return r.finished || r.working === 0 ? 'Every sheep is in. The work is done.' : 'The handler calls him off the sheep, to let them settle and start again from a clean position.';
     case 'get_out':
@@ -321,28 +321,28 @@ export function momentLesson(sim: FlockSim, m: Moment): Lesson {
   }
   switch (m.of) {
     case 'golden':
-      means = `A golden ewe is worth ${worth(p.goldenMult)} in the pen. She can also be worked alone: while she is inside the gold ring round the dog, Take This sends him in on her, and her game, the turn, starts.`;
+      means = `A golden ewe is worth ${worth(p.goldenMult)} when she goes out through the gate. She can also be worked alone: while she is inside the gold ring round the dog, Take This sends him in on her, and her game, the turn, starts.`;
       now = 'She has come inside the dog\'s pressure, so she moves off him as the others do. Watch for the gold ring round the dog: inside it she can be taken.';
       break;
     case 'lamb':
-      means = `A lamb keeps to its mother. It is worth ${worth(p.lambMult)} if it goes into the pen right behind her.`;
+      means = `A lamb keeps to its mother. It is worth ${worth(p.lambMult)} if it goes out through the gate right behind her.`;
       now = 'The dog\'s pressure has reached it. Move the mother and the lamb comes with her; part them and it pulls back towards her.';
       break;
     case 'ram':
-      means = `A ram feels less of the dog than the ewes do, and he is slower. Pressed from close up he stops, turns and faces the dog: a stand-off. He is worth ${worth(p.ramMult)} in the pen.`;
+      means = `A ram feels less of the dog than the ewes do, and he is slower. Pressed from close up he stops, turns and faces the dog: a stand-off. He is worth ${worth(p.ramMult)} when he goes out through the gate.`;
       now = 'He is inside the dog\'s pressure now. A dog that keeps coming straight at him makes him stand; a dog that stays wide, or lies down and waits, lets him give way.';
       break;
     case 'black':
-      means = `A black sheep feels the dog more than the others and startles sooner, and when she panics the sheep near her are spooked too. She is worth ${worth(p.blackMult)} in the pen.`;
+      means = `A black sheep feels the dog more than the others and startles sooner, and when she panics the sheep near her are spooked too. She is worth ${worth(p.blackMult)} when she goes out through the gate.`;
       now = 'She is inside the dog\'s pressure. She is worked gently and from further off, so that she does not set the others running.';
       break;
     case 'bell':
-      means = `The bellwether leads: the sheep near her follow where she goes. She is worth ${worth(p.bellMult)} if she is the first sheep through the pen gate.`;
+      means = `The bellwether leads: the sheep near her follow where she goes. She is worth ${worth(p.bellMult)} if she is the first sheep out through the gate.`;
       now = 'She is inside the dog\'s pressure, so she can be steered: move her and the sheep round her come too. If the dog gets right up to her she stops and faces him.';
       break;
     case 'yearling':
-      means = `A yearling is young and skittish: she runs from the dog from much further off than the others. She is worth ${worth(p.yearlingMult)} only if she is penned calm.`;
-      now = 'The dog is nearer to her than she likes. She is worked slowly and from a distance: rushed into the pen she is worth no more than any other sheep.';
+      means = `A yearling is young and skittish: she runs from the dog from much further off than the others. She is worth ${worth(p.yearlingMult)} only if she goes out calm.`;
+      now = 'The dog is nearer to her than she likes. She is worked slowly and from a distance: rushed out through the gate she is worth no more than any other sheep.';
       break;
   }
   return { name, means, why: now, keys: '' };

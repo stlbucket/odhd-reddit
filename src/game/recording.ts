@@ -64,7 +64,7 @@ export function checkBlock(block: unknown): Checked {
   if (log.simVersion !== SIM_VERSION) return { ok: false, message: `recorded on sim version ${String(log.simVersion)}, this is version ${SIM_VERSION}: it cannot be played` };
   const replay = replayRun(log);
   if (!replay.ok) return { ok: false, message: `it does not replay: ${replay.message}` };
-  if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} penned, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
+  if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} out, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
   const got = replayFingerprint(replay);
   if (got !== b.fingerprint) return { ok: false, message: `the replay ended at fingerprint ${got}, the recording says ${b.fingerprint}` };
   return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '' } };

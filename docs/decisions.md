@@ -10,6 +10,12 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Decision (Claude): the skill therefore trims nothing. `pnpm recording:add` prints the lead-in and the skill reports it.
 - Decision (Claude): the words are in `src/game/coach.ts` (`goalOf`): the pasture's and the competition's; any other game gets the pasture's until it has its own.
 
+## 2026-11-25: There is no pen: the sheep go out of the pasture
+- Decision (Kevin), on pull request #51: the sheep no longer go into a pen. They go out of the pasture, through the gate. No mention of a pen anywhere.
+- Decision (Claude): done in every text a player or a watcher can read: the start menu and Reddit's splash, the games' blurbs, the controls popup, the demo's and tutorial's words, the sheep guide and the sheep card, the end card and its tally, the field's notes, the challenges, and the title of a recorded game ("Eighty out, 19 million"; its id and file keep their name). "Penned" is "out"; the pen's gate is "the gate out".
+- Not done, and it reads as an inconsistency until it is: the names in the code and in the run log (`penned`, `onPenned`, `penPoints`, the tally key `pen`), the settings drawer's descriptions for developers, the code's comments, and the older documents (`docs/gdd.md`, the vision, earlier entries of this log). The run log's `penned` is part of the recorded-game format and of what Reddit's server checks: renaming it means recording the games again. Nothing in the sim changed, so `SIM_VERSION` is untouched.
+- Not done either: the picture. Sheep that have gone through the gate still stroll to a place just outside it (`view/actors.ts`).
+
 ## 2026-11-25: A command's first time is told in two steps
 - Decision (Kevin), on pull request #51: the first time a command comes up in a demo or a tutorial the popup shows only what it means in herding; `ok` then shows why it is given now. The same command later shows only the why.
 - Decision (Claude): in a tutorial the first step has `ok` and the button to press is lit on the second. A moment (a special sheep, a bull, a confrontation) keeps both parts on one popup: Kevin asked this of commands.

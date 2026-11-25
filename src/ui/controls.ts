@@ -85,7 +85,7 @@ const away: Control = {
 const walkOn: Control = {
   cmd: 'walk_on', html: 'walk <span class="w2">on</span>', name: 'Walk on', keys: '↑',
   what: 'drive: walk in on the flock from behind',
-  text: 'Traditionally also "walk up". The dog walks straight at the flock from the side away from the pen (or the next gate) and pushes it along at the sheep\'s own pace. He keeps a gap, so he presses without catching them, and if the flock stalls in front of him he drops to easy by himself.',
+  text: 'Traditionally also "walk up". The dog walks straight at the flock from the side away from the gate out of the pasture (or the next gate) and pushes it along at the sheep\'s own pace. He keeps a gap, so he presses without catching them, and if the flock stalls in front of him he drops to easy by himself.',
   scene: { dog: 'behind', steps: [[0.4, 'walk_on']], secs: 8 },
 };
 const thatllDo: Control = {
@@ -166,13 +166,13 @@ const ARCADE: Pad = {
     {
       cmd: 'come_by_easy', html: 'come <span class="w2">easy</span>', name: 'Come easy', keys: '⇧←',
       what: 'a gentle clockwise flank',
-      text: 'The same clockwise flank as come by, at a walk instead of a run. It takes longer to get round but the sheep hardly notice him, so use it close to a nervous flock or near the pen.',
+      text: 'The same clockwise flank as come by, at a walk instead of a run. It takes longer to get round but the sheep hardly notice him, so use it close to a nervous flock or near the gate out.',
       scene: { dog: 'home', steps: [[0.4, 'come_by_easy']], secs: 11 },
     },
     {
       cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
       what: 'the slow drive',
-      text: 'Walk on at about half pace. The dog still pushes the flock toward the pen, but slowly, which keeps stress down and stops a rush at the gate.',
+      text: 'Walk on at about half pace. The dog still pushes the flock toward the gate out, but slowly, which keeps stress down and stops a rush at the gate.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3, 'easy']], secs: 9 },
     },
     {
@@ -228,7 +228,7 @@ const SHEPHERD: Pad = {
     {
       cmd: 'stand', html: 'stand', name: 'Stand', keys: '⇧↓',
       what: 'stop on his feet and lean on them',
-      text: 'The dog stops on his feet and holds his spot with a longer stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards into the pen. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
+      text: 'The dog stops on his feet and holds his spot with a longer stare. The sheep in front of him ease away slowly without him taking a step: the calm way to move them the last few yards out through the gate. (This was called lean.) While he is stopped the second row shows three circles, the last one red.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stand']], secs: 9 },
     },
     {
@@ -246,7 +246,7 @@ const SHEPHERD: Pad = {
     {
       cmd: 'get_back', html: 'get <span class="w2">back</span>', name: 'Get back', keys: 'K',
       what: 'back off the sheep, same job',
-      text: 'Traditionally also "go back". The dog backs straight off the sheep for a moment, still facing them, then carries on with what he was doing from further away, at full pace (an easy drive is a walk on again). On a drive he keeps the bigger gap for a few seconds before creeping in again. Use it when he is too close at the pen or a gate.',
+      text: 'Traditionally also "go back". The dog backs straight off the sheep for a moment, still facing them, then carries on with what he was doing from further away, at full pace (an easy drive is a walk on again). On a drive he keeps the bigger gap for a few seconds before creeping in again. Use it when he is too close at a gate.',
       scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [3.5, 'get_back']], secs: 9 },
     },
     {

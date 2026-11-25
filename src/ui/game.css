@@ -647,7 +647,7 @@ body.replay-mode #replay-say.on { display: block; }
 /* the upright page: small, along the foot of the field, the dog's at the left and the sheep's at the right, the same size */
 html.upright:not(#_) #face-off:not([hidden]) { left: 8px; right: 8px; top: auto; bottom: 8px; flex-direction: row-reverse; justify-content: space-between; align-items: stretch; transform: none; zoom: 0.68; }
 /* and short (owner 2026-11-23: half the height): the name, and the three rows that matter while it lasts; no picture, no second line */
-html.upright:not(#_) #face-off .fc :is(svg, p), html.upright:not(#_) #face-off .fc dl > :not([data-r="boldness"], [data-r="stress now"], [data-r="penned now"], [data-r="pace"], [data-r="to their middle"], [data-r="pressure reach"]) { display: none; }
+html.upright:not(#_) #face-off .fc :is(svg, p), html.upright:not(#_) #face-off .fc dl > :not([data-r="boldness"], [data-r="stress now"], [data-r="out now"], [data-r="pace"], [data-r="to their middle"], [data-r="pressure reach"]) { display: none; }
 html.upright:not(#_) #face-off .fc .head { grid-template-columns: minmax(0, 1fr); margin-bottom: 3px; }
 #face-off .fc { position: static; }
 #face-off .fc .x { display: none; }

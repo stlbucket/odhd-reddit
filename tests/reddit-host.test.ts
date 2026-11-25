@@ -119,7 +119,7 @@ describe("Reddit's spikeRunEnded", () => {
     expect(readout(run, refused).lines[0]).toBe('Spike B: REFUSED (version) (not a mismatch)');
     const down = await sendRun(run, () => Promise.reject(new Error('Load failed')));
     expect(down).toMatchObject({ kind: 'failed', message: 'Load failed', timedOut: false });
-    expect(readout(run, down).lines.join(' ')).toContain(`phone: score ${run.log.claimed.score}, penned 0, fingerprint ${run.fingerprint}`);
+    expect(readout(run, down).lines.join(' ')).toContain(`phone: score ${run.log.claimed.score}, out 0, fingerprint ${run.fingerprint}`);
     const html = await sendRun(run, () => Promise.resolve({ status: 502, json: () => Promise.reject(new SyntaxError('Unexpected token <')) }));
     expect(html).toMatchObject({ kind: 'failed', message: 'HTTP 502: Unexpected token <' });
     expect(readout(run, null, undefined, 7400)).toMatchObject({ tone: 'wait' });

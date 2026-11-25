@@ -989,7 +989,7 @@ export class App {
     const hud =
       `fps ${this.fps.toFixed(0)}  cmd ${s.battle ? 'battle_stations' : d.command}${d.flankEasy ? '·easy' : ''}${d.lieSide ? (d.lieSide < 0 ? '·left' : '·right') : ''}${d.impulse ? ' ⚡' + d.impulse.name : ''}\n` +
       `intensity ${d.intensity.toFixed(2)}${d.impulseFactor > 1 ? ' ×' + d.impulseFactor.toFixed(2) : ''}  crush ${sim.crush.toFixed(1)}/${(p.crushThreshold as number).toFixed(1)}\n` +
-      `trot ${sheep.reduce((n, q) => n + (q.trot ? 1 : 0), 0)}  injuries ${sim.injuries}  penned ${sc.penned}/${sheep.length}\n` +
+      `trot ${sheep.reduce((n, q) => n + (q.trot ? 1 : 0), 0)}  injuries ${sim.injuries}  out ${sc.penned}/${sheep.length}\n` +
       this.score.hud(sim);
     const hudEl = $(doc, 'hud');
     if (hudEl.textContent !== hud) hudEl.textContent = hud;
