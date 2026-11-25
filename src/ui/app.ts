@@ -54,7 +54,7 @@ export class App {
   readonly demo: DemoUI;
   /** Replay mode (replay.ts): the capture button and the recorded games. Null until it is first switched on: its code and the recordings are a chunk of their own. */
   private replay: ReplayUI | null = null;
-  private replayLoading = false;
+  private replayLoad: Promise<ReplayUI | null> | null = null;
   /** The host lets this player see diagnostics (host.ts `mayDiagnose`): until it says so, replay mode counts as off, whatever was kept. */
   private diagnostics = false;
   private readonly modes: readonly Mode[];
@@ -154,7 +154,7 @@ export class App {
       this.pad.flash(said);
       this.sound.command(said); // the shepherd says it
     });
-    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, { open: () => this.pad.openControls(), burst: () => this.pad.burstControls() });
+    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, { open: () => this.pad.openControls() });
     this.pad.addControlsButton(); // after `demo`, in the same row
     // replay mode: the switch in the diagnostics popup (index.html), kept with the settings
     const replaySwitch = doc.querySelector<HTMLInputElement>('#diag-replay');
@@ -166,6 +166,7 @@ export class App {
       });
     }
     this.syncReplay();
+    if (this.demo.newHere()) void this.loadReplay(); // a first visit: its popup is replay mode's (`firstVisit`), fetched ahead
 
     // ---- the pad -----------------------------------------------------------------------------------
     // one listener for whichever pad is laid out (pad.ts rebuilds the grid when the player switches)
@@ -248,7 +249,7 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      this.demo.welcome(true); // help is the welcome popup (owner 2026-11-23); the guide is one of its buttons
+      this.demo.welcome(); // help (owner 2026-11-23); the guide is one of its buttons
     });
     this.demo.guide = {
       label: () => (MODE_TARGET[session.mode] ? 'how this game is played' : 'who is on the field'),
@@ -354,7 +355,7 @@ export class App {
     console.info('[ui] start menu');
   }
 
-  /** Pick a mode (start menu, `?mode=`): a fresh course of it, the camera's intro, the welcome once. */
+  /** Pick a mode (start menu, `?mode=`): a fresh course of it, the camera's intro, the first visit's popup once. */
   startMode(mode: Mode, seed = freshSeed()): void {
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
@@ -369,12 +370,31 @@ export class App {
     this.game.view.update(0, 0);
     this.game.view.startIntro();
     console.info(`[scene] mode ${mode} seed ${this.s.seed}`);
-    // a target game says how it is played the first time it is entered, whatever else is going on; the welcome waits for the next start
+    // a target game says how it is played the first time it is entered, whatever else is going on; the first visit's popup waits for the next start
     if (this.gameGuideOnce(mode)) return;
     if (!this.welcomed) {
       this.welcomed = true;
-      this.demo.welcome();
+      this.firstVisit(mode);
     }
+  }
+
+  /**
+   * A first visit (once per browser, owner 2026-11-25): the popup of recorded games comes up by itself, a tutorial of
+   * this game chosen and `replay` disabled (replay.ts `offer`), with the course held under it. A page with no recorded
+   * game of `mode` shows nothing, and the visit stays a first one until a page that has one is opened.
+   */
+  private firstVisit(mode: Mode): void {
+    if (!this.demo.newHere()) return;
+    void this.loadReplay().then((replay) => {
+      if (!replay || this.startOpen || this.s.mode !== mode || this.s.playing || !this.demo.newHere()) return;
+      const held = !this.s.paused;
+      const shown = replay.offer(mode, () => {
+        if (held && this.s.paused) this.togglePause();
+      });
+      if (!shown) return;
+      this.demo.seen();
+      if (held) this.togglePause();
+    });
   }
 
   /**
@@ -416,17 +436,21 @@ export class App {
   private syncReplay(): void {
     const on = this.replayOn;
     this.doc.body.classList.toggle('replay-mode', on);
-    if (!on || this.replay || this.replayLoading) return;
-    this.replayLoading = true;
-    import('./replay').then(
+    if (on) void this.loadReplay();
+  }
+
+  /** Replay mode's code and the recordings, fetched once: for the switch, and for a first visit's popup. Null: it did not load. */
+  private loadReplay(): Promise<ReplayUI | null> {
+    return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, play: (start) => this.playRecording(start), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } });
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, play: (start) => this.playRecording(start), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
-        this.replayLoading = false;
+        this.replayLoad = null;
         console.warn('[replay] replay mode did not load:', error);
+        return null;
       },
-    );
+    ));
   }
 
   /** When the face-off cards were last written (performance.now() ms), and what they said. */

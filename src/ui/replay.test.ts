@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { captureLabel, chooseLabel, optionLabel, placePopup, playable, WATCH_SAYS } from './replay';
+import { captureLabel, chooseLabel, firstGame, optionLabel, placePopup, playable, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -34,6 +34,13 @@ describe('replay mode', () => {
     expect(ids(true, DEFAULT_HOST.modes)).toEqual(['a', 'b', 'd']); // the website on a phone held upright
     expect(ids(false, DEFAULT_HOST.modes)).toEqual(['c', 'e']);
     expect(ids(false, ['competition'])).toEqual([]);
+  });
+
+  it('offers a first visit the first recorded game of the game just started, and nothing where the page has none', () => {
+    const reddit = playable(RECORDINGS, true, ['pasture', 'competition']);
+    expect(firstGame(reddit, 'pasture')?.id).toBe(reddit[0]!.id);
+    expect(firstGame(reddit, 'competition')).toBeNull();
+    expect(firstGame(playable(RECORDINGS, false, DEFAULT_HOST.modes), 'pasture')).toBeNull(); // the landscape page
   });
 
   it('has a shipped recording for the upright page, named with the game and the length, and lists none where there is none', () => {

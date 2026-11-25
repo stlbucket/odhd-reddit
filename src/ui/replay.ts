@@ -43,7 +43,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *
  * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
  * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
- * a finished run to capture. It is a setting of the page, the same wherever the game runs,
+ * a finished run to capture. With the switch off there is one way in: on a first visit the popup comes up by itself,
+ * with `replay` disabled (`offer`, owner 2026-11-25), and the game it starts plays with its popups and its line but no bar. It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
  */
 export interface ReplayHost {
@@ -112,6 +113,9 @@ export function playable(list: readonly ListedRecording[], upright: boolean, mod
 
 export const optionLabel = (r: ListedRecording): string => `${r.title} · ${MODE_INFO[r.log.mode].title} · ${lengthOf(r.log.ticks)}`;
 
+/** The game the first visit's popup offers: the first one listed of the game just started, or none. */
+export const firstGame = (shown: readonly ListedRecording[], mode: Mode): ListedRecording | null => shown.find((r) => r.log.mode === mode) ?? null;
+
 /** What the capture button says for the last finished run (`why`: `whyNotRecorded`). */
 export function captureLabel(hasRun: boolean, why: string | null): string {
   return !hasRun ? 'capture last game' : why ? 'cannot capture' : 'capture last game';
@@ -160,6 +164,8 @@ export class ReplayUI {
   private note = '';
   private noteUntil = 0;
   private label = '';
+  /** The popup is up as a first visit's (`offer`): what to do when it closes. */
+  private offered: (() => void) | null = null;
 
   constructor(
     private readonly doc: Document,
@@ -274,7 +280,36 @@ export class ReplayUI {
       this.fill();
     }
     this.pop.hidden = !on;
+    if (!on && this.offered) {
+      const closed = this.offered;
+      this.offered = null;
+      this.replayRadio().disabled = false;
+      closed();
+    }
     if (on) this.pop.querySelector<HTMLInputElement>('input[name="replay-watch"]:checked')?.focus();
+  }
+
+  private replayRadio(): HTMLInputElement {
+    return this.pop.querySelector<HTMLInputElement>('input[name="replay-watch"][value="replay"]')!;
+  }
+
+  /**
+   * A first visit (owner 2026-11-25, app.ts `firstVisit`): this popup comes up by itself, where the welcome popup did,
+   * with a game of `mode` chosen and `replay` not to be had: a new player is here to be shown, not to watch. False,
+   * and nothing is shown, when the page has no recorded game of `mode`. `closed`: the popup went, by `play` or not.
+   */
+  offer(mode: Mode, closed: () => void): boolean {
+    if (!this.pop.hidden) return false;
+    this.fill();
+    const game = firstGame(this.shown, mode);
+    if (!game) return false;
+    if (this.host.watch() === 'replay') this.host.setWatch('tutorial');
+    this.openPop(true);
+    this.pick.value = game.id;
+    this.replayRadio().disabled = true;
+    this.offered = closed;
+    console.info(`[replay] first visit: offered ${game.id}`);
+    return true;
   }
 
   private fill(): void {
@@ -485,7 +520,7 @@ export class ReplayUI {
 
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
-    if (!this.host.on()) return;
+    if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
     const label = captureLabel(!!s.lastRun, why);
