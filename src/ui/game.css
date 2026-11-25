@@ -473,8 +473,9 @@ html.upright #demo-exit.on { display: block; }
 #replay-pop .state { min-height: 1.4em; color: #7fd79a; }
 #replay-pop .state.bad { color: #e6c17a; }
 #replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
-#replay-bar { display: none; }
-body.replay-mode #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
+#replay-bar[hidden]:not(#_#_) { display: none; }
+body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
+#replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
 #center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
 #center-stack #replay-bar button { width: auto; }
 #replay-bar button { border-color: #4c8a5e; color: #eafaef; }
@@ -483,7 +484,7 @@ body.replay-mode #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: va
 html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
 #replay-bar #replay-capture:disabled { display: none; } /* only while there is a finished run to capture */
 /* the upright page: the top right corner of the field (owner 2026-11-25), under the demo's exit button while that is up */
-html.upright:not(#_) body.replay-mode #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 18px; }
+html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 18px; }
 html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
 html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 36px; padding: 0 12px; font: inherit; font-size: 13px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }

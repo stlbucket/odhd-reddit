@@ -52,7 +52,7 @@ export class App {
   readonly score: ScoreUI;
   readonly pad: PadUI;
   readonly demo: DemoUI;
-  /** Replay mode (replay.ts): the capture button and the recorded games. Null until it is first switched on: its code and the recordings are a chunk of their own. */
+  /** The recorded games (replay.ts): the tutorial / demo button, and replay mode's capture button. Null until it has loaded: its code and the recordings are a chunk of their own. */
   private replay: ReplayUI | null = null;
   private replayLoad: Promise<ReplayUI | null> | null = null;
   /** The host lets this player see diagnostics (host.ts `mayDiagnose`): until it says so, replay mode counts as off, whatever was kept. */
@@ -166,7 +166,7 @@ export class App {
       });
     }
     this.syncReplay();
-    if (this.demo.newHere()) void this.loadReplay(); // a first visit: its popup is replay mode's (`firstVisit`), fetched ahead
+    void this.loadReplay(); // the tutorial / demo button is every player's (owner 2026-11-25)
 
     // ---- the pad -----------------------------------------------------------------------------------
     // one listener for whichever pad is laid out (pad.ts rebuilds the grid when the player switches)
@@ -432,14 +432,13 @@ export class App {
     this.syncReplay();
   }
 
-  /** Replay mode was switched (or the page just loaded): show or hide all of it, and fetch its code the first time it is on. */
+  /** Replay mode was switched (or the page just loaded): show or hide what is only replay mode's (game.css `body.replay-mode`). */
   private syncReplay(): void {
     const on = this.replayOn;
     this.doc.body.classList.toggle('replay-mode', on);
-    if (on) void this.loadReplay();
   }
 
-  /** Replay mode's code and the recordings, fetched once: for the switch, and for a first visit's popup. Null: it did not load. */
+  /** The recorded games' code and the recordings themselves, fetched once, apart from the main script. Null: it did not load. */
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
