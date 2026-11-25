@@ -12,3 +12,5 @@ export {
   type RunLog,
   type RunResult,
 } from '../../../../../src/game/runlog';
+// THROWAWAY (Spike B): what the replay route and the game's sender share. M5 deletes it with the route.
+export { judgeRun, type SpikeBody, type SpikeVerdict } from '../../../../../src/game/spike';

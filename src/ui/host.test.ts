@@ -8,7 +8,7 @@ import { DEFAULT_HOST, hostMode, isUpright, layer, resolveHost, UPRIGHT_QUERY } 
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true });
+    expect(resolveHost()).toEqual({ modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
     expect(resolveHost({})).toEqual(DEFAULT_HOST);
@@ -25,7 +25,7 @@ describe('the host with no config (the website)', () => {
 describe('a host config', () => {
   it('changes only the entries it names', () => {
     expect(resolveHost({ pad: 'arcade' })).toEqual({ ...DEFAULT_HOST, pad: 'arcade' });
-    expect(resolveHost({ modes: ['competition'], upright: 'always', fullscreen: false, install: false })).toEqual({ modes: ['competition'], upright: 'always', pad: null, fullscreen: false, install: false });
+    expect(resolveHost({ modes: ['competition'], upright: 'always', fullscreen: false, install: false })).toEqual({ ...DEFAULT_HOST, modes: ['competition'], upright: 'always', fullscreen: false, install: false });
     expect(resolveHost({ pad: 'shepherd' }).pad).toBe('shepherd');
     expect(resolveHost({ pad: null }).pad).toBeNull();
   });
@@ -33,9 +33,9 @@ describe('a host config', () => {
   it('has an entry the game cannot use ignored, with a warning, and the rest still taken', () => {
     const warnings: string[] = [];
     const warn = (m: string) => warnings.push(m);
-    const bad = { modes: ['pasture', 'chess'], upright: 'sideways', pad: 'joystick', fullscreen: 'no', install: 0, colour: 'red' };
+    const bad = { modes: ['pasture', 'chess'], upright: 'sideways', pad: 'joystick', fullscreen: 'no', install: 0, spikeRunEnded: '/api/spike/replay', colour: 'red' };
     expect(resolveHost(bad, warn)).toEqual(DEFAULT_HOST);
-    expect(warnings).toHaveLength(6);
+    expect(warnings).toHaveLength(7);
     expect(warnings.join('\n')).toContain('"colour"');
     expect(resolveHost({ modes: [], install: false }, warn)).toEqual({ ...DEFAULT_HOST, install: false }); // no games at all is not a config
     expect(resolveHost('reddit', warn)).toEqual(DEFAULT_HOST);
@@ -51,7 +51,7 @@ describe('a host config', () => {
   });
 });
 
-/** The Host has no function yet (the first comes with plan step M1): a made-up one shows the layering carries them. */
+/** The Host's one function today is Spike B's throwaway (spike-replay.test.ts): a made-up one shows the layering carries them. */
 describe('functions in a host config', () => {
   interface FakeHost {
     install: boolean;

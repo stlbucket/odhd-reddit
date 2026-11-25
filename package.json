@@ -31,6 +31,12 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
     "@sparkjsdev/spark": "2.4.0",
+    "@stdlib/math-base-special-asin": "0.2.4",
+    "@stdlib/math-base-special-atan2": "0.3.1",
+    "@stdlib/math-base-special-cos": "0.3.1",
+    "@stdlib/math-base-special-ln": "0.2.5",
+    "@stdlib/math-base-special-pow": "0.3.1",
+    "@stdlib/math-base-special-sin": "0.3.1",
     "three": "0.187.0"
   },
   "devDependencies": {

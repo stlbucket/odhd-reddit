@@ -12,6 +12,7 @@ description: three.js r187 + Rapier + Vite + TypeScript conventions for this pro
   them each frame; it never changes the sim.
 - **Fixed timestep.** Gameplay advances only in `FixedStepLoop` ticks (1/60 s). Never scale
   movement by the frame's delta in sim code. Rendering interpolates if it needs to.
+- **The same maths on every engine.** In the sim, the session and `src/core/`, take `sin`, `cos`, `asin`, `atan2`, `hypot`, `pow` and `log` from `DMath` (src/core/dmath.ts, stdlib), never from `Math`, and do not use `**`: engines round their own differently, and a run recorded on a phone must replay on the server bit for bit. A lint error. `Math.sqrt`, `abs`, `floor`, `round`, `min`, `max` are exact.
 - **Seeded randomness.** Take an `Rng` (src/core/rng.ts) from the sim; `Math.random()` is a lint
   error. Same seed + same inputs = same game, which replays and tests rely on.
 - Name every object you add (`mesh.name = 'door_left'`) and tag it in `userData` (`kind`): that

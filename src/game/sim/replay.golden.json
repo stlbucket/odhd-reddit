@@ -1,0 +1,8 @@
+{
+  "note": "sha256 of sheep + dog positions after 40 s (src/game/sim/replay.test.ts), recorded from the TypeScript sim on stdlib maths (src/core/dmath.ts); the same on every engine",
+  "digest": {
+    "3": "e44ebba4a3e8a2901646139dc6c0827c22136f7adab7972bc93e789568c28307",
+    "1337": "cbd688eef6bedbb722f34da45a6a47bad98b72142b482c79fa9fbe6745fa3b8f",
+    "90210": "3a5d48f2ec8ef54722c879c35b6b7902fa0977fc8de05ad1f596c0adc44a5c47"
+  }
+}

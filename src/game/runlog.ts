@@ -17,7 +17,7 @@ import { type Body, type CommandOpts, Session } from './session';
  * their fingerprints, and fails when they change. Then: bump this number and update the fixture
  * (`UPDATE_RUNLOG_FIXTURE=1 pnpm vitest run src/game/runlog.test.ts`).
  */
-export const SIM_VERSION = 1;
+export const SIM_VERSION = 2;
 
 /**
  * One input: `[tick, kind, …]`. `tick` counts from the run's start; an input lands before that tick is stepped.
@@ -74,8 +74,9 @@ export type Replay =
  * Play a recorded run again on a fresh session: each input at its tick, `log.ticks` ticks in all.
  * Refused: a log of another `simVersion`, one that did not begin on a new sim, one played on changed params.
  * It checks nothing else about the log's shape (the server's own checks are M5): inputs out of order land late.
+ * `watch` is called after every tick with the ticks played so far and the session, to read it (Spike B's checkpoints).
  */
-export function replayRun(log: RunLog): Replay {
+export function replayRun(log: RunLog, watch?: (ticks: number, s: Session) => void): Replay {
   if (log.simVersion !== SIM_VERSION) {
     return { ok: false, reason: 'version', message: `recorded on sim version ${String(log.simVersion)}, this is version ${SIM_VERSION}` };
   }
@@ -87,6 +88,7 @@ export function replayRun(log: RunLog): Replay {
   for (let t = 0; t < log.ticks; t++) {
     while (next < log.inputs.length && log.inputs[next]![0] <= t) s.apply(log.inputs[next++]!);
     s.runTicks(1);
+    watch?.(t + 1, s);
   }
   while (next < log.inputs.length && log.inputs[next]![0] <= log.ticks) s.apply(log.inputs[next++]!); // given after the last tick played
   const result = s.runLog().claimed;
@@ -101,7 +103,12 @@ export function replayRun(log: RunLog): Replay {
  * here. `runlog.fixture.json` holds it for the two recorded runs; the Reddit server returns it with a replay.
  */
 export function replayFingerprint(r: Extract<Replay, { ok: true }>): string {
-  const text = JSON.stringify([r.bodies, r.result]);
+  return fingerprintOf(r.bodies, r.result);
+}
+
+/** `replayFingerprint` of any moment of a run: the bodies (`Session.bodies()`) and the result so far (`runLog().claimed`). */
+export function fingerprintOf(bodies: Body[], result: RunResult): string {
+  const text = JSON.stringify([bodies, result]);
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return (h >>> 0).toString(16).padStart(8, '0');

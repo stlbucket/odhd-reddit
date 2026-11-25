@@ -24,9 +24,11 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Demo handler | `src/game/sim/auto.ts`, plays by pad commands only |
 | Sound | Jason's prototype sound, ported (spoken commands, bleats, chewing, panting), with a mute button and volumes |
 | Golden replay test | `src/game/sim/replay.test.ts`: the same seed and commands give the same run, bit for bit, in Node |
-| Command recorder and `simVersion` (M3) | `Session` records every input that changes a run with the tick it landed on: pad commands as the sim takes them, the special buttons (`nip`, `takeThis`, `turn`, `leaveIt`, `takeThese`, `getIn`, `leaveThese`), the F key's end of the run, and the demo handler's presses. `session.runLog()` gives the log; `replayRun` in `src/game/runlog.ts` plays it on a fresh session and reads the score; `SIM_VERSION` (1) is stamped into every log and guarded by a fingerprint test. Only a run begun on a new sim replays (`fresh`): one begun with restart or "new" is refused, so M5 and M10 must begin the scored run with a page load, `reset` or `setMode` |
+| Command recorder and `simVersion` (M3) | `Session` records every input that changes a run with the tick it landed on: pad commands as the sim takes them, the special buttons (`nip`, `takeThis`, `turn`, `leaveIt`, `takeThese`, `getIn`, `leaveThese`), the F key's end of the run, and the demo handler's presses. `session.runLog()` gives the log; `replayRun` in `src/game/runlog.ts` plays it on a fresh session and reads the score; `SIM_VERSION` (2 since the maths moved to stdlib, M20) is stamped into every log and guarded by a fingerprint test. Only a run begun on a new sim replays (`fresh`): one begun with restart or "new" is refused, so M5 and M10 must begin the scored run with a page load, `reset` or `setMode` |
 | Host config (M0) | The game no longer asks whether it is on Reddit. It reads a `Host` (`src/ui/host.ts`: `modes`, `upright`, `pad`, `fullscreen`, `install`) whose defaults are the website's, so the build on function-bucket.com runs with no config and no server. Reddit's config is `reddit/app/src/host/`, built to `host.js` and added to the copied page by `copy-game.sh`. `?platform=reddit` is gone; `pnpm reddit:preview` shows Reddit's page locally. No function is declared yet: each server call is added to the host by the step that first needs it |
 | The sim on the server (M4) | `reddit/app`'s server bundle is built from the game's own `src/game/runlog.ts` (one import, in `reddit/app/src/server/core/sim.ts`; no copy), 239 KB more and nothing from the browser. A throwaway endpoint for Spike B, `POST /api/spike/replay`, replays a posted run log and logs and returns the claimed score, the replayed score, whether they match, the time and a fingerprint of where everything ended; it refuses logs over 20,000 ticks. `pnpm reddit:check` runs the app's type check, lint, build and a replay of the two recorded runs through the bundled route. In Node on a Mac: Competition (4,443 ticks) 0.26 s, Pasture at 80 sheep 0.86 ms a tick (`docs/decisions.md` 2026-11-24). M5 deletes the endpoint |
+| Float determinism (Spike B) | **Answered 2026-11-25: they do not agree.** A Competition run on the iPhone in the Reddit app (11,622 ticks) replayed on Reddit's server to another end: 12,063 points and 8 penned on the phone, 900 and 0 on the server, parting after tick 1,500. The phone's own replay of the log matched its game, so the recorder is sound; the two engines round `sin`, `cos`, `tan`, `asin`, `atan2`, `hypot`, `pow` and `log` differently. The server took 0.18 ms a tick, about three times the Mac. Results in [spike-b-playtest.md](spike-b-playtest.md), the decision in `docs/decisions.md` 2026-11-25: M5 on bounds, M20 beside it. The sender, the box on the page and `POST /api/spike/replay` stay until M20's phone test is done |
+| The sim's maths from stdlib (M20) | **Built, on Spike B's branch (pull request #45), and the phone retest matched (2026-11-25):** a Pasture run of 80 sheep and 5,754 ticks on the iPhone replayed on Reddit's server to the same score, the same fingerprint and 95 of 95 checkpoints, in 7.7 s (1.338 ms a tick). The code a replay runs takes `sin`, `cos`, `asin`, `atan2`, `pow` and `log` from stdlib and `hypot` from `sqrt`, through `src/core/dmath.ts`; eslint forbids it the engine's own; `SIM_VERSION` is 2 and the fixtures are recorded again. At the desk Node, Chrome, JavaScriptCore and a Linux Chrome now give the same bits, and a commanded Competition run and an 80-sheep Pasture run played in the Linux Chrome replay in Node in full. +28 KB in the game and in the server bundle; replays are no slower (Competition 0.034 ms a tick, Pasture at 80 sheep 0.72, on the Mac). The retest is in Pasture, where the limit is the server's time: it stops at 20 s and answers for what it reached ([spike-b-playtest.md](spike-b-playtest.md), `docs/decisions.md` 2026-11-25) |
 | Eight more games | Sheep Jerky, Standoff City, Gold Rush, The Nursery, Black Sheep Row, Skittish Flats, Bell Town (unfinished), Assault (not playable). Not in the first plan. **Hidden on Reddit** (Q19); they stay on the website |
 
 ### Not done
@@ -37,7 +39,6 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Daily course | `dailySeed()` in `src/ui/format.ts` still reads the device's date, and the daily mode has had no button since 20 Nov |
 | Score on the upright page | The score block, banners, stress bar, command flash, demo and controls buttons are all hidden on Reddit. A player there sees no score and no end card |
 | Splash | A placeholder: an emoji, the name, Play, a diagnostics link |
-| Float determinism (Spike B) | Not run. An iPhone runs JavaScriptCore, the server runs V8; the sim uses `Math.sin`, `atan2`, `hypot` |
 | Pasture cost (Spike D) | Not measured: frame time on a phone and replay time on the server by flock size |
 | Other devices | Android app, mobile web and desktop Reddit are untested. Sound inside the Reddit app is unconfirmed |
 | Submission pieces | No `README.md` in `reddit/app`, no public demo subreddit (the dev one is private), no Journeys package, Devpost registration not recorded here |
@@ -55,7 +56,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M2 | **Scheduled daily post**, an install trigger that makes the first one, a moderator "post today's now" menu item | The post is the daily content. It must run unattended through 16 Dec |
 | M3 | **Command recorder and `simVersion`** in the session | The board, the replay check, checkpoints and "watch the best run" all rest on it |
 | M4 | **The sim on the server**: `reddit/app`'s server bundle imports `src/game/` | One copy of the physics (Q3). `reddit/app` is its own npm package, so the import path and build need settling first |
-| M5 | **Run submission and verification**: `/api/start`, `/api/checkpoint`, `/api/run` | One scored run per game per day (Q4), a closed run counts as it stands (Q4a), scores the server computed itself |
+| M5 | **Run submission, on bounds**: `/api/start`, `/api/checkpoint`, `/api/run`. The server stores the run's log and lists the claimed score as unverified when it is inside the course's bounds (section 7, layer 3); it does not replay on submission (Spike B) | One scored run per game per day (Q4), a closed run counts as it stands (Q4a), and the log is kept so a replay can verify it once M20 lands |
 | M6 | **Boards**: today per game, shown on the splash, the result card and a board page | The leaderboard |
 | M7 | **Score and result card on the upright page** | Hidden today. The first plan assumed the prototype's score UI; the upright page needs its own compact one, and one end card with separate buttons |
 | M8 | **The real splash**: name, day and date, a card per game (Play, or your score and Practice), streak, today's leader, attribution. No three.js, under a second | The organisers list exactly these for a start screen; inline rules require the speed |
@@ -70,6 +71,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M17 | **`README.md` in `reddit/app`** for non-developers, the Devpost text, the survey | Required by the rules |
 | M18 | **Device matrix**: iPhone app, Android app, mobile web, desktop Reddit, logged out, a non-moderator account | Desktop Reddit opens a modal, not a phone-shaped view; whether it gets the upright or the landscape page is undecided and untested |
 | M19 | **Clean-up**: remove the example form and the template counter, hide the diagnostics link from players, licence and credits for every sound and AI-made asset shown in the game | Polish criterion; contest requires owned or licensed assets |
+| M20 | **The sim's maths from stdlib**: `@stdlib/math-base-special-*` in place of the engine's `Math.sin`, `cos`, `atan2`, `asin`, `hypot`, `pow` and `log` in the sim, a lint rule against the engine's own, `SIM_VERSION` 2, fixtures recorded again, then Spike B's phone test once more. **Built** with Spike B, on its branch (section 2); what is left is the phone retest, in Pasture, and the merge after it | An iPhone's run does not replay on the server (Spike B). Without it no score can be verified, and "watch the best run" (S2) shows another run on another device. Must to try; if the retest still mismatches, the board stays on bounds |
 
 ### Should (raises the score, in this order)
 
@@ -187,6 +189,8 @@ Two spikes decide how much of layer 2 survives, and they come first this week:
 | B | Does a run recorded on an iPhone (JavaScriptCore) replay to the same score in Node (V8)? | Layer 3 for every run, or deterministic replacements for the few transcendental calls, checked against the golden replay |
 | D | How long does a Pasture replay take by flock size, and what frame rate does a phone hold? | The flock range stays 30–80 (Q13). In order: a faster neighbour search if it keeps the golden replay intact, a run-length cap against par, layer 3 above a measured size. Sliced replay across requests is the last resort (Q17) |
 
+**Spike B's answer (2026-11-25): an iPhone's run does not replay to the same end on Reddit's server.** So the board opens on layer 3 for every run (M5), with the log stored. M20 puts the sim's maths on stdlib (built, waiting on the phone retest); if the phone test then matches, layer 2 is switched on, as a background job over the stored logs of the top scores, not on submission. Reddit's server is about three times slower than the Mac (0.18 ms a tick in Competition), so a big Pasture replay is likely over 30 s whatever the maths (Spike D). **The retest matched (2026-11-25):** on stdlib an iPhone's Pasture run of 80 sheep replays on Reddit's server bit for bit, at 1.338 ms a tick, so layer 2 is possible again; a three-minute run would take about 14.5 s. How M5 uses it is to be decided (`docs/decisions.md`).
+
 ## 8. Onboarding
 
 | Element | Plan |
@@ -221,7 +225,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S3 flair → S
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Phone and server floats differ, so honest runs replay to another score | Medium | Spike B this week; layer 3 or deterministic maths |
+| Phone and server floats differ, so honest runs replay to another score | **Happened** (Spike B, 2026-11-25) | M5 on bounds (layer 3); M20 the maths from stdlib, then the phone test again |
 | Pasture at the top of its range: unreadable at 420 px, slow on a phone, over the replay limit, and a high bust rate on a one-run game | High | Spike D; the range stays (Q13), so: a run-length cap, bounds above a measured size, the weekly rhythm keeping most days in the lower half, the solvability check |
 | The game is too hard for a cold first-time player | High if untreated | Guided run, soft fail, practice before the scored run, gentle Mondays; three people who have never seen it by 3 Dec |
 | Game work keeps changing the sim under recorded runs (Q12: no freeze) | Certain | Each day's meta pins its `simVersion`; a new sim version only starts with a new day; old days replay on their own version or are marked unreplayable. Watch-the-best-run only offers runs of the current version |
@@ -300,7 +304,8 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S3 flair → S
 
 ## 13. Next three things
 
-- Record a run: add the recorder to `Session`, play Competition on the phone in the playtest post, send the log to a throwaway endpoint, replay it in the server and log both scores. This answers Spike B and proves M3 and M4 in one go.
+- Decide how M5 verifies now that the retest matched (`docs/decisions.md` 2026-11-25): replay on submission or in a one-off scheduler job, every run or the top scores, and the time cap for Pasture. Then merge pull request #45.
+- `src/game/daily.ts`, then M1: M5 (run submission, on bounds) waits on both.
 - Time a Pasture replay in Node at 30, 50 and 80 sheep on the upright field, and watch the frame rate on the phone at the same sizes (Spike D).
 - Owner: register on Devpost and create the public demo subreddit.
 
@@ -316,6 +321,7 @@ flowchart TD
     M4["M4 · The sim on the server"]
     SB["Spike B · Phone run replayed on the server"]
     SD["Spike D · Pasture replay time and frame rate"]
+    M20["M20 · The sim's maths from stdlib (built), phone test again"]
     DAILY["src/game/daily.ts · Day number, seeds, presets"]
     M7["M7 · Score and result card on the upright page"]
     M10["M10 · The page opens straight into a game"]
@@ -379,6 +385,8 @@ flowchart TD
   M16 --> M2
   M1 --> M5
   SB --> M5
+  SB --> M20
+  M20 --> S2
   SD --> M5
   M5 --> M6
   M5 --> M11
