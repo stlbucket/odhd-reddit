@@ -25,7 +25,7 @@ export interface Lesson {
 }
 
 /**
- * A stop of a demo or a tutorial that is not at a command (playback.ts `moment`): a special sheep of a kind not met
+ * A stop of a demo (not of a tutorial, which stops only at commands) that is not at a command (playback.ts `moment`): a special sheep of a kind not met
  * yet has come inside the dog's pressure radius (`near`), or a ram's or a bellwether's confrontation with the dog is
  * about to play (`confront`), or a bull is turning a sheep aside for the first time (`bull`: `sheep` is that sheep,
  * `of` is `bull`). `sheep`: its index in the sim; `of`: its kind (`ram`, `bell`, `golden`…).
@@ -283,15 +283,12 @@ export function pressesFor(input: RunInput, dog: { command: string }): string[] 
 
 const KIND_NAMES: Record<string, string> = { golden: 'Golden ewe', lamb: 'Lamb', ram: 'Ram', black: 'Black sheep', bell: 'Bellwether', yearling: 'Yearling' };
 
-/** "3 times an ordinary sheep", from the sim's own worth of the kind. */
-const worth = (n: unknown) => `${String(n)} times an ordinary sheep`;
-
 /**
  * The lesson of a moment (`Moment`): `means` is what the sheep, or the confrontation, is; `why` is what it asks of
- * the handler now. Read from the sim's own values, as a command's is. No key: nothing is pressed.
+ * the handler now. No key: nothing is pressed. It says how a special sheep behaves and how she is worked, never what
+ * she is worth (owner 2026-11-25): the sheep guide and the sheep card have that.
  */
 export function momentLesson(sim: FlockSim, m: Moment): Lesson {
-  const p = sim.p;
   const name = KIND_NAMES[m.of] ?? m.of;
   let means = 'A special sheep: she does not behave as the ewes round her do.';
   let now = 'She has come inside the dog\'s pressure.';
@@ -321,28 +318,28 @@ export function momentLesson(sim: FlockSim, m: Moment): Lesson {
   }
   switch (m.of) {
     case 'golden':
-      means = `A golden ewe is worth ${worth(p.goldenMult)} when she goes out through the gate. She can also be worked alone: while she is inside the gold ring round the dog, Take This sends him in on her, and her game, the turn, starts.`;
+      means = 'A golden ewe can be worked alone: while she is inside the gold ring round the dog, Take This sends him in on her, and her game, the turn, starts.';
       now = 'She has come inside the dog\'s pressure, so she moves off him as the others do. Watch for the gold ring round the dog: inside it she can be taken.';
       break;
     case 'lamb':
-      means = `A lamb keeps to its mother. It is worth ${worth(p.lambMult)} if it goes out through the gate right behind her.`;
+      means = 'A lamb keeps to its mother, and follows her out through the gate.';
       now = 'The dog\'s pressure has reached it. Move the mother and the lamb comes with her; part them and it pulls back towards her.';
       break;
     case 'ram':
-      means = `A ram feels less of the dog than the ewes do, and he is slower. Pressed from close up he stops, turns and faces the dog: a stand-off. He is worth ${worth(p.ramMult)} when he goes out through the gate.`;
+      means = 'A ram feels less of the dog than the ewes do, and he is slower. Pressed from close up he stops, turns and faces the dog: a stand-off.';
       now = 'He is inside the dog\'s pressure now. A dog that keeps coming straight at him makes him stand; a dog that stays wide, or lies down and waits, lets him give way.';
       break;
     case 'black':
-      means = `A black sheep feels the dog more than the others and startles sooner, and when she panics the sheep near her are spooked too. She is worth ${worth(p.blackMult)} when she goes out through the gate.`;
+      means = 'A black sheep feels the dog more than the others and startles sooner, and when she panics the sheep near her are spooked too.';
       now = 'She is inside the dog\'s pressure. She is worked gently and from further off, so that she does not set the others running.';
       break;
     case 'bell':
-      means = `The bellwether leads: the sheep near her follow where she goes. She is worth ${worth(p.bellMult)} if she is the first sheep out through the gate.`;
+      means = 'The bellwether leads: the sheep near her follow where she goes.';
       now = 'She is inside the dog\'s pressure, so she can be steered: move her and the sheep round her come too. If the dog gets right up to her she stops and faces him.';
       break;
     case 'yearling':
-      means = `A yearling is young and skittish: she runs from the dog from much further off than the others. She is worth ${worth(p.yearlingMult)} only if she goes out calm.`;
-      now = 'The dog is nearer to her than she likes. She is worked slowly and from a distance: rushed out through the gate she is worth no more than any other sheep.';
+      means = 'A yearling is young and skittish: she runs from the dog from much further off than the others.';
+      now = 'The dog is nearer to her than she likes. She is worked slowly and from a distance, so that she goes out through the gate calm.';
       break;
   }
   return { name, means, why: now, keys: '' };

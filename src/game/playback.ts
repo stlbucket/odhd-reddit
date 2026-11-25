@@ -18,7 +18,8 @@ import type { Session, TickDriver } from './session';
  * falls between two ticks and the command lands on the tick it was recorded on, so a game watched this way still
  * comes to the recording's fingerprint.
  *
- * With `stops` it also stops at two things that are not commands (`moment`, owner 2026-11-25): the first time a
+ * With `stops` and `moments` (the demo; not the tutorial, which stops only at commands: owner 2026-11-25) it also
+ * stops at things that are not commands (`moment`): the first time a
  * special sheep of each kind comes inside the dog's pressure radius (`R_flee`), the first time a bull turns a sheep
  * aside, and each time a ram's or a
  * bellwether's confrontation with the dog begins (the sim's `interaction`), before any of it has played. It sees them
@@ -74,6 +75,7 @@ export class Playback implements TickDriver {
   /** The ticks `start` ran before the opening. */
   lead = 0;
   private next = 0;
+  private withMoments = true;
 
   constructor(
     private readonly session: Session,
@@ -94,6 +96,17 @@ export class Playback implements TickDriver {
       this.opening = false;
       this.ack();
     }
+  }
+
+  /** With `stops`: stop at what is not a command too (`moment`). */
+  get moments(): boolean {
+    return this.withMoments;
+  }
+
+  /** Switch the stops at moments on or off while it plays; off lets go of the one it is at. */
+  set moments(on: boolean) {
+    this.withMoments = on;
+    if (!on && this.moment) this.ack();
   }
 
   get waiting(): boolean {
@@ -146,8 +159,8 @@ export class Playback implements TickDriver {
     if (this.state !== 'playing' || this.moment) return;
     const sim = this.session.sim;
     const it = (sim.interaction ?? null) as { i: number; kind: string } | null;
-    if (!this.stopping) {
-      this.metWith = it; // (watched as a replay: nothing to stop at, and no stop later for one already under way)
+    if (!this.stopping || !this.withMoments) {
+      this.metWith = it; // (watched as a replay or a tutorial: nothing to stop at, and no stop later for one already under way)
       return;
     }
     const dog = (sim.dog as { pos: { x: number; y: number } }).pos;

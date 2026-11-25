@@ -3,6 +3,12 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A tutorial stops only at commands; no popup says what a special sheep is worth
+- Decision (Kevin), on pull request #52: no demo or tutorial popup mentions the point value of a special sheep. A tutorial shows only the popups about commands: nothing about the special sheep, the bull or anything else.
+- Decision (Claude): the popups of a special sheep now say how she behaves and how she is worked, and nothing of her worth, in numbers or in words ("worth more if she goes out calm" is gone too). The sheep guide and the sheep card still give the worth: they are not demo or tutorial popups.
+- Decision (Claude): a tutorial keeps its opening popup (the goal of the game, and "press the lit button"): without it nothing says what the lit button is for. A demo keeps all its stops. `Playback.moments` is the switch (`src/game/playback.ts`); the stops change nothing of the game, so `SIM_VERSION` is untouched.
+- Consequence: a tutorial no longer explains a ram's stand-off before it plays. Heel nip, when the recorded game gives it, is explained as any command is.
+
 ## 2026-11-25: A demo or a tutorial opens on the goal of the game, two seconds before its first command
 - Context: Kevin, on pull request #51: a popup that explains the main goal of the game when a demo or a tutorial begins, and after `ok` no more than a couple of seconds before the first command, with the publish-demo skill trimming games to fit.
 - Decision (Kevin): the opening is a popup with the goal of the game and `ok`. It replaces the word flashed three times and the two seconds of stillness (the last decision of the entry two below).
