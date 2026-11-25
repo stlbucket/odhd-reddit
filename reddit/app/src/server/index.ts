@@ -4,6 +4,7 @@ import { createServer, getServerPort } from '@devvit/web/server';
 import { api } from './routes/api';
 import { forms } from './routes/forms';
 import { menu } from './routes/menu';
+import { spike } from './routes/replay';
 import { triggers } from './routes/triggers';
 
 const app = new Hono();
@@ -14,6 +15,7 @@ internal.route('/form', forms);
 internal.route('/triggers', triggers);
 
 app.route('/api', api);
+app.route('/api/spike', spike); // throwaway: M5 removes it
 app.route('/internal', internal);
 
 serve({

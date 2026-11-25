@@ -94,3 +94,15 @@ export function replayRun(log: RunLog): Replay {
   const matches = result.score === c.score && result.penned === c.penned && result.finished === c.finished && result.won === c.won && result.bust === c.bust;
   return { ok: true, result, matches, bodies: s.bodies() };
 }
+
+/**
+ * The fingerprint of a replay that ran: where every sheep and the dog ended up and what the run came to, as 8 hex
+ * digits (FNV-1a over their JSON). Two replays of one log that differ anywhere, by one bit of one position, differ
+ * here. `runlog.fixture.json` holds it for the two recorded runs; the Reddit server returns it with a replay.
+ */
+export function replayFingerprint(r: Extract<Replay, { ok: true }>): string {
+  const text = JSON.stringify([r.bodies, r.result]);
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
