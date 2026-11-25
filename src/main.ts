@@ -8,7 +8,7 @@ import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
-import { installDiag } from './ui/diag';
+import { gateDiag, installDiag } from './ui/diag';
 import { hostMode, isUpright, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
@@ -47,6 +47,8 @@ async function start(): Promise<void> {
   installMobile(document);
   installPrompt(document);
   installDiag(document);
+  // the diagnostics button, and replay mode with it, only for a player the host allows (Reddit: an allow-list)
+  const mayDiagnose = gateDiag(document.getElementById('diag-btn'), host.mayDiagnose);
   console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -79,6 +81,7 @@ async function start(): Promise<void> {
     console.info(`[scene] quality ${quality}: @${renderer.getPixelRatio()}x, shadows ${q.shadows ? 'on' : 'off'}`);
   };
   const app = new App(document, game, { setQuality }, host);
+  void mayDiagnose.then((ok) => app.setDiagnostics(ok));
   if (import.meta.env.DEV) {
     // dev server: the sound's played log on the `[sound]` console channel and on window
     app.sound.backend.log = true;

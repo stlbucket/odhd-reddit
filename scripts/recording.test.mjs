@@ -1,0 +1,46 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseArgs, slug } from './recording.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const script = join(root, 'scripts', 'recording.mjs');
+const shipped = join(root, 'src', 'game', 'recordings', 'demo-dog-competition-upright.json');
+const dir = mkdtempSync(join(tmpdir(), 'odhd-recordings-'));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const run = (args, input) => spawnSync(process.execPath, [script, ...args, '--dir', dir], { input, encoding: 'utf8', cwd: root });
+
+describe('pnpm recording:add', () => {
+  it('reads its arguments and names the file after the title', () => {
+    expect(parseArgs(['a.json', '--title', 'My game', '--upright'])).toEqual({ _: ['a.json'], title: 'My game', upright: true });
+    expect(slug('Kevin: Pasture, 2nd try!')).toBe('kevin-pasture-2nd-try');
+    expect(slug('…')).toBe('recording');
+  });
+
+  it('files a pasted block that replays, and refuses an altered one, a repeat and a cut one', () => {
+    const block = readFileSync(shipped, 'utf8');
+    // pasted on standard input, with what a console puts round it
+    const added = run(['add', '--title', 'A pasted game'], `[replay] ${block}`);
+    expect(added.stderr).toBe('');
+    expect(added.stdout).toMatch(/added "A pasted game" as a-pasted-game\.json: competition, seed 5, upright field/);
+    expect(JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'))).toEqual([{ id: 'a-pasted-game', title: 'A pasted game' }]);
+    expect(JSON.parse(readFileSync(join(dir, 'a-pasted-game.json'), 'utf8'))).toEqual(JSON.parse(block));
+
+    const altered = JSON.parse(block);
+    altered.log.claimed.score += 1000;
+    const file = join(dir, 'altered.txt');
+    writeFileSync(file, JSON.stringify(altered));
+    const refused = run(['add', file, '--title', 'Altered']);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/refused: the replay scored/);
+
+    expect(run(['add', '--title', 'Again'], block).stderr).toMatch(/already in the list as "A pasted game"/);
+    expect(run(['add', '--title', 'Cut'], block.slice(0, 200)).stderr).toMatch(/refused: /);
+    expect(readdirSync(dir).sort()).toEqual(['a-pasted-game.json', 'altered.txt', 'index.json']);
+    expect(execFileSync(process.execPath, [script, 'list', '--dir', dir], { encoding: 'utf8', cwd: root })).toMatch(/a-pasted-game: "A pasted game"/);
+  }, 60_000);
+});

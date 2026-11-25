@@ -94,6 +94,26 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
   return [...out].sort();
 }
 
+/**
+ * `pnpm reddit:preview` serves Reddit's page with no Reddit server behind it, so the one question that page asks a
+ * server at start-up gets its answer here: may this player see diagnostics (reddit/app/src/server/routes/diagnostics.ts;
+ * on Reddit, an allow-list). The preview says yes, so the menu and replay mode can be tried locally;
+ * `ODHD_DIAGNOSTICS=no pnpm reddit:preview` says no, to see the page as a player who is not on the list does.
+ * Only `vite preview` has it: never the dev server, never a build.
+ */
+export function previewApi(): Plugin {
+  return {
+    name: 'sheep-preview-api',
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/diagnostics/allowed', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify({ allowed: process.env.ODHD_DIAGNOSTICS !== 'no' }));
+      });
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     // Relative URLs: the build runs from any sub-path (itch.io iframes, Pages previews, file
@@ -101,7 +121,7 @@ export default defineConfig(() => {
     base: './',
     define: { __GAME_AUDIO_FILES__: JSON.stringify(gameAudioFiles()) },
     // protoAudio(): the prototype's sound files at audio-proto/ (dev: served; build: copied).
-    plugins: [decoders(), protoAudio()],
+    plugins: [decoders(), protoAudio(), previewApi()],
     build: {
       target: 'es2022',
       // Bundled JS/CSS go to dist/bundle/, so they never mix with public/assets/ (dist/assets/).

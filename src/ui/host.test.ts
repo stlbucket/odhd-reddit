@@ -8,7 +8,7 @@ import { DEFAULT_HOST, hostMode, isUpright, layer, resolveHost, UPRIGHT_QUERY } 
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
+    expect(resolveHost()).toEqual({ modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: DEFAULT_HOST.mayDiagnose, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
     expect(resolveHost({})).toEqual(DEFAULT_HOST);

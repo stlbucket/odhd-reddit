@@ -453,14 +453,45 @@ html.upright #demo-exit.on { display: block; }
 #install-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #install-pop #install-yes { border-color: #7fd79a; color: #7fd79a; }
 #diag-btn { margin-top: 12px; padding: 0 6px; border: 1px solid #3a4650; border-radius: 4px; background: none; color: #7b8894; font: inherit; font-size: 11px; cursor: pointer; }
+#diag-btn[hidden] { display: none; }
 #diag-pop[hidden] { display: none; }
-#diag-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-#diag-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 760px; height: 100%; max-height: 640px; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-#diag-pop textarea { flex: 1 1 auto; min-height: 0; resize: none; padding: 8px; border: 1px solid #232b32; border-radius: 6px; background: #14181c; color: #cdd6df; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; -webkit-user-select: text; user-select: text; }
-#diag-pop .btns { display: flex; justify-content: flex-end; gap: 8px; }
-#diag-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
+:is(#diag-pop, #replay-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+:is(#diag-pop, #replay-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 760px; height: 100%; max-height: 640px; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+:is(#diag-pop, #replay-pop) textarea { flex: 1 1 auto; min-height: 0; resize: none; padding: 8px; border: 1px solid #232b32; border-radius: 6px; background: #14181c; color: #cdd6df; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; -webkit-user-select: text; user-select: text; }
+:is(#diag-pop, #replay-pop) .btns { display: flex; justify-content: flex-end; gap: 8px; }
+:is(#diag-pop, #replay-pop) button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #diag-pop #diag-copy { border-color: #7fd79a; color: #7fd79a; }
 #diag-pop #diag-update { margin-right: auto; border-color: #d9a441; color: #e6c17a; }
+/* replay mode (issue #46; src/ui/replay.ts): the switch in the diagnostics popup, the bar it puts on the page (recorded
+   games, capture last game), the captured block's text box, and the line over the foot of the pasture */
+#diag-pop .replay-mode { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #2f5d3a; border-radius: 6px; color: #eafaef; font-weight: 600; cursor: pointer; }
+#diag-pop .replay-mode input { width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
+#diag-pop .replay-mode span { color: #7b8894; font-weight: 400; font-size: 12px; }
+#replay-pop .box { height: auto; max-height: 420px; }
+#replay-pop textarea { min-height: 140px; white-space: pre-wrap; word-break: break-all; }
+#replay-pop p { margin: 0; }
+#replay-pop .state { min-height: 1.4em; color: #7fd79a; }
+#replay-pop .state.bad { color: #e6c17a; }
+#replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
+#replay-bar { display: none; }
+body.replay-mode #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
+#replay-bar select, #center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
+#replay-bar select { width: 150px; min-width: 0; text-overflow: ellipsis; }
+#center-stack #replay-bar button { width: auto; }
+#replay-bar button { border-color: #4c8a5e; color: #eafaef; }
+#replay-bar button:disabled, #replay-bar select:disabled { opacity: 0.5; cursor: default; }
+#replay-bar button.no { border-color: #7a4a3f; color: #f0b9a8; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
+/* the upright page: a row of its own between the pasture and the command pad, so it covers neither (nor the scoring card) */
+html.upright:not(#_) body.replay-mode #replay-bar { flex: 0 0 auto; margin: 5px 8px 0; border-radius: 18px; }
+html.upright:not(#_) #replay-bar select { flex: 1 1 0; width: auto; height: 36px; font-size: 13px; }
+html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 36px; padding: 0 12px; font: inherit; font-size: 13px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
+html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
+#replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+body.replay-mode #replay-say.on { display: block; }
+#replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
+#replay-say b.bad { color: #ff8a7a; }
+#replay-say .t { color: #9fb0c0; margin-left: 6px; }
 #start-menu > * { flex: 0 0 auto; }
 #start-menu .versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 760px; }
 /* everything but the two main games: its own section further down the page, three to a row, smaller cards */

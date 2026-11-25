@@ -46,7 +46,7 @@ export interface RunLog {
   seed: number;
   /** Laid on the upright field (Reddit, a phone held upright). */
   upright: boolean;
-  /** The run began on a new sim. False after a restart or a new course on the same sim: such a run does not replay. */
+  /** The run began on a new sim, as every run does (session.ts `reset`, `setMode`). False is a guard: a run begun on a sim that had played one does not replay. */
   fresh: boolean;
   /** The demo handler gave some of the commands. */
   demo: boolean;
@@ -81,16 +81,16 @@ export function replayRun(log: RunLog, watch?: (ticks: number, s: Session) => vo
     return { ok: false, reason: 'version', message: `recorded on sim version ${String(log.simVersion)}, this is version ${SIM_VERSION}` };
   }
   if (!isMode(log.mode)) return { ok: false, reason: 'mode', message: `no such game: ${String(log.mode)}` };
-  if (!log.fresh) return { ok: false, reason: 'not-fresh', message: 'the run began with a restart or a new course on the same sim, not on a new one' };
+  if (!log.fresh) return { ok: false, reason: 'not-fresh', message: 'the run did not begin on a new sim' };
   if (log.tuned) return { ok: false, reason: 'tuned', message: 'the run was played on params changed by hand' };
   const s = new Session(log.mode, log.seed, log.upright);
   let next = 0;
   for (let t = 0; t < log.ticks; t++) {
-    while (next < log.inputs.length && log.inputs[next]![0] <= t) s.apply(log.inputs[next++]!);
+    while (next < log.inputs.length && log.inputs[next]![0] <= t) s.applyInput(log.inputs[next++]!);
     s.runTicks(1);
     watch?.(t + 1, s);
   }
-  while (next < log.inputs.length && log.inputs[next]![0] <= log.ticks) s.apply(log.inputs[next++]!); // given after the last tick played
+  while (next < log.inputs.length && log.inputs[next]![0] <= log.ticks) s.applyInput(log.inputs[next++]!); // given after the last tick played
   const result = s.runLog().claimed;
   const c = log.claimed;
   const matches = result.score === c.score && result.penned === c.penned && result.finished === c.finished && result.won === c.won && result.bust === c.bust;

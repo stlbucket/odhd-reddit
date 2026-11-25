@@ -27,10 +27,12 @@ export interface Prefs {
   fullscreen: boolean;
   /** Phones: a short buzz on a strike and on a penned sheep. */
   vibrate: boolean;
+  /** Replay mode (the diagnostics popup's switch; src/ui/replay.ts): the capture button and the recorded games are on the page. */
+  replayMode: boolean;
 }
 
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
@@ -61,6 +63,7 @@ export function readPrefs(kv: KV | null): Prefs {
       quality: isQuality(o.quality) ? o.quality : d.quality,
       fullscreen: flag(o.fullscreen, d.fullscreen),
       vibrate: flag(o.vibrate, d.vibrate),
+      replayMode: flag(o.replayMode, d.replayMode),
     };
   } catch {
     return { ...d };
@@ -175,6 +178,12 @@ export class SettingsUI {
     this.prefs.vibrate = on;
     this.apply();
     if (on) this.buzz(30); // what it feels like
+  }
+
+  setReplayMode(on: boolean): void {
+    this.prefs.replayMode = on;
+    this.apply();
+    console.info(`[ui] replay mode ${on ? 'on' : 'off'}`);
   }
 
   /** A short vibration (ms, or an on/off pattern), when the phone can and the player wants it. */

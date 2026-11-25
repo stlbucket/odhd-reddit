@@ -44,6 +44,16 @@
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
   },
+  "settings": {
+    "subreddit": {
+      "diagnosticsUsers": {
+        "type": "string",
+        "label": "Players who may see diagnostics",
+        "helpText": "Reddit usernames, separated by commas or spaces. Only these players see the game's diagnostics button, and with it replay mode (capture a game, watch recorded games). Capital letters and a leading u/ do not matter. Empty: nobody sees it.",
+        "defaultValue": ""
+      }
+    }
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"

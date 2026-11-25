@@ -14,7 +14,7 @@ describe("Reddit's host config", () => {
   });
 
   it('gives the two daily games, the page always upright, the arcade pad, no full screen and no install', () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture', 'competition'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, spikeRunEnded });
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture', 'competition'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, mayDiagnose: REDDIT_HOST.mayDiagnose, spikeRunEnded });
   });
 
   it('opens no other game by ?mode=, and is upright on any screen', () => {
