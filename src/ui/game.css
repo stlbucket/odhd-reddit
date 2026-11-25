@@ -552,14 +552,12 @@ html.upright #replay-coach .head kbd { display: none; }
 #start-menu .card.assault .go { color: #e0a98a; }
 #start-menu .card.soon, #start-menu .card.soon:hover { opacity: 0.45; cursor: default; transform: none; border-color: #232b32; }
 #start-menu .card.soon .go { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
-#start-menu footer { margin-top: 24px; font-size: 12px; color: #7b8894; text-align: center; }
-#start-menu kbd { padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; font: inherit; font-size: 11px; color: #9fb0c0; }
 @media (pointer: coarse) and (max-height: 600px) {
   #start-menu { padding-top: 8px; padding-bottom: 8px; }
   #start-menu header { margin-bottom: 8px; } #start-menu h1 { font-size: 18px; } #start-menu header p { font-size: 11px; }
   #install-btn { top: max(6px, env(safe-area-inset-top)); padding: 3px 9px; font-size: 11px; }
   #start-menu .versions { gap: 8px; } #start-menu .card { padding: 10px; gap: 4px; } #start-menu .card .icon { font-size: 24px; }
-  #start-menu .card h2 { font-size: 14px; } #start-menu .card p { font-size: 11px; line-height: 1.35; } #start-menu footer { display: none; }
+  #start-menu .card h2 { font-size: 14px; } #start-menu .card p { font-size: 11px; line-height: 1.35; }
   #start-menu .more-title { margin: 14px 0 8px; padding-top: 10px; } #start-menu .more { gap: 6px; } #start-menu .more .card { padding: 8px; }
   #start-menu .more .card .icon { font-size: 18px; } #start-menu .more .card h2 { font-size: 12px; } #start-menu .more .card p, #start-menu .more .card .go { font-size: 10px; }
 }
