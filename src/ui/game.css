@@ -485,11 +485,11 @@ body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
 html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
 #replay-bar #replay-capture:disabled { display: none; } /* only while there is a finished run to capture */
 /* the upright page: the top right corner of the field (owner 2026-11-25), under the demo's exit button while that is up */
-html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 18px; }
+html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 15px; }
 html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
-html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 36px; padding: 0 12px; font: inherit; font-size: 13px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
+html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 30px; padding: 0 10px; font: inherit; font-size: 12px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
-#replay-bar #replay-choose-btn { min-width: 76px; border-color: #7fd79a; font-weight: 600; text-transform: capitalize; }
+#replay-bar #replay-choose-btn { min-width: 64px; border-color: #7fd79a; font-weight: 600; text-transform: capitalize; }
 /* the popup of that button: how a recorded game is watched (three radios), which game (a dropdown), and play */
 #replay-choose[hidden] { display: none; }
 #replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }

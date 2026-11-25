@@ -4,8 +4,8 @@ import type { SpikeBody, SpikeRun, SpikeVerdict } from '../../../../src/game/spi
  * THROWAWAY (reddit/docs/plan.md, Spike B; issue #44): M5 deletes this file with the endpoint.
  *
  * What Reddit does when the game says a run ended (the host's `spikeRunEnded`): post the run to this app's server,
- * which replays it (src/server/routes/replay.ts), and show the answer in a small box over the top of the pasture,
- * because a phone in Reddit's app has no console. `sendRun` and `readout` touch no page, so they are tested in Node.
+ * which replays it (src/server/routes/replay.ts), and log the answer. `sendRun` and `readout` touch no page, so they
+ * are tested in Node.
  */
 
 export const SPIKE_URL = '/api/spike/replay';
@@ -116,54 +116,15 @@ export function readout(run: SpikeRun, outcome: SpikeOutcome | null, here?: Spik
   return { tone: !a.same ? 'bad' : a.gaveUp ? 'part' : 'good', lines };
 }
 
-const TONES = { wait: '#3a4650', good: '#1f6b3a', part: '#1c6470', bad: '#a32a20', none: '#8a5a12' };
-
-/** Draw the box (one per page: the next run's takes its place). A tap puts it away. */
-function show(doc: Document, r: ReturnType<typeof readout>): void {
-  let box = doc.getElementById('spike-readout');
-  if (!box) {
-    box = doc.createElement('div');
-    box.id = 'spike-readout';
-    Object.assign(box.style, {
-      position: 'fixed',
-      top: '30px',
-      left: '8px',
-      right: '8px',
-      zIndex: '2000',
-      padding: '8px 10px',
-      borderRadius: '8px',
-      color: '#fff',
-      font: '12px/1.45 ui-monospace, Menlo, monospace',
-      whiteSpace: 'pre-wrap',
-      overflowWrap: 'anywhere',
-      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)',
-      userSelect: 'text',
-    });
-    const el = box;
-    box.addEventListener('click', () => el.remove());
-    doc.body.append(box);
-  }
-  box.dataset.tone = r.tone;
-  box.style.background = TONES[r.tone];
-  box.textContent = [...r.lines, '(tap to put this away)'].join('\n');
-}
-
-/** The host's `spikeRunEnded` on Reddit. */
+/**
+ * The host's `spikeRunEnded` on Reddit. The answer goes to the console only (owner 2026-11-25): the box that showed
+ * it over the pasture lay on the end of every game.
+ */
 export function spikeRunEnded(run: SpikeRun, replayHere: () => SpikeVerdict | null): void {
-  const done = (r: ReturnType<typeof readout>) => {
-    console.info(`[spike] ${r.lines.join(' | ')}`);
-    show(document, r);
-  };
-  // the seconds count up in the box while the server replays
-  const began = performance.now();
-  const waiting = () => show(document, readout(run, null, undefined, performance.now() - began));
-  const timer = run.skipped ? 0 : setInterval(waiting, 1000);
-  waiting();
+  const done = (r: ReturnType<typeof readout>) => console.info(`[spike] ${r.lines.join(' | ')}`);
   void sendRun(run, (url, init) => fetch(url, init)).then((outcome) => {
-    clearInterval(timer);
     if (outcome.kind !== 'replayed' || outcome.answer.same) return done(readout(run, outcome));
-    show(document, readout(run, outcome, 'pending'));
-    // once the box is drawn: the replay holds the page still for as long as it takes
+    // off this turn of the page: the replay holds it still for as long as it takes
     setTimeout(() => {
       let here: SpikeVerdict | null = null;
       try {
