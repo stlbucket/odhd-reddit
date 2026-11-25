@@ -25,5 +25,5 @@ describe('the recorded games', () => {
     expect(r.log.simVersion).toBe(SIM_VERSION);
     const checked = checkBlock({ kind: r.kind, log: r.log, fingerprint: r.fingerprint, note: r.note });
     expect(checked.ok ? 'replays exactly' : checked.message).toBe('replays exactly');
-  });
+  }, 60_000); // (a flock of 80 over a minute and a quarter takes several seconds while the other tests run)
 });
