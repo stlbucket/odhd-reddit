@@ -56,14 +56,3 @@ p {
   background: #178a3c;
 }
 
-#probe-link {
-  position: fixed;
-  right: 8px;
-  bottom: 6px;
-  padding: 4px 6px;
-  border: none;
-  background: none;
-  color: #55616c;
-  font: inherit;
-  font-size: 11px;
-}

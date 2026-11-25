@@ -3,6 +3,7 @@ import { reddit, settings } from '@devvit/web/server';
 import {
   DIAGNOSTICS_SETTING,
   isAllowed,
+  parseHandles,
   type DiagnosticsAllowed,
 } from '../../shared/allow-list';
 
@@ -14,7 +15,7 @@ import {
  *
  * This decides what the page SHOWS. It is not security: the page's code runs on the player's device and can be
  * changed there, and nothing the menu gives (a device report, a recording of one's own game) is worth guarding.
- * Never logs a handle or the list.
+ * Never logs a handle or the list: only how many handles the list has and whether the player is logged in.
  */
 export const diagnostics = new Hono();
 
@@ -26,6 +27,10 @@ diagnostics.get('/allowed', async (c) => {
       reddit.getCurrentUsername(),
     ]);
     allowed = isAllowed(list, username);
+    // why a no, without a handle: how many are on the list, and whether the player is logged in
+    console.info(
+      `[diag] allow-list asked: ${parseHandles(list).length} on the list, player ${typeof username === 'string' && username !== '' ? 'logged in' : 'not logged in'}, ${allowed ? 'allowed' : 'not allowed'}`
+    );
   } catch (error) {
     console.warn(
       `[diag] the allow-list could not be read, so the answer is no: ${error instanceof Error ? error.message : String(error)}`
