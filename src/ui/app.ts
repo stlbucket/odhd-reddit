@@ -80,6 +80,8 @@ export class App {
   private readonly overWatch: HTMLButtonElement;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
+  /** The finished run whose call-off (`setOver`) has been said: no command is said or flashed for it again. */
+  private calledOff: unknown = null;
   /** Sheep in the pen at the last frame: one more is a buzz on a phone. */
   private pennedSeen = 0;
   /** The stand-off game's phase last frame ('' between games), and whether this nip's squeal has been played. */
@@ -158,6 +160,11 @@ export class App {
     session.onCommand((sim, cmd, opts) => {
       const quiet = cmd === 'that_ll_do' && sim.run.t < 0.05; // the recall a new course starts with is nobody's command
       if (quiet) return;
+      if ((sim.run as { finished?: boolean }).finished) {
+        // a game that is over is called off once (owner 2026-11-25: "that'll do" was heard twice at a replay's end)
+        if (this.calledOff === sim.run) return;
+        this.calledOff = sim.run;
+      }
       const said = this.sayAs ?? commandLabel(sim.dog.command, cmd, opts);
       this.pad.flash(said);
       this.sound.command(said); // the shepherd says it
@@ -425,6 +432,14 @@ export class App {
    * Play a recorded game through the picture (replay.ts, src/game/playback.ts): its game on a new sim, as `startMode`
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
+  /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
+  playCourse(mode: Mode, seed: number): void {
+    this.demo.set(false);
+    if (this.s.paused) this.togglePause();
+    this.score.hide();
+    this.startMode(mode, seed);
+  }
+
   playRecording(start: () => string | null): string | null {
     this.s.upright = this.upright;
     this.demo.set(false);
@@ -466,7 +481,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, runs: () => this.runs.list(), play: (start) => this.playRecording(start), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, runs: () => this.runs.list(), play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;

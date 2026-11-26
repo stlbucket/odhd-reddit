@@ -62,6 +62,8 @@ export interface ReplayHost {
   play(start: () => string | null): string | null;
   watch(): Watch;
   setWatch(watch: Watch): void;
+  /** Start a game of the player's own on this course (the popup's `play`). */
+  playCourse(mode: Mode, seed: number): void;
   /** Hold every sound while the game is stopped at a command, as the pause does. */
   hold(on: boolean): void;
   /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
@@ -126,18 +128,25 @@ export const firstGame = (shown: readonly ListedRecording[], mode: Mode): Listed
 /** What the capture button says, always (owner 2026-11-25): its colour and its title say when the last game cannot be captured. */
 export const CAPTURE_LABEL = 'Capture';
 
+/** What the page calls each way: a replay is `watch` (owner 2026-11-25). */
+export const WATCH_NAME: Readonly<Record<Watch, string>> = { tutorial: 'tutorial', demo: 'demo', replay: 'watch', play: 'play' };
+
 /** What the bar's one button says: how a recorded game is watched now. */
-export const chooseLabel = (watch: Watch): string => watch;
+export const chooseLabel = (watch: Watch): string => WATCH_NAME[watch];
+
+/** The ways that stop the game at its commands. */
+export const stopsAs = (watch: Watch): boolean => watch === 'tutorial' || watch === 'demo';
 
 /** What each radio of the popup says under its name. */
 export const WATCH_SAYS: Readonly<Record<Watch, string>> = {
   tutorial: 'stops at each command, says what it means and why it is given now, and waits for you to press it yourself',
   demo: 'the same stops, and ok carries on: you only watch',
   replay: 'plays the game as it went, without stopping',
+  play: 'you play it yourself: the same course, from the start',
 };
 
 /** What each way of watching stops at besides the commands (playback.ts): a tutorial at the confrontations only (owner 2026-11-25). */
-export const MOMENTS: Readonly<Record<Watch, Moments>> = { demo: 'all', tutorial: 'confront', replay: 'none' };
+export const MOMENTS: Readonly<Record<Watch, Moments>> = { demo: 'all', tutorial: 'confront', replay: 'none', play: 'none' };
 
 export class ReplayUI {
   private readonly bar: HTMLElement;
@@ -194,8 +203,8 @@ export class ReplayUI {
     this.pop.id = 'replay-choose';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="recorded games"><fieldset><legend>watch a recorded game as</legend>` +
-      WATCHES.map((w) => `<label><input type="radio" name="replay-watch" value="${w}" /><b>${w}</b><span>${esc(WATCH_SAYS[w])}</span></label>`).join('') +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="recorded games"><fieldset><legend>a recorded game</legend>` +
+      WATCHES.map((w) => `<label><input type="radio" name="replay-watch" value="${w}" /><b>${WATCH_NAME[w]}</b><span>${esc(WATCH_SAYS[w])}</span></label>`).join('') +
       `</fieldset><label class="game">game<select id="replay-pick" aria-label="recorded games"></select></label>` +
       `<div class="btns"><button type="button" id="replay-choose-close">close</button><button type="button" id="replay-choose-play">play</button></div></div>`;
     doc.body.appendChild(this.pop);
@@ -212,7 +221,7 @@ export class ReplayUI {
       host.setWatch(el.value);
       if (this.playback) {
         this.playback.moments = MOMENTS[el.value];
-        this.playback.stops = el.value !== 'replay';
+        this.playback.stops = stopsAs(el.value);
       }
       this.syncWatch();
       this.fill(); // `replay` lists the player's own games too
@@ -278,7 +287,7 @@ export class ReplayUI {
   private syncWatch(): void {
     const watch = this.host.watch();
     this.chooseBtn.textContent = chooseLabel(watch);
-    this.chooseBtn.title = `recorded games: pick one and watch it as a ${watch} (or as a ${WATCHES.filter((w) => w !== watch).join(' or a ')})`;
+    this.chooseBtn.title = `recorded games: pick one (${WATCHES.map((w) => WATCH_NAME[w]).join(', ')})`;
     for (const r of this.pop.querySelectorAll<HTMLInputElement>('input[name="replay-watch"]')) r.checked = r.value === watch;
   }
 
@@ -338,7 +347,15 @@ export class ReplayUI {
     const r = this.shown.find((e) => e.id === this.pick.value);
     if (!r) return;
     this.openPop(false);
-    this.begin(r, this.host.watch());
+    const watch = this.host.watch();
+    if (watch === 'play') {
+      // not watched: its course is the player's, a game of their own from the start
+      this.playback = null;
+      this.host.playCourse(r.log.mode, r.log.seed);
+      console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
+      return;
+    }
+    this.begin(r, watch);
   }
 
   /** Why the game that last finished cannot be watched again, or null when it can (`watchLast`). */
@@ -359,7 +376,7 @@ export class ReplayUI {
 
   /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
   private begin(r: ListedRecording, watch: Watch): string | null {
-    const p = new Playback(this.host.session, r, () => this.changed(), watch !== 'replay');
+    const p = new Playback(this.host.session, r, () => this.changed(), stopsAs(watch));
     p.moments = MOMENTS[watch];
     const no = this.host.play(() => p.start());
     if (no) {
@@ -573,7 +590,7 @@ export class ReplayUI {
     else if (this.playback) {
       const q = this.playback;
       const t = esc(this.title);
-      if (q.state === 'playing') html = `<b>${q.stops ? this.host.watch().toUpperCase() : 'REPLAY'}</b>${t} <span class="t">${lengthOf(q.ticks)} / ${lengthOf(q.recording.log.ticks)}</span>`;
+      if (q.state === 'playing') html = `<b>${q.stops && stopsAs(this.host.watch()) ? this.host.watch().toUpperCase() : 'WATCH'}</b>${t} <span class="t">${lengthOf(q.ticks)} / ${lengthOf(q.recording.log.ticks)}</span>`;
       else if (q.state === 'exact') html = `<b class="ok">replayed exactly</b>${t}`;
       else if (q.state === 'differs') html = `<b class="bad">DID NOT replay exactly</b>${t} <span class="t">${esc(q.endedAt)} ≠ ${esc(q.recording.fingerprint)}</span>`;
     }
