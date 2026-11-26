@@ -278,12 +278,12 @@ export class ReplayUI {
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;
-    // the sound button (index.html `#mute-btn`, settings.ts) is the bar's on every upright page, left of the one button
+    // the sound button (index.html `#mute-btn`, settings.ts) is the bar's on every upright page, right of the one button
     // (owner 2026-11-25); on the landscape page it is back in its row, before the gear
     const mute = doc.getElementById('mute-btn');
     if (upright) {
       doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
-      if (mute) this.chooseBtn.before(mute);
+      if (mute) this.chooseBtn.after(mute);
     } else {
       doc.querySelector('#center-stack .aux')?.after(this.bar);
       if (mute?.parentElement === this.bar) doc.getElementById('settings-btn')?.before(mute);

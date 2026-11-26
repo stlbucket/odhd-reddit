@@ -71,9 +71,9 @@ body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: cal
 #mute-btn .i-off, #mute-btn.muted .i-on { display: none; }
 #mute-btn.muted .i-off { display: block; }
 #center-stack #mute-btn.muted, #replay-bar #mute-btn.muted:not(#_#_) { color: #f0b9a8; border-color: #7a4a3f; }
-/* on an upright page the sound button is in the recorded games' bar, left of its one button (replay.ts `place`) */
-#replay-bar #mute-btn:not(#_#_) { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0; }
-#replay-bar #mute-btn svg { width: 17px; height: 17px; fill: currentColor; }
+/* on an upright page the sound button is in the recorded games' bar, right of its one button (replay.ts `place`) */
+#replay-bar #mute-btn:not(#_#_) { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; }
+#replay-bar #mute-btn svg { width: 14.5px; height: 14.5px; fill: currentColor; }
 #replay-bar #replay-choose-btn[hidden] { display: none; }
 #center-stack #score-btn { display: none; color: #eafff0; background: rgba(22, 74, 40, 0.82); border-color: #3f8a58; }
 body.score-closed #center-stack #score-btn { display: inline-flex; }
@@ -500,8 +500,10 @@ html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direct
 /* the upright page: the top right corner of the field (owner 2026-11-25), under the demo's exit button while that is up */
 html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 15px; }
 html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
-html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 30px; padding: 0 10px; font: inherit; font-size: 12px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
+/* 15 % smaller than they were (owner 2026-11-25: 30 px high, 12 px type) */
+html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 25.5px; padding: 0 8.5px; font: inherit; font-size: 10.2px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
+html.upright #replay-bar #replay-choose-btn { min-width: 54px; }
 #replay-bar #replay-choose-btn { min-width: 64px; border-color: #7fd79a; font-weight: 600; text-transform: capitalize; }
 /* the popup of that button: how a recorded game is watched (three radios), which game (a dropdown), and play */
 #replay-choose[hidden] { display: none; }
