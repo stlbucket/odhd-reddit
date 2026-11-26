@@ -124,7 +124,7 @@ body.score-closed #controls #over-pad #over-score:not(#_) { visibility: visible;
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #controls button kbd { opacity: 0.55; font-size: 9.9px; margin-left: 3px; text-transform: none; }
-/* the arcade-2 pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
+/* the arcade pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
 #controls .pad button[data-cmd="easy"][data-level="2"].active, body.drawer-closed #controls .pad button[data-cmd="easy"][data-level="2"].active { background: #173a22; border-color: #2f6b42; color: #cfeeda; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
 #controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
@@ -589,11 +589,10 @@ html.upright #replay-coach .head kbd { display: none; }
 #controls-pop button, #sheep-pop button, #settings-pop button { font: inherit; color: inherit; cursor: pointer; }
 #controls-pop kbd, #sheep-pop kbd, #settings-pop kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; color: #9fb0c0; }
 #controls-pop .x, #sheep-pop .x, #settings-pop .x { padding: 3px 10px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; font-size: 12px; }
-#controls-pop .sets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-#controls-pop .set { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; text-align: left; padding: 9px 12px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
+#controls-pop .sets { display: flex; flex-wrap: wrap; gap: 8px; }
+#controls-pop .set { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #101418; border: 1px solid #2c353d; }
 #controls-pop .set b { font-size: 15px; color: #e6edf3; }
-#controls-pop .set i { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid #37424c; color: #9fb0c0; }
-#controls-pop .set span { grid-column: 1 / -1; font-size: 12px; color: #9fb0c0; }
+#controls-pop .set i { font-style: normal; font-size: 12px; min-width: 22px; padding: 2px 9px; border-radius: 999px; border: 1px solid #37424c; color: #9fb0c0; text-align: center; box-sizing: border-box; }
 /* the pad in use: magenta, the complement of the green that marks the selected control below */
 #controls-pop .set:hover { border-color: #8a4c78; }
 #controls-pop .set.on { border-color: #f08dd0; background: rgba(166, 31, 123, 0.18); }
@@ -611,11 +610,12 @@ html.upright #replay-coach .head kbd { display: none; }
 #controls-pop h3 { margin: 10px 0 2px; font-size: 16px; color: #fff; }
 #controls-pop .what { margin: 0 0 6px; color: #8df0ad; }
 #controls-pop .text { margin: 0; }
+#controls-pop kbd:empty { display: none; } /* a command with no key (stay there) */
 @media (max-height: 600px) {
   #controls-pop { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
   #controls-pop .box { gap: 6px; padding: 8px 10px; height: 100%; }
   #controls-pop h2 { font-size: 14px; }
-  #controls-pop .sets { gap: 6px; align-items: start; } #controls-pop .set { padding: 4px 10px; } #controls-pop .set b { font-size: 13px; } #controls-pop .set span { font-size: 11px; line-height: 1.25; }
+  #controls-pop .sets { gap: 6px; } #controls-pop .set { padding: 3px 6px 3px 10px; } #controls-pop .set b { font-size: 13px; }
   #controls-pop .list button { padding: 2px 8px; } #controls-pop .list button span { font-size: 11px; }
   #controls-pop canvas, #controls-pop .none { width: auto; height: min(42vh, 170px); margin: 0 auto; }
   #controls-pop h3 { margin-top: 5px; font-size: 14px; }
@@ -639,7 +639,15 @@ html.upright #replay-coach .head kbd { display: none; }
   #sheep-pop .kind { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; padding: 6px; }
 }
 @media (max-width: 640px) { #sheep-pop .kinds { grid-template-columns: 1fr; } }
-@media (max-width: 560px) and (orientation: portrait) { #controls-pop .body { grid-template-columns: 1fr; } #controls-pop .list { max-height: 30vh; } }
+/* a phone held upright (owner 2026-11-25): the commands are a few rows of chips, names only, over the animation and what the chosen one does */
+@media (max-width: 560px) and (orientation: portrait) {
+  #controls-pop .body { display: flex; flex-direction: column; gap: 10px; }
+  #controls-pop .list { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; gap: 6px; overflow: visible; padding-right: 0; }
+  #controls-pop .list button { display: block; padding: 5px 11px; border-radius: 999px; border-color: #2c353d; background: #101418; }
+  #controls-pop .list button :is(kbd, span) { display: none; }
+  #controls-pop .detail { flex: 1 1 auto; }
+  #controls-pop canvas, #controls-pop .none { max-height: 34vh; width: auto; max-width: 100%; margin: 0 auto; }
+}
 
 /* TALK (talk.ts): a gate friend's word and One Dude's answer, in bubbles over their heads; placed by transform each frame */
 #talk { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
@@ -773,7 +781,7 @@ html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
 /* a host without it (src/ui/host.ts `install`; Reddit: no home-screen install from inside Reddit's app) */
 html.no-install #start-menu #install-btn { display: none; }
-/* a host with one pad (src/ui/host.ts `pad`; Reddit had the arcade pad only until 2026-11-25;
+/* a host with one pad (src/ui/host.ts `pad`; Reddit, the arcade pad;
    pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
    side) in settings */
 html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }

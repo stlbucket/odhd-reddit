@@ -46,7 +46,7 @@ export function commandLabel(current: string, cmd: string, opts: FlashOpts = {})
  * What the SHEPHERD pad's Easy and Lie Down buttons (and their keys) send, given the dog's live command (owner 2026-11-20):
  * Easy on a come by / away keeps the flank and makes it gentle; Lie Down off a flank drops him turned
  * to that side (come by = left), and a repeat while he is down keeps the side he has; Walk On off an
- * easy is the full drive (the arcade pad's short push is not on this pad).
+ * easy is the full drive (the arcold pad's short push is not on this pad).
  */
 export function padCommand(cmd: string, dog: { command: string; lieSide?: number }): string {
   const flank = dog.command === 'come_by' || dog.command === 'away';
@@ -60,31 +60,31 @@ export function padCommand(cmd: string, dog: { command: string; lieSide?: number
 }
 
 /**
- * What the ARCADE-2 pad's one Easy and one Lie Down send, given the dog's live command (owner 2026-11-25).
+ * What the ARCOLD-2 pad's one Easy and one Lie Down send, given the dog's live command (owner 2026-11-25).
  * Easy: on a come by / away, that flank made gentle; lying down with his eye to a side, the gentle flank of that
  * side (left = come by); otherwise the slow drive. Lie Down: off a flank, gentle or not, he drops turned to that
- * side, and a repeat while he is down keeps the side he has. Walk On stays the arcade pad's.
+ * side, and a repeat while he is down keeps the side he has. Walk On stays the arcold pad's.
  */
-export function arcade2Command(cmd: string, dog: { command: string; lieSide?: number }): string {
+export function arcadeCommand(cmd: string, dog: { command: string; lieSide?: number }): string {
   if (cmd === 'easy' && dog.command === 'lie_down' && dog.lieSide) return dog.lieSide < 0 ? 'come_by_easy' : 'away_easy';
   return cmd === 'easy' || cmd === 'lie_down' ? padCommand(cmd, dog) : cmd;
 }
 
 /**
- * Where the arcade-2 pad's Easy button stands (owner 2026-11-25): 0 it reads `easy`, 1 he is on its easy (two thirds
+ * Where the arcade pad's Easy button stands (owner 2026-11-25): 0 it reads `easy`, 1 he is on its easy (two thirds
  * of full pace) and it reads `steady`, 2 he is on its steady (one third) and it still reads `steady`. Any other
  * command, stay there among them, puts it back to 0 (the sim clears `pace`).
  */
-export function arcade2Level(dog: { command: string; pace?: number }): 0 | 1 | 2 {
+export function arcadeLevel(dog: { command: string; pace?: number }): 0 | 1 | 2 {
   return dog.pace === 1 ? 1 : dog.pace === 2 ? 2 : 0;
 }
 
-/** What a press on the arcade-2 pad sends: the command, the pace that rides on it (session.issue) and what the shepherd says. */
-export function arcade2Press(cmd: string, dog: { command: string; lieSide?: number; pace?: number }): { send: string; pace?: number; say?: string } {
-  const send = arcade2Command(cmd, dog);
+/** What a press on the arcade pad sends: the command, the pace that rides on it (session.issue) and what the shepherd says. */
+export function arcadePress(cmd: string, dog: { command: string; lieSide?: number; pace?: number }): { send: string; pace?: number; say?: string } {
+  const send = arcadeCommand(cmd, dog);
   if (cmd === 'lie_down') return send === cmd ? { send } : { send, say: 'LIE DOWN' };
   if (cmd !== 'easy') return { send };
-  return arcade2Level(dog) ? { send, pace: 2, say: 'STEADY' } : { send, pace: 1, say: 'EASY' };
+  return arcadeLevel(dog) ? { send, pace: 2, say: 'STEADY' } : { send, pace: 1, say: 'EASY' };
 }
 
 /** The pad buttons lit for what `displayCommand` reports: a variant lights its long button and its flank. */

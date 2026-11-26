@@ -3,6 +3,20 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: The controls popup is the commands summary
+- Decision (Kevin): fix up the commands summary: its title and naming, the wording of its commands, and which commands it lists.
+- Decision (Claude): the popup's title is `Commands summary` and the button that opens it reads `commands` (its ids stay `controls-pop`, `controls-btn`). Heel nip is listed only when the game on the field has a ram (`rams`, the pad's options), as battle stations is only on the assault. A command with no key shows no key box. The texts of the commands every pad shares and of the arcade pad are cut to what a player needs (the scoring figures stay); the shepherd pad's own and arcold's are as they were.
+- Decision (Kevin, later, on seeing it on a phone): no description for a pad, a check mark on the pad in use and `use` on the others, and each command's text much shorter.
+- Decision (Claude): the pads are a row of pills (`Arcade ✓`, `Shepherd use`) and `blurb` is gone from `Pad`. Every command's text, on every pad, is one or two sentences; this overrides the line above, and the scoring figures went with the rest. On a phone held upright the commands are a few rows of chips, names only, over the animation and the chosen command's text, so the popup fits without scrolling.
+
+## 2026-11-25: Take the dog asks before it ends a tutorial or a demo
+- Decision (Kevin): the `take the dog` button puts up a popup to confirm that the player wants the recorded game to end.
+- Decision (Claude): the question is asked in the stop's own popup (`askTake`, `src/ui/replay.ts`), so the game stays stopped: `End the demo?` with `keep watching` (back to the stop as it was) and `take the dog`. Escape asks too, and on the question Escape goes back and Enter or space takes him. Pad presses do nothing while it is up. Watched as a replay a game has no stops and so no such button: a press there still takes the dog at once.
+
+## 2026-11-25: Arcade Too becomes Arcade, the default; the first arcade pad is arcold, hidden
+- Decision (Kevin): the pad named Arcade Too is the default and is named Arcade. The first arcade pad is renamed arcold and hidden. Reddit has the arcade pad only; the website offers arcade and shepherd. This overrides the entries below that name `arcade-2`, Arcade Too and two pads on Reddit.
+- Decision (Claude): the ids change with the names (`arcade-2` is now `arcade`, the first `arcade` is now `arcold`; `arcade2Command`, `arcade2Level`, `arcade2Press` are `arcadeCommand`, `arcadeLevel`, `arcadePress`). So a browser that saved `arcade` gets the new Arcade, and one that saved `arcade-2` falls to the default, which is the same pad. Arcold stays in `PADS` and still works for a host that names it, but `SHOWN_PADS` (`src/ui/controls.ts`) leaves it out, so no player is offered it.
+
 ## 2026-11-25: After a ram's stand-off the dog stays there; sim version 3
 - Decision (Kevin): after a ram confrontation the dog goes to stay there.
 - Decision (Claude): `endStandoff` gives him `stay_there` whenever a ram's stand-off ends and the run is not over, whatever the outcome (nip, feint, near miss and bolt, the ram gone). It is his own move, so it is not counted as a command. The page flashes STAY THERE and plays its chime, as for any command. The games of the other special sheep (turn) are not changed.

@@ -256,7 +256,7 @@ export function lessonFor(sim: FlockSim, input: RunInput): Lesson {
   return { name, means: MEANS[key] ?? 'A command to the dog.', why: why(key, readField(sim), opts), keys: KEYS[press] ?? '' };
 }
 
-/** Flank and lie down as the arcade pad's buttons and the command keys name them: `come_by_easy`, `lie_down_left`. */
+/** Flank and lie down as the arcold pad's buttons and the command keys name them: `come_by_easy`, `lie_down_left`. */
 function arcadeName(verb: string, opts: CommandOpts): string {
   if (opts.easy && (verb === 'come_by' || verb === 'away')) return `${verb}_easy`;
   if (opts.side && verb === 'lie_down') return opts.side < 0 ? 'lie_down_left' : 'lie_down_right';
@@ -266,7 +266,7 @@ function arcadeName(verb: string, opts: CommandOpts): string {
 /**
  * The presses that give a recorded input, best first, in the pad's own words: `data-cmd` names for a command (what a
  * pad button and a command key send, app.ts `issue`), the special button's name otherwise (controls.ts `SpecialId`).
- * A recording may have been made on the other pad: a gentle flank is one button on the arcade pad, and on the
+ * A recording may have been made on the other pad: a gentle flank is one button on the arcold pad, and on the
  * shepherd pad Easy while he is on that flank. The tutorial (src/ui/replay.ts) lights the first of these that is on
  * the page and takes that press, or its key.
  */
@@ -276,9 +276,9 @@ export function pressesFor(input: RunInput, dog: { command: string; lieSide?: nu
   const opts = input[3] ?? {};
   const list = [arcadeName(verb, opts)];
   if (opts.easy && verb === dog.command) list.push('easy'); // the shepherd pad's easy follows the flank he is on
-  // …and the arcade-2 pad's gets him up off a lie down into the gentle flank of the side his eye is on
+  // …and the arcade pad's gets him up off a lie down into the gentle flank of the side his eye is on
   if (opts.easy && dog.command === 'lie_down' && (dog.lieSide ?? 0) === (verb === 'come_by' ? -1 : verb === 'away' ? 1 : NaN)) list.push('easy');
-  if (verb === 'steady' || verb === 'stay_there') list.push('easy'); // (stay there is the arcade-2 pad's Easy button, pressed a third time) // steady stands where easy was; the arcade pad has only easy (⇧↑ gives steady off it)
+  if (verb === 'steady' || verb === 'stay_there') list.push('easy'); // (stay there is the arcade pad's Easy button, pressed a third time) // steady stands where easy was; the arcold pad has only easy (⇧↑ gives steady off it)
   if (!list.includes(verb)) list.push(verb);
   return list;
 }

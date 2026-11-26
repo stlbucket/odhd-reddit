@@ -20,13 +20,13 @@ const USED = 'sheep.controlsUsed.v1';
  *    button's rule (demo.ts), in green
  *  7 the shedding toggle (owner 2026-11-21): on the inner side of that'll do's row, shepherd pad only and never on the
  *    assault. Take these, take those and get in are only offered while it is on (`shedding`). Off at the start of a visit.
- * and, since 2026-11-20, WHICH pad: arcade, arcade-2 or shepherd (controls.ts), chosen in the controls popup
+ * and, since 2026-11-20, WHICH pad: arcade or shepherd (and arcold, hidden) (controls.ts), chosen in the controls popup
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
  */
 /** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pads never show them, in play or in the controls popup. */
 const SHEPHERD_ONLY = new Set(['shedding', 'take_these', 'get_in', 'leave_these']);
-/** Take this and what follows it: the shepherd pad's, and the arcade pad's only in a game of one special kind (golden, lamb, black, yearling: owner 2026-11-23). */
+/** Take this and what follows it: the shepherd pad's, and the arcold pad's only in a game of one special kind (golden, lamb, black, yearling: owner 2026-11-23). */
 const TAKE_ONE = new Set(['take_this', 'turn', 'leave_it']);
 export { SPECIAL_IDS, type SpecialId };
 /** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
@@ -75,7 +75,7 @@ export class PadUI {
     private readonly kv: KV | null,
     /** The pads the host offers (src/ui/host.ts `padsOffered`), the default first: the player's saved choice if it is one of them. */
     readonly offered: PadId[],
-    private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
+    private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean; rams(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
     this.flashEl.id = 'cmd-flash';
@@ -135,7 +135,7 @@ export class PadUI {
     this.shedBtn.hidden = id !== 'shepherd';
     const pad = PADS[id];
     this.doc.body.dataset.pad = id;
-    // a pad may do without that'll do (arcade-2: stay there is its stop)
+    // a pad may do without that'll do (arcade: stay there is its stop)
     const recall = this.doc.querySelector<HTMLElement>('#controls > button[data-cmd="that_ll_do"]');
     if (recall) recall.hidden = !!pad.noRecall;
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
@@ -149,7 +149,7 @@ export class PadUI {
       this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
       this.padEl.dataset.pressure = '0';
     }
-    // the first cell of the grid's third row, or where that row is one wide button (arcade-2) the first cell of the first
+    // the first cell of the grid's third row, or where that row is one wide button (arcade) the first cell of the first
     const cells = (pad.areas[2] ?? '').split(' ');
     const third = cells[0] === cells[1] ? pad.areas[0]?.split(' ')[0] : cells[0];
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[data-cell="${third}"]`) : null;
@@ -173,8 +173,8 @@ export class PadUI {
     const btn = this.doc.createElement('button');
     btn.id = 'controls-btn';
     btn.type = 'button';
-    btn.textContent = 'controls';
-    btn.title = 'choose the command pad and see what every command does';
+    btn.textContent = 'commands';
+    btn.title = 'commands summary: choose the command pad and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
@@ -217,7 +217,7 @@ export class PadUI {
     const pop = doc.createElement('div');
     pop.id = 'controls-pop';
     pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Controls</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Commands summary</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="sets"></div><div class="body"><div class="list"></div>` +
       `<div class="detail"><canvas></canvas><div class="none">no animation for this one</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
     doc.body.appendChild(pop);
@@ -245,9 +245,9 @@ export class PadUI {
     const show = (id: PadId) => {
       shown = id;
       sets.innerHTML = this.offered
-        .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
+        .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i title="${k === id ? 'the pad in use' : 'use this pad'}">${k === id ? '✓' : 'use'}</i></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && (c.cmd !== 'heel_nip' || this.opts.rams()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);
@@ -308,7 +308,7 @@ export class PadUI {
     raf = requestAnimationFrame(frame);
   }
 
-  /** The arcade-2 pad's Easy button reads easy or steady (format.ts `arcade2Level`); other pads have no such faces. */
+  /** The arcade pad's Easy button reads easy or steady (format.ts `arcadeLevel`); other pads have no such faces. */
   setEasyFace(level: number): void {
     const faces = PADS[this.id].easyFaces;
     if (!faces || this.easyFace === level) return;
