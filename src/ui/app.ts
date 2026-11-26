@@ -484,7 +484,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;

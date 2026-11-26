@@ -3,7 +3,7 @@ import { MODES } from '../game/modes';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { CAPTURE_LABEL, firstGame, optionLabel, placePopup, playable, stopsAs, WATCH_NAME, WATCH_SAYS } from './replay';
+import { CAPTURE_LABEL, captureName, firstGame, optionLabel, placePopup, playable, stopsAs, WATCH_NAME, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -100,5 +100,12 @@ describe('the popup of a stop', () => {
     const everywhere = [];
     for (let x = 25; x < stage.w; x += 50) for (let y = 25; y < stage.h; y += 50) everywhere.push({ x, y });
     expect(under(placePopup(stage, box, { x: 500, y: 300 }, [], 10, 44, everywhere), { x: 500, y: 300 })).toBe(false);
+  });
+});
+
+describe('the name the capture popup offers', () => {
+  it('is the title the game earned and how long it ran, or the game\'s own title when it earned none', () => {
+    expect(captureName('Trial Champion', 'competition', 33 * 60)).toBe('Trial Champion-0:33');
+    expect(captureName('', 'pasture', 75 * 60)).toBe('Pasture-1:15');
   });
 });

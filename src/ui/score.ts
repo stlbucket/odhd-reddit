@@ -111,6 +111,10 @@ export class ScoreUI {
   private anim: CardAnim | null = null;
   /** The finished run's earned title (its rank, BUST, or the waves cleared), for the pad's overlay. */
   private earned = '';
+  /** The last finished run's earned title; empty before a game has finished. */
+  get earnedTitle(): string {
+    return this.earned;
+  }
   private saved: Record<string, unknown> | null = null;
   private lastMult = 1;
   private readonly banners: Banner[] = [];
