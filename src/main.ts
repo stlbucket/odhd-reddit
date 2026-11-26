@@ -9,7 +9,7 @@ import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
 import { gateDiag, installDiag } from './ui/diag';
-import { DEV_HOST, hostMode, isUpright, resolveHost } from './ui/host';
+import { DEV_HOST, hostMode, isUpright, padsOffered, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
 import { QUALITY, type Quality } from './ui/settings';
@@ -44,7 +44,7 @@ async function start(): Promise<void> {
   const root = document.documentElement.classList;
   root.toggle('upright', upright);
   root.toggle('no-install', !host.install); // game.css
-  root.toggle('fixed-pad', host.pad !== null);
+  root.toggle('fixed-pad', padsOffered(host.pad).length === 1);
   installMobile(document);
   installPrompt(document);
   installDiag(document);

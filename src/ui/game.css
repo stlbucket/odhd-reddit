@@ -771,7 +771,7 @@ html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
 /* a host without it (src/ui/host.ts `install`; Reddit: no home-screen install from inside Reddit's app) */
 html.no-install #start-menu #install-btn { display: none; }
-/* a host with one pad (src/ui/host.ts `pad`; Reddit has the arcade pad only, under the pasture, owner 2026-11-23;
+/* a host with one pad (src/ui/host.ts `pad`; Reddit had the arcade pad only until 2026-11-25;
    pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
    side) in settings */
 html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }

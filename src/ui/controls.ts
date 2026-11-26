@@ -4,9 +4,9 @@ import { litButtons } from './format';
 /**
  * The command pads (owner 2026-11-20; arcade-2 2026-11-25) and what the controls popup says about every button.
  *   arcade    the three rows of three the game always had: each button is one fixed command
- *   arcade-2  arcade with one Easy and one Lie Down, each as wide as the pad, in place of the three of each:
- *             both follow the side the dog is on (format.ts `arcade2Command`) and are always spoken as
- *             "easy" and "lie down"
+ *   arcade-2  (named Arcade Too) arcade with one Easy and one Lie Down in place of the three of each: both follow
+ *             the side the dog is on (format.ts `arcade2Command`); Easy goes on to steady (`arcade2Press`); a
+ *             Stay There button beside them, and no That'll Do
  *   shepherd  the traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank the
  *             dog is on, plus steady, stand, get out, get back and look back. Its second row is the
  *             PRESSURE ROW (owner 2026-11-20), which mirrors the dog (`pressureOf`):
@@ -71,6 +71,10 @@ export interface Pad {
   pressureCell?: number;
   /** The faces of its Easy button by level (format.ts `arcade2Level`): the arcade-2 pad's goes on to steady and stay there. */
   easyFaces?: string[];
+  /** Its buttons fill their areas, however many rows those span (the stylesheet's height is one row). */
+  tall?: boolean;
+  /** No That'll Do button under the grid, nor in the controls popup (the ⏎ key still recalls him). */
+  noRecall?: boolean;
 }
 
 const FLANK_END = ' He stops by himself once he is behind the flock, in line with the gate, and eases into a slow drive.';
@@ -209,25 +213,35 @@ const ARCADE: Pad = {
 
 const ARCADE_2: Pad = {
   id: 'arcade-2',
-  title: 'Arcade-2',
-  blurb: 'Arcade with one easy and one lie down. Each follows the side he is on.',
-  areas: ['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4'],
-  easyFaces: ['easy', 'steady', 'stay <span class="w2">there</span>', 'stay <span class="w2">there</span>'],
+  title: 'Arcade Too',
+  blurb: 'Arcade with one lie down, one easy that goes on to steady, and stay there.',
+  // (owner 2026-11-25) the top three two rows high; easy and lie down two thirds wide under them; stay there to
+  // their right, two rows high; no that'll do
+  areas: ['c0 c1 c2', 'c0 c1 c2', 'c3 c3 c5', 'c4 c4 c5'],
+  tall: true,
+  noRecall: true,
+  easyFaces: ['easy', 'steady', 'steady'],
   controls: [
     comeBy,
     walkOn,
     away,
     {
-      cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
-      what: 'slower each press: easy, steady, stay there',
-      text: 'Slows whatever he is doing, a step at a time. Easy: two thirds of his full pace. On a come by or an away he keeps flanking the same way; lying down with his eye turned to one side, he gets up into the flank of that side (come by from the left, away from the right); otherwise it is the drive. The button then reads steady: press it and he drops to one third of full pace. It then reads stay there: press it and he stops on his feet where he is. Any other command puts the button back to easy.',
-      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
+      cmd: 'easy', html: 'easy', name: 'Easy, steady', keys: '⇧↑',
+      what: 'one button: slower, then slower still',
+      text: 'Slows whatever he is doing, a step at a time. Easy: two thirds of his full pace. On a come by or an away he keeps flanking the same way; lying down with his eye turned to one side, he gets up into the flank of that side (come by from the left, away from the right); otherwise it is the drive. The button then reads steady: press it and he drops to one third of full pace, and it stays on steady. Any other command puts the button back to easy.',
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_pace_1', 'EASY'], [5.2, 'come_by_pace_2', 'STEADY']], secs: 12 },
     },
     {
       cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',
       what: 'stop and drop; off a flank, turned to that side',
       text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by, gentle or not, he drops with his eye turned left, on an away turned right, so he blocks the side he was heading for. Given again while he is down, he keeps the side he has. Otherwise he drops looking straight ahead. The shepherd always says "lie down".',
       scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },
+    },
+    {
+      cmd: 'stay_there', html: 'stay <span class="w2">there</span>', name: 'Stay there', keys: '',
+      what: 'stop on his feet',
+      text: 'The dog stops where he is and stays on his feet. He stops pushing, so the sheep settle. Easy gets him going again at two thirds of full pace; so does any flank or walk on, at full pace.',
+      scene: { dog: 'behind', steps: [[0.3, 'walk_on'], [2.5, 'stay_there']], secs: 7 },
     },
   ],
 };
@@ -309,8 +323,7 @@ export function litFor(pad: PadId, dog: DogLike, battle = false): string[] {
   const shown = displayCommand({ command: dog.command, flankEasy: dog.flankEasy, lieSide: dog.lieSide }, battle);
   if (pad === 'arcade' || battle) return [shown];
   let lit = litButtons(shown);
-  // the flank and the long button under it, and none of the shepherd pad's verbs; its Easy button is stay there too
-  if (pad === 'arcade-2') return shown === 'stay_there' ? ['easy'] : lit;
+  if (pad === 'arcade-2') return lit; // the flank and the long button under it, and none of the shepherd pad's verbs
   if (dog.steady) lit = lit.filter((c) => c !== 'easy').concat('steady');
   else if (dog.flankWide) lit.push('get_out');
   if (dog.work) lit.push('look_back');

@@ -13,7 +13,7 @@ import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './cont
 import { DemoUI } from './demo';
 import { arcade2Level, arcade2Press, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
-import { UPRIGHT_QUERY, type Host } from './host';
+import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
@@ -120,7 +120,7 @@ export class App {
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
-    this.pad = new PadUI(doc, kv, host.pad, { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
+    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
     this.score = new ScoreUI(
       {
         stage,
@@ -156,7 +156,7 @@ export class App {
       gameAudio: sound,
     });
     this.sound.unlockOn(window);
-    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, setPad: (id) => this.pad.setPad(id) });
+    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, pads: () => this.pad.offered, setPad: (id) => this.pad.setPad(id) });
     session.onStrike((_sim, reason, counted) => {
       this.sound.strike(reason, counted);
       if (counted) this.settings.buzz([70, 50, 70]);
@@ -590,7 +590,7 @@ export class App {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade-2 pad's; the arcade pad's are what they say
-    // …and the arcade-2 pad's Easy goes on to steady and stay there (format.ts arcade2Press)
+    // …and the arcade-2 pad's Easy goes on to steady (format.ts arcade2Press)
     const press = this.pad.id === 'arcade-2' ? arcade2Press(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
     this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
@@ -976,7 +976,7 @@ export class App {
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
       ev.preventDefault();
-      // (the arcade-2 pad's ⇧↑ is its Easy button, which goes on to steady and stay there by itself)
+      // (the arcade-2 pad's ⇧↑ is its Easy button, which goes on to steady by itself)
       this.issue(this.pad.id === 'arcade-2' ? hk[0] : keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
     }
   }

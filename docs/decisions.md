@@ -3,6 +3,21 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Arcade Too: a Stay There button, no That'll Do, Easy stops at steady
+- Decision (Kevin): easy and lie down are two thirds wide on the left; stay there is its own button in the right-hand third, two rows high; that'll do is hidden on this pad; the top row stays two rows high. The easy button reads easy, then steady, and stays on steady: stopping is the stay there button's job.
+- Decision (Claude): this replaces the two entries below where they differ (that'll do in the grid; easy going on to stay there). `Pad.tall` stretches the buttons over their areas and `Pad.noRecall` hides that'll do, on the page and in the controls popup; the ⏎ key still recalls him. After stay there the easy button reads `easy` again and gets him going at two thirds pace. Stay there has no key.
+
+- Decision (Kevin), from a phone screenshot: come by, walk on and away are twice as high; easy and lie down are two thirds of the pad's width, one row further down; that'll do moves over to the right.
+- Decision (Claude): that'll do takes the right-hand third beside easy and lie down, two rows high, so the pad is as tall as it was (four rows). A pad may now name a grid area for that'll do (`Pad.recall`); `PadUI.setPad` moves the button into the grid and back out for the other pads, whose row under the grid is unchanged. The special buttons are still sized from one row.
+
+## 2026-11-25: The arcade-2 pad is named Arcade Too
+- Decision (Kevin): the pad's name is Arcade Too, and the controls popup says what it now does.
+- Decision (Claude): only the name shown changes (`title`: the card, settings' `arcade too`, the label by the controls button). Its id stays `arcade-2`, so a saved choice and the host configs still hold. In the popup its long button is listed as `Easy, steady, stay there`, with an animation of all three presses on a come by.
+
+## 2026-11-25: Reddit offers two pads, arcade and arcade-2
+- Decision (Kevin): on Reddit the player picks between the arcade pad and the arcade-2 pad; no shepherd pad there. Arcade stays the default.
+- Decision (Claude): the host's `pad` entry may now be a list (`padsOffered`, `src/ui/host.ts`): the player picks among those, the first until they do. Reddit's is `['arcade', 'arcade-2']`. With more than one pad on offer the page is no longer `fixed-pad`, so settings shows its command pad section (pad and side) on Reddit; the controls popup's cards show only the pads on offer. A saved pad the host does not offer is not brought back. This replaces "Reddit has the arcade pad only" (2026-11-23).
+
 ## 2026-11-25: Arcade-2's Easy goes on to steady and stay there
 - Decision (Kevin): on the arcade-2 pad Easy slows the dog to two thirds of his top speed and the button then reads `steady`; steady slows him to one third and the button reads `stay there`; stay there stops him. Any other command puts the button back to easy.
 - Decision (Claude): the two speeds are a new option on the command, `pace` 1 or 2 (`CommandOpts`, sim `PACE_FRAC`), which rides on an easy or a gentle flank and is recorded with it. "Top speed" is the full pace of what he is doing: `dogVMax` on a flank, walk on's pace on a drive. No other pad sends it and a command without it plays exactly as before, so `SIM_VERSION` stays 2 and every recorded game still replays (`recordings.test.ts`, `runlog.test.ts`). It is not the shepherd pad's steady verb, which also swings him wide and gives ground. The pace is kept when a flank ends in the drive by itself; every command that is not the button's clears it. Stay there is the sim's own verb; the button keeps reading `stay there`, lit, while he is stopped. The button is one button (`data-cmd="easy"`) with three faces (`Pad.easyFaces`), and ⇧↑ on this pad presses it. Steady and stay there have no voice line yet, so those two presses are silent. A gentle flank from the keys (⇧←) or his own easing (a stall, the end of a flank) is not the button's: it still reads `easy`.

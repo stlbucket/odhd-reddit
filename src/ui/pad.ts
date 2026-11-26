@@ -73,8 +73,8 @@ export class PadUI {
   constructor(
     private readonly doc: Document,
     private readonly kv: KV | null,
-    /** The host's one pad (src/ui/host.ts), or null: the player's saved choice. */
-    fixed: PadId | null,
+    /** The pads the host offers (src/ui/host.ts `padsOffered`), the default first: the player's saved choice if it is one of them. */
+    readonly offered: PadId[],
     private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
@@ -107,9 +107,9 @@ export class PadUI {
     } catch {
       saved = null;
     }
-    // a host with one pad (Reddit: arcade only, owner 2026-11-23): a pad saved before that is not brought back, and
+    // a host with one pad: a pad saved before that is not brought back, and
     // the controls popup and the settings popup hide their pad pickers (game.css `html.fixed-pad`)
-    this.setPad(fixed ?? (isPad(saved) ? saved : 'arcade'), false);
+    this.setPad(isPad(saved) && offered.includes(saved) ? saved : (offered[0] ?? 'arcade'), false);
   }
 
   /** Shedding is on: take these, take those and get in can be offered. Only ever on the shepherd pad, and not on the assault (no toggle there). */
@@ -135,10 +135,15 @@ export class PadUI {
     this.shedBtn.hidden = id !== 'shepherd';
     const pad = PADS[id];
     this.doc.body.dataset.pad = id;
+    // a pad may do without that'll do (arcade-2: stay there is its stop)
+    const recall = this.doc.querySelector<HTMLElement>('#controls > button[data-cmd="that_ll_do"]');
+    if (recall) recall.hidden = !!pad.noRecall;
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
     this.padEl.innerHTML = pad.controls
-      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
+      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" data-cell="c${c.cell ?? i}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
       .join('');
+    // on a pad with buttons of more than one row every button fills its area (the stylesheet's height is one row)
+    if (pad.tall) for (const b of this.padEl.querySelectorAll<HTMLElement>('button')) b.style.cssText += 'height: auto; align-self: stretch;';
     if (pad.pressureCell === undefined) delete this.padEl.dataset.pressure;
     else {
       this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
@@ -147,7 +152,7 @@ export class PadUI {
     // the first cell of the grid's third row, or where that row is one wide button (arcade-2) the first cell of the first
     const cells = (pad.areas[2] ?? '').split(' ');
     const third = cells[0] === cells[1] ? pad.areas[0]?.split(' ')[0] : cells[0];
-    this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
+    this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[data-cell="${third}"]`) : null;
     this.placed.clear();
     this.easyFace = 0;
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
@@ -169,7 +174,7 @@ export class PadUI {
     btn.id = 'controls-btn';
     btn.type = 'button';
     btn.textContent = 'controls';
-    btn.title = 'choose the command pad (arcade, arcade-2 or shepherd) and see what every command does';
+    btn.title = 'choose the command pad and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
@@ -239,10 +244,10 @@ export class PadUI {
     };
     const show = (id: PadId) => {
       shown = id;
-      sets.innerHTML = (Object.keys(PADS) as PadId[])
+      sets.innerHTML = this.offered
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);
@@ -291,7 +296,7 @@ export class PadUI {
       const t = ev.target as HTMLElement;
       if (t === pop || t.closest('[data-x]')) return close();
       const set = t.closest<HTMLElement>('button[data-pad]');
-      if (set && isPad(set.dataset.pad)) {
+      if (set && isPad(set.dataset.pad) && this.offered.includes(set.dataset.pad)) {
         if (set.dataset.pad !== this.id) this.setPad(set.dataset.pad);
         if (set.dataset.pad !== shown || !set.classList.contains('on')) show(set.dataset.pad);
         return;
@@ -303,7 +308,7 @@ export class PadUI {
     raf = requestAnimationFrame(frame);
   }
 
-  /** The arcade-2 pad's Easy button reads easy, steady or stay there (format.ts `arcade2Level`); other pads have no such faces. */
+  /** The arcade-2 pad's Easy button reads easy or steady (format.ts `arcade2Level`); other pads have no such faces. */
   setEasyFace(level: number): void {
     const faces = PADS[this.id].easyFaces;
     if (!faces || this.easyFace === level) return;
@@ -348,8 +353,9 @@ export class PadUI {
     const gapX = parseFloat(cs.columnGap) || 0;
     const gapY = parseFloat(cs.rowGap) || 0;
     // three quarters of two command buttons each way, with a clear gap between one and the next (owner 2026-11-21)
+    const row = Math.min(cell.height, parseFloat(cs.gridAutoRows) || cell.height); // (the anchor may be a button two rows high)
     const w = Math.round((cell.width * 2 + gapX) * SPECIAL_SCALE);
-    const h = Math.round((cell.height * 2 + gapY) * SPECIAL_SCALE);
+    const h = Math.round((row * 2 + gapY) * SPECIAL_SCALE);
     const gap = Math.max(gapX, SPECIAL_GAP);
     const out = slot * (w + gap); // how far out from the grid this slot starts
     // the upright page (game.css `html.upright`): the pad fills the width of the page, so the specials go in a row

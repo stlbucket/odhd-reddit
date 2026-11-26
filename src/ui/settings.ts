@@ -110,6 +110,8 @@ export interface SettingsHost {
   setQuality(quality: Quality): void;
   /** The command pad in use. */
   pad(): PadId;
+  /** The pads the player may pick (the host's). */
+  pads(): PadId[];
   setPad(id: PadId): void;
 }
 
@@ -280,7 +282,7 @@ export class SettingsUI {
       SLIDERS.map((s) => `<label class="line" title="${esc(s.title)}"><span>${s.label}</span><input type="range" min="0" max="100" step="1" data-vol="${s.key}" aria-label="${s.label}" /><span class="out"></span></label>`).join('') +
       check('muted', 'mute', '<kbd>M</kbd> or the speaker button') +
       '<h3 class="pad-head">Command pad</h3>' +
-      `<div class="line pad-kind"><span>pad</span>${seg('pad', (Object.keys(PADS) as PadId[]).map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
+      `<div class="line pad-kind"><span>pad</span>${seg('pad', this.host.pads().map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
       `<div class="line pad-side"><span>side</span>${seg('side', [['left', 'left'], ['right', 'right']])}</div>` +
       '<h3>Graphics</h3>' +
       `<div class="line"><span>quality</span>${seg('quality', [['low', 'low'], ['medium', 'medium'], ['high', 'high']])}</div>` +
@@ -316,7 +318,7 @@ export class SettingsUI {
       const s = t.closest<HTMLButtonElement>('button[data-set]');
       if (!s) return;
       const v = s.dataset.v;
-      if (s.dataset.set === 'pad' && isPad(v)) {
+      if (s.dataset.set === 'pad' && isPad(v) && this.host.pads().includes(v)) {
         if (v !== this.host.pad()) this.host.setPad(v);
         this.sync();
       } else if (s.dataset.set === 'side') this.setPadSide(v === 'left' ? 'left' : 'right');
