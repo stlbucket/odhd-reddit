@@ -115,6 +115,7 @@ async function start(): Promise<void> {
   console.info(`[scene] loaded: ${game.view.scene.children.length} objects, audio ${audio ? 'on' : 'off'}, ${w}x${h} @${renderer.getPixelRatio()}x`);
 
   let last = performance.now();
+  let drawn = 0;
   renderer.setAnimationLoop((now: number) => {
     // Clamp long gaps (tab in background, debugger) so the sim doesn't fast-forward (params.maxFrameDelta).
     const elapsed = Math.min(Math.max(0, (now - last) / 1000), 0.25);
@@ -124,12 +125,17 @@ async function start(): Promise<void> {
     app.frame(elapsed);
     audio?.update(game.view.camera);
     render();
+    // the page is shown once the pasture has been drawn (index.html starts it `booting`, game.css): until then the
+    // pad, the bars and an empty or half-made picture showed for a moment, longest on a first load. Two frames: the
+    // first compiles the shaders and may be drawn before the layout has settled
+    if (drawn < 2 && ++drawn === 2) document.documentElement.classList.remove('booting');
   });
 }
 
 start().catch((err: unknown) => {
   console.error('[game] failed to start:', err);
   document.body.dataset.bootError = String(err);
+  document.documentElement.classList.remove('booting'); // the error box is in the page
   const el = document.getElementById('boot-error');
   if (el) {
     el.style.display = 'block';
