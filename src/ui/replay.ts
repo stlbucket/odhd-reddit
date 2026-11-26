@@ -403,14 +403,20 @@ export class ReplayUI {
     if (!r) return;
     this.openPop(false);
     const watch = this.host.watch();
-    if (watch === 'play') {
-      // not watched: its course is the player's, a game of their own from the start
-      this.playback = null;
-      this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust, ticks: r.log.ticks });
-      console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
-      return;
-    }
+    if (watch === 'play') return this.playOwn(r);
     this.begin(r, watch);
+  }
+
+  /** The recorded games this page can play (its field, the host's games): the library's rows (library.ts). */
+  library(): ListedRecording[] {
+    return playable(this.list, this.host.upright(), this.host.modes);
+  }
+
+  /** Not watched: a recorded game's course is the player's, a game of their own from the start (`play` here and in the library). */
+  playOwn(r: ListedRecording): void {
+    this.playback = null;
+    this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust, ticks: r.log.ticks });
+    console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
   }
 
   /** Why the game that last finished cannot be watched again, or null when it can (`watchLast`). */

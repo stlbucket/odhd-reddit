@@ -19,6 +19,7 @@ import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
+import { CourseBests, LibraryUI } from './library';
 import { RunHistory } from './run-history';
 import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
@@ -78,6 +79,9 @@ export class App {
   /** The player's last ten games, kept on the device (run-history.ts), and the last one put in it. */
   private readonly runs: RunHistory;
   private runKept: unknown = null;
+  /** The player's best time on each course, and the trophy button's popup that shows them (library.ts). */
+  private readonly bests: CourseBests;
+  private readonly library: LibraryUI;
   private readonly overWatch: HTMLButtonElement;
   private overTitle: HTMLElement | null = null;
   private overTotal: HTMLElement | null = null;
@@ -121,6 +125,8 @@ export class App {
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
+    this.bests = new CourseBests(kv);
+    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game) });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -295,6 +301,11 @@ export class App {
       (ev.currentTarget as HTMLElement).blur();
       // the popup of recorded games (owner 2026-11-25: it took the help popup's place, and the tutorial button is gone)
       void this.loadReplay().then((replay) => replay?.open());
+    });
+    // the library (owner 2026-11-26): every recorded game with its standard time, the player's best and `play`
+    $(doc, 'trophy-btn').addEventListener('click', (ev) => {
+      (ev.currentTarget as HTMLElement).blur();
+      void this.loadReplay().then((replay) => replay && this.library.open(replay.library()));
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -1081,7 +1092,10 @@ export class App {
     const sim = s.sim;
     if (s.lastRun !== this.runKept) {
       this.runKept = s.lastRun; // a game of the player's just finished: into the queue of the last ten
-      if (s.lastRun) this.runs.add(s.lastRun, Date.now());
+      if (s.lastRun) {
+        this.runs.add(s.lastRun, Date.now());
+        if (this.bests.add(s.lastRun)) console.info('[ui] best time on this course');
+      }
     }
     const over = !!(sim.run as { finished?: boolean }).finished;
     if (over !== this.over) this.setOver(over);
