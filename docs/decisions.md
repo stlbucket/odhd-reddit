@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Replay mode is called allow capture, and is on for whoever may see diagnostics
+- Decision (Kevin): in the diagnostics popup the switch reads `allow capture`, with no line of text beside it. It defaults to on if the player can see diagnostics.
+- Decision (Claude): the setting is a new key, `allowCapture` (default true), in `odhd.settings.v1`; the old `replayMode` is no longer read. A stored `replayMode: false` could not be told from the old default, so every device starts on once. It still counts only when the host's `mayDiagnose` says yes (`replayOn`), so a player who cannot see diagnostics has no capture button. The code keeps the names `replayOn`, `body.replay-mode` and `#diag-replay`.
+
 ## 2026-11-25: The recorded-games buttons sit in the top right corner of the field
 - Decision (Kevin), on pull request #52, from a screenshot of Reddit's page: the tutorial button and the capture button go in the upper right of the field view, the capture button only when it is active. The row they had between the pasture and the pad is gone.
 - Decision (Claude): "active" is a finished run to capture; until there is one the button is not shown, on either page. The landscape page keeps its place for the bar (beside the demo button): its top right corner is the command pad. Both buttons still belong to replay mode, the switch in the diagnostics popup.

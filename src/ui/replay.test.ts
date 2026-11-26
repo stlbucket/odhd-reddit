@@ -16,14 +16,16 @@ class MemKV {
 }
 
 describe('replay mode', () => {
-  it('is off until it is switched on, and is kept on the device', () => {
+  it('allows capture until it is switched off, kept on the device; the old replay mode setting is not read', () => {
     const kv = new MemKV();
-    expect(PREFS_DEFAULTS.replayMode).toBe(false);
-    expect(readPrefs(kv).replayMode).toBe(false);
-    writePrefs(kv, { ...PREFS_DEFAULTS, replayMode: true });
-    expect(readPrefs(kv).replayMode).toBe(true);
-    kv.setItem(PREFS_KEY, JSON.stringify({ replayMode: 'yes' }));
-    expect(readPrefs(kv).replayMode).toBe(false);
+    expect(PREFS_DEFAULTS.allowCapture).toBe(true);
+    expect(readPrefs(kv).allowCapture).toBe(true);
+    writePrefs(kv, { ...PREFS_DEFAULTS, allowCapture: false });
+    expect(readPrefs(kv).allowCapture).toBe(false);
+    kv.setItem(PREFS_KEY, JSON.stringify({ allowCapture: 'no' }));
+    expect(readPrefs(kv).allowCapture).toBe(true);
+    kv.setItem(PREFS_KEY, JSON.stringify({ replayMode: false })); // a device that had replay mode off, its default then
+    expect(readPrefs(kv).allowCapture).toBe(true);
   });
 
   it('lists only what the page can play: its field, and the games its host offers', () => {

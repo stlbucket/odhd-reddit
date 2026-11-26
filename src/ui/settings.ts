@@ -27,8 +27,12 @@ export interface Prefs {
   fullscreen: boolean;
   /** Phones: a short buzz on a strike and on a penned sheep. */
   vibrate: boolean;
-  /** Replay mode (the diagnostics popup's switch; src/ui/replay.ts): the capture button and the recorded games are on the page. */
-  replayMode: boolean;
+  /**
+   * Allow capture (the diagnostics popup's switch, once called replay mode; src/ui/replay.ts): the capture button is on
+   * the page. On until it is switched off (owner 2026-11-25); it counts only for a player the host lets see diagnostics
+   * (app.ts `replayOn`). The older `replayMode`, off by default, is no longer read: every device starts on.
+   */
+  allowCapture: boolean;
   /** How a recorded game is watched (src/ui/replay.ts). */
   watch: Watch;
 }
@@ -46,7 +50,7 @@ export const WATCHES: readonly Watch[] = ['tutorial', 'demo', 'replay', 'play'];
 export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
 
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, replayMode: false, watch: 'tutorial' };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, allowCapture: true, watch: 'tutorial' };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
@@ -77,7 +81,7 @@ export function readPrefs(kv: KV | null): Prefs {
       quality: isQuality(o.quality) ? o.quality : d.quality,
       fullscreen: flag(o.fullscreen, d.fullscreen),
       vibrate: flag(o.vibrate, d.vibrate),
-      replayMode: flag(o.replayMode, d.replayMode),
+      allowCapture: flag(o.allowCapture, d.allowCapture),
       watch: isWatch(o.watch) ? o.watch : d.watch,
     };
   } catch {
@@ -195,10 +199,10 @@ export class SettingsUI {
     if (on) this.buzz(30); // what it feels like
   }
 
-  setReplayMode(on: boolean): void {
-    this.prefs.replayMode = on;
+  setAllowCapture(on: boolean): void {
+    this.prefs.allowCapture = on;
     this.apply();
-    console.info(`[ui] replay mode ${on ? 'on' : 'off'}`);
+    console.info(`[ui] allow capture ${on ? 'on' : 'off'}`);
   }
 
   setWatch(watch: Watch): void {

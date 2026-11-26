@@ -477,7 +477,6 @@ html.upright #demo-exit.on { display: block; }
    games, capture last game), the captured block's text box, and the line over the foot of the pasture */
 #diag-pop .replay-mode { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #2f5d3a; border-radius: 6px; color: #eafaef; font-weight: 600; cursor: pointer; }
 #diag-pop .replay-mode input { width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
-#diag-pop .replay-mode span { color: #7b8894; font-weight: 400; font-size: 12px; }
 #replay-pop .box { height: auto; max-height: 420px; }
 #replay-pop textarea { min-height: 140px; white-space: pre-wrap; word-break: break-all; }
 #replay-pop p { margin: 0; }
