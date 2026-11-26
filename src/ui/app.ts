@@ -117,7 +117,7 @@ export class App {
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
-    this.pad = new PadUI(doc, kv, host.pad, { home: () => this.openStart(), reopenScore: () => this.score.reopen(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
+    this.pad = new PadUI(doc, kv, host.pad, { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
     this.score = new ScoreUI(
       {
         stage,
@@ -184,7 +184,7 @@ export class App {
     // a game's end (owner 2026-11-25): over the pad, which is off until the next game, what to do next
     const overPad = doc.createElement('div');
     overPad.id = 'over-pad';
-    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button>';
+    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring</button>';
     $(doc, 'controls').appendChild(overPad);
     this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
     overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
@@ -193,6 +193,8 @@ export class App {
       game.view.rig.set(this.homeCam);
       game.view.startIntro();
     });
+    // the scoring card again, once it was put away (owner 2026-11-25: it was a button in the row of system buttons)
+    overPad.querySelector('#over-score')!.addEventListener('click', () => this.score.reopen());
     this.overWatch.addEventListener('click', () => {
       const no = this.replay ? this.replay.watchLast() : 'not loaded yet';
       if (no) console.info(`[ui] last run not watched: ${no}`);
