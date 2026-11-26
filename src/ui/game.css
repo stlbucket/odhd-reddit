@@ -112,6 +112,14 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 #over-title { color: #ffe9a8; font: 700 16px system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
 #over-total { color: #fff; font: 800 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
 #over-total.done { color: #8df0ad; }
+/* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
+   `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
+#over-bench[hidden] { display: none; }
+#over-bench { display: flex; align-items: center; justify-content: space-between; gap: 12px; align-self: stretch; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.22); color: #9fb0c0; font: 600 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+#over-bench > span:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; letter-spacing: 0.02em; text-transform: none; }
+#over-bench b { color: #ffe9a8; font-size: 11px; font-weight: 700; }
+#over-bench i { color: #fff; font: 800 15px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#over-pad .over-result.bench #over-score:not(#_#_) { height: 28px; margin-top: 2px; }
 #controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 13px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 13px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
 #controls #over-pad #over-new:not(#_) { background: #1fa64a; border-color: #8df0ad; color: #fff; }
 #controls #over-pad button:disabled:not(#_) { opacity: 0.45; cursor: default; }

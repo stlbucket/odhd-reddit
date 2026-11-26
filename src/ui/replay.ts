@@ -70,7 +70,7 @@ export interface ReplayHost {
   watch(): Watch;
   setWatch(watch: Watch): void;
   /** Start a game of the player's own on this course (the popup's `play`). */
-  playCourse(mode: Mode, seed: number): void;
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean }): void;
   /** Hold every sound while the game is stopped at a command, as the pause does. */
   hold(on: boolean): void;
   /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
@@ -402,7 +402,7 @@ export class ReplayUI {
     if (watch === 'play') {
       // not watched: its course is the player's, a game of their own from the start
       this.playback = null;
-      this.host.playCourse(r.log.mode, r.log.seed);
+      this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust });
       console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
       return;
     }

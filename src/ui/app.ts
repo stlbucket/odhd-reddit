@@ -11,7 +11,7 @@ import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
-import { arcadeLevel, arcadePress, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
+import { arcadeLevel, arcadePress, commandLabel, esc, flavorOf, fmt, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
 import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
@@ -23,6 +23,7 @@ import { RunHistory } from './run-history';
 import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
 import { FRIENDS } from '../game/sim/friends';
+import { RANK_KEYS, RANKS } from '../game/sim/settings';
 import { friendPos, handlerPos } from '../game/view/actors';
 import { HANDLER_HEIGHT } from '../game/view/models';
 import { openSheepGuide } from './sheep-guide';
@@ -190,7 +191,7 @@ export class App {
     overPad.id = 'over-pad';
     overPad.innerHTML =
       '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
-      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><div id="over-bench" hidden><span>benchmark</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;
@@ -436,7 +437,8 @@ export class App {
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
   /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
-  playCourse(mode: Mode, seed: number): void {
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean }): void {
+    this.bench = { mode, seed, upright: this.upright, ...bench };
     this.demo.set(false);
     if (this.s.paused) this.togglePause();
     this.score.hide();
@@ -484,7 +486,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed, bench) => this.playCourse(mode, seed, bench), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;
@@ -849,6 +851,9 @@ export class App {
   }
 
   /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
+  /** The recorded game whose course is being played (`playCourse`): its score is the benchmark on the end overlay. */
+  private bench: { mode: Mode; seed: number; upright: boolean; score: number; bust: boolean } | null = null;
+
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
     this.overTitle.textContent = title;
@@ -856,6 +861,17 @@ export class App {
     this.overTotal!.classList.toggle('done', done);
     this.overScore!.disabled = !done;
     this.overScore!.title = done ? 'show the scoring for the run you just finished' : 'scoring detail: once the score has been counted up';
+    // a game played on a recorded game's course (the recorded games' popup, `play`): that game's title and score under the
+    // player's own, smaller, as the benchmark (owner 2026-11-25). It stays for a repeat of the course, and goes with the course.
+    const b = this.bench;
+    const el = this.doc.getElementById('over-bench');
+    if (!el) return;
+    const on = !!b && b.mode === this.s.mode && b.seed === this.s.seed && b.upright === this.s.upright;
+    el.hidden = !on;
+    el.parentElement?.classList.toggle('bench', on);
+    if (!on || !b) return;
+    el.querySelector('b')!.textContent = b.bust ? 'BUST' : rankName(this.s.sim as unknown as { p: Record<string, number>; run: { reference: number } }, b.score);
+    el.querySelector('i')!.textContent = fmt(b.score);
   }
 
   restartRun(): void {
@@ -1135,4 +1151,15 @@ export class App {
   setCamera(cam: string | null): void {
     this.game.view.rig.set(isCam(cam) ? cam : this.homeCam);
   }
+}
+
+/** The rank a score earns on the course a sim is on (sim `rank()`, for a score that is not the run's own): '' where there is no reference. */
+function rankName(sim: { p: Record<string, number>; run: { reference: number } }, score: number): string {
+  if (!(sim.run.reference > 0)) return '';
+  const pct = score / sim.run.reference;
+  let i = 0;
+  RANK_KEYS.forEach((k: string, j: number) => {
+    if (pct >= (sim.p[k] ?? Infinity)) i = j + 1;
+  });
+  return String(RANKS[i] ?? '');
 }
