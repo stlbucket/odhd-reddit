@@ -456,6 +456,7 @@ describe('what a stop says', () => {
     expect(pressesFor([0, 'cmd', 'come_by', { easy: true }], { command: 'come_by' })).toEqual(['come_by_easy', 'easy', 'come_by']);
     expect(pressesFor([0, 'cmd', 'come_by', { easy: true }], { command: 'walk_on' })).toEqual(['come_by_easy', 'come_by']);
     expect(pressesFor([0, 'cmd', 'lie_down', { side: 1 }], { command: 'away' })).toEqual(['lie_down_right', 'lie_down']);
+    expect(pressesFor([0, 'cmd', 'come_by', { easy: true }], { command: 'lie_down', lieSide: -1 })).toEqual(['come_by_easy', 'easy', 'come_by']);
     expect(pressesFor([0, 'cmd', 'steady'], { command: 'easy' })).toEqual(['steady', 'easy']);
     expect(pressesFor([0, 'takeThese', 1], { command: 'easy' })).toEqual(['takeThose']);
     expect(pressesFor([0, 'nip'], { command: 'easy' })).toEqual(['nip']);

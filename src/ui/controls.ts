@@ -2,8 +2,11 @@ import { displayCommand } from '../game/session';
 import { litButtons } from './format';
 
 /**
- * The two command pads (owner 2026-11-20) and what the controls popup says about every button.
+ * The command pads (owner 2026-11-20; arcade-2 2026-11-25) and what the controls popup says about every button.
  *   arcade    the three rows of three the game always had: each button is one fixed command
+ *   arcade-2  arcade with one Easy and one Lie Down, each as wide as the pad, in place of the three of each:
+ *             both follow the side the dog is on (format.ts `arcade2Command`) and are always spoken as
+ *             "easy" and "lie down"
  *   shepherd  the traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank the
  *             dog is on, plus steady, stand, get out, get back and look back. Its second row is the
  *             PRESSURE ROW (owner 2026-11-20), which mirrors the dog (`pressureOf`):
@@ -14,7 +17,7 @@ import { litButtons } from './format';
  *             The circles only show the level. Every other command puts him back to full pace.
  * DOM-free: the pad (pad.ts) lays the buttons out from this, the preview (preview.ts) plays each `scene`.
  */
-export type PadId = 'arcade' | 'shepherd';
+export type PadId = 'arcade' | 'arcade-2' | 'shepherd';
 
 /** A little scripted run that shows a command: where the dog starts and what he is told, when. */
 export interface Scene {
@@ -202,6 +205,30 @@ const ARCADE: Pad = {
   ],
 };
 
+const ARCADE_2: Pad = {
+  id: 'arcade-2',
+  title: 'Arcade-2',
+  blurb: 'Arcade with one easy and one lie down. Each follows the side he is on.',
+  areas: ['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4'],
+  controls: [
+    comeBy,
+    walkOn,
+    away,
+    {
+      cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
+      what: 'slower: a gentle flank or the slow drive',
+      text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk. Lying down with his eye turned to one side, he gets up into the gentle flank of that side: come by from the left, away from the right. Otherwise it is the slow drive: walk on at about half pace. The shepherd always says "easy".',
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
+    },
+    {
+      cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',
+      what: 'stop and drop; off a flank, turned to that side',
+      text: 'The stop. The dog drops where he is and the pressure comes off. Given on a come by, gentle or not, he drops with his eye turned left, on an away turned right, so he blocks the side he was heading for. Given again while he is down, he keeps the side he has. Otherwise he drops looking straight ahead. The shepherd always says "lie down".',
+      scene: { dog: 'home', steps: [[0.4, 'away'], [3.2, 'lie_down_right', 'LIE DOWN']], secs: 8 },
+    },
+  ],
+};
+
 const SHEPHERD: Pad = {
   id: 'shepherd',
   title: 'Shepherd',
@@ -258,8 +285,8 @@ const SHEPHERD: Pad = {
   ],
 };
 
-export const PADS: Record<PadId, Pad> = { arcade: ARCADE, shepherd: SHEPHERD };
-export const isPad = (v: unknown): v is PadId => v === 'arcade' || v === 'shepherd';
+export const PADS: Record<PadId, Pad> = { arcade: ARCADE, 'arcade-2': ARCADE_2, shepherd: SHEPHERD };
+export const isPad = (v: unknown): v is PadId => v === 'arcade' || v === 'arcade-2' || v === 'shepherd';
 
 interface DogLike {
   command: string;
@@ -279,6 +306,7 @@ export function litFor(pad: PadId, dog: DogLike, battle = false): string[] {
   const shown = displayCommand({ command: dog.command, flankEasy: dog.flankEasy, lieSide: dog.lieSide }, battle);
   if (pad === 'arcade' || battle) return [shown];
   let lit = litButtons(shown);
+  if (pad === 'arcade-2') return lit; // the flank and the long button under it, and none of the shepherd pad's verbs
   if (dog.steady) lit = lit.filter((c) => c !== 'easy').concat('steady');
   else if (dog.flankWide) lit.push('get_out');
   if (dog.work) lit.push('look_back');

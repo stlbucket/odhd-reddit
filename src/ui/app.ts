@@ -11,7 +11,7 @@ import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
-import { commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
+import { arcade2Command, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
 import { UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
@@ -589,8 +589,8 @@ export class App {
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.stopped(cmd)) return;
-    // the shepherd pad's Easy and Lie Down follow the flank he is on; the arcade pad's are what they say
-    const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
+    // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade-2 pad's; the arcade pad's are what they say
+    const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : this.pad.id === 'arcade-2' ? arcade2Command(cmd, this.s.sim.dog) : cmd;
     this.sayAs = sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor);
     this.sayAs = null;

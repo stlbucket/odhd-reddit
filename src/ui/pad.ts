@@ -20,11 +20,11 @@ const USED = 'sheep.controlsUsed.v1';
  *    button's rule (demo.ts), in green
  *  7 the shedding toggle (owner 2026-11-21): on the inner side of that'll do's row, shepherd pad only and never on the
  *    assault. Take these, take those and get in are only offered while it is on (`shedding`). Off at the start of a visit.
- * and, since 2026-11-20, WHICH pad: arcade or shepherd (controls.ts), chosen in the controls popup
+ * and, since 2026-11-20, WHICH pad: arcade, arcade-2 or shepherd (controls.ts), chosen in the controls popup
  * (the `controls` button beside `demo`), remembered per browser. The popup describes every button
  * and plays a small animation of what the dog does (preview.ts).
  */
-/** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pad never shows them, in play or in the controls popup. */
+/** Special commands only the shepherd pad has (owner 2026-11-21): the arcade pads never show them, in play or in the controls popup. */
 const SHEPHERD_ONLY = new Set(['shedding', 'take_these', 'get_in', 'leave_these']);
 /** Take this and what follows it: the shepherd pad's, and the arcade pad's only in a game of one special kind (golden, lamb, black, yearling: owner 2026-11-23). */
 const TAKE_ONE = new Set(['take_this', 'turn', 'leave_it']);
@@ -116,7 +116,7 @@ export class PadUI {
     return this.shedOn && this.id === 'shepherd' && !this.opts.assault();
   }
 
-  /** Take this can be offered: always on the shepherd pad, on the arcade pad only in a game of one special kind. */
+  /** Take this can be offered: always on the shepherd pad, on the arcade pads only in a game of one special kind. */
   get takesOne(): boolean {
     return this.id === 'shepherd' || this.opts.target();
   }
@@ -143,7 +143,9 @@ export class PadUI {
       this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
       this.padEl.dataset.pressure = '0';
     }
-    const third = pad.areas[2]?.split(' ')[0]; // the first cell of the grid's third row
+    // the first cell of the grid's third row, or where that row is one wide button (arcade-2) the first cell of the first
+    const cells = (pad.areas[2] ?? '').split(' ');
+    const third = cells[0] === cells[1] ? pad.areas[0]?.split(' ')[0] : cells[0];
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
     this.placed.clear();
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
@@ -165,7 +167,7 @@ export class PadUI {
     btn.id = 'controls-btn';
     btn.type = 'button';
     btn.textContent = 'controls';
-    btn.title = 'choose the command pad (arcade or shepherd) and see what every command does';
+    btn.title = 'choose the command pad (arcade, arcade-2 or shepherd) and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
@@ -238,7 +240,7 @@ export class PadUI {
       sets.innerHTML = (Object.keys(PADS) as PadId[])
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id === 'arcade' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);

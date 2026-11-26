@@ -59,6 +59,17 @@ export function padCommand(cmd: string, dog: { command: string; lieSide?: number
   return cmd;
 }
 
+/**
+ * What the ARCADE-2 pad's one Easy and one Lie Down send, given the dog's live command (owner 2026-11-25).
+ * Easy: on a come by / away, that flank made gentle; lying down with his eye to a side, the gentle flank of that
+ * side (left = come by); otherwise the slow drive. Lie Down: off a flank, gentle or not, he drops turned to that
+ * side, and a repeat while he is down keeps the side he has. Walk On stays the arcade pad's.
+ */
+export function arcade2Command(cmd: string, dog: { command: string; lieSide?: number }): string {
+  if (cmd === 'easy' && dog.command === 'lie_down' && dog.lieSide) return dog.lieSide < 0 ? 'come_by_easy' : 'away_easy';
+  return cmd === 'easy' || cmd === 'lie_down' ? padCommand(cmd, dog) : cmd;
+}
+
 /** The pad buttons lit for what `displayCommand` reports: a variant lights its long button and its flank. */
 export function litButtons(shown: string): string[] {
   return (
