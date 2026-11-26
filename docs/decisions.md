@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A third pad, arcade-2: one Easy and one Lie Down
+- Decision (Kevin): a new pad, `arcade-2`, beside arcade (unchanged, still the default) and shepherd. One Easy button as wide as the pad replaces come easy / easy / away easy, and one Lie Down replaces left down / lie down / right down. Easy on a come by or an away makes that flank gentle; with the dog lying down it gets him up into the easy of the side he is on (come by, away, or the slow drive). Lie Down does the same the other way: off a flank he drops turned to that side. The shepherd always says "easy" and "lie down".
+- Decision (Claude): the rule is `arcade2Command` (`src/ui/format.ts`), the shepherd pad's `padCommand` plus the way up off a lie down, without that pad's walk on (a walk on off easy is still arcade's). A second Lie Down keeps the side he has. The pad lights the flank's button with Easy or Lie Down, as the shepherd pad does. The command keys are as on every pad (⇧← still says "come easy"). Take This and shedding are as on arcade. Reddit's host stays on `arcade`.
+
 ## 2026-11-25: The website offers only Pasture and Competition; the diagnostics button is a full-size one
 - Decision (Kevin): function-bucket.com shows only the Pasture and Competition games. The diagnostics button was too small and too far in the corner to press.
 - Decision (Claude): the host's default `modes` is the two main games (`MAIN_MODES`), so the website and Reddit offer the same, in the menu and by `?mode=`. The other eight are still in the build: `?dev-mode=1` on a page with no config offers every game (`DEV_HOST`, main.ts). The diagnostics button stays the first thing in the start menu, now in the middle above the title, 40 px high.

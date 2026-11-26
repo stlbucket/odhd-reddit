@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
-import { clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
+import { arcade2Command, clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
 import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
 import { FRIENDS } from '../game/sim/friends';
@@ -75,6 +75,26 @@ describe('format', () => {
     expect(litButtons('walk_on')).toEqual(['walk_on']);
     expect(commandLabel('x', 'nonsense')).toBe("THAT'LL DO");
     expect(commandLabel('x', 'battle_stations')).toBe('BATTLE STATIONS');
+  });
+
+  it('arcade-2: one Easy and one Lie Down that follow the side the dog is on', () => {
+    expect(arcade2Command('easy', { command: 'come_by' })).toBe('come_by_easy');
+    expect(arcade2Command('easy', { command: 'away' })).toBe('away_easy');
+    expect(arcade2Command('easy', { command: 'walk_on' })).toBe('easy');
+    expect(arcade2Command('easy', { command: 'lie_down', lieSide: -1 })).toBe('come_by_easy'); // up off a lie down, to his side
+    expect(arcade2Command('easy', { command: 'lie_down', lieSide: 1 })).toBe('away_easy');
+    expect(arcade2Command('easy', { command: 'lie_down', lieSide: 0 })).toBe('easy');
+    expect(arcade2Command('lie_down', { command: 'come_by' })).toBe('lie_down_left');
+    expect(arcade2Command('lie_down', { command: 'away' })).toBe('lie_down_right');
+    expect(arcade2Command('lie_down', { command: 'easy' })).toBe('lie_down');
+    expect(arcade2Command('lie_down', { command: 'lie_down', lieSide: -1 })).toBe('lie_down_left'); // a repeat keeps his side
+    expect(arcade2Command('walk_on', { command: 'easy' })).toBe('walk_on'); // the arcade pad's walk on
+    expect(arcade2Command('come_by', { command: 'lie_down', lieSide: 1 })).toBe('come_by');
+    expect(PADS['arcade-2'].controls.map((c) => c.cmd)).toEqual(['come_by', 'walk_on', 'away', 'easy', 'lie_down']);
+    expect(PADS['arcade-2'].areas).toEqual(['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4']); // easy and lie down as wide as the pad
+    expect(litFor('arcade-2', { command: 'away', flankEasy: true })).toEqual(['away', 'easy']);
+    expect(litFor('arcade-2', { command: 'lie_down', lieSide: -1 })).toEqual(['come_by', 'lie_down']);
+    expect(litFor('arcade-2', { command: 'easy', steady: true })).toEqual(['easy']);
   });
 
   it('maps keys to pad commands with their modifiers', () => {

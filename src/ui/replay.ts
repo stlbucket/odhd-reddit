@@ -479,7 +479,7 @@ export class ReplayUI {
     const cmd = p.pending;
     const lesson = cmd ? lessonFor(sim, cmd) : momentLesson(sim, p.moment!);
     if (as === 'tutorial' && cmd && !this.meaning) {
-      for (const name of pressesFor(cmd, sim.dog as { command: string })) {
+      for (const name of pressesFor(cmd, sim.dog as { command: string; lieSide?: number })) {
         const el = this.button(name);
         if (!el) continue;
         this.want = name;
@@ -544,7 +544,7 @@ export class ReplayUI {
   press(name: string): boolean {
     const p = this.playback;
     if (!this.stopAt || !p || (!p.opening && !p.pending && !p.moment)) return false;
-    if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string })[0])) this.carryOn();
+    if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string; lieSide?: number })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)
       const el = this.coach.querySelector<HTMLElement>(this.want ? '.do' : '[data-coach="ok"]');
