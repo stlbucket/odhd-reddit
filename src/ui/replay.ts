@@ -63,6 +63,8 @@ export interface ReplayHost {
   controls(): void;
   /** The player's last games, the newest first (run-history.ts). */
   runs(): readonly PlayedRun[];
+  /** The last finished game's earned title (score.ts: its rank, BUST, or the waves cleared); empty when there is none. */
+  earned(): string;
   /** Start a recorded game through the picture (app.ts `playRecording`): the page makes way, `start` begins it. Why not, or null. */
   play(start: () => string | null): string | null;
   watch(): Watch;
@@ -138,6 +140,9 @@ const whenOf = (at: number): string => new Date(at).toLocaleString(undefined, { 
 
 /** The game the first visit's popup offers: the first one listed of the game just started, or none. */
 export const firstGame = (shown: readonly ListedRecording[], mode: Mode): ListedRecording | null => shown.find((r) => r.log.mode === mode) ?? null;
+
+/** The name the capture popup offers for a game (owner 2026-11-25): the title it earned, and how long it ran. */
+export const captureName = (earned: string, mode: Mode, ticks: number): string => `${earned.trim() || MODE_INFO[mode].title}-${lengthOf(ticks)}`;
 
 /** What the capture button says, always (owner 2026-11-25): its colour and its title say when the last game cannot be captured. */
 export const CAPTURE_LABEL = 'Capture';
@@ -565,25 +570,42 @@ export class ReplayUI {
       console.info(`[replay] not captured: ${why}`);
       return this.say(`not captured: this game ${why}`);
     }
-    const text = JSON.stringify(recordingOf(run));
-    console.info(`[replay] ${text}`);
-    this.showBlock(text, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}`);
+    const name = captureName(this.host.earned(), run.log.mode, run.log.ticks);
+    console.info(`[replay] ${JSON.stringify(recordingOf(run, '', name))}`);
+    this.showBlock((title) => JSON.stringify(recordingOf(run, '', title)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}`);
   }
 
-  /** The block in a text box, copied if the page may: a phone inside an app's web view may refuse, and then it is copied by hand. */
-  private showBlock(text: string, what: string): void {
+  /**
+   * The block in a text box under the name it will go by, which the player may change (the block carries it:
+   * recording.ts `title`). Copied if the page may: a phone inside an app's web view may refuse, and then it is copied
+   * by hand. A changed name is in the box at once, and `copy` copies it.
+   */
+  private showBlock(block: (title: string) => string, name: string, what: string): void {
     const doc = this.doc;
     doc.getElementById('replay-pop')?.remove();
     const pop = doc.createElement('div');
     pop.id = 'replay-pop';
     pop.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="captured game"><p class="what"><b>captured:</b> ${esc(what)}</p>
+      <label class="name"><span>name</span><input type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="the game's name" /></label>
       <textarea readonly spellcheck="false" aria-label="the recording"></textarea>
       <p class="state" aria-live="polite"></p>
       <div class="btns"><button type="button" id="replay-pop-close">close</button><button type="button" id="replay-pop-copy">copy</button></div></div>`;
     doc.body.appendChild(pop);
     const out = pop.querySelector('textarea')!;
     const state = pop.querySelector<HTMLElement>('.state')!;
-    out.value = text;
+    const named = pop.querySelector('input')!;
+    named.value = name;
+    out.value = block(name);
+    named.addEventListener('input', () => {
+      out.value = block(named.value.trim() ? named.value : name); // (an emptied box: the name it was offered)
+      state.textContent = 'renamed: press copy';
+      state.classList.remove('bad');
+    });
+    named.addEventListener('keydown', (ev) => {
+      ev.stopPropagation(); // the page's keys are commands to the dog
+      if (ev.key === 'Enter') copy();
+    });
+    named.addEventListener('keyup', (ev) => ev.stopPropagation());
     const copy = () =>
       void copyBox(out, doc).then((ok) => {
         state.textContent = ok ? 'copied to the clipboard: paste it to Claude Code' : 'not copied: press and hold the text, select all, copy';
@@ -597,7 +619,7 @@ export class ReplayUI {
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
     const sound = this.bar.contains(this.doc.getElementById('mute-btn')); // the upright page: the bar stays, for the sound button
-    const empty = !sound && !(this.host.on() && this.host.session.lastRun); // no capture button either
+    const empty = !sound && !this.host.on(); // no capture button either (it shows, disabled, until a game has finished: owner 2026-11-25)
     if (this.bar.hidden !== empty) this.bar.hidden = empty;
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;

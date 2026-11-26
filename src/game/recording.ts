@@ -14,7 +14,12 @@ export interface Recording {
   fingerprint: string;
   /** Free text, never read by the game. */
   note: string;
+  /** The name its player gave it in the capture popup: `pnpm recording:add` files it under this unless given `--title`. Not kept in the filed game (the index has the title). */
+  title?: string;
 }
+
+/** A name as a recording carries it: one line, no longer than a dropdown shows. */
+export const cleanTitle = (title: unknown): string => (typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
 
 /** A recording as the list has it (src/game/recordings/index.json gives the title and the order). */
 export interface ListedRecording extends Recording {
@@ -31,8 +36,9 @@ export function whyNotRecorded(log: Pick<RunLog, 'fresh' | 'tuned'>): string | n
   return null;
 }
 
-export function recordingOf(run: KeptRun, note = ''): Recording {
-  return { kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note };
+export function recordingOf(run: KeptRun, note = '', title = ''): Recording {
+  const named = cleanTitle(title);
+  return { kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note, ...(named ? { title: named } : {}) };
 }
 
 export type Checked = { ok: true; recording: Recording } | { ok: false; message: string };
@@ -67,7 +73,8 @@ export function checkBlock(block: unknown): Checked {
   if (!replay.matches) return { ok: false, message: `the replay scored ${replay.result.score} with ${replay.result.penned} out, the recording says ${String(log.claimed.score)} with ${String(log.claimed.penned)}` };
   const got = replayFingerprint(replay);
   if (got !== b.fingerprint) return { ok: false, message: `the replay ended at fingerprint ${got}, the recording says ${b.fingerprint}` };
-  return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '' } };
+  const named = cleanTitle(b.title);
+  return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '', ...(named ? { title: named } : {}) } };
 }
 
 /**

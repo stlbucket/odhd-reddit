@@ -1,6 +1,6 @@
 // Recorded games (issue #46): the files under src/game/recordings/ and their index.
 //
-//   pnpm recording:add [file] --title "…" [--note "…"]     a block copied from the game's "capture last game" button,
+//   pnpm recording:add [file] [--title "…"] [--note "…"]     a block copied from the game's "capture last game" button,
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
@@ -84,9 +84,11 @@ async function add(args) {
   const g = await game();
   const checked = g.recording.checkRecording(text);
   if (!checked.ok) throw new Error(`refused: ${checked.message}`);
-  const r = checked.recording;
+  // the name its player gave it in the capture popup: the title unless --title says another. The filed game has no title (the index does)
+  const { title: named, ...r } = checked.recording;
   if (typeof args.note === 'string') r.note = args.note;
-  const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : `${r.log.mode} ${r.log.upright ? 'upright' : 'landscape'}, seed ${r.log.seed}`;
+  if (named) console.log(`named by its player: "${named}"`);
+  const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : named ? named : `${r.log.mode} ${r.log.upright ? 'upright' : 'landscape'}, seed ${r.log.seed}`;
   const id = fileRecording(dir, r, title);
   console.log(`added "${title}" as ${id}.json: ${describe(g, r)}, fingerprint ${r.fingerprint} (replayed here to the same score and fingerprint)`);
 }

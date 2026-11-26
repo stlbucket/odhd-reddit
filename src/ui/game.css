@@ -486,6 +486,8 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 #replay-pop .box { height: auto; max-height: 420px; }
 #replay-pop textarea { min-height: 140px; white-space: pre-wrap; word-break: break-all; }
 #replay-pop p { margin: 0; }
+#replay-pop .name { display: flex; align-items: center; gap: 8px; color: #9fb0c0; }
+#replay-pop .name input { flex: 1 1 auto; min-width: 0; padding: 7px 8px; border: 1px solid #4c8a5e; border-radius: 6px; background: #14181c; color: #e6edf3; font: inherit; font-size: 16px; }
 #replay-pop .state { min-height: 1.4em; color: #7fd79a; }
 #replay-pop .state.bad { color: #e6c17a; }
 #replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
@@ -498,7 +500,6 @@ body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
 #replay-bar button:disabled { opacity: 0.5; cursor: default; }
 #replay-bar button.no { border-color: #7a4a3f; color: #f0b9a8; }
 html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
-#replay-bar #replay-capture:disabled { display: none; } /* only while there is a finished run to capture */
 /* the upright page: the top right corner of the field (owner 2026-11-25), under the demo's exit button while that is up */
 html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 15px; }
 html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }

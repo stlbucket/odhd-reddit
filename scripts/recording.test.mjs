@@ -21,6 +21,21 @@ describe('pnpm recording:add', () => {
     expect(slug('…')).toBe('recording');
   });
 
+  it('files a block under the name its player gave it, unless --title says another, and keeps the name out of the filed game', () => {
+    const block = JSON.parse(readFileSync(shipped, 'utf8'));
+    const named = JSON.stringify({ ...block, title: '  Trial Champion-0:33 ' });
+    const own = mkdtempSync(join(tmpdir(), 'odhd-recordings-named-'));
+    try {
+      const added = spawnSync(process.execPath, [script, 'add', '--dir', own], { input: named, encoding: 'utf8', cwd: root });
+      expect(added.stderr).toBe('');
+      expect(added.stdout).toMatch(/named by its player: "Trial Champion-0:33"/);
+      expect(JSON.parse(readFileSync(join(own, 'index.json'), 'utf8'))).toEqual([{ id: 'trial-champion-0-33', title: 'Trial Champion-0:33' }]);
+      expect(JSON.parse(readFileSync(join(own, 'trial-champion-0-33.json'), 'utf8'))).toEqual(block);
+    } finally {
+      rmSync(own, { recursive: true, force: true });
+    }
+  });
+
   it('files a pasted block that replays, and refuses an altered one, a repeat and a cut one', () => {
     const block = readFileSync(shipped, 'utf8');
     // pasted on standard input, with what a console puts round it
