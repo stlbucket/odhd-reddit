@@ -3,7 +3,7 @@ import { MODES } from '../game/modes';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { CAPTURE_LABEL, chooseLabel, firstGame, optionLabel, placePopup, playable, stopsAs, WATCH_NAME, WATCH_SAYS } from './replay';
+import { CAPTURE_LABEL, firstGame, optionLabel, placePopup, playable, stopsAs, WATCH_NAME, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -55,15 +55,15 @@ describe('replay mode', () => {
     expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:19');
   });
 
-  it('has one button for recorded games, named for how they are watched: tutorial at first, and whatever the radio is set to', () => {
+  it('watches a recorded game as the radio of the popup says: a tutorial at first, and whatever was last chosen', () => {
     const kv = new MemKV();
-    expect(chooseLabel(readPrefs(kv).watch)).toBe('tutorial');
+    expect(readPrefs(kv).watch).toBe('tutorial');
     expect(WATCHES).toEqual(['tutorial', 'demo', 'replay', 'play']); // the radios, in this order
     expect(WATCHES.map((w) => WATCH_NAME[w])).toEqual(['tutorial', 'demo', 'watch', 'play']); // …and what they say: a replay is `watch`
     expect(WATCHES.filter(stopsAs)).toEqual(['tutorial', 'demo']);
     for (const w of WATCHES) {
       writePrefs(kv, { ...PREFS_DEFAULTS, watch: w });
-      expect(chooseLabel(readPrefs(kv).watch)).toBe(WATCH_NAME[w]);
+      expect(readPrefs(kv).watch).toBe(w);
       expect(WATCH_SAYS[w]).not.toBe('');
     }
   });

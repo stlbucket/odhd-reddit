@@ -74,7 +74,6 @@ body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: cal
 /* on an upright page the sound button is in the recorded games' bar, right of its one button (replay.ts `place`) */
 #replay-bar #mute-btn:not(#_#_) { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; }
 #replay-bar #mute-btn svg { width: 14.5px; height: 14.5px; fill: currentColor; }
-#replay-bar #replay-choose-btn[hidden] { display: none; }
 body:not(.dev-mode) #center-stack .top { display: none; } /* settings + capture: only with ?dev-mode=1 */
 #stress { position: absolute; top: 8px; right: 8px; width: 200px; z-index: 5; font-size: 11px; color: #e8eef3; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none; }
 #stress .bar { height: 10px; background: rgba(0, 0, 0, 0.45); border: 1px solid #4a5560; }
@@ -445,16 +444,7 @@ html.upright #demo-exit.on { display: block; }
   0%, 100% { box-shadow: 0 0 0 0 rgba(77, 220, 120, 0); border-color: #37424c; background-color: rgba(16, 20, 24, 0.72); color: #cdd6df; }
   50% { box-shadow: 0 0 0 3px rgba(77, 220, 120, 0.55), 0 0 16px 4px rgba(77, 220, 120, 0.75); border-color: #8df0ad; background-color: #1fa64a; color: #fff; }
 }
-#welcome { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 12, 15, 0.55); }
-#welcome .box { max-width: 420px; width: 100%; padding: 22px 22px 18px; border-radius: 16px; background: rgba(20, 26, 31, 0.96); border: 1px solid #4c8a5e; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); color: #eafaef; font: 15px/1.45 system-ui, sans-serif; text-align: center; }
-#welcome h2 { margin: 0 0 8px; font-size: 21px; font-weight: 700; color: #fff; }
-#welcome p { margin: 0 0 16px; color: #cdd6df; }
-#welcome .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-#welcome button { font: 600 15px system-ui, sans-serif; padding: 10px 18px; border-radius: 22px; cursor: pointer; border: 1px solid #37424c; background: rgba(16, 20, 24, 0.72); color: #cdd6df; }
-#welcome button.go { background: #1f6fd0; border-color: #9fd0ff; color: #fff; }
-#welcome button.go.controls { background: #1fa64a; border-color: #8df0ad; }
 @media (max-height: 520px) {
-  #welcome .box { padding: 12px 16px; font-size: 13px; } #welcome h2 { font-size: 17px; margin-bottom: 4px; } #welcome p { margin-bottom: 10px; } #welcome button { padding: 7px 14px; font-size: 13px; }
   #demo-say { font-size: 11px; bottom: 4px; padding: 3px 9px; }
 }
 
@@ -510,9 +500,7 @@ html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
 /* 15 % smaller than they were (owner 2026-11-25: 30 px high, 12 px type) */
 html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 25.5px; padding: 0 8.5px; font: inherit; font-size: 10.2px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
-html.upright #replay-bar #replay-choose-btn { min-width: 54px; }
-#replay-bar #replay-choose-btn { min-width: 64px; border-color: #7fd79a; font-weight: 600; text-transform: capitalize; }
-/* the popup of that button: how a recorded game is watched (three radios), which game (a dropdown), and play */
+/* the popup of recorded games (the `?` button): how a recorded game is watched (three radios), which game (a dropdown), and play */
 #replay-choose[hidden] { display: none; }
 #replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
 #replay-choose .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; max-height: 100%; overflow: auto; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
