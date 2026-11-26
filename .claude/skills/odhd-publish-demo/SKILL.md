@@ -42,5 +42,5 @@ Short, for a phone:
 - the demo: its name, id, mode, seed, field, length and score, and its lead-in (how much of its start a demo or a tutorial skips);
 - the pull request and the merge commit on `main`;
 - the publish-everywhere report in full (Reddit version, site link, anything skipped);
-- where to see it: the start menu's diagnostics popup, replay mode on, then the `demo` button on the bar: its popup has the game in its dropdown;
+- where to see it: the tutorial / demo button in the corner of the field: its popup has the game in its dropdown;
 - anything that failed or was left undone.

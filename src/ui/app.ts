@@ -171,12 +171,12 @@ export class App {
     });
     this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, { open: () => this.pad.openControls() });
     this.pad.addControlsButton(); // after `demo`, in the same row
-    // replay mode: the switch in the diagnostics popup (index.html), kept with the settings
+    // allow capture (once replay mode): the switch in the diagnostics popup (index.html), kept with the settings
     const replaySwitch = doc.querySelector<HTMLInputElement>('#diag-replay');
     if (replaySwitch) {
-      replaySwitch.checked = this.settings.prefs.replayMode;
+      replaySwitch.checked = this.settings.prefs.allowCapture;
       replaySwitch.addEventListener('change', () => {
-        this.settings.setReplayMode(replaySwitch.checked);
+        this.settings.setAllowCapture(replaySwitch.checked);
         this.syncReplay();
       });
     }
@@ -460,9 +460,9 @@ export class App {
     return null;
   }
 
-  /** Replay mode is on: the switch, and the host's leave to see diagnostics at all. */
+  /** Capture is allowed: the switch (on unless it was switched off), and the host's leave to see diagnostics at all. */
   private get replayOn(): boolean {
-    return this.diagnostics && this.settings.prefs.replayMode;
+    return this.diagnostics && this.settings.prefs.allowCapture;
   }
 
   /** The host's answer to `mayDiagnose` (main.ts): without it the diagnostics button is hidden and replay mode is off. */
