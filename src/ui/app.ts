@@ -191,7 +191,7 @@ export class App {
     overPad.id = 'over-pad';
     overPad.innerHTML =
       '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
-      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><div id="over-bench" hidden><span>benchmark</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;

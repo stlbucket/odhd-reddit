@@ -6,6 +6,7 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 ## 2026-11-25: A game played on a recorded game's course shows that game as the benchmark
 - Decision (Kevin): when a game is played from the library, the title and score move up, and below them `benchmark` is on the left with the recorded game's title and score on the right, all smaller than the player's title and score.
 - Decision (Claude): "played from the library" is the recorded games' popup with `play` chosen (`playCourse`). The row is `#over-bench` on the end overlay over the pad (`App.showResult`). The benchmark's title is the rank its score earns on this course (`rankName`, the sim's own thresholds), or BUST; a recording does not store its rank. It stays for `repeat last run`, which is the same course, and goes when the course changes. A game the dog was taken in from a demo or a replay shows none: its score is not all the player's.
+- Decision (Kevin, later): the row's label reads `par`, not `benchmark`. (The scoring card's `par` is a time, the course's par in seconds; this one is a recorded game's score.)
 
 ## 2026-11-25: A count-up timer beside the strike marks
 - Decision (Kevin): a count-up timer to the right of the strike check boxes, on every version, bright yellow, mm:ss.
