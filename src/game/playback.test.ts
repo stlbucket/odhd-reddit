@@ -317,16 +317,15 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     return { p, stops };
   }
 
-  it('stops once for each kind of special sheep that comes inside the pressure radius, and before each ram stand-off', () => {
+  it('stops before each ram stand-off, and never for a special sheep that only comes near the dog', () => {
     const recording = handled('standoff', 3, 60 * 60);
     const { p, stops } = watch(recording);
     expect(p.state).toBe('exact'); // the stops change nothing of the game
     expect(p.endedAt).toBe(recording.fingerprint);
     const whats = stops.map((x) => x.what);
-    expect(whats.filter((w) => w === 'near:ram').length).toBe(1); // a flock of rams: the first one only
+    expect(whats.filter((w) => w.includes(':') && w !== 'confront:ram' && w !== 'bull:bull')).toEqual([]); // a flock of rams, and no stop to say what a ram is
     const offs = stops.filter((x) => x.what === 'confront:ram');
     expect(offs.length).toBeGreaterThan(1);
-    expect(whats.indexOf('near:ram')).toBeLessThan(whats.indexOf('confront:ram')); // he is met before he is faced
     expect(offs[0]!.lesson).toBe('Stand-off');
     expect(offs.map((x) => x.repeat)).toEqual(offs.map((_, i) => i > 0)); // the first is explained in full, the rest say only why
   });
@@ -337,8 +336,8 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     const { p, stops } = watch(recording, 'confront');
     expect(p.state).toBe('exact');
     expect(stops.filter((x) => x.what.startsWith('confront:')).length).toBeGreaterThan(1);
-    expect(stops.filter((x) => x.what.startsWith('near:') || x.what.startsWith('bull:'))).toEqual([]); // no special sheep met, no bull
-    expect(stops.map((x) => x.what)).toEqual(demo.stops.filter((x) => !x.what.startsWith('near:') && !x.what.startsWith('bull:')).map((x) => x.what)); // the demo's, but for those
+    expect(stops.filter((x) => x.what.startsWith('bull:'))).toEqual([]); // no bull
+    expect(stops.map((x) => x.what)).toEqual(demo.stops.filter((x) => !x.what.startsWith('bull:')).map((x) => x.what)); // the demo's, but for those
   });
 
   it('with no stops at moments, stops at the commands only', () => {
@@ -361,17 +360,15 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
       else s.runTicks(5);
     }
     expect(p.moment).not.toBeNull();
-    p.moments = 'confront'; // (the first moment of this game is a ram met, not a stand-off)
+    p.moments = 'none'; // (the first moment of this game is a stand-off)
     expect(p.moment).toBeNull();
   });
 
   it('says nothing of what a special sheep is worth', () => {
     const s = new Session('pasture', 1, true);
-    for (const of of ['golden', 'lamb', 'ram', 'black', 'bell', 'yearling']) {
-      for (const kind of ['near', 'confront'] as const) {
-        const l = momentLesson(s.sim, { kind, sheep: 0, of });
-        expect(`${l.means} ${l.why}`).not.toMatch(/worth|times an ordinary|×|\d/);
-      }
+    for (const of of ['ram', 'bell']) {
+      const l = momentLesson(s.sim, { kind: 'confront', sheep: 0, of });
+      expect(`${l.means} ${l.why}`).not.toMatch(/worth|times an ordinary|×|\d/);
     }
   });
 
@@ -384,9 +381,8 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     const { p, stops } = watch(recordingOf(s0.lastRun!));
     expect(p.state).toBe('exact');
     const whats = stops.map((x) => x.what);
-    expect(whats.filter((w) => w === 'near:bell').length).toBe(1);
     expect(whats).toContain('confront:bell');
-    expect(stops.find((x) => x.what === 'near:bell')!.lesson).toBe('Bellwether');
+    expect(stops.find((x) => x.what === 'confront:bell')!.lesson).toBe('Bellwether: face to face');
   });
 
   it('introduces the bull once, when he first turns a sheep aside', () => {

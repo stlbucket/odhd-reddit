@@ -13,7 +13,7 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 
 /* CENTRE STACK — settings, then two rows of buttons beside the camera buttons (see below): the icons, and new / demo / controls under them.
    Every button here and the camera buttons are a tenth larger than they were (owner 2026-11-21, the second time): 68 x 24 at 12px became 74.8 x 26.4 at 13.2px */
-#stage { --cs-w: 74.8px; --cs-h: 26.4px; --cs-f: 13.2px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs-shift: 0px; --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
+#stage { --cs-w: 74.8px; --cs-h: 26.4px; --cs-f: 13.2px; --cs-g: 4px; --cs-top: 8px; --cs-p: 3px; --cs-left: 8px; --cs-gg: calc(var(--cs-g) * 2.5); --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
 #center-stack { position: absolute; top: var(--cs-top); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--cs-g); pointer-events: none; }
 #cam-bar, #cam-group, #center-stack .aux, #center-stack .top, #center-stack .sys { display: flex; gap: var(--cs-g); }
 #cam-bar:empty { display: none; }
@@ -27,45 +27,38 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 /* button groups (owner 2026-11-20): each group of the stack sits on a faint plate of its own, in every view */
 #center-stack .top, #center-stack .aux, #cam-group, #center-stack .sys { padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 #center-stack .aux:empty { display: none; }
-/* every view (owner 2026-11-20: first top view, then orbit and the rest the same): at the left of the stage, beside the camera buttons.
-   The stack's two rows (app.ts moves them into #cam-bar): the icons on the camera buttons' line, new / demo / controls under them,
-   packed with the buttons' own gap and ending where the icon row ends, the side nearest the middle of the stage (owner 2026-11-22; spread end to end before) */
-#center-stack, body.drawer-closed #center-stack { left: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg) + var(--cs-shift)); transform: none; }
-/* the rows start where the stack does, whatever else is in it: a banner wider than them used to push them along (the stack centres its children) */
-#cam-bar { flex-direction: column; align-items: stretch; align-self: flex-start; }
-#center-stack .aux { align-self: flex-end; } /* its plate too: no wider than its buttons */
-body.pad-left #center-stack .aux { align-self: flex-start; }
-/* top view: one line across the top, new / demo / controls after the icons, so nothing hangs over the field (owner 2026-11-22).
-   The score is lower right in this view, so the rows need no gap for it after the camera buttons */
-body[data-cam="top"] #stage { --cs-shift: 0px; }
-body[data-cam="top"] #cam-bar { flex-direction: row; align-items: flex-start; gap: var(--cs-gg); }
-body.pad-left[data-cam="top"] #cam-bar { flex-direction: row-reverse; }
-/* a phone has less room before the pad: on the narrow ones the pad's name gives way, and top view keeps its two rows (one line would reach the pad) */
-@media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
-  #stage { --cs-left: 3px; }
-  #pad-name { display: none; }
-  body[data-cam="top"] #cam-bar, body.pad-left[data-cam="top"] #cam-bar { flex-direction: column; align-items: stretch; gap: var(--cs-g); }
-}
-/* top view on the landscape page (owner 2026-11-23): every control in one column down the left edge, so nothing lies
-   over the field, which the camera moves right to clear it (app.ts `topColumn`, camera.ts `topLeft`). The camera
-   buttons on top, then the icons two to a row, then new / demo / controls. Not with the pad on the left (the page
-   is mirrored then and keeps its line across the top) and not on the upright page (its foot bar). */
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-group { top: var(--cs-top); flex-direction: column; border-radius: 14px; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-group button { width: var(--cs2-w); }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack { left: var(--cs-left); top: calc(var(--cs-top) + var(--cs-h) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg)); align-items: flex-start; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-bar { flex-direction: column; align-items: flex-start; gap: var(--cs-gg); }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .sys { display: grid; grid-template-columns: repeat(2, 1fr); width: var(--cs2-w); border-radius: 14px; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .sys button { width: auto; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack .aux { flex-direction: column; align-self: flex-start; border-radius: 14px; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #pad-name { display: none; }
+/* ONE ROW OF ICON BUTTONS, the same on the landscape page as on the upright page (owner 2026-11-25): home, the
+   switch between the top and orbit cameras, pause, overlays, recorded games, sound, settings, and new. On the
+   landscape page it is at the left of the stage's top; on the upright page it is the foot bar (below). The orbit / top
+   pair, demo, commands and the pad's name are on neither page: the commands summary opens from the recorded games' popup.
+   The two rows' own boxes (.sys, .aux; app.ts moves them into #cam-bar) are taken out of the layout so their buttons
+   line up as one row on one plate, ordered here. */
+#cam-group, #center-stack .aux > :not(#reseed-btn) { display: none; }
+#center-stack, body.drawer-closed #center-stack { left: var(--cs-left); transform: none; }
+#cam-bar { flex-direction: row; align-items: center; align-self: flex-start; padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+#center-stack :is(.sys, .aux) { display: contents; }
+#menu-btn { order: -3; }
+#cam-toggle { order: -2; }
+#pause-btn { order: -1; }
+#reseed-btn { order: 9; }
+#reseed-btn .t { display: none; }
+#cam-toggle[data-mode="top"] .i-orbit, #cam-toggle:not([data-mode="top"]) .i-top { display: none; }
+@media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) { #stage { --cs-left: 3px; } }
+/* top view on the landscape page (owner 2026-11-23): the buttons two to a row in a column down the left edge, so
+   nothing lies over the field, which the camera moves right to clear it (app.ts `topColumn`, camera.ts `topLeft`).
+   Not with the pad on the left (the page is mirrored then and keeps its line across the top) and not on the upright
+   page (its foot bar). */
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #center-stack { align-items: flex-start; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-bar { display: grid; grid-template-columns: repeat(2, 1fr); width: var(--cs2-w); border-radius: 14px; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-bar button { width: auto; }
 html:not(.upright) body[data-cam="top"]:not(.pad-left) :is(#cmd-flash, #score-banner) { position: absolute; left: calc(100% + 16px); top: 0; } /* beside the column, over the top of the field, as they flash */
 html:not(.upright) body[data-cam="top"]:not(.pad-left) #score-banner { top: 50px; }
 /* …and the score sits lower right, off the field (which the camera puts at the left), a fifth of the stage above the
    stress bar: the per-sheep scores run in a column under it and need that room to be read (owner 2026-11-20) */
 body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: calc(44px + 20%); }
-/* home / pause / scoring: icons, in a row under the camera row */
-#center-stack .sys button { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cs2-h) * 1.75); }
-#center-stack .sys svg { width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
+/* the row's buttons: icons */
+#cam-bar button { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cs2-h) * 1.75); }
+#cam-bar svg { width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
 #pause-btn .i-play, #pause-btn.active .i-pause { display: none; }
 #pause-btn.active .i-play { display: block; }
 #mute-btn .i-off, #mute-btn.muted .i-on { display: none; }
@@ -251,7 +244,7 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
 /* phone landscape — the same layout; only the sizes shrink and the chrome goes see-through */
 @media (pointer: coarse) and (max-height: 600px) {
   #app { padding: 6px; gap: 8px; }
-  #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); --cs-shift: 50px; } /* --cs-shift: the two rows stand off the camera buttons, and the score sits in the gap (owner 2026-11-21) */
+  #stage { --cs-w: 52.8px; --cs-h: 19.8px; --cs-f: 9.9px; --cs-g: 3px; --cs-top: 6px; --cs-p: 2px; --cs-gg: calc(var(--cs-g) * 1.5); }
   #center-stack button, #cam-group button { background: rgba(20, 26, 31, 0.42); }
   body.drawer-closed #side { top: 6px; right: 6px; width: 204.6px; max-height: calc(100% - 12px); }
   body.drawer-closed #side-dog { padding: 0; background: none; border: none; pointer-events: none; }
@@ -263,7 +256,6 @@ body.drawer-closed #stress { top: auto; bottom: 8px; }
   #nip-btn, #take-this-btn, #turn-btn, #so-pause-btn, #leave-it-btn, #take-these-btn, #take-those-btn, #get-in-btn, #leave-these-btn { font-size: 14.3px; border-radius: 15.4px; } /* one size for every special button (owner 2026-11-21) */
   #stress { width: 100px; font-size: 10px; }
 }
-@media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) { #stage { --cs-shift: 30px; } } /* the narrow ones: less of a gap, or the rows reach the pad */
 /* NOTCH / DYNAMIC ISLAND — keep clear of it on the side it sits (html.island-left / .island-right, set in src/ui/mobile.ts) */
 /* THE INSTALLED APP (html.installed, set in src/ui/mobile.ts).
    Buttons at their browser-tab size when the phone draws the page shrunk (--ui-zoom, see mobile.ts); the canvas is left alone.
@@ -284,7 +276,7 @@ body.drawer-closed #side { right: calc(max(10px, var(--ir)) + 8px); }
 html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir)); max-height: calc(100% - 24px); }
 
 /* ---- lib/sheep-score-ui.js ---- */
-#score-hud { position: absolute; top: calc(var(--cs-top) + (var(--cs2-h) + var(--cs-p) * 2) * 2 + var(--cs-g) + 6px); left: 8px; z-index: 6; pointer-events: none; min-width: 190px; max-width: 46%; padding: 6px 12px 8px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); color: #fff; font: 600 13px/1.25 ui-monospace, Menlo, monospace; }
+#score-hud { position: absolute; top: calc(var(--cs-top) + var(--cs2-h) + var(--cs-p) * 2 + 6px); left: 8px; z-index: 6; pointer-events: none; min-width: 190px; max-width: 46%; padding: 6px 12px 8px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); color: #fff; font: 600 13px/1.25 ui-monospace, Menlo, monospace; }
 #score-hud .top { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
 #score-hud .pts { font-size: 40px; font-weight: 800; line-height: 1; color: #7fd79a; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 #score-hud .mult { font-size: 24px; font-weight: 800; color: #cdd6df; }
@@ -381,7 +373,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-panel .item .rare { color: #9fd0ff; } #score-panel .item .legendary { color: #ffd24a; }
 #score-panel .empty { color: #7b8894; padding: 8px 0; }
 @media (pointer: coarse) and (max-height: 600px) {
-  /* straight under the camera buttons, beside the rows rather than under them (owner 2026-11-21); the installed app draws those buttons zoomed */
+  /* straight under the row of buttons; the installed app draws those buttons zoomed */
   #score-hud { padding: 0; min-width: 110px; font-size: 10px; top: calc((var(--cs-top) + var(--cs2-h) + var(--cs-p) * 2 + 3px) * var(--ui-zoom, 1)); }
   body[data-cam="top"] #score-hud { bottom: calc(42px + 20%); }
   #score-hud .pts { font-size: 20px; } #score-hud .mult { font-size: 14px; }
@@ -420,9 +412,10 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 
 /* ---- lib/sheep-demo-ui.js ---- */
 #demo-say { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; display: none; }
-/* the upright page's way out of the demo (it has no demo button): faint, in the field's upper right */
+/* the way out of the demo (there is no demo button): faint, in the field's upper right on the upright page, and on the landscape page, where the pad has that corner, at the middle of its top */
 #demo-exit { display: none; position: absolute; top: 8px; right: 8px; z-index: 6; padding: 6px 12px; border-radius: 16px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 600 13px system-ui, sans-serif; opacity: 0.45; cursor: pointer; }
-html.upright #demo-exit.on { display: block; }
+#demo-exit.on { display: block; }
+html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; transform: translateX(-50%); }
 #demo-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
 #demo-say .cmd { color: #ffd66b; font-weight: 600; margin-right: 8px; }
 #controls button[data-cmd].demo-pulse { box-shadow: 0 0 0 2px #ffd66b, 0 0 14px 2px rgba(255, 214, 107, 0.55); }
@@ -437,8 +430,7 @@ html.upright #demo-exit.on { display: block; }
   0%, 100% { box-shadow: 0 0 0 0 rgba(77, 163, 255, 0); border-color: #37424c; background-color: rgba(16, 20, 24, 0.72); color: #cdd6df; }
   50% { box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.55), 0 0 16px 4px rgba(77, 163, 255, 0.75); border-color: #9fd0ff; background-color: #1f6fd0; color: #fff; }
 }
-/* the pad in use, named in green just right of the controls button (out of the row's flow) */
-#center-stack .aux { position: relative; }
+/* the pad in use, named in green (not shown: see the row of icon buttons) */
 #pad-name { position: absolute; left: 100%; top: 3px; margin-left: 6px; line-height: var(--cs2-h); font-size: 12px; font-weight: 600; color: #8df0ad; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.6); white-space: nowrap; pointer-events: none; }
 @media (pointer: coarse) and (max-height: 600px) {
   #pad-name { top: 2px; margin-left: 4px; font-size: 9px; }
@@ -513,7 +505,10 @@ body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
 #replay-bar button { border-color: #4c8a5e; color: #eafaef; }
 #replay-bar button:disabled { opacity: 0.5; cursor: default; }
 #replay-bar button.no { border-color: #7a4a3f; color: #f0b9a8; }
-html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { flex-direction: column; align-self: flex-start; border-radius: 14px; }
+/* the landscape page: at the end of the row of icon buttons; in its top view, under the column they make */
+html:not(.upright) #replay-bar { position: absolute; top: 0; left: calc(100% + var(--cs-gg)); }
+html:not(.upright) body.pad-left #replay-bar { left: auto; right: calc(100% + var(--cs-gg)); }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #replay-bar { position: static; flex-direction: column; align-self: flex-start; border-radius: 14px; }
 /* the upright page: the top right corner of the field (owner 2026-11-25), under the demo's exit button while that is up */
 html.upright:not(#_) #replay-bar { position: absolute; top: 8px; right: 8px; z-index: 6; border-radius: 15px; }
 html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
@@ -555,8 +550,9 @@ html.upright #replay-coach .head kbd { display: none; }
 #replay-coach button[data-coach="ok"] { min-width: 72px; background: #1fa64a; border-color: #8df0ad; color: #fff; }
 #replay-coach .nudge { animation: coach-nudge 0.35s; }
 @keyframes coach-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.coach-press:not(#_) { outline: 3px solid #9fd0ff; outline-offset: 2px; animation: coach-press 0.9s ease-in-out infinite; }
-@keyframes coach-press { 50% { outline-color: rgba(159, 208, 255, 0.25); box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
+/* the whole face of the button pulses, not a ring round it (owner 2026-11-26); the colours are in the keyframes so they win over the pad's own, whatever state the button is in */
+.coach-press:not(#_) { animation: coach-press 0.9s ease-in-out infinite; }
+@keyframes coach-press { 0%, 100% { background: #9fd0ff; border-color: #9fd0ff; color: #0d1a24; text-shadow: none; box-shadow: 0 0 0 0 rgba(159, 208, 255, 0); } 50% { background: rgba(159, 208, 255, 0.25); border-color: rgba(159, 208, 255, 0.25); color: #fff; text-shadow: none; box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
 #replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #replay-say.on { display: block; }
 #replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
@@ -727,8 +723,7 @@ body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center
    the score and the camera hint at the right, flock stress under the pad as before */
 body.pad-left #app { flex-direction: row-reverse; }
 body.pad-left.drawer-closed #side { right: auto; left: calc(max(10px, var(--il)) + 8px); }
-body.pad-left #cam-group { left: auto; right: var(--cs-left); }
-body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: calc(var(--cs-left) + var(--cs-w) * 2 + var(--cs-g) + var(--cs-p) * 2 + var(--cs-gg) + var(--cs-shift)); }
+body.pad-left #center-stack, body.pad-left.drawer-closed #center-stack { left: auto; right: var(--cs-left); }
 body.pad-left #cam-bar { align-self: flex-end; }
 body.pad-left #pad-name { left: auto; right: 100%; margin-left: 0; margin-right: 6px; }
 body.pad-left #score-hud { left: auto; right: 8px; }
@@ -759,7 +754,7 @@ html.upright:not(#_) #controls button kbd, html.upright:not(#_) #controls .herd,
 html.upright:not(#_) #controls > button[data-cmd="that_ll_do"] { margin-left: 0; margin-right: 0; } /* centred under the pad, with shedding beside it on the shepherd pad */
 html.upright:not(#_) #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 html.upright:not(#_) #stage { min-height: 0; border-width: 0 0 1px; box-shadow: none; }
-html.upright:not(#_) :is(#cam-group, #score-banner:not(.strike), #stress, #cam-hint, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
+html.upright:not(#_) :is(#score-banner:not(.strike), #stress, #cam-hint, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top { display: none; }
 /* of the score block only the strikes show: the row of marks in the top left corner of the pasture (owner 2026-11-23).
    They make way for the stand-off bar, which has that corner while a ram stands the dog off. */
 html.upright:not(#_) #score-hud { top: 6px; left: 8px; right: auto; bottom: auto; min-width: 0; max-width: none; padding: 0; }
@@ -772,22 +767,12 @@ html.upright:not(#_) #score-hud .mid { gap: 6px; } html.upright:not(#_) #score-h
 html.upright:not(#_) #score-banner.strike { position: fixed; top: 4px; left: 76px; z-index: 7; transform-origin: left top; max-width: calc(100vw - 84px); box-sizing: border-box; padding: 3px 9px 4px; border-width: 1px; border-radius: 6px; font-size: 14px; white-space: normal; text-align: left; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }
 html.upright:not(#_) #score-banner.strike.bust { font-size: 16px; }
 html.upright:not(#_) #score-banner.strike small { margin-top: 1px; font-size: 11px; }
-/* the foot bar, outside the pasture: one row of icon buttons. Home (back to the start menu, owner 2026-11-25) first,
-   the switch between the top and orbit cameras, pause, then overlays, the guide, mute, settings, scoring (only after its card is dismissed), and new last.
-   The two rows' own boxes are taken out of the layout so their buttons line up as one row, ordered here. */
+/* the foot bar, outside the pasture: the row of icon buttons (above: ONE ROW OF ICON BUTTONS), across the page's width */
 #foot-bar { flex: 0 0 auto; }
 html.upright:not(#_) #foot-bar { padding: 5px 8px; border-top: 1px solid #2c353d; }
 html.upright:not(#_) #center-stack { position: static; transform: none; flex-direction: row; width: 100%; }
-html.upright:not(#_) #cam-bar { flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--cs-g); padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
-html.upright:not(#_) #center-stack :is(.sys, .aux) { display: contents; }
+html.upright:not(#_) #cam-bar { flex: 1 1 auto; justify-content: space-between; }
 html.upright:not(#_) #cam-bar button { flex: 1 1 0; width: auto; min-width: 0; max-width: 58px; height: 36px; }
-html.upright:not(#_) #menu-btn { order: -3; }
-html.upright:not(#_) #cam-toggle { order: -2; }
-html.upright:not(#_) #pause-btn { order: -1; }
-html.upright:not(#_) #reseed-btn { order: 9; display: inline-flex; align-items: center; justify-content: center; }
-html.upright:not(#_) #reseed-btn .t, #reseed-btn .i, html:not(.upright) #cam-toggle { display: none; }
-html.upright:not(#_) #reseed-btn .i { display: block; width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
-#cam-toggle[data-mode="top"] .i-orbit, #cam-toggle:not([data-mode="top"]) .i-top { display: none; }
 /* the scoring card: the command pad makes way for it, and it fills the pasture's box without scrolling (score.ts
    `fit` draws it smaller when it is too tall). It opens from the pad's `scoring detail` button. */
 html.upright:not(#_) body.score-open #side { display: none; }

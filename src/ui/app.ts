@@ -314,9 +314,8 @@ export class App {
       this.syncHint();
       doc.body.dataset.cam = mode;
     });
-    // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
-    // the stack sit beside them in every view too: the icons, and new / demo / controls under them (owner
-    // 2026-11-20: top view first, then orbit the same; 2026-11-21: two rows, not one line; game.css)
+    // the stack's two groups go into one bar, which game.css lays out as one row of icon buttons, the same on the
+    // landscape page as on the upright page (owner 2026-11-25)
     $(doc, 'cam-bar').append(...[doc.querySelector('#center-stack .sys'), doc.querySelector('#center-stack .aux')].filter((el): el is Element => !!el));
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {
@@ -741,7 +740,10 @@ export class App {
     // the special buttons, nearest the pad first (controls.ts specialsOffered: the popup's animations show the same ones)
     const offer = specialsOffered(sim, groups, this.pad.takesOne);
     const flk = offer.flk, cut = offer.cut;
-    const up: SpecialId[] = this.startOpen ? [] : offer.up;
+    // while a recorded game plays (demo, tutorial, replay) Take This is not offered and its ring is not drawn (owner 2026-11-26); it is back when the player takes the dog
+    const watched = this.s.playing;
+    this.game.view.overlays.takeOne = !watched;
+    const up: SpecialId[] = this.startOpen ? [] : watched ? offer.up.filter((id) => id !== 'takeThis') : offer.up;
     if (up.includes('takeThis')) { // a golden ewe, lamb, black sheep or yearling inside his Take This ring (two thirds of his pressure radius)
       // the button is the colour of its sheep (owner 2026-11-21), with lettering that reads on it
       const kind = (sim.sheep[sim.takeThisTarget()] as { kind: string }).kind, btn = this.pad.takeThisBtn;
@@ -803,7 +805,8 @@ export class App {
       // a special sheep with no game of its own yet, inside the dog's interaction radius: the close-up says who she is
       const it = sim.interaction as { kind: string } | null;
       const phase = it ? `meet:${it.kind}` : '';
-      if (it && phase !== this.soPhase) this.pad.flash(((SPECIAL_KINDS as { id: string; label: string }[]).find((k) => k.id === it.kind)?.label ?? it.kind).toUpperCase());
+      // (a recorded game names only the ram and the bellwether, at their confrontations: owner 2026-11-26)
+      if (it && phase !== this.soPhase && (!this.s.playing || it.kind === 'ram' || it.kind === 'bell')) this.pad.flash(((SPECIAL_KINDS as { id: string; label: string }[]).find((k) => k.id === it.kind)?.label ?? it.kind).toUpperCase());
       this.soPhase = phase;
       return;
     }

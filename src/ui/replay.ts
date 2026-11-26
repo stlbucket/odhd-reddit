@@ -32,8 +32,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    Both open with a popup that says what the game is for (coach.ts `goalOf`) and how it will be
  *                    watched; the game is already run to two seconds before its first command (playback.ts
  *                    `LEAD_TICKS`), so after `ok` that command comes at once. Both also stop, with `ok`, before each
- *                    confrontation with a ram or the bellwether; a demo also the first time a special sheep of each kind
- *                    comes inside the dog's pressure radius and the first time a bull turns a sheep aside (playback.ts
+ *                    confrontation with a ram or the bellwether; a demo also the first time a bull turns a sheep aside; a special
+ *                    sheep that only comes near the dog gets no stop and no words (owner 2026-11-26) (playback.ts
  *                    `moment`, `MOMENTS` below). A command's first time in a game is told in two steps: what it means in herding, and
  *                    after `ok` why it is given now (in a tutorial the button is lit, and waited for, on the second).
  *                    A command or a moment explained once in a game is given only its "why now" after that.
@@ -125,7 +125,7 @@ const SPECIAL_BUTTONS: Record<string, string> = {
 
 /** What the popup's last line says in a tutorial: the press it waits for, or that this pad has no button for it. */
 export function tutorialLine(name: string, hasButton: boolean): string {
-  return hasButton ? `Press ${name.toUpperCase()} on the pad to carry on.` : `This pad has no button for ${name.toUpperCase()}: ok carries on.`;
+  return hasButton ? `Press ${name.toUpperCase()}.` : `No ${name.toUpperCase()} button on this pad. Press ok.`;
 }
 
 /** What the dropdown lists: the recordings of this page's field and of the games it offers, in the list's order. */
@@ -320,7 +320,7 @@ export class ReplayUI {
       doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
       if (mute) this.bar.appendChild(mute);
     } else {
-      doc.querySelector('#center-stack .aux')?.after(this.bar);
+      doc.getElementById('cam-bar')?.after(this.bar); // under the row of icon buttons
       if (mute?.parentElement === this.bar) doc.getElementById('settings-btn')?.before(mute);
     }
     this.fill();
@@ -543,7 +543,7 @@ export class ReplayUI {
     }
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">End the ${esc(as)}?</span></p>` +
-      `<p>The ${esc(as)} stops here and does not come back. The game goes on from this point with the dog yours to work.</p>` +
+      `<p>It stops for good. You work the dog from here.</p>` +
       `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="end the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
     this.placeStop();
     console.info(`[replay] asked whether to end the ${as} at tick ${this.host.session.runTick}`);
