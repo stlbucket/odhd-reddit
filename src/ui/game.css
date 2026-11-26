@@ -718,8 +718,8 @@ html.installed body.pad-left.drawer-closed #side { left: max(18px, var(--il)); }
    Reddit's app holds its web view upright, about 420 x 670 CSS px on a phone, and the page cannot turn it or go
    full screen (reddit/docs/platform-notes.md); a phone held upright gets the same page anywhere else (owner
    2026-11-23, in place of the "rotate your phone" screen). The page stacks: the pasture on top, the command pad in a
-   block under it (in thumb reach), then a bar of icon buttons. The score block (but for its strikes), stress bar, demo, controls and
-   home are hidden for now. `:not(#_)` only adds weight, so these win over the phone, pad-left and installed rules above. */
+   block under it (in thumb reach), then a bar of icon buttons. The score block (but for its strikes), stress bar, demo and controls
+   are hidden for now. `:not(#_)` only adds weight, so these win over the phone, pad-left and installed rules above. */
 html.upright:not(#_) #app { flex-direction: column; gap: 0; padding: 0; --cs-w: 62px; --cs-h: 30px; --cs-f: 12px; --cs-g: 5px; --cs-p: 3px; --cs2: 1.1; --cs2-w: calc(var(--cs-w) * var(--cs2)); --cs2-h: calc(var(--cs-h) * var(--cs2)); }
 html.upright:not(#_) #side { position: static; flex: 0 0 auto; width: auto; max-height: none; padding: 6px 8px; overflow: visible; pointer-events: auto; zoom: 1; }
 html.upright:not(#_) #side > section:not(#side-dog) { display: none; }
@@ -731,7 +731,7 @@ html.upright:not(#_) #controls button kbd, html.upright:not(#_) #controls .herd,
 html.upright:not(#_) #controls > button[data-cmd="that_ll_do"] { margin-left: 0; margin-right: 0; } /* centred under the pad, with shedding beside it on the shepherd pad */
 html.upright:not(#_) #controls > button[data-cmd="battle_stations"] { width: calc((100% - var(--pad-g) * 2) / 3); }
 html.upright:not(#_) #stage { min-height: 0; border-width: 0 0 1px; box-shadow: none; }
-html.upright:not(#_) :is(#cam-group, #menu-btn, #score-banner:not(.strike), #stress, #cam-hint, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
+html.upright:not(#_) :is(#cam-group, #score-banner:not(.strike), #stress, #cam-hint, #score-panel, #cmd-flash), html.upright:not(#_) #center-stack .top, html.upright:not(#_) #center-stack .aux > :not(#reseed-btn) { display: none; }
 /* of the score block only the strikes show: the row of marks in the top left corner of the pasture (owner 2026-11-23).
    They make way for the stand-off bar, which has that corner while a ram stands the dog off. */
 html.upright:not(#_) #score-hud { top: 6px; left: 8px; right: auto; bottom: auto; min-width: 0; max-width: none; padding: 0; }
@@ -743,8 +743,8 @@ html.upright:not(#_) #score-hud .strikes b.on { background: #b3352b; }
 html.upright:not(#_) #score-banner.strike { position: fixed; top: 4px; left: 76px; z-index: 7; transform-origin: left top; max-width: calc(100vw - 84px); box-sizing: border-box; padding: 3px 9px 4px; border-width: 1px; border-radius: 6px; font-size: 14px; white-space: normal; text-align: left; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }
 html.upright:not(#_) #score-banner.strike.bust { font-size: 16px; }
 html.upright:not(#_) #score-banner.strike small { margin-top: 1px; font-size: 11px; }
-/* the foot bar, outside the pasture: one row of icon buttons. The switch between the top and orbit cameras first,
-   pause second, then overlays, the guide, mute, settings, scoring (only after its card is dismissed), and new last.
+/* the foot bar, outside the pasture: one row of icon buttons. Home (back to the start menu, owner 2026-11-25) first,
+   the switch between the top and orbit cameras, pause, then overlays, the guide, mute, settings, scoring (only after its card is dismissed), and new last.
    The two rows' own boxes are taken out of the layout so their buttons line up as one row, ordered here. */
 #foot-bar { flex: 0 0 auto; }
 html.upright:not(#_) #foot-bar { padding: 5px 8px; border-top: 1px solid #2c353d; }
@@ -752,6 +752,7 @@ html.upright:not(#_) #center-stack { position: static; transform: none; flex-dir
 html.upright:not(#_) #cam-bar { flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--cs-g); padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 html.upright:not(#_) #center-stack :is(.sys, .aux) { display: contents; }
 html.upright:not(#_) #cam-bar button { flex: 1 1 0; width: auto; min-width: 0; max-width: 58px; height: 36px; }
+html.upright:not(#_) #menu-btn { order: -3; }
 html.upright:not(#_) #cam-toggle { order: -2; }
 html.upright:not(#_) #pause-btn { order: -1; }
 html.upright:not(#_) #reseed-btn { order: 9; display: inline-flex; align-items: center; justify-content: center; }
