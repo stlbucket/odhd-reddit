@@ -23,7 +23,7 @@ const paceFrac = (pace: number): number => (pace === 1 ? 2 / 3 : pace === 2 ? 1 
 export const COMMANDS = new Set(['come_by', 'away', 'walk_on', 'easy', 'lie_down', 'that_ll_do', 'stand', 'bark', 'shove',
   'get_back', 'get_out', 'steady', 'look_back', 'stay_there', 'run_off'])
 
-/** Run off (corgi mode, owner 2026-11-26): how long the dog runs where he likes before his command has him again, seconds. */
+/** Run off (the easter eggs, owner 2026-11-26): how long the dog runs where he likes before his command has him again, seconds, when the run-off names no time of its own. */
 const RUN_OFF_TIME = 1.5
 
 // FlockSim — owns all sheep state + integration. Pure: receives `params` as data,
@@ -59,7 +59,7 @@ export class FlockSim {
       take: -1,                     // owner 2026-11-21: Take this (the golden ewe he works alone, her index), -1 when none
       takeThis: null,                 // owner 2026-11-21: Take This ({i: the golden ewe, t}), null when none
       getIn: null,                    // owner 2026-11-21: Get In ({cut, exit, t, in}: his run across the weak spot of a sheep wall), null when none
-      runOff: null,                 // corgi mode (owner 2026-11-26): a live run-off ({t, a}), null when none
+      runOff: null,                 // the easter eggs (owner 2026-11-26): a live run-off ({t, a, w, T}: so far, heading, turn per second, for how long), null when none
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
@@ -482,11 +482,12 @@ export class FlockSim {
     // SHOVE (owner 2026-11-19): for shoveTime the dog walks straight in on the
     // group in front of him, ignoring the drive trail gap (stepDog), then drops
     // back to the command he is on — which a shove never changes.
-    // RUN OFF (corgi mode, owner 2026-11-26; src/ui/eggs.ts): for RUN_OFF_TIME the dog runs flat out the way `opts.angle`
-    // points (stepDog), whatever he was told, then drops back to the command he is on, which a run-off never changes.
+    // RUN OFF (the easter eggs, owner 2026-11-26; src/ui/eggs.ts): for `opts.time` seconds (RUN_OFF_TIME when none is
+    // given) the dog runs flat out the way `opts.angle` points, bending round at `opts.turn` radians a second (none: a
+    // straight line), whatever he was told (stepDog), then drops back to the command he is on, which a run-off never changes.
     // No pad gives it; a game without one plays exactly as it did before there was such a verb.
     if (cmd === 'run_off') {
-      d.runOff = { t: 0, a: Number(opts.angle) || 0 }; d.shove = null; d.nip = null; d.back = null
+      d.runOff = { t: 0, a: Number(opts.angle) || 0, w: Number(opts.turn) || 0, T: Number(opts.time) || RUN_OFF_TIME }; d.shove = null; d.nip = null; d.back = null
       this.countCommand(cmd)
       return
     }
@@ -2887,12 +2888,13 @@ export class FlockSim {
       }
     }
 
-    // Run off (corgi mode): for RUN_OFF_TIME he runs flat out along his own heading; the command is untouched.
+    // Run off (the easter eggs): for its time he runs flat out along his own heading, which turns as he goes; the command is untouched.
     let running = false
     if (d.runOff) {
       d.runOff.t += dt
-      if (d.runOff.t > RUN_OFF_TIME) d.runOff = null
+      if (d.runOff.t > d.runOff.T) d.runOff = null
       else {
+        if (d.runOff.w) d.runOff.a += d.runOff.w * dt
         d.target = { x: d.pos.x + DMath.cos(d.runOff.a) * 200, y: d.pos.y + DMath.sin(d.runOff.a) * 200 }
         d.facing = d.runOff.a
         d.atHeel = false

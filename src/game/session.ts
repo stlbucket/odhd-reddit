@@ -40,8 +40,12 @@ export interface CommandOpts {
   push?: boolean;
   /** The arcade pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
   pace?: number;
-  /** Run off (corgi mode): the way the dog runs, radians. */
+  /** Run off (the easter eggs): the way the dog runs, radians… */
   angle?: number;
+  /** …how fast that way turns as he runs, radians a second (none: a straight line)… */
+  turn?: number;
+  /** …and for how long, seconds (none: the sim's own `RUN_OFF_TIME`). */
+  time?: number;
 }
 
 /** Called with every command that reaches the dog (player and demo alike), before it lands. */
@@ -290,10 +294,14 @@ export class Session {
     return this.sim.setCommand(verb, opts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
   }
 
-  /** Run off (corgi mode, src/ui/eggs.ts): the dog runs flat out along `angle` for a moment, then goes on with his command. */
-  runOff(angle: number): void {
-    this.recordCommand('run_off', { angle });
-    this.sim.setCommand('run_off', { angle });
+  /**
+   * Run off (the easter eggs, src/ui/eggs.ts): the dog runs flat out along `angle` for a moment, then goes on with his
+   * command. A corgi's has a `turn` (radians a second: he runs an arc) and a `time` (seconds) of its own.
+   */
+  runOff(angle: number, turn?: number, time?: number): void {
+    const opts: CommandOpts = turn === undefined && time === undefined ? { angle } : { angle, turn: turn ?? 0, ...(time === undefined ? {} : { time }) };
+    this.recordCommand('run_off', opts);
+    this.sim.setCommand('run_off', opts);
   }
 
   /** Heel nip: the press of the ram's stand-off game, and nothing else (owner 2026-11-21: no nip outside it). False: no game is on. */

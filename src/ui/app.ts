@@ -20,7 +20,7 @@ import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
-import { corgiHears, EGG_NAME, PUG_PARAMS, pugHears, type Egg } from './eggs';
+import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -179,6 +179,7 @@ export class App {
     session.onCommand((sim, cmd, opts) => {
       const quiet = cmd === 'that_ll_do' && sim.run.t < 0.05; // the recall a new course starts with is nobody's command
       if (quiet) return;
+      if (cmd === 'run_off' && this.sayAs === null) return; // an easter egg's dog on a run of his own (`frame`): nobody asked for it, nobody says it
       if ((sim.run as { finished?: boolean }).finished) {
         // a game that is over is called off once (owner 2026-11-25: "that'll do" was heard twice at a replay's end)
         if (this.calledOff === sim.run) return;
@@ -618,28 +619,17 @@ export class App {
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade pad's; the arcold pad's are what they say
     // …and the arcade pad's Easy goes on to steady (format.ts arcadePress)
-    // a corgi makes what he likes of it (eggs.ts): the shepherd says what was asked, the dog does what he drew
-    const asked = cmd;
-    if (this.corgi) {
-      const answer = this.egg === 'pug' ? pugHears(cmd, this.corgi) : corgiHears(cmd, this.corgi);
-      if (answer.does !== 'cmd') {
-        // he runs off, or does nothing at all: the shepherd said it all the same
-        const said = commandLabel('', asked);
-        this.sayAs = said;
-        if (answer.does === 'run') this.s.runOff(answer.angle); // (its listener flashes and says `sayAs`)
-        else {
-          this.pad.flash(said);
-          this.sound.command(said);
-        }
-        this.sayAs = null;
-        this.updateStrip();
-        return;
-      }
-      cmd = answer.cmd;
+    // an easter egg's dog takes no notice of it (eggs.ts): the shepherd says it all the same
+    if (this.corgi && eggIgnores(cmd)) {
+      const said = commandLabel('', cmd);
+      this.pad.flash(said);
+      this.sound.command(said);
+      this.updateStrip();
+      return;
     }
     const press = this.pad.id === 'arcade' ? arcadePress(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
-    this.sayAs = cmd !== asked ? commandLabel('', asked) : press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor, press?.pace);
     this.sayAs = null;
     const refused = ok ? undefined : REFUSED[cmd];
@@ -947,10 +937,8 @@ export class App {
     if (!egg) return this.setSeed(seed);
     this.s.upright = this.upright;
     this.s.setMode(this.s.mode, seed); // the mode's own params…
-    if (egg === 'pug') {
-      Object.assign(this.s.params, PUG_PARAMS); // …but for the pug's, on a new sim
-      this.s.respawn();
-    }
+    Object.assign(this.s.params, EGG_PARAMS[egg]); // …but for the egg's, on a new sim
+    this.s.respawn();
     this.setEgg(egg);
     this.s.issue('that_ll_do');
     this.score.hide();
@@ -1175,6 +1163,12 @@ export class App {
     }
     const over = !!(sim.run as { finished?: boolean }).finished;
     if (over !== this.over) this.setOver(over);
+    // the easter eggs: the dog is never still, and it is never the player's doing. One run ends, he draws the next (eggs.ts)
+    if (this.corgi && !over && !s.paused && !s.playing && !(sim.dog as { runOff?: unknown }).runOff) {
+      const on = (sim.sheep as { pos: { x: number; y: number }; down?: boolean; through?: boolean; lost?: boolean }[]).filter((a) => !a.down && !a.through && !a.lost).map((a) => a.pos);
+      const run = eggRuns(this.corgi, (sim.dog as { pos: { x: number; y: number } }).pos, on);
+      s.runOff(run.angle, run.turn, run.time);
+    }
     if (over) {
       const why = this.replay ? this.replay.lastWhy() : 'not loaded yet';
       if (this.overWatch.disabled !== !!why) this.overWatch.disabled = !!why;

@@ -26,8 +26,8 @@ export class NewGameUI {
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="new game"><h2>start a new game?</h2><p>The game you are playing ends here, and a new course is drawn.</p>' +
       '<div class="btns"><button type="button" data-new="" class="go" title="a brand-new random course">new game</button>' +
-      '<button type="button" data-new="corgi" title="the dog is a corgi: he does what he is told about three times in ten, and otherwise something else, or nothing">corgi mode</button>' +
-      '<button type="button" data-new="pug" title="the dog is a pug: he never listens, and the sheep take no notice">pug mode</button>' +
+      '<button type="button" data-new="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
+      '<button type="button" data-new="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
       '<button type="button" id="new-cancel">cancel</button></div></div>';
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {

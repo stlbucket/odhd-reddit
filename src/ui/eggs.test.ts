@@ -3,41 +3,90 @@ import { Rng } from '../core/rng';
 import { whyNotRecorded } from '../game/recording';
 import { Session } from '../game/session';
 import { replayFingerprint, replayRun } from '../game/runlog';
-import { CORGI_COMMANDS, CORGI_OTHER, CORGI_RIGHT, CORGI_RUNS, corgiHears, PUG_PARAMS, pugHears } from './eggs';
+import { CORGI_AIM_OFF, CORGI_COMMANDS, CORGI_PARAMS, CORGI_RUN_MAX, CORGI_RUN_MIN, CORGI_TO_SHEEP, CORGI_TURN_MAX, eggIgnores, eggRuns, PUG_PARAMS } from './eggs';
 
-describe('corgi mode', () => {
-  it('does it three times in ten, another command twice, runs off twice, and three times does nothing', () => {
-    const rng = new Rng(7);
-    const n = 8000;
-    const count = { right: 0, other: 0, run: 0, nothing: 0 };
-    const heard = new Set<string>();
-    for (let i = 0; i < n; i++) {
-      const a = corgiHears('come_by', rng);
-      if (a.does === 'cmd') {
-        expect(CORGI_COMMANDS).toContain(a.cmd);
-        heard.add(a.cmd);
-        count[a.cmd === 'come_by' ? 'right' : 'other']++;
-      } else if (a.does === 'run') {
-        expect(a.angle).toBeGreaterThanOrEqual(0);
-        expect(a.angle).toBeLessThan(2 * Math.PI);
-        count.run++;
-      } else count.nothing++;
-    }
-    expect(count.right / n).toBeCloseTo(CORGI_RIGHT, 1);
-    expect(count.other / n).toBeCloseTo(CORGI_OTHER, 1);
-    expect(count.run / n).toBeCloseTo(CORGI_RUNS, 1);
-    expect(count.nothing / n).toBeCloseTo(0.3, 1);
-    expect(heard.size).toBe(CORGI_COMMANDS.length);
+describe('the easter eggs', () => {
+  it('no command means anything to the dog, but the recall and the special buttons', () => {
+    for (const cmd of CORGI_COMMANDS) expect(eggIgnores(cmd)).toBe(true);
+    for (const cmd of ['that_ll_do', 'battle_stations', 'heel_nip']) expect(eggIgnores(cmd)).toBe(false);
   });
 
-  it('takes the recall and the special buttons as given, and draws the same from the same seed', () => {
-    const rng = new Rng(1);
-    for (const cmd of ['that_ll_do', 'battle_stations', 'heel_nip']) expect(corgiHears(cmd, rng)).toEqual({ does: 'cmd', cmd });
+  it('his runs bend either hand and last a time of their own, the same from the same seed', () => {
+    const rng = new Rng(7);
+    const ways = new Set<number>();
+    const hands = new Set<number>();
+    let short = Infinity;
+    let long = 0;
+    for (let i = 0; i < 400; i++) {
+      const r = eggRuns(rng, { x: 0, y: 0 }, []); // no sheep: any way at all
+      expect(r.angle).toBeGreaterThanOrEqual(0);
+      expect(r.angle).toBeLessThan(2 * Math.PI);
+      expect(Math.abs(r.turn)).toBeLessThanOrEqual(CORGI_TURN_MAX);
+      expect(r.time).toBeGreaterThanOrEqual(CORGI_RUN_MIN);
+      expect(r.time).toBeLessThanOrEqual(CORGI_RUN_MAX);
+      ways.add(Math.floor((r.angle / (2 * Math.PI)) * 8));
+      hands.add(Math.sign(r.turn));
+      short = Math.min(short, r.time);
+      long = Math.max(long, r.time);
+    }
+    expect(ways.size).toBe(8);
+    expect(hands.has(1) && hands.has(-1)).toBe(true);
+    expect(long - short).toBeGreaterThan((CORGI_RUN_MAX - CORGI_RUN_MIN) * 0.8);
     const draw = (seed: number) => {
       const r = new Rng(seed);
-      return Array.from({ length: 20 }, () => corgiHears('walk_on', r));
+      return Array.from({ length: 20 }, () => eggRuns(r, { x: 0, y: 0 }, [{ x: 50, y: 20 }]));
     };
     expect(draw(5)).toEqual(draw(5));
+  });
+
+  it('more often than not he sets off toward a sheep, but not always', () => {
+    const rng = new Rng(9);
+    const n = 4000;
+    const sheep = [{ x: 300, y: 0 }]; // due east of him
+    let at = 0;
+    let away = 0;
+    for (let i = 0; i < n; i++) {
+      const a = eggRuns(rng, { x: 0, y: 0 }, sheep).angle;
+      const offHer = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      if (offHer <= CORGI_AIM_OFF) at++;
+      if (offHer > Math.PI / 2) away++;
+    }
+    // the runs meant for her, and the few of the others that happen to point her way
+    expect(at / n).toBeCloseTo(CORGI_TO_SHEEP + ((1 - CORGI_TO_SHEEP) * CORGI_AIM_OFF) / Math.PI, 1);
+    expect(away / n).toBeGreaterThan(0.1); // not always
+    // of several sheep, any one
+    const two = [{ x: 300, y: 0 }, { x: -300, y: 0 }];
+    let east = 0;
+    let west = 0;
+    for (let i = 0; i < 400; i++) {
+      if (Math.cos(eggRuns(rng, { x: 0, y: 0 }, two).angle) > 0) east++;
+      else west++;
+    }
+    expect(east).toBeGreaterThan(120);
+    expect(west).toBeGreaterThan(120);
+  });
+
+  it('a run with a turn is an arc that lasts its own time', () => {
+    const s = new Session('pasture', 11, true);
+    const dog = s.sim.dog as { pos: { x: number; y: number }; runOff: { a: number } | null };
+    s.issue('lie_down');
+    s.runTicks(120);
+    const from = { ...dog.pos };
+    s.runOff(-Math.PI / 2, 2, 0.5); // up the field, bending round, for half a second
+    s.runTicks(24);
+    expect(dog.runOff).not.toBeNull();
+    expect(dog.runOff!.a).toBeCloseTo(-Math.PI / 2 + 2 * 0.4, 5); // his heading has come round
+    expect(Math.hypot(dog.pos.x - from.x, dog.pos.y - from.y)).toBeGreaterThan(20);
+    s.runTicks(12);
+    expect(dog.runOff).toBeNull(); // 0.6 s: it is over
+  });
+
+  it('is a game on changed settings: not kept, captured or counted', () => {
+    const s = new Session('pasture', 11, true);
+    Object.assign(s.params, CORGI_PARAMS);
+    s.respawn();
+    expect(s.runLog().tuned).toBe(true);
+    expect(whyNotRecorded(s.runLog())).not.toBeNull();
   });
 
   it('a run-off takes him flat out the way it points, then his command has him again, and the game replays', () => {
@@ -61,18 +110,6 @@ describe('corgi mode', () => {
 });
 
 describe('pug mode', () => {
-  it('never listens: every command sends him off in a direction of his own', () => {
-    const rng = new Rng(3);
-    const ways = new Set<number>();
-    for (let i = 0; i < 200; i++) {
-      const a = pugHears(CORGI_COMMANDS[i % CORGI_COMMANDS.length]!, rng);
-      expect(a.does).toBe('run');
-      if (a.does === 'run') ways.add(Math.floor((a.angle / (2 * Math.PI)) * 8));
-    }
-    expect(ways.size).toBe(8); // every way round
-    expect(pugHears('that_ll_do', rng)).toEqual({ does: 'cmd', cmd: 'that_ll_do' }); // the recall a course starts with
-  });
-
   const at = (s: Session) => ({ ...(s.sim.dog as { pos: { x: number; y: number } }).pos });
 
   /** A pug's game of Pasture: the dog is sent running about, or (`worked` false) never leaves the handler's feet. `far`: the furthest he got from where he began. */
