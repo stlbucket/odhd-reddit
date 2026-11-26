@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Take the dog asks before it ends a tutorial or a demo
+- Decision (Kevin): the `take the dog` button puts up a popup to confirm that the player wants the recorded game to end.
+- Decision (Claude): the question is asked in the stop's own popup (`askTake`, `src/ui/replay.ts`), so the game stays stopped: `End the demo?` with `keep watching` (back to the stop as it was) and `take the dog`. Escape asks too, and on the question Escape goes back and Enter or space takes him. Pad presses do nothing while it is up. Watched as a replay a game has no stops and so no such button: a press there still takes the dog at once.
+
 ## 2026-11-25: Arcade Too becomes Arcade, the default; the first arcade pad is arcold, hidden
 - Decision (Kevin): the pad named Arcade Too is the default and is named Arcade. The first arcade pad is renamed arcold and hidden. Reddit has the arcade pad only; the website offers arcade and shepherd. This overrides the entries below that name `arcade-2`, Arcade Too and two pads on Reddit.
 - Decision (Claude): the ids change with the names (`arcade-2` is now `arcade`, the first `arcade` is now `arcold`; `arcade2Command`, `arcade2Level`, `arcade2Press` are `arcadeCommand`, `arcadeLevel`, `arcadePress`). So a browser that saved `arcade` gets the new Arcade, and one that saved `arcade-2` falls to the default, which is the same pad. Arcold stays in `PADS` and still works for a host that names it, but `SHOWN_PADS` (`src/ui/controls.ts`) leaves it out, so no player is offered it.

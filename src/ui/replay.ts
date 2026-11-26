@@ -197,6 +197,8 @@ export class ReplayUI {
   private noteUntil = 0;
   /** The popup is up as a first visit's (`offer`): what to do when it closes. */
   private offered: (() => void) | null = null;
+  /** The stop's popup is asking whether to end the recorded game (`askTake`). */
+  private asking = false;
 
   constructor(
     private readonly doc: Document,
@@ -257,10 +259,13 @@ export class ReplayUI {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-coach]');
       if (!b) return;
       if (b.dataset.coach === 'ok') this.carryOn();
-      else host.session.stopPlayback(); // take the dog: the game goes on from here, the player's
+      else if (b.dataset.coach === 'take') this.askTake(); // take the dog: asked once more first (owner 2026-11-25)
+      else if (b.dataset.coach === 'back') this.showStop(this.stopAt, this.stopAs);
+      else host.session.stopPlayback(); // `end`: the game goes on from here, the player's
     });
     doc.getElementById('stage')?.appendChild(this.coach);
-    // while the popup is up: Escape takes the dog, and where it has an ok button Enter and space press it (before the page's own keys)
+    // while the popup is up: Escape asks to take the dog (and takes the question back), and where it has an ok button Enter and space
+    // press it; on the question Enter and space take him (before the page's own keys)
     doc.defaultView?.addEventListener(
       'keydown',
       (ev) => {
@@ -273,13 +278,16 @@ export class ReplayUI {
           return;
         }
         if (!this.stopAt) return;
-        const ok = !this.want && (ev.key === 'Enter' || ev.key === ' ');
+        const ok = (this.asking || !this.want) && (ev.key === 'Enter' || ev.key === ' ');
         if (ev.key !== 'Escape' && !ok) return;
         ev.preventDefault();
         ev.stopImmediatePropagation();
         if (ev.repeat) return;
-        if (ok) this.carryOn();
-        else host.session.stopPlayback();
+        if (this.asking) {
+          if (ok) host.session.stopPlayback();
+          else this.showStop(this.stopAt, this.stopAs);
+        } else if (ok) this.carryOn();
+        else this.askTake();
       },
       true,
     );
@@ -456,6 +464,7 @@ export class ReplayUI {
   private showStop(at: RunInput | Moment | 'opening' | null, as: Watch): void {
     const p = this.playback;
     this.lit?.classList.remove('coach-press');
+    this.asking = false;
     this.lit = null;
     this.want = null;
     this.stopAt = at;
@@ -504,6 +513,20 @@ export class ReplayUI {
     console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : ', why now'}`);
   }
 
+  /** `take the dog` was pressed: the popup asks whether the recorded game is to end (owner 2026-11-25). The game stays stopped. */
+  private askTake(): void {
+    if (!this.stopAt || this.asking) return;
+    const as = this.stopAs;
+    this.asking = true;
+    this.lit?.classList.remove('coach-press');
+    this.coach.innerHTML =
+      `<p class="head"><span class="cmd">End the ${esc(as)}?</span></p>` +
+      `<p>The ${esc(as)} stops here and does not come back. The game goes on from this point with the dog yours to work.</p>` +
+      `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="end the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
+    this.placeStop();
+    console.info(`[replay] asked whether to end the ${as} at tick ${this.host.session.runTick}`);
+  }
+
   /** Put the popup where the dog and the sheep are not, and off the pad (`placePopup`). The game is stopped, so they stay where they are. */
   private placeStop(): void {
     const stage = this.doc.getElementById('stage');
@@ -544,6 +567,7 @@ export class ReplayUI {
   press(name: string): boolean {
     const p = this.playback;
     if (!this.stopAt || !p || (!p.opening && !p.pending && !p.moment)) return false;
+    if (this.asking) return true; // the question is up: only its own buttons answer it
     if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string; lieSide?: number })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)
