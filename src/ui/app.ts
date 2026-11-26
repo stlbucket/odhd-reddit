@@ -20,7 +20,7 @@ import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
-import { corgiHears, EGG_NAME, PUG_PARAMS, type Egg } from './eggs';
+import { corgiHears, EGG_NAME, PUG_PARAMS, pugHears, type Egg } from './eggs';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -86,7 +86,7 @@ export class App {
   /** The player's best time on each course, and the trophy button's popup that shows them (library.ts). */
   private readonly bests: CourseBests;
   private readonly library: LibraryUI;
-  /** The `+` button's popup, the easter egg being played (eggs.ts) and, for a corgi, what he draws his answers from. */
+  /** The `+` button's popup, the easter egg being played (eggs.ts) and what its dog draws his answers from. */
   private readonly newGame: NewGameUI;
   private egg: Egg | null = null;
   private corgi: Rng | null = null;
@@ -620,7 +620,23 @@ export class App {
     // …and the arcade pad's Easy goes on to steady (format.ts arcadePress)
     // a corgi makes what he likes of it (eggs.ts): the shepherd says what was asked, the dog does what he drew
     const asked = cmd;
-    if (this.corgi) cmd = corgiHears(cmd, this.corgi);
+    if (this.corgi) {
+      const answer = this.egg === 'pug' ? pugHears(cmd, this.corgi) : corgiHears(cmd, this.corgi);
+      if (answer.does !== 'cmd') {
+        // he runs off, or does nothing at all: the shepherd said it all the same
+        const said = commandLabel('', asked);
+        this.sayAs = said;
+        if (answer.does === 'run') this.s.runOff(answer.angle); // (its listener flashes and says `sayAs`)
+        else {
+          this.pad.flash(said);
+          this.sound.command(said);
+        }
+        this.sayAs = null;
+        this.updateStrip();
+        return;
+      }
+      cmd = answer.cmd;
+    }
     const press = this.pad.id === 'arcade' ? arcadePress(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
     this.sayAs = cmd !== asked ? commandLabel('', asked) : press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
@@ -921,7 +937,7 @@ export class App {
   /** The easter egg being played, or none: the dog's breed in the picture, and a corgi's draws, which begin again with the course. */
   private setEgg(egg: Egg | null): void {
     this.egg = egg;
-    this.corgi = egg === 'corgi' ? new Rng(this.s.seed) : null;
+    this.corgi = egg ? new Rng(this.s.seed) : null;
     this.game.view.dog.setBreed(egg ?? 'collie');
   }
 

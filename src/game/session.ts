@@ -40,6 +40,8 @@ export interface CommandOpts {
   push?: boolean;
   /** The arcade pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
   pace?: number;
+  /** Run off (corgi mode): the way the dog runs, radians. */
+  angle?: number;
 }
 
 /** Called with every command that reaches the dog (player and demo alike), before it lands. */
@@ -286,6 +288,12 @@ export class Session {
     const opts: CommandOpts = flavor && !own ? { ...vopts, impulse: flavor } : pace ? { ...vopts, pace } : vopts;
     this.recordCommand(verb, opts);
     return this.sim.setCommand(verb, opts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
+  }
+
+  /** Run off (corgi mode, src/ui/eggs.ts): the dog runs flat out along `angle` for a moment, then goes on with his command. */
+  runOff(angle: number): void {
+    this.recordCommand('run_off', { angle });
+    this.sim.setCommand('run_off', { angle });
   }
 
   /** Heel nip: the press of the ram's stand-off game, and nothing else (owner 2026-11-21: no nip outside it). False: no game is on. */
