@@ -13,7 +13,7 @@ import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './cont
 import { DemoUI } from './demo';
 import { arcade2Level, arcade2Press, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
-import { UPRIGHT_QUERY, type Host } from './host';
+import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
@@ -120,7 +120,7 @@ export class App {
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
-    this.pad = new PadUI(doc, kv, host.pad, { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
+    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
     this.score = new ScoreUI(
       {
         stage,
@@ -156,7 +156,7 @@ export class App {
       gameAudio: sound,
     });
     this.sound.unlockOn(window);
-    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, setPad: (id) => this.pad.setPad(id) });
+    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, pads: () => this.pad.offered, setPad: (id) => this.pad.setPad(id) });
     session.onStrike((_sim, reason, counted) => {
       this.sound.strike(reason, counted);
       if (counted) this.settings.buzz([70, 50, 70]);

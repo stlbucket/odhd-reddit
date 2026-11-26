@@ -1,6 +1,6 @@
 import { isMode, MODES, type Mode } from '../game/modes';
 import type { SpikeRun, SpikeVerdict } from '../game/spike';
-import { isPad, type PadId } from './controls';
+import { isPad, PADS, type PadId } from './controls';
 
 /**
  * The host: everything the game's surroundings decide (reddit/docs/plan.md, M0; docs/decisions.md 2026-11-24).
@@ -18,8 +18,11 @@ export interface Host {
   modes: readonly Mode[];
   /** `'auto'`: the upright page only on a phone held upright. `'always'`: the page is held upright and cannot turn. */
   upright: 'auto' | 'always';
-  /** The one command pad there is (its pickers are hidden), or null: the player picks, and the choice is kept. */
-  pad: PadId | null;
+  /**
+   * The one command pad there is (its pickers are hidden); or a list: the player picks among these, the first until
+   * they do; or null: the player picks among all of them. The choice is kept. See `padsOffered`.
+   */
+  pad: PadId | readonly PadId[] | null;
   /** A tap on a phone may take the page full screen. */
   fullscreen: boolean;
   /** The start menu offers the home-screen install. */
@@ -83,7 +86,7 @@ export function layer<T extends object>(base: T, override: unknown, checks: Chec
 const HOST_CHECKS: Checks<Host> = {
   modes: (v) => Array.isArray(v) && v.length > 0 && v.every((m) => typeof m === 'string' && isMode(m)),
   upright: (v) => v === 'auto' || v === 'always',
-  pad: (v) => v === null || isPad(v),
+  pad: (v) => v === null || isPad(v) || (Array.isArray(v) && v.length > 0 && v.every(isPad)),
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',
@@ -93,6 +96,12 @@ const HOST_CHECKS: Checks<Host> = {
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */
 export function resolveHost(override?: unknown, warn: (message: string) => void = (m) => console.warn(`[host] ${m}`)): Host {
   return layer<Host>(DEFAULT_HOST, override, HOST_CHECKS, warn);
+}
+
+/** The pads a host's `pad` entry lets the player have, the default first. One: there is nothing to pick. */
+export function padsOffered(pad: Host['pad']): PadId[] {
+  if (pad === null) return Object.keys(PADS) as PadId[];
+  return typeof pad === 'string' ? [pad] : [...new Set(pad)];
 }
 
 /** A phone held upright: a touch screen, taller than wide, and narrow. */

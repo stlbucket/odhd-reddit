@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MODES } from '../game/modes';
 import { Session } from '../game/session';
-import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, resolveHost, UPRIGHT_QUERY } from './host';
+import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, padsOffered, resolveHost, UPRIGHT_QUERY } from './host';
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
@@ -29,6 +29,12 @@ describe('a host config', () => {
     expect(resolveHost({ modes: ['competition'], upright: 'always', fullscreen: false, install: false })).toEqual({ ...DEFAULT_HOST, modes: ['competition'], upright: 'always', fullscreen: false, install: false });
     expect(resolveHost({ pad: 'shepherd' }).pad).toBe('shepherd');
     expect(resolveHost({ pad: null }).pad).toBeNull();
+    expect(resolveHost({ pad: ['arcade', 'arcade-2'] }).pad).toEqual(['arcade', 'arcade-2']);
+    expect(resolveHost({ pad: ['arcade', 'joystick'] }).pad).toBeNull(); // a list with a pad there is not: ignored
+    expect(resolveHost({ pad: [] }).pad).toBeNull();
+    expect(padsOffered(null)).toEqual(['arcade', 'arcade-2', 'shepherd']);
+    expect(padsOffered('shepherd')).toEqual(['shepherd']);
+    expect(padsOffered(['arcade', 'arcade-2'])).toEqual(['arcade', 'arcade-2']);
   });
 
   it('has an entry the game cannot use ignored, with a warning, and the rest still taken', () => {

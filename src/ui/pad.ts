@@ -73,8 +73,8 @@ export class PadUI {
   constructor(
     private readonly doc: Document,
     private readonly kv: KV | null,
-    /** The host's one pad (src/ui/host.ts), or null: the player's saved choice. */
-    fixed: PadId | null,
+    /** The pads the host offers (src/ui/host.ts `padsOffered`), the default first: the player's saved choice if it is one of them. */
+    readonly offered: PadId[],
     private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
@@ -107,9 +107,9 @@ export class PadUI {
     } catch {
       saved = null;
     }
-    // a host with one pad (Reddit: arcade only, owner 2026-11-23): a pad saved before that is not brought back, and
+    // a host with one pad: a pad saved before that is not brought back, and
     // the controls popup and the settings popup hide their pad pickers (game.css `html.fixed-pad`)
-    this.setPad(fixed ?? (isPad(saved) ? saved : 'arcade'), false);
+    this.setPad(isPad(saved) && offered.includes(saved) ? saved : (offered[0] ?? 'arcade'), false);
   }
 
   /** Shedding is on: take these, take those and get in can be offered. Only ever on the shepherd pad, and not on the assault (no toggle there). */
@@ -239,7 +239,7 @@ export class PadUI {
     };
     const show = (id: PadId) => {
       shown = id;
-      sets.innerHTML = (Object.keys(PADS) as PadId[])
+      sets.innerHTML = this.offered
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
       controls = [...PADS[id].controls, ...COMMON.filter((c) => (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
@@ -291,7 +291,7 @@ export class PadUI {
       const t = ev.target as HTMLElement;
       if (t === pop || t.closest('[data-x]')) return close();
       const set = t.closest<HTMLElement>('button[data-pad]');
-      if (set && isPad(set.dataset.pad)) {
+      if (set && isPad(set.dataset.pad) && this.offered.includes(set.dataset.pad)) {
         if (set.dataset.pad !== this.id) this.setPad(set.dataset.pad);
         if (set.dataset.pad !== shown || !set.classList.contains('on')) show(set.dataset.pad);
         return;
