@@ -36,6 +36,8 @@ export interface CommandOpts {
   impulse?: Flavor;
   /** False: a walk on given on easy is the full drive, not the short push. */
   push?: boolean;
+  /** The arcade-2 pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
+  pace?: number;
 }
 
 /** Called with every command that reaches the dog (player and demo alike), before it lands. */
@@ -269,7 +271,7 @@ export class Session {
    * `bark`, `shove` and `stand` (was `lean`) are sim verbs of their own (owner 2026-11-19): bark and shove ride on
    * the live command for a moment, stand is held like lie down. They never take an impulse flavour.
    */
-  issue(cmd: string, flavor?: Flavor): boolean {
+  issue(cmd: string, flavor?: Flavor, pace?: number): boolean {
     if (cmd === 'battle_stations') {
       if (this.mode !== 'assault') return false;
       this.record('cmd', cmd);
@@ -279,7 +281,7 @@ export class Session {
     if (this.mode === 'assault') assaultStandDown();
     const [verb, vopts] = VARIANTS[cmd] ?? [cmd, {}];
     const own = verb !== 'walk_on'; // only walk on (from easy) is an impulse; every other verb ignores a flavour
-    const opts: CommandOpts = flavor && !own ? { ...vopts, impulse: flavor } : vopts;
+    const opts: CommandOpts = flavor && !own ? { ...vopts, impulse: flavor } : pace ? { ...vopts, pace } : vopts;
     this.recordCommand(verb, opts);
     return this.sim.setCommand(verb, opts) !== false; // false: the sim refused it (nothing to look back for, get out off a flank…)
   }

@@ -69,6 +69,8 @@ export interface Pad {
   controls: Control[];
   /** The cell the pressure circles are drawn in (the shepherd pad's easy / steady cell). */
   pressureCell?: number;
+  /** The faces of its Easy button by level (format.ts `arcade2Level`): the arcade-2 pad's goes on to steady and stay there. */
+  easyFaces?: string[];
 }
 
 const FLANK_END = ' He stops by himself once he is behind the flock, in line with the gate, and eases into a slow drive.';
@@ -210,14 +212,15 @@ const ARCADE_2: Pad = {
   title: 'Arcade-2',
   blurb: 'Arcade with one easy and one lie down. Each follows the side he is on.',
   areas: ['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4'],
+  easyFaces: ['easy', 'steady', 'stay <span class="w2">there</span>', 'stay <span class="w2">there</span>'],
   controls: [
     comeBy,
     walkOn,
     away,
     {
       cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
-      what: 'slower: a gentle flank or the slow drive',
-      text: 'Slows whatever he is doing. On a come by or an away he keeps flanking the same way, at a walk. Lying down with his eye turned to one side, he gets up into the gentle flank of that side: come by from the left, away from the right. Otherwise it is the slow drive: walk on at about half pace. The shepherd always says "easy".',
+      what: 'slower each press: easy, steady, stay there',
+      text: 'Slows whatever he is doing, a step at a time. Easy: two thirds of his full pace. On a come by or an away he keeps flanking the same way; lying down with his eye turned to one side, he gets up into the flank of that side (come by from the left, away from the right); otherwise it is the drive. The button then reads steady: press it and he drops to one third of full pace. It then reads stay there: press it and he stops on his feet where he is. Any other command puts the button back to easy.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
     },
     {
@@ -306,7 +309,8 @@ export function litFor(pad: PadId, dog: DogLike, battle = false): string[] {
   const shown = displayCommand({ command: dog.command, flankEasy: dog.flankEasy, lieSide: dog.lieSide }, battle);
   if (pad === 'arcade' || battle) return [shown];
   let lit = litButtons(shown);
-  if (pad === 'arcade-2') return lit; // the flank and the long button under it, and none of the shepherd pad's verbs
+  // the flank and the long button under it, and none of the shepherd pad's verbs; its Easy button is stay there too
+  if (pad === 'arcade-2') return shown === 'stay_there' ? ['easy'] : lit;
   if (dog.steady) lit = lit.filter((c) => c !== 'easy').concat('steady');
   else if (dog.flankWide) lit.push('get_out');
   if (dog.work) lit.push('look_back');

@@ -278,7 +278,7 @@ export function pressesFor(input: RunInput, dog: { command: string; lieSide?: nu
   if (opts.easy && verb === dog.command) list.push('easy'); // the shepherd pad's easy follows the flank he is on
   // …and the arcade-2 pad's gets him up off a lie down into the gentle flank of the side his eye is on
   if (opts.easy && dog.command === 'lie_down' && (dog.lieSide ?? 0) === (verb === 'come_by' ? -1 : verb === 'away' ? 1 : NaN)) list.push('easy');
-  if (verb === 'steady') list.push('easy'); // steady stands where easy was; the arcade pad has only easy (⇧↑ gives steady off it)
+  if (verb === 'steady' || verb === 'stay_there') list.push('easy'); // (stay there is the arcade-2 pad's Easy button, pressed a third time) // steady stands where easy was; the arcade pad has only easy (⇧↑ gives steady off it)
   if (!list.includes(verb)) list.push(verb);
   return list;
 }

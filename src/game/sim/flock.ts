@@ -14,6 +14,12 @@ import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } fro
 // Owner 2026-11-20 (the shepherd pad, docs/commands-analysis.md): the traditional verbs the game
 // lacked — `get_back`, `get_out`, `steady` and `look_back` modify what the dog is doing,
 // `stay_there` is a held verb (a neutral stop on his feet).
+// The arcade-2 pad's Easy button (owner 2026-11-25): `opts.pace` 1 or 2 on an easy or a gentle flank sets his top
+// speed to this share of the full pace of what he is doing (a flank: dogVMax; a drive: walk on's), in place of
+// easy's own speeds. Any command without it clears it.
+export const PACE_FRAC = [1, 2 / 3, 1 / 3]
+const paceFrac = (pace: number): number => (pace === 1 ? 2 / 3 : pace === 2 ? 1 / 3 : 1)
+
 export const COMMANDS = new Set(['come_by', 'away', 'walk_on', 'easy', 'lie_down', 'that_ll_do', 'stand', 'bark', 'shove',
   'get_back', 'get_out', 'steady', 'look_back', 'stay_there'])
 
@@ -53,6 +59,7 @@ export class FlockSim {
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
+      pace: 0,                      //   the arcade-2 pad's Easy (owner 2026-11-25): 0 none, 1 two thirds of full pace, 2 one third (PACE_FRAC)
       steady: false,                //   steady: slowed and given ground (lights the pad)
       eyeFade: 0,                   //   seconds left in which his eye may only come on gradually (eyeFadeIn), set by a command change
       work: null,                   //   look back: the Set of sheep he is working instead of the whole flock (null = all)
@@ -505,7 +512,7 @@ export class FlockSim {
     if (cmd === 'steady') {
       if (flanking) {
         if (!d.steady) this.countCommand(cmd)
-        d.flankEasy = true; d.flankWide = true; d.steady = true
+        d.flankEasy = true; d.flankWide = true; d.steady = true; d.pace = 0
         return
       }
       if (!driving) return false
@@ -547,7 +554,7 @@ export class FlockSim {
       this.countCommand(cmd) // SC19 Quiet Hand: an impulse is a command too
       return
     }
-    const was = d.command + '|' + d.flankEasy + '|' + d.lieSide
+    const was = d.command + '|' + d.flankEasy + '|' + d.lieSide, wasPace = d.pace
     d.impulse = null; d.nip = null // a new command calls the dive off
     if (d.shove) d.shove = null    // …and a shove (a bark burst rides on: it is a sound, not a move)
     d.back = null; d.steady = false //  …and a get-back; steady lasts until the next command
@@ -555,6 +562,7 @@ export class FlockSim {
     // POC-v10 (owner 2026-08-24): the C11/D4 variants ride the entry opts —
     // never new verbs. Every other command clears them.
     d.flankEasy = (cmd === 'come_by' || cmd === 'away') && !!opts.easy
+    d.pace = (d.flankEasy || cmd === 'easy') && (opts.pace === 1 || opts.pace === 2) ? opts.pace : 0
     d.lieSide = cmd === 'lie_down' ? Math.sign(opts.side || 0) : 0
     if (cmd === 'come_by' || cmd === 'away') {    // start the flank from current bearing
       const sign = cmd === 'come_by' ? 1 : -1
@@ -591,7 +599,7 @@ export class FlockSim {
     d.fwdEMA = this.p.stallSpeed * 3 // seeded optimistic so spool-up can't false-trip
     d.command = cmd
     if (steadied) { d.steady = true; this.giveGround(0.5) }
-    if (was !== cmd + '|' + d.flankEasy + '|' + d.lieSide) { // SC19 Quiet Hand — repeats of the live command are free
+    if (was !== cmd + '|' + d.flankEasy + '|' + d.lieSide || wasPace !== d.pace) { // SC19 Quiet Hand — repeats of the live command are free
       d.eyeFade = 2 * this.p.eyeFadeIn // the new eye comes on over eyeFadeIn (flee); twice that covers a rise past 1
       this.countCommand(cmd)
       if (cmd === 'lie_down') { this.run.lieDowns++; this.setObjective('on_feet', 'lost') }                 // Never Sat
@@ -604,7 +612,7 @@ export class FlockSim {
   // again, a gentle or steady flank a plain one. A stopped dog stays stopped.
   fullPace() {
     const d = this.dog
-    d.steady = false; d.flankEasy = false
+    d.steady = false; d.flankEasy = false; d.pace = 0
     if (d.command === 'easy') { d.command = 'walk_on'; d.stallT = 0; d.fwdEMA = this.p.stallSpeed * 3 }
   }
 
@@ -2585,7 +2593,7 @@ export class FlockSim {
         const near = d.flankWaypoint ? 0 : onPoint ? 1 : 0.35
         // C11 (POC-v10): a gentle flank runs at flankEasySpeedFrac × dogVMax;
         // the advance cap tracks the slowed dog so the point cannot lap him.
-        const flankV = d.flankEasy ? p.dogVMax * p.flankEasySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) : p.dogVMax // steady: a little slower than the gentle flank
+        const flankV = d.pace ? p.dogVMax * paceFrac(d.pace) : d.flankEasy ? p.dogVMax * p.flankEasySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) : p.dogVMax // steady: a little slower than the gentle flank
         const advCap = 0.9 * flankV / Math.max(1, d.flankR || 1)
         if (!d.flankParked) d.flankAngle += sign * Math.min(p.flankAdvance, advCap) * near * dt
         // C8 (POC-v6): the flank point PARKS ON THE GATE LINE — since the
@@ -2736,7 +2744,7 @@ export class FlockSim {
         // on the ring, so the close rate, not dogVMax, paces his approach,
         // and at the old fixed 25 px/s easy and walk-on closed at the same
         // speed from the gate line (tune pass, Family 1).
-        const pace = easy ? p.easySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) / p.walkOnSpeedFrac : 1 // easy (or steady) : walk-on speed ratio
+        const pace = !easy ? 1 : d.pace ? paceFrac(d.pace) : p.easySpeedFrac * (d.steady ? p.steadySpeedFrac : 1) / p.walkOnSpeedFrac // easy (or steady) : walk-on speed ratio
         if (d.backHold > 0) d.backHold -= dt     // get back / steady: the ground he gave is held for a while
         else if (nearest > p.driveTrailGap + 15) d.driveDist = Math.max(p.R_driveMin, d.driveDist - p.driveCloseRate * pace * dt)
         else if (nearest < p.driveTrailGap) d.driveDist = Math.min(Math.max(p.R_drive, d.driveDist), d.driveDist + p.driveBackoffRate * pace * dt)
@@ -2959,7 +2967,8 @@ export class FlockSim {
                : shoving ? walk * p.shoveSpeedFrac // Shove: straight in at about the sheep's walk
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
-               : d.command === 'easy'    ? walk * p.easySpeedFrac * steady
+               : d.command === 'easy'    ? (d.pace ? walk * p.walkOnSpeedFrac * paceFrac(d.pace) : walk * p.easySpeedFrac * steady)
+               : d.pace && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * paceFrac(d.pace) // the arcade-2 pad's easy and steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
     const speed = dist < arriveR && !nipping && !creeping && !coming && !cutting && !(soMove > 0) ? vmax * (dist / arriveR) : vmax

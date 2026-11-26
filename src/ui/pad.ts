@@ -67,6 +67,7 @@ export class PadUI {
   /** The shedding toggle beside that'll do (shepherd pad only). */
   readonly shedBtn: HTMLButtonElement;
   private shedOn = false;
+  private easyFace = 0;
   private readonly placed = new Map<HTMLElement, string>();
 
   constructor(
@@ -148,6 +149,7 @@ export class PadUI {
     const third = cells[0] === cells[1] ? pad.areas[0]?.split(' ')[0] : cells[0];
     this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
     this.placed.clear();
+    this.easyFace = 0;
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
     this.buttons = Array.from(this.doc.querySelectorAll<HTMLButtonElement>('#controls button[data-cmd]'));
     if (!save) return;
@@ -299,6 +301,16 @@ export class PadUI {
     });
     show(this.id);
     raf = requestAnimationFrame(frame);
+  }
+
+  /** The arcade-2 pad's Easy button reads easy, steady or stay there (format.ts `arcade2Level`); other pads have no such faces. */
+  setEasyFace(level: number): void {
+    const faces = PADS[this.id].easyFaces;
+    if (!faces || this.easyFace === level) return;
+    this.easyFace = level;
+    const btn = this.padEl.querySelector<HTMLElement>('button[data-cmd="easy"]');
+    const kbd = btn?.querySelector('kbd')?.outerHTML ?? '';
+    if (btn) btn.innerHTML = `${faces[level] ?? faces[0]} ${kbd}`;
   }
 
   /** The pressure row's level (controls.ts `pressureOf`); the CSS swaps easy, steady and the circles on it. */
