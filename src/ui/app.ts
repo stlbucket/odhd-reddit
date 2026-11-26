@@ -78,6 +78,8 @@ export class App {
   private readonly runs: RunHistory;
   private runKept: unknown = null;
   private readonly overWatch: HTMLButtonElement;
+  private overTitle: HTMLElement | null = null;
+  private overTotal: HTMLElement | null = null;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
   /** The finished run whose call-off (`setOver`) has been said: no command is said or flashed for it again. */
@@ -127,6 +129,7 @@ export class App {
         sim: () => session.sim,
         params: () => session.params,
         demoRun: () => session.demoRun,
+        result: (title, total, done) => this.showResult(title, total, done),
         setSeed: (seed) => this.setSeed(seed),
         newCourse: () => this.setSeed(freshSeed()),
         // the end card's replay always hard-resets the camera to the default orbit view (owner 2026-11-18)
@@ -184,7 +187,11 @@ export class App {
     // a game's end (owner 2026-11-25): over the pad, which is off until the next game, what to do next
     const overPad = doc.createElement('div');
     overPad.id = 'over-pad';
-    overPad.innerHTML = '<button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring</button>';
+    overPad.innerHTML =
+      '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
+      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+    this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
+    this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     $(doc, 'controls').appendChild(overPad);
     this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
     overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
@@ -193,7 +200,7 @@ export class App {
       game.view.rig.set(this.homeCam);
       game.view.startIntro();
     });
-    // the scoring card again, once it was put away (owner 2026-11-25: it was a button in the row of system buttons)
+    // the scoring card, which opens only from here (owner 2026-11-25)
     overPad.querySelector('#over-score')!.addEventListener('click', () => this.score.reopen());
     this.overWatch.addEventListener('click', () => {
       const no = this.replay ? this.replay.watchLast() : 'not loaded yet';
@@ -837,8 +844,8 @@ export class App {
 
   /**
    * A game ended, or a new one began (owner 2026-11-25). Ended: the dog is called off, every command button is off
-   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `play new`, `repeat last run` and `watch last run`. On
-   * the upright page the scoring card covers the pad while it is up, so the two show once it is put away.
+   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `new run`, `repeat last run` and `watch last run`
+   * stacked on the left, with the earned title, the score counting up and `scoring detail` beside them (`showResult`).
    */
   private setOver(over: boolean): void {
     this.over = over;
@@ -846,6 +853,14 @@ export class App {
     if (!over) return;
     this.s.callOff();
     console.info('[ui] game over: pad off');
+  }
+
+  /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped. */
+  private showResult(title: string, total: string, done: boolean): void {
+    if (!this.overTitle) return; // a run can end before the overlay is built
+    this.overTitle.textContent = title;
+    this.overTotal!.textContent = total;
+    this.overTotal!.classList.toggle('done', done);
   }
 
   restartRun(): void {

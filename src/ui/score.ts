@@ -27,6 +27,11 @@ export interface ScoreHost {
   setSeed(seed: number): void;
   newCourse(): void;
   restart(): void;
+  /**
+   * The finished run's earned title and its score as it counts up (owner 2026-11-25: shown on the pad's game-over overlay, the card
+   * itself opens only when asked for). Both empty when there is no finished run to show.
+   */
+  result?(title: string, total: string, done: boolean): void;
 }
 
 interface ScoreEvent {
@@ -104,6 +109,8 @@ export class ScoreUI {
   private bonusAt = 0;
   private slot = 0;
   private anim: CardAnim | null = null;
+  /** The finished run's earned title (its rank, BUST, or the waves cleared), for the pad's overlay. */
+  private earned = '';
   private saved: Record<string, unknown> | null = null;
   private lastMult = 1;
   private readonly banners: Banner[] = [];
@@ -474,9 +481,12 @@ export class ScoreUI {
       // dismiss, and the collection, which is opened from here only (owner 2026-11-25): what to do next is on the pad, under this card (app.ts `setOver`)
       `<div class="actions"><button data-card="collection" class="minor" title="awards, jackpots, side objectives and special sheep you have earned">collection</button><button data-card="dismiss" class="primary" title="close this card and look at the field">dismiss</button></div></div></div>`;
     card.classList.remove('done');
-    card.style.display = 'block';
-    this.open(true);
-    this.closed(false);
+    // the card is built but stays put away (owner 2026-11-25): the pad's overlay shows the title and the count-up, `scoring detail` opens it
+    card.style.display = 'none';
+    this.open(false);
+    this.closed(true);
+    this.earned = waves ? `${sc.wave} wave${sc.wave === 1 ? '' : 's'} cleared` : sc.bust ? 'BUST' : String(sc.rank?.name ?? title);
+    this.host.result?.(this.earned, '0', false);
     this.anim = {
       lines: sc.lines,
       total: sc.total,
@@ -508,6 +518,7 @@ export class ScoreUI {
       sum += v;
     });
     a.big.textContent = fmt(sum);
+    this.host.result?.(this.earned, fmt(sum), false);
     if (t >= a.lines.length * a.per) this.skip();
   }
 
@@ -522,6 +533,7 @@ export class ScoreUI {
     });
     for (const m of a.mrows) m.classList.add('on');
     a.big.textContent = fmt(a.total);
+    this.host.result?.(this.earned, fmt(a.total), true);
     this.host.card.classList.add('done');
   }
 
@@ -548,12 +560,12 @@ export class ScoreUI {
     card.style.minHeight = `${h / z}px`;
   }
 
-  /** The card was dismissed with the run still finished: the page shows a `scoring` button. */
+  /** The run is finished and its card is put away (as it is until asked for): the page shows a `scoring detail` button. */
   private closed(on: boolean): void {
     document.body.classList.toggle('score-closed', on);
   }
 
-  /** Close the card and look at the field (dismiss button, Escape); the `scoring` button brings it back. */
+  /** Close the card and look at the field (dismiss button, Escape); the `scoring detail` button brings it back. */
   dismiss(): void {
     this.skip();
     this.host.card.style.display = 'none';
@@ -575,6 +587,8 @@ export class ScoreUI {
     this.open(false);
     this.closePanel();
     this.anim = null;
+    this.earned = '';
+    this.host.result?.('', '', false);
   }
 
   get cardOpen(): boolean {
