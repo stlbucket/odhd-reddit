@@ -499,6 +499,8 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
 #replay-take[hidden]:not(#_#_) { display: none; }
 #replay-take.nudge { animation: coach-nudge 0.35s; }
+/* while a recorded game plays the bar has no capture button: on a phone the timer's two times need its room (owner 2026-11-26) */
+#replay-take:not([hidden]) ~ #replay-capture:not(#_#_) { display: none; }
 #replay-bar #replay-take:not(#_#_) { border-color: #ffd66b; color: #ffd66b; }
 #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
 #center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
