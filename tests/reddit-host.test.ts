@@ -64,7 +64,7 @@ describe("Reddit's spikeRunEnded", () => {
     expect(text).toContain(`competition seed 7 · 8 sheep · 200 ticks · 2 inputs`);
     expect(text).toContain(`score: phone ${run.log.claimed.score}, server ${run.log.claimed.score}: same`);
     expect(text).toContain(`fingerprint: phone ${run.fingerprint}, server ${run.fingerprint}: same`);
-    expect(text).toMatch(/server replay: 12 ms, 0\.060 ms a tick, 8 sheep · waited \d+\.\d s · sim version 3/);
+    expect(text).toMatch(/server replay: 12 ms, 0\.060 ms a tick, 8 sheep · waited \d+\.\d s · sim version 4/);
     expect(text).toContain('sim maths (stdlib): phone and server alike');
     expect(text).toContain('engine maths (not used by the sim): phone and server alike');
   });
@@ -168,7 +168,7 @@ describe("Reddit's spikeRunEnded", () => {
       let looks = 0;
       const r = judgeRun(JSON.parse(init.body) as SpikeBody, 1000, () => (looks++ < 4 ? 0 : 5000));
       if (!r.ok) throw new Error(r.message);
-      return Promise.resolve({ status: 200, json: () => Promise.resolve({ ok: true, simVersion: 3, ms: 5000, ...r.verdict } as unknown) });
+      return Promise.resolve({ status: 200, json: () => Promise.resolve({ ok: true, simVersion: 4, ms: 5000, ...r.verdict } as unknown) });
     });
     const outcome = await sendRun(run, slow);
     expect(outcome).toMatchObject({ kind: 'replayed', answer: { gaveUp: true, ticksReplayed: 240, replayed: null, matches: null, fingerprint: null, fingerprintMatches: null, same: true, checkpoints: { sent: 4, same: 4, lastSame: 240, firstDiff: null } } });

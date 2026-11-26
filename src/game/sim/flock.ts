@@ -3986,14 +3986,16 @@ export class FlockSim {
     return Math.round((p.penCalmPoints * (k / n) * (n * (n + 1) / 2 + n * G * p.driveGateMult) + n * G * p.driveGatePoints) * p.multFullFlock * p.multClean * p.multAllCalm)
   }
 
-  // VH7: the named rank for the run so far. A bust ranks no higher than Farmhand. null where there is no reference (waves).
+  // The run's score: its points, and nothing at all on a bust (owner 2026-11-26). `points` keeps what was earned, for the card's lines.
+  total() { return this.run.bust ? 0 : this.points }
+
+  // VH7: the named rank for the run so far, from its score: a bust scores nothing, so it has the lowest. null where there is no reference (waves).
   rank() {
     const p = this.p, run = this.run
     if (!(run.reference > 0)) return null
-    const pct = this.points / run.reference, thr = [0].concat(RANK_KEYS.map((k: any) => p[k]))
+    const pct = this.total() / run.reference, thr = [0].concat(RANK_KEYS.map((k: any) => p[k]))
     let i = 0
     for (let j = 1; j < thr.length; j++) if (pct >= thr[j]!) i = j
-    if (run.bust) i = Math.min(i, 1)
     const next = !run.bust && i + 1 < thr.length ? { name: RANKS[i + 1], points: Math.max(0, Math.ceil(thr[i + 1]! * run.reference - this.points)) } : null
     return { index: i, name: RANKS[i], percent: pct, next }
   }
@@ -4041,7 +4043,7 @@ export class FlockSim {
     ].filter((l) => l.points > 0 || l.key === 'pen' || ((l.key === 'standoff' || l.key === 'stray') && l.points < 0))
     const rank = this.rank(), win = run.comboLive ? this.comboWindowNow() : 0
     return {
-      total: this.points, lines, awards: run.awards.slice(), awardList: run.awardList.slice(),
+      total: this.total(), lines, awards: run.awards.slice(), awardList: run.awardList.slice(),
       penned, calmPenned: run.calmPenned, tiers: { rushed: T.rushed, calm: T.calm, perfect: T.perfect },
       combo: run.comboLive ? run.combo : 1, comboLive: run.comboLive, comboBest: run.comboBest, longest: run.longest,
       mult: (run.comboLive ? run.combo : 1) + run.gateMult, gateMult: run.gateMult,
