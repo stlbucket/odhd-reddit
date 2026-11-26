@@ -1141,6 +1141,7 @@ export class App {
       const text = this.game.view.assault.status;
       if (st.textContent !== text) st.textContent = text;
     }
+    this.score.recordedTicks = this.replay?.recordedTicks ?? null;
     this.score.frame(sim);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();

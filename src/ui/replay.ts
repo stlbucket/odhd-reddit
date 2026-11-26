@@ -309,6 +309,11 @@ export class ReplayUI {
     this.place(host.upright());
   }
 
+  /** The length, in ticks, of the recorded game that is playing or has played to its end; null once the dog is taken or a new run began. */
+  get recordedTicks(): number | null {
+    return this.playback ? this.playback.recording.log.ticks : null;
+  }
+
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;

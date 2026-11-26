@@ -131,6 +131,8 @@ export class ScoreUI {
   private readonly popLayer: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly panelEl: HTMLElement;
+  /** A recorded game is being watched: its length in ticks, shown after the timer (`00:12 / 00:33`); else null (app.ts). */
+  recordedTicks: number | null = null;
   private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'timer' | 'value' | 'sub' | 'objs', HTMLElement>;
 
   constructor(
@@ -663,8 +665,13 @@ export class ScoreUI {
     }
     // the time this game has run, counting up beside the marks (owner 2026-11-25): mm:ss, the sim's own clock, so it stops with the run
     const secs = Math.max(0, Math.floor(sc.raw.t));
-    const time = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
-    if (e.timer.textContent !== time) e.timer.textContent = time;
+    const mmss = (n: number): string => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+    // a recorded game: its own length after it, a darker yellow (owner 2026-11-26)
+    const time = mmss(secs) + (this.recordedTicks === null ? '' : `<i> / ${mmss(Math.floor(this.recordedTicks / 60))}</i>`);
+    if (e.timer.dataset.sig !== time) {
+      e.timer.dataset.sig = time;
+      e.timer.innerHTML = time;
+    }
     const value = `<small>flock</small>${fmt(sc.flockValue)}`;
     if (e.value.innerHTML !== value) e.value.innerHTML = value;
     e.value.classList.toggle('falling', !!sc.draining);
