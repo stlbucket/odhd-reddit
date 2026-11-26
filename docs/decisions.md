@@ -16,6 +16,8 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 ## 2026-11-25: Take the dog asks before it ends a tutorial or a demo
 - Decision (Kevin): the `take the dog` button puts up a popup to confirm that the player wants the recorded game to end.
 - Decision (Claude): the question is asked in the stop's own popup (`askTake`, `src/ui/replay.ts`), so the game stays stopped: `End the demo?` with `keep watching` (back to the stop as it was) and `take the dog`. Escape asks too, and on the question Escape goes back and Enter or space takes him. Pad presses do nothing while it is up. Watched as a replay a game has no stops and so no such button: a press there still takes the dog at once.
+- Decision (Kevin, later): a replay shows `take the dog` too, with the same popup in a replay's words.
+- Decision (Claude): while a replay plays, `take the dog` is a button of the replay bar (`#replay-take`), since a replay has no stop's popup to carry it. It puts up the same question (`End the replay?`), pauses the game while it is up, and `keep watching` lets it go on. A pad press during a replay still takes the dog at once, as before; while the question is up it does nothing.
 
 ## 2026-11-25: Arcade Too becomes Arcade, the default; the first arcade pad is arcold, hidden
 - Decision (Kevin): the pad named Arcade Too is the default and is named Arcade. The first arcade pad is renamed arcold and hidden. Reddit has the arcade pad only; the website offers arcade and shepherd. This overrides the entries below that name `arcade-2`, Arcade Too and two pads on Reddit.
