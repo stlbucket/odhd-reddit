@@ -1200,7 +1200,12 @@ export class FlockSim {
   endStandoff() { // ends the interaction, whichever kind it was
     const it = this.interaction, s = it && !this.standoff ? this.sheep[it.i] : null
     if (s) { s.stand = false; s.met = true }
+    const ram = !!this.standoff
     this.standoff = null; this.goldTurn = null; this.interaction = null; this.standoffCool = this.p.standoffGap
+    // After a ram's stand-off, however it went, the dog stays there (owner 2026-11-25): on his feet where the game
+    // left him, and not back on the command he was on, which walked him straight on to the ram again. His own
+    // move, so it is not counted as a command (Quiet Hand, Few words).
+    if (ram && !this.run.finished) { this.autoCmd = true; this.setCommand('stay_there'); this.autoCmd = false }
   }
   updateStandoff(dt: any) {
     const p = this.p, d = this.dog, so = this.standoff
