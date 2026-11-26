@@ -91,4 +91,14 @@ describe('the popup of a stop', () => {
     expect(under(at, { x: 200, y: 500 })).toBe(false);
     expect(placePopup(stage, box, null, [])).toEqual({ x: 330, y: 356 });
   });
+
+  it('keeps off the sheep too: over none when a place is clear, and never over the dog to spare a sheep', () => {
+    const flock = [{ x: 420, y: 430 }, { x: 500, y: 450 }, { x: 560, y: 420 }, { x: 150, y: 300 }, { x: 880, y: 320 }];
+    const dog = { x: 500, y: 60 }; // at the top: without the sheep the popup would go to the foot, over the flock
+    const at = placePopup(stage, box, dog, [], 10, 44, flock);
+    for (const p of [dog, ...flock]) expect(under(at, p)).toBe(false);
+    const everywhere = [];
+    for (let x = 25; x < stage.w; x += 50) for (let y = 25; y < stage.h; y += 50) everywhere.push({ x, y });
+    expect(under(placePopup(stage, box, { x: 500, y: 300 }, [], 10, 44, everywhere), { x: 500, y: 300 })).toBe(false);
+  });
 });
