@@ -188,7 +188,7 @@ export class App {
     const overPad = doc.createElement('div');
     overPad.id = 'over-pad';
     overPad.innerHTML =
-      '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">play new</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
+      '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
       '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
@@ -844,7 +844,7 @@ export class App {
 
   /**
    * A game ended, or a new one began (owner 2026-11-25). Ended: the dog is called off, every command button is off
-   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `play new`, `repeat last run` and `watch last run`
+   * (game.css `body.run-over`; `issue` refuses keys too) and the pad lies under `new run`, `repeat last run` and `watch last run`
    * stacked on the left, with the earned title, the score counting up and `scoring detail` beside them (`showResult`).
    */
   private setOver(over: boolean): void {
