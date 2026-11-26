@@ -291,6 +291,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-hud .mid { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 #score-hud .strikes b { display: inline-block; width: 15px; height: 15px; margin-right: 4px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); color: transparent; font-size: 12px; line-height: 14px; text-align: center; font-weight: 800; }
 #score-hud .strikes b.on { background: #b3352b; border-color: #e0695d; color: #fff; }
+#score-hud .timer { color: #ffe600; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
 #score-hud .value { font-weight: 600; color: #fff; }
 #score-hud .value small { font-size: 11px; font-weight: 400; color: #fff; margin-right: 4px; }
 #score-hud .value.falling { color: #ff6b5e; }
@@ -754,6 +755,7 @@ html.upright:not(#_) #score-hud { top: 6px; left: 8px; right: auto; bottom: auto
 html.upright:not(#_) #score-hud > :not(.mid), html.upright:not(#_) #score-hud .value, html.upright:not(#_) body:has(#standoff:not([hidden])) #score-hud { display: none; }
 html.upright:not(#_) #score-hud .strikes b { width: 14px; height: 14px; margin-right: 4px; font-size: 11px; line-height: 13px; background: rgba(10, 13, 16, 0.35); }
 html.upright:not(#_) #score-hud .strikes b.on { background: #b3352b; }
+html.upright:not(#_) #score-hud .mid { gap: 6px; } html.upright:not(#_) #score-hud .timer { font-size: 14px; line-height: 16px; }
 /* and the strike banner flashes beside the marks (the other banners stay hidden). It lives in the foot bar's stack, so
    it is fixed to the page: the pasture is at the top of the upright page. */
 html.upright:not(#_) #score-banner.strike { position: fixed; top: 4px; left: 76px; z-index: 7; transform-origin: left top; max-width: calc(100vw - 84px); box-sizing: border-box; padding: 3px 9px 4px; border-width: 1px; border-radius: 6px; font-size: 14px; white-space: normal; text-align: left; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }

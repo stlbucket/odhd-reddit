@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A count-up timer beside the strike marks
+- Decision (Kevin): a count-up timer to the right of the strike check boxes, on every version, bright yellow, mm:ss.
+- Decision (Claude): it is `.timer` in the score block's `.mid` row (`src/ui/score.ts`), so it shows on the upright page, the landscape page and Reddit alike, in every game. It reads the sim's own run time (`score().raw.t`), so it stops when the run does and a watched recording shows the recording's time.
+
 ## 2026-11-25: The controls popup is the commands summary
 - Decision (Kevin): fix up the commands summary: its title and naming, the wording of its commands, and which commands it lists.
 - Decision (Claude): the popup's title is `Commands summary` and the button that opens it reads `commands` (its ids stay `controls-pop`, `controls-btn`). Heel nip is listed only when the game on the field has a ram (`rams`, the pad's options), as battle stations is only on the assault. A command with no key shows no key box. The texts of the commands every pad shares and of the arcade pad are cut to what a player needs (the scoring figures stay); the shepherd pad's own and arcold's are as they were.

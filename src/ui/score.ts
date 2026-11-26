@@ -131,7 +131,7 @@ export class ScoreUI {
   private readonly popLayer: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly panelEl: HTMLElement;
-  private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'value' | 'sub' | 'objs', HTMLElement>;
+  private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'timer' | 'value' | 'sub' | 'objs', HTMLElement>;
 
   constructor(
     private readonly host: ScoreHost,
@@ -144,7 +144,7 @@ export class ScoreUI {
     this.hudEl.id = 'score-hud';
     this.hudEl.innerHTML =
       '<div class="top"><span class="pts">0</span><span class="mult">×1</span><span class="frz"></span></div>' +
-      '<div class="bar"><i></i></div><div class="mid"><span class="strikes"></span><span class="value"></span></div>' +
+      '<div class="bar"><i></i></div><div class="mid"><span class="strikes"></span><span class="timer" title="time in this game">00:00</span><span class="value"></span></div>' +
       '<div class="sub"></div><ul class="objs"></ul>';
     this.popLayer = doc.createElement('div');
     this.popLayer.id = 'score-pops';
@@ -158,7 +158,7 @@ export class ScoreUI {
     host.stage.append(this.popLayer, this.hudEl, this.panelEl);
     host.banners.appendChild(this.bannerEl);
     const q = (sel: string) => this.hudEl.querySelector<HTMLElement>(sel)!;
-    this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
+    this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), timer: q('.timer'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
     host.card.classList.add('score-card');
     window.addEventListener('resize', () => this.fit());
     host.card.addEventListener('click', (ev) => {
@@ -661,6 +661,10 @@ export class ScoreUI {
       for (let i = 0; i < sc.strikeMax; i++) marks += `<b class="${i < sc.strikes ? 'on' : ''}">✕</b>`;
       e.strikes.innerHTML = marks;
     }
+    // the time this game has run, counting up beside the marks (owner 2026-11-25): mm:ss, the sim's own clock, so it stops with the run
+    const secs = Math.max(0, Math.floor(sc.raw.t));
+    const time = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    if (e.timer.textContent !== time) e.timer.textContent = time;
     const value = `<small>flock</small>${fmt(sc.flockValue)}`;
     if (e.value.innerHTML !== value) e.value.innerHTML = value;
     e.value.classList.toggle('falling', !!sc.draining);
