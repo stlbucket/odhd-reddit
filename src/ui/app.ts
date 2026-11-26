@@ -120,7 +120,7 @@ export class App {
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
-    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode] });
+    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
         stage,

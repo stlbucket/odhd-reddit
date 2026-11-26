@@ -75,7 +75,7 @@ export class PadUI {
     private readonly kv: KV | null,
     /** The pads the host offers (src/ui/host.ts `padsOffered`), the default first: the player's saved choice if it is one of them. */
     readonly offered: PadId[],
-    private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
+    private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean; rams(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
     this.flashEl.id = 'cmd-flash';
@@ -173,8 +173,8 @@ export class PadUI {
     const btn = this.doc.createElement('button');
     btn.id = 'controls-btn';
     btn.type = 'button';
-    btn.textContent = 'controls';
-    btn.title = 'choose the command pad and see what every command does';
+    btn.textContent = 'commands';
+    btn.title = 'commands summary: choose the command pad and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
@@ -217,7 +217,7 @@ export class PadUI {
     const pop = doc.createElement('div');
     pop.id = 'controls-pop';
     pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Controls</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Commands summary</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="sets"></div><div class="body"><div class="list"></div>` +
       `<div class="detail"><canvas></canvas><div class="none">no animation for this one</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
     doc.body.appendChild(pop);
@@ -247,7 +247,7 @@ export class PadUI {
       sets.innerHTML = this.offered
         .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
         .join('');
-      controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
+      controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && (c.cmd !== 'heel_nip' || this.opts.rams()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');
       list.scrollTop = 0;
       pick(0);
