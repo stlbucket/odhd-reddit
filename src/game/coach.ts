@@ -25,13 +25,13 @@ export interface Lesson {
 }
 
 /**
- * A stop of a demo (not of a tutorial, which stops only at commands) that is not at a command (playback.ts `moment`): a special sheep of a kind not met
- * yet has come inside the dog's pressure radius (`near`), or a ram's or a bellwether's confrontation with the dog is
- * about to play (`confront`), or a bull is turning a sheep aside for the first time (`bull`: `sheep` is that sheep,
- * `of` is `bull`). `sheep`: its index in the sim; `of`: its kind (`ram`, `bell`, `golden`…).
+ * A stop that is not at a command (playback.ts `moment`): a ram's or a bellwether's confrontation with the dog is
+ * about to play (`confront`, in a demo and in a tutorial), or a bull is turning a sheep aside for the first time
+ * (`bull`, in a demo: `sheep` is that sheep, `of` is `bull`). `sheep`: its index in the sim; `of`: its kind (`ram`,
+ * `bell`). These are the only places a special sheep is spoken of (owner 2026-11-26).
  */
 export interface Moment {
-  kind: 'near' | 'confront' | 'bull';
+  kind: 'confront' | 'bull';
   sheep: number;
   of: string;
 }
@@ -276,17 +276,12 @@ export function pressesFor(input: RunInput, dog: { command: string; lieSide?: nu
   return list;
 }
 
-const KIND_NAMES: Record<string, string> = { golden: 'Golden ewe', lamb: 'Lamb', ram: 'Ram', black: 'Black sheep', bell: 'Bellwether', yearling: 'Yearling' };
-
 /**
- * The lesson of a moment (`Moment`): `means` is what the sheep, or the confrontation, is; `why` is what it asks of
- * the handler now. No key: nothing is pressed. It says how a special sheep behaves and how she is worked, never what
- * she is worth (owner 2026-11-25): the sheep guide and the sheep card have that.
+ * The lesson of a moment (`Moment`): `means` is what the bull, or the confrontation, is; `why` is what it asks of
+ * the handler now. No key: nothing is pressed. It never says what a sheep is worth (owner 2026-11-25): the sheep
+ * guide and the sheep card have that.
  */
 export function momentLesson(sim: FlockSim, m: Moment): Lesson {
-  const name = KIND_NAMES[m.of] ?? m.of;
-  let means = 'A special sheep: she does not behave as the others do.';
-  let now = 'She has come close to the dog.';
   if (m.kind === 'bull') {
     return {
       name: 'Bull',
@@ -295,47 +290,18 @@ export function momentLesson(sim: FlockSim, m: Moment): Lesson {
       keys: '',
     };
   }
-  if (m.kind === 'confront') {
-    if (m.of === 'ram') {
-      return {
-        name: 'Stand-off',
-        means: 'A ram is facing the dog. Press Heel nip when the marker is on the green. Too early and he stamps or trots off, and you lose points.',
-        why: 'The dog pressed him from close in. The green gets harder to hit the longer you wait.',
-        keys: '',
-      };
-    }
+  if (m.of === 'ram') {
     return {
-      name: `${name}: face to face`,
-      means: 'She stops and faces a dog this close. Nothing to press: she soon gives way.',
-      why: 'Watch which way she goes. The sheep near her follow.',
+      name: 'Stand-off',
+      means: 'A ram is facing the dog. Press Heel nip when the marker is on the green. Too early and he stamps or trots off, and you lose points.',
+      why: 'The dog pressed him from close in. The green gets harder to hit the longer you wait.',
       keys: '',
     };
   }
-  switch (m.of) {
-    case 'golden':
-      means = 'She can be worked alone. Inside the gold ring, Take This sends the dog in on her.';
-      now = 'She is close. Watch for the gold ring.';
-      break;
-    case 'lamb':
-      means = 'A lamb follows its mother.';
-      now = 'Move the mother and the lamb comes too.';
-      break;
-    case 'ram':
-      means = 'A ram is slower and harder to move. Pressed from close up, he turns and faces the dog.';
-      now = 'Stay wide or lie down, and he gives way.';
-      break;
-    case 'black':
-      means = 'She startles easily, and her panic spreads.';
-      now = 'Work her gently, from further off.';
-      break;
-    case 'bell':
-      means = 'She leads: the sheep near her follow.';
-      now = 'Move her and the others come too.';
-      break;
-    case 'yearling':
-      means = 'She is young and runs from the dog from far off.';
-      now = 'Work her slowly, from a distance.';
-      break;
-  }
-  return { name, means, why: now, keys: '' };
+  return {
+    name: 'Bellwether: face to face',
+    means: 'She stops and faces a dog this close. Nothing to press: she soon gives way.',
+    why: 'Watch which way she goes. The sheep near her follow.',
+    keys: '',
+  };
 }

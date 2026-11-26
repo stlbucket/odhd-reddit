@@ -19,9 +19,9 @@ import type { Session, TickDriver } from './session';
  * comes to the recording's fingerprint.
  *
  * With `stops` and `moments` it also stops at things that are not commands (`moment`). `'all'` (the demo): the first
- * time a special sheep of each kind comes inside the dog's pressure radius (`R_flee`), the first time a bull turns a
- * sheep aside, and each time a ram's or a bellwether's confrontation with the dog begins (the sim's `interaction`),
- * before any of it has played. `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
+ * time a bull turns a sheep aside, and each time a ram's or a bellwether's confrontation with the dog begins (the
+ * sim's `interaction`), before any of it has played. A special sheep is spoken of nowhere else: there is no stop for
+ * one that only comes near the dog (owner 2026-11-26). `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
  * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
@@ -54,13 +54,13 @@ export class Playback implements TickDriver {
   /** The command the game is stopped at, about to be given (`stops`); null while it runs. */
   pending: RunInput | null = null;
   private pendingAt = -1;
-  /** What the game is stopped at that is no command (`stops`): a special sheep come near, a confrontation begun. */
+  /** What the game is stopped at that is no command (`stops`): a bull in the way, a confrontation begun. */
   moment: Moment | null = null;
   /** The command or the moment the game is stopped at was explained earlier in this game. */
   repeat = false;
-  /** What has been explained: commands by `inputKey`, moments by their kind and the sheep's (`near:ram`, `bull:bull`). */
+  /** What has been explained: commands by `inputKey`, moments by their kind and the sheep's (`confront:ram`, `bull:bull`). */
   private readonly told = new Set<string>();
-  /** The kinds of special sheep that have been inside the dog's pressure radius, and `bull` once one has turned a sheep. */
+  /** `bull`, once one has turned a sheep aside. */
   private readonly near = new Set<string>();
   /** The sim's interaction as last seen: one that is not this one has just begun. */
   private metWith: unknown = null;
@@ -154,8 +154,8 @@ export class Playback implements TickDriver {
   }
 
   /**
-   * After a tick: stop at a special sheep of a kind not yet seen that is inside the dog's pressure radius (the
-   * nearest), or else at a ram's or a bellwether's confrontation that this tick began.
+   * After a tick: stop at a bull turning his first sheep aside, or else at a ram's or a bellwether's confrontation
+   * that this tick began.
    */
   private notice(): void {
     if (this.state !== 'playing' || this.moment) return;
@@ -174,28 +174,10 @@ export class Playback implements TickDriver {
     if (begun && (it.kind === 'ram' || it.kind === 'bell')) this.stopAt({ kind: 'confront', sheep: it.i, of: it.kind });
   }
 
-  /** A special sheep of a kind not yet seen inside the dog's pressure radius (the nearest), or a bull turning his first sheep aside. */
+  /** A bull turning his first sheep aside. */
   private met(): Moment | null {
     const sim = this.session.sim;
-    const dog = (sim.dog as { pos: { x: number; y: number } }).pos;
-    const R = sim.p.R_flee as number;
-    const sheep = sim.sheep as { pos: { x: number; y: number }; kind?: string; through?: unknown; down?: unknown; lost?: unknown }[];
-    let best = -1;
-    let bestD = R * R;
-    for (let i = 0; i < sheep.length; i++) {
-      const s = sheep[i]!;
-      if (!s.kind || s.kind === 'ewe' || s.through || s.down || s.lost || this.near.has(s.kind)) continue;
-      const d = (s.pos.x - dog.x) * (s.pos.x - dog.x) + (s.pos.y - dog.y) * (s.pos.y - dog.y);
-      if (d <= bestD) {
-        bestD = d;
-        best = i;
-      }
-    }
-    if (best >= 0) {
-      const of = sheep[best]!.kind!;
-      this.near.add(of);
-      return { kind: 'near', sheep: best, of };
-    }
+    const sheep = sim.sheep as { pos: { x: number; y: number }; through?: unknown; down?: unknown; lost?: unknown }[];
     // a bull: the first time a sheep is inside the room the flock gives him, where he turns it aside (flock.ts obstacleForce)
     const bulls = (sim.bulls ?? []) as { x: number; y: number; r: number }[];
     if (bulls.length && !this.near.has('bull')) {
@@ -264,7 +246,7 @@ export class Playback implements TickDriver {
     if (log.ticks <= 0) this.finish(); // (a run ended before its first tick)
     else if (this.stopping) {
       const at = this.leadOf();
-      if (at > 0) s.runTicks(at); // (fewer, if a special sheep or a confrontation stops it on the way)
+      if (at > 0) s.runTicks(at); // (fewer, if a bull or a confrontation stops it on the way)
       this.lead = s.runTick;
       this.opening = true;
       this.look(s.runTick);

@@ -75,6 +75,8 @@ export class Overlays {
   on = true;
   /** Draw the outlines of the groups Take These and Take Those are on offer for (the page turns it off on the arcold pad, which has neither). */
   takes = true;
+  /** Draw the Take This ring round the dog (the page turns it off while a recorded game plays). */
+  takeOne = true;
   readonly group = new THREE.Group();
   private readonly eyeDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly eyeWedge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -162,7 +164,7 @@ export class Overlays {
       golden = true;
       if (Math.hypot(s.pos.x - d.pos.x, s.pos.y - d.pos.y) <= R) inside = true;
     }
-    this.takeThisRing.visible = golden && !sim.interaction && !sim.run.finished;
+    this.takeThisRing.visible = this.takeOne && golden && !sim.interaction && !sim.run.finished;
     if (this.takeThisRing.visible) {
       this.takeThisRing.position.set(d.pos.x, 0.72, d.pos.y);
       this.takeThisRing.scale.set(R, 1, R);

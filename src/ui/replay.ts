@@ -32,8 +32,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    Both open with a popup that says what the game is for (coach.ts `goalOf`) and how it will be
  *                    watched; the game is already run to two seconds before its first command (playback.ts
  *                    `LEAD_TICKS`), so after `ok` that command comes at once. Both also stop, with `ok`, before each
- *                    confrontation with a ram or the bellwether; a demo also the first time a special sheep of each kind
- *                    comes inside the dog's pressure radius and the first time a bull turns a sheep aside (playback.ts
+ *                    confrontation with a ram or the bellwether; a demo also the first time a bull turns a sheep aside; a special
+ *                    sheep that only comes near the dog gets no stop and no words (owner 2026-11-26) (playback.ts
  *                    `moment`, `MOMENTS` below). A command's first time in a game is told in two steps: what it means in herding, and
  *                    after `ok` why it is given now (in a tutorial the button is lit, and waited for, on the second).
  *                    A command or a moment explained once in a game is given only its "why now" after that.
