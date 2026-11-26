@@ -245,7 +245,7 @@ export class PadUI {
     const show = (id: PadId) => {
       shown = id;
       sets.innerHTML = this.offered
-        .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i>${k === id ? 'in use' : 'use this pad'}</i><span>${esc(PADS[k].blurb)}</span></button>`)
+        .map((k) => `<button type="button" class="set${k === id ? ' on' : ''}" data-pad="${k}" aria-pressed="${k === id}"><b>${esc(PADS[k].title)}</b><i title="${k === id ? 'the pad in use' : 'use this pad'}">${k === id ? '✓' : 'use'}</i></button>`)
         .join('');
       controls = [...PADS[id].controls, ...COMMON.filter((c) => !(c.cmd === 'that_ll_do' && PADS[id].noRecall) && (c.cmd !== 'battle_stations' || this.opts.assault()) && (c.cmd !== 'heel_nip' || this.opts.rams()) && !(id !== 'shepherd' && (SHEPHERD_ONLY.has(c.cmd) || (TAKE_ONE.has(c.cmd) && !this.opts.target()))))];
       list.innerHTML = controls.map((c, i) => `<button type="button" data-ctl="${i}"><b>${esc(c.name)}</b><kbd>${esc(c.keys)}</kbd><span>${esc(c.what)}</span></button>`).join('');

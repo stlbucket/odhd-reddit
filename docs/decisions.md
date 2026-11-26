@@ -6,6 +6,8 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 ## 2026-11-25: The controls popup is the commands summary
 - Decision (Kevin): fix up the commands summary: its title and naming, the wording of its commands, and which commands it lists.
 - Decision (Claude): the popup's title is `Commands summary` and the button that opens it reads `commands` (its ids stay `controls-pop`, `controls-btn`). Heel nip is listed only when the game on the field has a ram (`rams`, the pad's options), as battle stations is only on the assault. A command with no key shows no key box. The texts of the commands every pad shares and of the arcade pad are cut to what a player needs (the scoring figures stay); the shepherd pad's own and arcold's are as they were.
+- Decision (Kevin, later, on seeing it on a phone): no description for a pad, a check mark on the pad in use and `use` on the others, and each command's text much shorter.
+- Decision (Claude): the pads are a row of pills (`Arcade ✓`, `Shepherd use`) and `blurb` is gone from `Pad`. Every command's text, on every pad, is one or two sentences; this overrides the line above, and the scoring figures went with the rest. On a phone held upright the commands are a few rows of chips, names only, over the animation and the chosen command's text, so the popup fits without scrolling.
 
 ## 2026-11-25: Take the dog asks before it ends a tutorial or a demo
 - Decision (Kevin): the `take the dog` button puts up a popup to confirm that the player wants the recorded game to end.
