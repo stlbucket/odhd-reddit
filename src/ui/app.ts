@@ -53,7 +53,7 @@ export class App {
   readonly score: ScoreUI;
   readonly pad: PadUI;
   readonly demo: DemoUI;
-  /** The recorded games (replay.ts): the tutorial / demo button, and replay mode's capture button. Null until it has loaded: its code and the recordings are a chunk of their own. */
+  /** The recorded games (replay.ts): the `?` button's popup, and replay mode's capture button. Null until it has loaded: its code and the recordings are a chunk of their own. */
   private replay: ReplayUI | null = null;
   private replayLoad: Promise<ReplayUI | null> | null = null;
   /** The host lets this player see diagnostics (host.ts `mayDiagnose`): until it says so, replay mode counts as off, whatever was kept. */
@@ -80,6 +80,7 @@ export class App {
   private readonly overWatch: HTMLButtonElement;
   private overTitle: HTMLElement | null = null;
   private overTotal: HTMLElement | null = null;
+  private overScore: HTMLButtonElement | null = null;
   /** The long Easy / Lie Down buttons say only their own name, whatever variant they send. */
   private sayAs: string | null = null;
   /** The finished run whose call-off (`setOver`) has been said: no command is said or flashed for it again. */
@@ -172,7 +173,7 @@ export class App {
       this.pad.flash(said);
       this.sound.command(said); // the shepherd says it
     });
-    this.demo = new DemoUI(doc, session, kv, { isPaused: () => session.paused, toggle: () => this.togglePause() }, { open: () => this.pad.openControls() });
+    this.demo = new DemoUI(doc, session, kv);
     this.pad.addControlsButton(); // after `demo`, in the same row
     // allow capture (once replay mode): the switch in the diagnostics popup (index.html), kept with the settings
     const replaySwitch = doc.querySelector<HTMLInputElement>('#diag-replay');
@@ -192,6 +193,8 @@ export class App {
       '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
+    this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;
+    this.overScore.disabled = true; // until a score has been counted up (`showResult`)
     $(doc, 'controls').appendChild(overPad);
     this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
     overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
@@ -206,7 +209,7 @@ export class App {
       const no = this.replay ? this.replay.watchLast() : 'not loaded yet';
       if (no) console.info(`[ui] last run not watched: ${no}`);
     });
-    void this.loadReplay(); // the tutorial / demo button is every player's (owner 2026-11-25)
+    void this.loadReplay(); // the recorded games are every player's (owner 2026-11-25)
 
     // ---- the pad -----------------------------------------------------------------------------------
     // one listener for whichever pad is laid out (pad.ts rebuilds the grid when the player switches)
@@ -289,12 +292,9 @@ export class App {
     $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      this.demo.welcome(); // help (owner 2026-11-23); the guide is one of its buttons
+      // the popup of recorded games (owner 2026-11-25: it took the help popup's place, and the tutorial button is gone)
+      void this.loadReplay().then((replay) => replay?.open());
     });
-    this.demo.guide = {
-      label: () => (MODE_TARGET[session.mode] ? 'how this game is played' : 'who is on the field'),
-      open: () => this.openGuide(),
-    };
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
     for (const b of this.camButtons)
@@ -355,7 +355,7 @@ export class App {
     // space is the special action (special()): its release must not also click whichever button was clicked last and still has the focus
     window.addEventListener('keyup', (ev) => {
       const t = ev.target as HTMLElement | null;
-      if (ev.key === ' ' && !this.startOpen && !this.pad.controlsOpen && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('#welcome, #settings-pop')))) ev.preventDefault();
+      if (ev.key === ' ' && !this.startOpen && !this.pad.controlsOpen && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('#settings-pop')))) ev.preventDefault();
     });
 
     // ---- start menu ------------------------------------------------------------------------------
@@ -420,20 +420,14 @@ export class App {
 
   /**
    * A first visit (once per browser, owner 2026-11-25): the popup of recorded games comes up by itself, a tutorial of
-   * this game chosen and `replay` disabled (replay.ts `offer`), with the course held under it. A page with no recorded
+   * this game chosen and `replay` disabled (replay.ts `offer`), with the course held under it as that popup always holds it. A page with no recorded
    * game of `mode` shows nothing, and the visit stays a first one until a page that has one is opened.
    */
   private firstVisit(mode: Mode): void {
     if (!this.demo.newHere()) return;
     void this.loadReplay().then((replay) => {
       if (!replay || this.startOpen || this.s.mode !== mode || this.s.playing || !this.demo.newHere()) return;
-      const held = !this.s.paused;
-      const shown = replay.offer(mode, () => {
-        if (held && this.s.paused) this.togglePause();
-      });
-      if (!shown) return;
-      this.demo.seen();
-      if (held) this.togglePause();
+      if (replay.offer(mode, () => {})) this.demo.seen(); // (the popup holds the game itself while it is up)
     });
   }
 
@@ -490,7 +484,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, runs: () => this.runs.list(), play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), play: (start) => this.playRecording(start), playCourse: (mode, seed) => this.playCourse(mode, seed), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;
@@ -542,7 +536,7 @@ export class App {
     this.talk.frame();
   }
 
-  /** The guide (a button of the welcome / help popup, and by itself the first time a target game is entered): the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
+  /** The guide (by itself the first time a target game is entered; it was a button of the help popup too, until the recorded games' popup took that place): the cast, or in a target game (Gold Rush, The Nursery, Black Sheep Row, Skittish Flats) how that game is played. */
   openGuide(): void {
     const s = this.s;
     openSheepGuide(this.doc, {
@@ -582,9 +576,6 @@ export class App {
     $(this.doc, 'battle-btn').hidden = !assault;
     $(this.doc, 'side-assault').hidden = !assault;
     document.title = `ODHD · ${MODE_INFO[this.s.mode].title}`;
-    const q = $(this.doc, 'sheep-btn');
-    q.title = 'help: watch the demo, see the controls, ' + (MODE_TARGET[this.s.mode] ? 'how this game is played' : 'who is on the field');
-    q.setAttribute('aria-label', 'help');
   }
 
   /**
@@ -855,12 +846,14 @@ export class App {
     console.info('[ui] game over: pad off');
   }
 
-  /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped. */
+  /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
     this.overTitle.textContent = title;
     this.overTotal!.textContent = total;
     this.overTotal!.classList.toggle('done', done);
+    this.overScore!.disabled = !done;
+    this.overScore!.title = done ? 'show the scoring for the run you just finished' : 'scoring detail: once the score has been counted up';
   }
 
   restartRun(): void {
@@ -933,7 +926,7 @@ export class App {
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
-    if (this.startOpen || this.pad.controlsOpen || (ev.target as HTMLElement)?.closest?.('input, textarea, #welcome')) return;
+    if (this.startOpen || this.pad.controlsOpen || (ev.target as HTMLElement)?.closest?.('input, textarea')) return;
     if (this.demo.key(ev)) ev.preventDefault();
   }
 

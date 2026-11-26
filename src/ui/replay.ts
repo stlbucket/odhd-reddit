@@ -15,12 +15,12 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *
  * A switch in the diagnostics popup (the start menu's `diagnostics` button), off by default and kept with the other
  * settings. The page imports this module once it is up (app.ts `loadReplay`), so it is a chunk of its own with the
- * recordings in it, and the main script does not carry them. On, the page gets a bar with two buttons:
- *   tutorial | demo | replay  one button, named for how a recorded game is watched now (at first: tutorial). It opens a
- *                    popup with that choice as three radios, a dropdown of the recordings this page can play (its
- *                    field, upright or not, and the host's games) and `play`, which starts the chosen one on a new
- *                    sim, at any time. Changing the radio renames the button, and changes how a game already playing
- *                    is watched (owner 2026-11-25: one button, where there were two dropdowns on the bar)
+ * recordings in it, and the main script does not carry them. It has:
+ *   the popup of recorded games  opened by the page's `?` button (`open`, owner 2026-11-25: it took the place of the
+ *                    help popup, and the bar's own tutorial button is gone). How a recorded game is watched as
+ *                    radios, a dropdown of the recordings this page can play (its field, upright or not, and the
+ *                    host's games), `play`, which starts the chosen one on a new sim, at any time, and `commands summary`, the controls popup. Changing the
+ *                    radio changes how a game already playing is watched
  *   Capture          copies the last finished run as one block of JSON (src/game/recording.ts), logs it under
  *                    `[replay]` and shows it in a text box to copy by hand; a run that will not replay (one played on settings changed by hand) is not copied,
  *                    and the button and the line say why
@@ -41,10 +41,10 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * and a line over the foot of the pasture that says what is being replayed and, at its end, whether the game came to
  * the recording's fingerprint: "replayed exactly" or "DID NOT replay exactly".
  *
- * The bar sits beside the demo button on the landscape page, and on the upright page in the top right corner of the
- * field (owner 2026-11-25; it was a row of its own under the pasture). The capture button is shown only while there is
- * a finished run to capture. With the switch off (every player, owner 2026-11-25) the bar is there all the same
- * wherever the page has a game to play, with the one button and no capture. Chosen as `replay`, the dropdown lists
+ * The capture button is on a bar, beside the demo button on the landscape page and on the upright page in the top
+ * right corner of the field (owner 2026-11-25; it was a row of its own under the pasture), where the sound button is
+ * on it too. The capture button is shown only while there is a finished run to capture, and only with the switch on;
+ * the popup is every player's (owner 2026-11-25). Chosen as `replay`, the dropdown lists
  * the player's own last ten games before the recorded ones (run-history.ts). On a first visit the popup comes up
  * by itself, with `replay` disabled (`offer`). It is a setting of the page, the same wherever the game runs,
  * and nothing here calls a server.
@@ -56,6 +56,11 @@ export interface ReplayHost {
   /** The page is laid out upright: the field its recordings must be of. */
   upright(): boolean;
   on(): boolean;
+  /** The page's pause: the game is held while the popup of recorded games is up. */
+  isPaused(): boolean;
+  togglePause(): void;
+  /** Open the controls popup (pad.ts): the popup's `commands summary`. */
+  controls(): void;
   /** The player's last games, the newest first (run-history.ts). */
   runs(): readonly PlayedRun[];
   /** Start a recorded game through the picture (app.ts `playRecording`): the page makes way, `start` begins it. Why not, or null. */
@@ -131,9 +136,6 @@ export const CAPTURE_LABEL = 'Capture';
 /** What the page calls each way: a replay is `watch` (owner 2026-11-25). */
 export const WATCH_NAME: Readonly<Record<Watch, string>> = { tutorial: 'tutorial', demo: 'demo', replay: 'watch', play: 'play' };
 
-/** What the bar's one button says: how a recorded game is watched now. */
-export const chooseLabel = (watch: Watch): string => WATCH_NAME[watch];
-
 /** The ways that stop the game at its commands. */
 export const stopsAs = (watch: Watch): boolean => watch === 'tutorial' || watch === 'demo';
 
@@ -150,9 +152,7 @@ export const MOMENTS: Readonly<Record<Watch, Moments>> = { demo: 'all', tutorial
 
 export class ReplayUI {
   private readonly bar: HTMLElement;
-  /** The bar's one button for recorded games: named for how they are watched, it opens `pop`. */
-  private readonly chooseBtn: HTMLButtonElement;
-  /** Its popup: the three radios, the dropdown of games (`pick`) and `play`. */
+  /** The popup of recorded games (`open`): the radios, the dropdown of games (`pick`) and `play`. */
   private readonly pop: HTMLElement;
   private readonly pick: HTMLSelectElement;
   private readonly playBtn: HTMLButtonElement;
@@ -192,13 +192,6 @@ export class ReplayUI {
     doc.getElementById('stage')?.appendChild(this.sayEl);
     this.bar = doc.createElement('div');
     this.bar.id = 'replay-bar';
-    this.chooseBtn = doc.createElement('button');
-    this.chooseBtn.id = 'replay-choose-btn';
-    this.chooseBtn.type = 'button';
-    this.chooseBtn.addEventListener('click', () => {
-      this.chooseBtn.blur();
-      this.openPop(true);
-    });
     this.pop = doc.createElement('div');
     this.pop.id = 'replay-choose';
     this.pop.hidden = true;
@@ -206,12 +199,16 @@ export class ReplayUI {
       `<div class="box" role="dialog" aria-modal="true" aria-label="recorded games"><fieldset><legend>a recorded game</legend>` +
       WATCHES.map((w) => `<label><input type="radio" name="replay-watch" value="${w}" /><b>${WATCH_NAME[w]}</b><span>${esc(WATCH_SAYS[w])}</span></label>`).join('') +
       `</fieldset><label class="game">game<select id="replay-pick" aria-label="recorded games"></select></label>` +
-      `<div class="btns"><button type="button" id="replay-choose-close">close</button><button type="button" id="replay-choose-play">play</button></div></div>`;
+      `<div class="btns"><button type="button" id="replay-choose-close">close</button><button type="button" id="replay-choose-controls">commands summary</button><button type="button" id="replay-choose-play">play</button></div></div>`;
     doc.body.appendChild(this.pop);
     this.pick = this.pop.querySelector<HTMLSelectElement>('#replay-pick')!;
     this.playBtn = this.pop.querySelector<HTMLButtonElement>('#replay-choose-play')!;
     this.playBtn.addEventListener('click', () => this.picked());
     this.pop.querySelector('#replay-choose-close')!.addEventListener('click', () => this.openPop(false));
+    this.pop.querySelector('#replay-choose-controls')!.addEventListener('click', () => {
+      this.openPop(false);
+      host.controls(); // the controls popup (pad.ts): it holds the course itself while it is up
+    });
     this.pop.addEventListener('click', (ev) => {
       if (ev.target === this.pop) this.openPop(false); // beside the box
     });
@@ -235,7 +232,7 @@ export class ReplayUI {
       this.capture();
     });
     this.captureBtn.textContent = CAPTURE_LABEL;
-    this.bar.append(this.captureBtn, this.chooseBtn); // the one button stays in the corner, capture comes and goes on its left
+    this.bar.append(this.captureBtn);
     this.syncWatch();
     this.coach = doc.createElement('div');
     this.coach.id = 'replay-coach';
@@ -278,12 +275,12 @@ export class ReplayUI {
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;
-    // the sound button (index.html `#mute-btn`, settings.ts) is the bar's on every upright page, right of the one button
-    // (owner 2026-11-25); on the landscape page it is back in its row, before the gear
+    // the sound button (index.html `#mute-btn`, settings.ts) is the bar's on every upright page, in the corner, capture
+    // coming and going on its left (owner 2026-11-25); on the landscape page it is back in its row, before the gear
     const mute = doc.getElementById('mute-btn');
     if (upright) {
       doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
-      if (mute) this.chooseBtn.after(mute);
+      if (mute) this.bar.appendChild(mute);
     } else {
       doc.querySelector('#center-stack .aux')?.after(this.bar);
       if (mute?.parentElement === this.bar) doc.getElementById('settings-btn')?.before(mute);
@@ -291,11 +288,14 @@ export class ReplayUI {
     this.fill();
   }
 
-  /** The button's name and the radios, from how a recorded game is watched now. */
+  /** The popup of recorded games, by the page's `?` button (app.ts). */
+  open(): void {
+    if (this.pop.hidden) this.openPop(true);
+  }
+
+  /** The radios, from how a recorded game is watched now. */
   private syncWatch(): void {
     const watch = this.host.watch();
-    this.chooseBtn.textContent = chooseLabel(watch);
-    this.chooseBtn.title = `recorded games: pick one (${WATCHES.map((w) => WATCH_NAME[w]).join(', ')})`;
     for (const r of this.pop.querySelectorAll<HTMLInputElement>('input[name="replay-watch"]')) r.checked = r.value === watch;
   }
 
@@ -307,6 +307,11 @@ export class ReplayUI {
       this.replayRadio().disabled = plain;
       this.syncWatch();
       this.fill();
+    }
+    if (on && this.pop.hidden) {
+      if (!this.host.isPaused()) this.host.togglePause(); // the game is held while the popup is up (owner 2026-11-25)
+    } else if (!on && !this.pop.hidden) {
+      if (this.host.isPaused()) this.host.togglePause(); // and goes on when it closes, even one that was paused before
     }
     this.pop.hidden = !on;
     if (!on && this.offered) {
@@ -323,7 +328,7 @@ export class ReplayUI {
 
   /**
    * A first visit (owner 2026-11-25, app.ts `firstVisit`): this popup comes up by itself, where the welcome popup did,
-   * with a game of `mode` chosen and `replay` not to be had: a new player is here to be shown, not to watch. False,
+   * with the game held under it as always, a game of `mode` chosen and `replay` not to be had: a new player is here to be shown, not to watch. False,
    * and nothing is shown, when the page has no recorded game of `mode`. `closed`: the popup went, by `play` or not.
    */
   offer(mode: Mode, closed: () => void): boolean {
@@ -580,10 +585,9 @@ export class ReplayUI {
 
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
-    const none = !this.host.on() && this.shown.length === 0 && this.host.runs().length === 0; // nothing for a player to pick
     const sound = this.bar.contains(this.doc.getElementById('mute-btn')); // the upright page: the bar stays, for the sound button
-    if (this.bar.hidden !== (none && !sound)) this.bar.hidden = none && !sound;
-    if (this.chooseBtn.hidden !== (none && sound)) this.chooseBtn.hidden = none && sound;
+    const empty = !sound && !(this.host.on() && this.host.session.lastRun); // no capture button either
+    if (this.bar.hidden !== empty) this.bar.hidden = empty;
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
