@@ -70,7 +70,7 @@ export interface ReplayHost {
   watch(): Watch;
   setWatch(watch: Watch): void;
   /** Start a game of the player's own on this course (the popup's `play`). */
-  playCourse(mode: Mode, seed: number): void;
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean }): void;
   /** Hold every sound while the game is stopped at a command, as the pause does. */
   hold(on: boolean): void;
   /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
@@ -172,6 +172,7 @@ export class ReplayUI {
   private readonly playBtn: HTMLButtonElement;
   private readonly captureBtn: HTMLButtonElement;
   private readonly sayEl: HTMLElement;
+  private readonly takeBtn: HTMLButtonElement;
   /** The popup of a demo's or a tutorial's stop, over the pasture. */
   private readonly coach: HTMLElement;
   /** What the popup is up for (the playback's opening, its `pending` command or its `moment`), and how it was being watched when it went up. */
@@ -199,6 +200,8 @@ export class ReplayUI {
   private offered: (() => void) | null = null;
   /** The stop's popup is asking whether to end the recorded game (`askTake`). */
   private asking = false;
+  /** The question paused a replay (it has no stop to hold it): `endAsk` lets it go again. */
+  private askPaused = false;
 
   constructor(
     private readonly doc: Document,
@@ -249,7 +252,19 @@ export class ReplayUI {
       this.capture();
     });
     this.captureBtn.textContent = CAPTURE_LABEL;
-    this.bar.append(this.captureBtn);
+    // a replay has no stops, so no popup to carry `take the dog`: it is a button of the bar while one plays, and
+    // between the stops of a demo or a tutorial (owner 2026-11-25)
+    this.takeBtn = doc.createElement('button');
+    this.takeBtn.id = 'replay-take';
+    this.takeBtn.type = 'button';
+    this.takeBtn.hidden = true;
+    this.takeBtn.textContent = 'take the dog';
+    this.takeBtn.title = 'stop the recorded game here and work the dog yourself';
+    this.takeBtn.addEventListener('click', () => {
+      this.takeBtn.blur();
+      this.askTake();
+    });
+    this.bar.append(this.takeBtn, this.captureBtn);
     this.syncWatch();
     this.coach = doc.createElement('div');
     this.coach.id = 'replay-coach';
@@ -260,8 +275,8 @@ export class ReplayUI {
       if (!b) return;
       if (b.dataset.coach === 'ok') this.carryOn();
       else if (b.dataset.coach === 'take') this.askTake(); // take the dog: asked once more first (owner 2026-11-25)
-      else if (b.dataset.coach === 'back') this.showStop(this.stopAt, this.stopAs);
-      else host.session.stopPlayback(); // `end`: the game goes on from here, the player's
+      else if (b.dataset.coach === 'back') this.endAsk();
+      else this.take(); // `end`: the game goes on from here, the player's
     });
     doc.getElementById('stage')?.appendChild(this.coach);
     // while the popup is up: Escape asks to take the dog (and takes the question back), and where it has an ok button Enter and space
@@ -277,15 +292,15 @@ export class ReplayUI {
           ev.stopImmediatePropagation();
           return;
         }
-        if (!this.stopAt) return;
+        if (!this.stopAt && !this.asking) return;
         const ok = (this.asking || !this.want) && (ev.key === 'Enter' || ev.key === ' ');
         if (ev.key !== 'Escape' && !ok) return;
         ev.preventDefault();
         ev.stopImmediatePropagation();
         if (ev.repeat) return;
         if (this.asking) {
-          if (ok) host.session.stopPlayback();
-          else this.showStop(this.stopAt, this.stopAs);
+          if (ok) this.take();
+          else this.endAsk();
         } else if (ok) this.carryOn();
         else this.askTake();
       },
@@ -387,7 +402,7 @@ export class ReplayUI {
     if (watch === 'play') {
       // not watched: its course is the player's, a game of their own from the start
       this.playback = null;
-      this.host.playCourse(r.log.mode, r.log.seed);
+      this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust });
       console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
       return;
     }
@@ -515,16 +530,38 @@ export class ReplayUI {
 
   /** `take the dog` was pressed: the popup asks whether the recorded game is to end (owner 2026-11-25). The game stays stopped. */
   private askTake(): void {
-    if (!this.stopAt || this.asking) return;
-    const as = this.stopAs;
+    const p = this.playback;
+    if (this.asking || !p || p.state !== 'playing') return;
+    const as = this.stopAt ? this.stopAs : this.host.watch();
     this.asking = true;
     this.lit?.classList.remove('coach-press');
+    if (!this.stopAt) {
+      // a replay has no stops: the question pauses the game itself, and lets it go again (`endAsk`)
+      this.coach.className = `on ${as}`;
+      this.askPaused = !this.host.isPaused();
+      if (this.askPaused) this.host.togglePause();
+    }
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">End the ${esc(as)}?</span></p>` +
       `<p>The ${esc(as)} stops here and does not come back. The game goes on from this point with the dog yours to work.</p>` +
       `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="end the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
     this.placeStop();
     console.info(`[replay] asked whether to end the ${as} at tick ${this.host.session.runTick}`);
+  }
+
+  /** The question is answered: back to the stop it was asked at, or, in a replay (no stop), the popup down and the game going again. */
+  private endAsk(): void {
+    if (this.stopAt) return this.showStop(this.stopAt, this.stopAs);
+    this.asking = false;
+    this.coach.classList.remove('on');
+    if (this.askPaused && this.host.isPaused()) this.host.togglePause();
+    this.askPaused = false;
+  }
+
+  /** `take the dog`, answered yes: the recorded game ends here and the game goes on, the player's. */
+  private take(): void {
+    if (!this.stopAt) this.endAsk();
+    this.host.session.stopPlayback();
   }
 
   /** Put the popup where the dog and the sheep are not, and off the pad (`placePopup`). The game is stopped, so they stay where they are. */
@@ -560,14 +597,23 @@ export class ReplayUI {
   }
 
   /**
-   * A press of a pad button, a special button or a command's key while a recorded game is stopped at a command
-   * (app.ts `stopped`). True: the popup took it, whether or not it was the press the tutorial waits for, and the page
-   * does nothing more with it. False: no popup is up, and the press is the player taking the dog.
+   * A press of a pad button, a special button or a command's key (app.ts `stopped`). True: a recorded game is playing,
+   * so the press goes no further: at a stop the popup took it, whether or not it was the press the tutorial waits for,
+   * and between stops, or in a replay, it does nothing (the dog is taken with `take the dog`, not by a press: owner
+   * 2026-11-25). False: no recorded game is playing, and the press is the player's.
    */
   press(name: string): boolean {
     const p = this.playback;
-    if (!this.stopAt || !p || (!p.opening && !p.pending && !p.moment)) return false;
     if (this.asking) return true; // the question is up: only its own buttons answer it
+    if (!p || p.state !== 'playing') return false;
+    if (!this.stopAt || (!p.opening && !p.pending && !p.moment)) {
+      // a recorded game is playing and nothing asks for a press: the pad is not the player's until they take the dog
+      // (owner 2026-11-25). The `take the dog` button shakes, to say where that is done.
+      this.takeBtn.classList.remove('nudge');
+      void this.takeBtn.offsetWidth; // (restart the animation)
+      this.takeBtn.classList.add('nudge');
+      return true;
+    }
     if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string; lieSide?: number })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)
@@ -643,7 +689,7 @@ export class ReplayUI {
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
     const sound = this.bar.contains(this.doc.getElementById('mute-btn')); // the upright page: the bar stays, for the sound button
-    const empty = !sound && !this.host.on(); // no capture button either (it shows, disabled, until a game has finished: owner 2026-11-25)
+    const empty = !sound && !this.host.on() && this.takeBtn.hidden; // no capture button either (it shows, disabled, until a game has finished: owner 2026-11-25)
     if (this.bar.hidden !== empty) this.bar.hidden = empty;
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
@@ -656,6 +702,8 @@ export class ReplayUI {
     const p = this.playback;
     if (p && p.state !== 'playing' && s.playbackRun !== s.sim.run) this.playback = null; // a new run began: the verdict was the last one's
     this.syncStop();
+    const loose = !!this.playback && this.playback.state === 'playing' && !this.stopAt; // a replay, or a demo or a tutorial between its stops: no popup to carry the button
+    if (this.takeBtn.hidden === loose) this.takeBtn.hidden = !loose;
     let html = '';
     if (this.note && performance.now() < this.noteUntil) html = esc(this.note);
     else if (this.playback) {

@@ -3,6 +3,15 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: A game played on a recorded game's course shows that game as the benchmark
+- Decision (Kevin): when a game is played from the library, the title and score move up, and below them `benchmark` is on the left with the recorded game's title and score on the right, all smaller than the player's title and score.
+- Decision (Claude): "played from the library" is the recorded games' popup with `play` chosen (`playCourse`). The row is `#over-bench` on the end overlay over the pad (`App.showResult`). The benchmark's title is the rank its score earns on this course (`rankName`, the sim's own thresholds), or BUST; a recording does not store its rank. It stays for `repeat last run`, which is the same course, and goes when the course changes. A game the dog was taken in from a demo or a replay shows none: its score is not all the player's.
+- Decision (Kevin, later): the row's label reads `par`, not `benchmark`. (The scoring card's `par` is a time, the course's par in seconds; this one is a recorded game's score.)
+
+## 2026-11-25: A count-up timer beside the strike marks
+- Decision (Kevin): a count-up timer to the right of the strike check boxes, on every version, bright yellow, mm:ss.
+- Decision (Claude): it is `.timer` in the score block's `.mid` row (`src/ui/score.ts`), so it shows on the upright page, the landscape page and Reddit alike, in every game. It reads the sim's own run time (`score().raw.t`), so it stops when the run does and a watched recording shows the recording's time.
+
 ## 2026-11-25: The controls popup is the commands summary
 - Decision (Kevin): fix up the commands summary: its title and naming, the wording of its commands, and which commands it lists.
 - Decision (Claude): the popup's title is `Commands summary` and the button that opens it reads `commands` (its ids stay `controls-pop`, `controls-btn`). Heel nip is listed only when the game on the field has a ram (`rams`, the pad's options), as battle stations is only on the assault. A command with no key shows no key box. The texts of the commands every pad shares and of the arcade pad are cut to what a player needs (the scoring figures stay); the shepherd pad's own and arcold's are as they were.
@@ -12,6 +21,10 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 ## 2026-11-25: Take the dog asks before it ends a tutorial or a demo
 - Decision (Kevin): the `take the dog` button puts up a popup to confirm that the player wants the recorded game to end.
 - Decision (Claude): the question is asked in the stop's own popup (`askTake`, `src/ui/replay.ts`), so the game stays stopped: `End the demo?` with `keep watching` (back to the stop as it was) and `take the dog`. Escape asks too, and on the question Escape goes back and Enter or space takes him. Pad presses do nothing while it is up. Watched as a replay a game has no stops and so no such button: a press there still takes the dog at once.
+- Decision (Kevin, later): a replay shows `take the dog` too, with the same popup in a replay's words.
+- Decision (Claude): while a replay plays, `take the dog` is a button of the replay bar (`#replay-take`), since a replay has no stop's popup to carry it. It puts up the same question (`End the replay?`), pauses the game while it is up, and `keep watching` lets it go on. A pad press during a replay still takes the dog at once, as before; while the question is up it does nothing.
+- Decision (Kevin, later again): while a replay, a demo or a tutorial plays, the pad's buttons cannot be pressed, but for the one a tutorial is waiting for, until the dog is taken. This overrides the lines above that say a press takes the dog.
+- Decision (Claude): `ReplayUI.press` takes every press of a pad button, a special button or a command's key while a recorded game plays, and does nothing with it unless it answers a tutorial's stop; the `take the dog` button shakes to say where the dog is taken. So that there is always such a button, the bar's shows between the stops of a demo or a tutorial too, not only in a replay. The buttons are not greyed out: a tutorial has to light the one it wants.
 
 ## 2026-11-25: Arcade Too becomes Arcade, the default; the first arcade pad is arcold, hidden
 - Decision (Kevin): the pad named Arcade Too is the default and is named Arcade. The first arcade pad is renamed arcold and hidden. Reddit has the arcade pad only; the website offers arcade and shepherd. This overrides the entries below that name `arcade-2`, Arcade Too and two pads on Reddit.

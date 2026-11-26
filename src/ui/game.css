@@ -112,6 +112,14 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 #over-title { color: #ffe9a8; font: 700 16px system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
 #over-total { color: #fff; font: 800 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
 #over-total.done { color: #8df0ad; }
+/* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
+   `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
+#over-bench[hidden] { display: none; }
+#over-bench { display: flex; align-items: center; justify-content: space-between; gap: 12px; align-self: stretch; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.22); color: #9fb0c0; font: 600 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+#over-bench > span:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; letter-spacing: 0.02em; text-transform: none; }
+#over-bench b { color: #ffe9a8; font-size: 11px; font-weight: 700; }
+#over-bench i { color: #fff; font: 800 15px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#over-pad .over-result.bench #over-score:not(#_#_) { height: 28px; margin-top: 2px; }
 #controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 13px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 13px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
 #controls #over-pad #over-new:not(#_) { background: #1fa64a; border-color: #8df0ad; color: #fff; }
 #controls #over-pad button:disabled:not(#_) { opacity: 0.45; cursor: default; }
@@ -291,6 +299,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-hud .mid { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 #score-hud .strikes b { display: inline-block; width: 15px; height: 15px; margin-right: 4px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); color: transparent; font-size: 12px; line-height: 14px; text-align: center; font-weight: 800; }
 #score-hud .strikes b.on { background: #b3352b; border-color: #e0695d; color: #fff; }
+#score-hud .timer { color: #ffe600; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
 #score-hud .value { font-weight: 600; color: #fff; }
 #score-hud .value small { font-size: 11px; font-weight: 400; color: #fff; margin-right: 4px; }
 #score-hud .value.falling { color: #ff6b5e; }
@@ -495,6 +504,9 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 #replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
 #replay-bar[hidden]:not(#_#_) { display: none; }
 body:not(.replay-mode) #replay-capture:not(#_#_) { display: none; }
+#replay-take[hidden]:not(#_#_) { display: none; }
+#replay-take.nudge { animation: coach-nudge 0.35s; }
+#replay-bar #replay-take:not(#_#_) { border-color: #ffd66b; color: #ffd66b; }
 #replay-bar { display: flex; gap: var(--cs-g, 5px); padding: var(--cs-p, 3px); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(127, 215, 154, 0.35); pointer-events: auto; }
 #center-stack #replay-bar button { box-sizing: border-box; height: var(--cs2-h, 33px); padding: 0 10px; font: inherit; font-size: calc(var(--cs-f, 12px) * var(--cs2, 1.1)); color: #cdd6df; background: rgba(16, 20, 24, 0.72); border: 1px solid #37424c; border-radius: 999px; white-space: nowrap; cursor: pointer; }
 #center-stack #replay-bar button { width: auto; }
@@ -754,6 +766,7 @@ html.upright:not(#_) #score-hud { top: 6px; left: 8px; right: auto; bottom: auto
 html.upright:not(#_) #score-hud > :not(.mid), html.upright:not(#_) #score-hud .value, html.upright:not(#_) body:has(#standoff:not([hidden])) #score-hud { display: none; }
 html.upright:not(#_) #score-hud .strikes b { width: 14px; height: 14px; margin-right: 4px; font-size: 11px; line-height: 13px; background: rgba(10, 13, 16, 0.35); }
 html.upright:not(#_) #score-hud .strikes b.on { background: #b3352b; }
+html.upright:not(#_) #score-hud .mid { gap: 6px; } html.upright:not(#_) #score-hud .timer { font-size: 14px; line-height: 16px; }
 /* and the strike banner flashes beside the marks (the other banners stay hidden). It lives in the foot bar's stack, so
    it is fixed to the page: the pasture is at the top of the upright page. */
 html.upright:not(#_) #score-banner.strike { position: fixed; top: 4px; left: 76px; z-index: 7; transform-origin: left top; max-width: calc(100vw - 84px); box-sizing: border-box; padding: 3px 9px 4px; border-width: 1px; border-radius: 6px; font-size: 14px; white-space: normal; text-align: left; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); }
