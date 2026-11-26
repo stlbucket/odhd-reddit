@@ -38,9 +38,11 @@ export interface Prefs {
  *   replay    it plays as it went
  *   demo      it stops before each command and a popup says what the command means and why it comes now; ok carries on
  *   tutorial  the same stops and the same words, and the watcher presses the command's own button to carry on
+ *   play      it is not watched: the player plays its course, the same game, field and seed (owner 2026-11-25)
+ * `replay` is called `watch` on the page (replay.ts `WATCH_NAME`); the stored value keeps its name.
  */
-export type Watch = 'replay' | 'demo' | 'tutorial';
-export const WATCHES: readonly Watch[] = ['tutorial', 'demo', 'replay'];
+export type Watch = 'replay' | 'demo' | 'tutorial' | 'play';
+export const WATCHES: readonly Watch[] = ['tutorial', 'demo', 'replay', 'play'];
 export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
 
 export const PREFS_KEY = 'odhd.settings.v1';
