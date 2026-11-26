@@ -4,7 +4,7 @@ import { litButtons } from './format';
 /**
  * The command pads (owner 2026-11-20; arcade-2 2026-11-25) and what the controls popup says about every button.
  *   arcade    the three rows of three the game always had: each button is one fixed command
- *   arcade-2  arcade with one Easy and one Lie Down, each as wide as the pad, in place of the three of each:
+ *   arcade-2  (named Arcade Too) arcade with one Easy and one Lie Down, each as wide as the pad, in place of the three of each:
  *             both follow the side the dog is on (format.ts `arcade2Command`) and are always spoken as
  *             "easy" and "lie down"
  *   shepherd  the traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank the
@@ -209,8 +209,8 @@ const ARCADE: Pad = {
 
 const ARCADE_2: Pad = {
   id: 'arcade-2',
-  title: 'Arcade-2',
-  blurb: 'Arcade with one easy and one lie down. Each follows the side he is on.',
+  title: 'Arcade Too',
+  blurb: 'Arcade with one lie down and one easy, which goes on to steady and stay there.',
   areas: ['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4'],
   easyFaces: ['easy', 'steady', 'stay <span class="w2">there</span>', 'stay <span class="w2">there</span>'],
   controls: [
@@ -218,10 +218,10 @@ const ARCADE_2: Pad = {
     walkOn,
     away,
     {
-      cmd: 'easy', html: 'easy', name: 'Easy', keys: '⇧↑',
-      what: 'slower each press: easy, steady, stay there',
+      cmd: 'easy', html: 'easy', name: 'Easy, steady, stay there', keys: '⇧↑',
+      what: 'one button, slower each press',
       text: 'Slows whatever he is doing, a step at a time. Easy: two thirds of his full pace. On a come by or an away he keeps flanking the same way; lying down with his eye turned to one side, he gets up into the flank of that side (come by from the left, away from the right); otherwise it is the drive. The button then reads steady: press it and he drops to one third of full pace. It then reads stay there: press it and he stops on his feet where he is. Any other command puts the button back to easy.',
-      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_easy', 'EASY']], secs: 11 },
+      scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_pace_1', 'EASY'], [5.2, 'come_by_pace_2', 'STEADY'], [9.2, 'stay_there']], secs: 12 },
     },
     {
       cmd: 'lie_down', html: 'lie <span class="w2">down</span>', name: 'Lie down', keys: '↓',

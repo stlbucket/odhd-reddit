@@ -19,10 +19,12 @@ import { assault, assaultBattleStations, assaultReset, assaultStandDown, assault
  */
 
 /** Pad buttons that are not plain sim verbs: [verb, setCommand opts] (3d.html §3 VARIANTS). */
-export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number; push?: boolean }]> = {
+export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number; push?: boolean; pace?: number }]> = {
   walk_on_drive: ['walk_on', { push: false }], // the shepherd pad's walk on off an easy: the full drive, never the short push
   come_by_easy: ['come_by', { easy: true }],
   away_easy: ['away', { easy: true }],
+  come_by_pace_1: ['come_by', { easy: true, pace: 1 }], // the arcade-2 pad's easy and steady on a come by (the controls popup's animation)
+  come_by_pace_2: ['come_by', { easy: true, pace: 2 }],
   lie_down_left: ['lie_down', { side: -1 }],
   lie_down_right: ['lie_down', { side: 1 }],
 };

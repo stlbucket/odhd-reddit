@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: The arcade-2 pad is named Arcade Too
+- Decision (Kevin): the pad's name is Arcade Too, and the controls popup says what it now does.
+- Decision (Claude): only the name shown changes (`title`: the card, settings' `arcade too`, the label by the controls button). Its id stays `arcade-2`, so a saved choice and the host configs still hold. In the popup its long button is listed as `Easy, steady, stay there`, with an animation of all three presses on a come by.
+
 ## 2026-11-25: Reddit offers two pads, arcade and arcade-2
 - Decision (Kevin): on Reddit the player picks between the arcade pad and the arcade-2 pad; no shepherd pad there. Arcade stays the default.
 - Decision (Claude): the host's `pad` entry may now be a list (`padsOffered`, `src/ui/host.ts`): the player picks among those, the first until they do. Reddit's is `['arcade', 'arcade-2']`. With more than one pad on offer the page is no longer `fixed-pad`, so settings shows its command pad section (pad and side) on Reddit; the controls popup's cards show only the pads on offer. A saved pad the host does not offer is not brought back. This replaces "Reddit has the arcade pad only" (2026-11-23).

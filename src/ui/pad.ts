@@ -169,7 +169,7 @@ export class PadUI {
     btn.id = 'controls-btn';
     btn.type = 'button';
     btn.textContent = 'controls';
-    btn.title = 'choose the command pad (arcade, arcade-2 or shepherd) and see what every command does';
+    btn.title = 'choose the command pad and see what every command does';
     btn.addEventListener('click', () => {
       btn.blur();
       this.openControls();
