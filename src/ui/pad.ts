@@ -40,7 +40,6 @@ export class PadUI {
   private readonly flashEl: HTMLElement;
   private readonly padEl: HTMLElement;
   readonly menuBtn: HTMLButtonElement;
-  readonly scoreBtn: HTMLButtonElement;
   /** The pad in use. */
   id: PadId = 'arcade';
   /** Every command button now on the page (the grid's and the static ones under it). */
@@ -75,7 +74,7 @@ export class PadUI {
     private readonly kv: KV | null,
     /** The host's one pad (src/ui/host.ts), or null: the player's saved choice. */
     fixed: PadId | null,
-    private readonly opts: { home(): void; reopenScore(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
+    private readonly opts: { home(): void; isPaused(): boolean; togglePause(): void; assault(): boolean; target(): boolean },
   ) {
     this.flashEl = doc.createElement('div');
     this.flashEl.id = 'cmd-flash';
@@ -85,8 +84,6 @@ export class PadUI {
       this.menuBtn.blur();
       opts.home();
     });
-    this.scoreBtn = doc.getElementById('score-btn') as HTMLButtonElement;
-    this.scoreBtn.addEventListener('click', () => opts.reopenScore());
     this.padEl = doc.querySelector('#controls .pad') as HTMLElement;
     this.nipBtn = doc.getElementById('nip-btn') as HTMLButtonElement;
     this.takeThisBtn = doc.getElementById('take-this-btn') as HTMLButtonElement;

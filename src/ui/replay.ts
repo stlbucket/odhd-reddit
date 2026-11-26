@@ -278,8 +278,16 @@ export class ReplayUI {
   /** Lay the bar out for the page as it now is, and list what that page can play. */
   place(upright: boolean): void {
     const doc = this.doc;
-    if (upright) doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
-    else doc.querySelector('#center-stack .aux')?.after(this.bar);
+    // the sound button (index.html `#mute-btn`, settings.ts) is the bar's on every upright page, right of the one button
+    // (owner 2026-11-25); on the landscape page it is back in its row, before the gear
+    const mute = doc.getElementById('mute-btn');
+    if (upright) {
+      doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
+      if (mute) this.chooseBtn.after(mute);
+    } else {
+      doc.querySelector('#center-stack .aux')?.after(this.bar);
+      if (mute?.parentElement === this.bar) doc.getElementById('settings-btn')?.before(mute);
+    }
     this.fill();
   }
 
@@ -572,8 +580,10 @@ export class ReplayUI {
 
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
-    const hide = !this.host.on() && this.shown.length === 0 && this.host.runs().length === 0; // nothing for a player to pick
-    if (this.bar.hidden !== hide) this.bar.hidden = hide;
+    const none = !this.host.on() && this.shown.length === 0 && this.host.runs().length === 0; // nothing for a player to pick
+    const sound = this.bar.contains(this.doc.getElementById('mute-btn')); // the upright page: the bar stays, for the sound button
+    if (this.bar.hidden !== (none && !sound)) this.bar.hidden = none && !sound;
+    if (this.chooseBtn.hidden !== (none && sound)) this.chooseBtn.hidden = none && sound;
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
     const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
