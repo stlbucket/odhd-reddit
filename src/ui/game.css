@@ -70,7 +70,11 @@ body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: cal
 #pause-btn.active .i-play { display: block; }
 #mute-btn .i-off, #mute-btn.muted .i-on { display: none; }
 #mute-btn.muted .i-off { display: block; }
-#center-stack #mute-btn.muted { color: #f0b9a8; border-color: #7a4a3f; }
+#center-stack #mute-btn.muted, #replay-bar #mute-btn.muted:not(#_#_) { color: #f0b9a8; border-color: #7a4a3f; }
+/* on an upright page the sound button is in the recorded games' bar, left of its one button (replay.ts `place`) */
+#replay-bar #mute-btn:not(#_#_) { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0; }
+#replay-bar #mute-btn svg { width: 17px; height: 17px; fill: currentColor; }
+#replay-bar #replay-choose-btn[hidden] { display: none; }
 #center-stack #score-btn { display: none; color: #eafff0; background: rgba(22, 74, 40, 0.82); border-color: #3f8a58; }
 body.score-closed #center-stack #score-btn { display: inline-flex; }
 #center-stack #score-btn:hover { background: rgba(31, 110, 58, 0.9); }
