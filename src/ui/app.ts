@@ -314,9 +314,8 @@ export class App {
       this.syncHint();
       doc.body.dataset.cam = mode;
     });
-    // the camera buttons stay at the stage's top left in every view (index.html #cam-group), and the two rows of
-    // the stack sit beside them in every view too: the icons, and new / demo / controls under them (owner
-    // 2026-11-20: top view first, then orbit the same; 2026-11-21: two rows, not one line; game.css)
+    // the stack's two groups go into one bar, which game.css lays out as one row of icon buttons, the same on the
+    // landscape page as on the upright page (owner 2026-11-25)
     $(doc, 'cam-bar').append(...[doc.querySelector('#center-stack .sys'), doc.querySelector('#center-stack .aux')].filter((el): el is Element => !!el));
     const seedInput = $<HTMLInputElement>(doc, 'seed-input');
     seedInput.addEventListener('change', () => {

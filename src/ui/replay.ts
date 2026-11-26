@@ -320,7 +320,7 @@ export class ReplayUI {
       doc.getElementById('stage')?.appendChild(this.bar); // the top right corner of the field (game.css)
       if (mute) this.bar.appendChild(mute);
     } else {
-      doc.querySelector('#center-stack .aux')?.after(this.bar);
+      doc.getElementById('cam-bar')?.after(this.bar); // under the row of icon buttons
       if (mute?.parentElement === this.bar) doc.getElementById('settings-btn')?.before(mute);
     }
     this.fill();
