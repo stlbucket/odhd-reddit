@@ -106,13 +106,19 @@ body.drawer-closed #controls { position: relative; }
 #over-pad { display: none; }
 body.run-over #controls { position: relative; }
 body.run-over #controls > :not(#over-pad) { opacity: 0.25; pointer-events: none; }
-body.run-over #over-pad { display: flex; flex-wrap: wrap; position: absolute; inset: 0; z-index: 3; align-items: center; align-content: center; justify-content: center; gap: 8px; pointer-events: auto; }
+body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 3; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; }
+/* left: what to do next, stacked. right: the earned title, the score counting up, and the card's button */
+#over-pad .over-acts { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+#over-pad .over-result { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; flex: 0 1 190px; text-align: center; }
+#over-title { color: #ffe9a8; font: 700 16px system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
+#over-total { color: #fff; font: 800 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
+#over-total.done { color: #8df0ad; }
 #controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 13px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 13px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
 #controls #over-pad #over-new:not(#_) { background: #1fa64a; border-color: #8df0ad; color: #fff; }
 #controls #over-pad button:disabled:not(#_) { opacity: 0.45; cursor: default; }
-/* the scoring card's button: only once the card was put away (score.ts `body.score-closed`) */
-#controls #over-pad #over-score:not(#_) { display: none; background: rgba(22, 74, 40, 0.92); border-color: #3f8a58; }
-body.score-closed #controls #over-pad #over-score:not(#_) { display: inline-block; }
+/* the scoring card's button: once the run's card is ready (score.ts `body.score-closed`) */
+#controls #over-pad #over-score:not(#_) { visibility: hidden; height: 32px; margin-top: 4px; background: rgba(22, 74, 40, 0.92); border-color: #3f8a58; }
+body.score-closed #controls #over-pad #over-score:not(#_) { visibility: visible; }
 /* the grid's areas and its buttons come from the pad in use (src/ui/controls.ts, laid out by pad.ts) */
 #controls .pad { --pad-row: 35.2px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--pad-row); gap: 6px; align-items: center; justify-items: stretch; }
 #controls button { font: inherit; font-size: 12.1px; text-transform: lowercase; color: #cdd6df; background: #232b32; border: 1px solid #37424c; border-radius: 17.6px; padding: 4px 6px; height: 35.2px; white-space: nowrap; cursor: pointer; }
@@ -765,7 +771,7 @@ html.upright:not(#_) #reseed-btn .t, #reseed-btn .i, html:not(.upright) #cam-tog
 html.upright:not(#_) #reseed-btn .i { display: block; width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
 #cam-toggle[data-mode="top"] .i-orbit, #cam-toggle:not([data-mode="top"]) .i-top { display: none; }
 /* the scoring card: the command pad makes way for it, and it fills the pasture's box without scrolling (score.ts
-   `fit` draws it smaller when it is too tall). Dismissed, the scoring button in the foot bar brings it back. */
+   `fit` draws it smaller when it is too tall). It opens from the pad's `scoring detail` button. */
 html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
 /* a host without it (src/ui/host.ts `install`; Reddit: no home-screen install from inside Reddit's app) */
