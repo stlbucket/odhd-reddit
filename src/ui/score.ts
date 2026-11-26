@@ -666,8 +666,12 @@ export class ScoreUI {
     // the time this game has run, counting up beside the marks (owner 2026-11-25): mm:ss, the sim's own clock, so it stops with the run
     const secs = Math.max(0, Math.floor(sc.raw.t));
     const mmss = (n: number): string => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
-    // a recorded game: its own length after it, a darker yellow (owner 2026-11-26)
+    // a recorded game: its own length after it, blue whatever the game's own time is (owner 2026-11-26)
     const time = mmss(secs) + (this.recordedTicks === null ? '' : `<i> / ${mmss(Math.floor(this.recordedTicks / 60))}</i>`);
+    // against a recorded game's length the game's own time is green up to 80% of it, yellow up to all of it, red past it (owner 2026-11-26)
+    const of = this.recordedTicks === null ? 0 : sc.raw.t / (this.recordedTicks / 60);
+    const pace = this.recordedTicks === null ? '' : of <= 0.8 ? 'ahead' : of <= 1 ? 'near' : 'over';
+    if (e.timer.dataset.pace !== pace) e.timer.dataset.pace = pace;
     if (e.timer.dataset.sig !== time) {
       e.timer.dataset.sig = time;
       e.timer.innerHTML = time;

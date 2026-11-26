@@ -291,7 +291,9 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-hud .mid { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 #score-hud .strikes b { display: inline-block; width: 15px; height: 15px; margin-right: 4px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); color: transparent; font-size: 12px; line-height: 14px; text-align: center; font-weight: 800; }
 #score-hud .strikes b.on { background: #b3352b; border-color: #e0695d; color: #fff; }
-#score-hud .timer i { font-style: normal; color: #b39b00; }
+#score-hud .timer i { font-style: normal; color: #6fb2ff; }
+#score-hud .timer[data-pace='ahead'] { color: #5fe37f; }
+#score-hud .timer[data-pace='over'] { color: #ff5a4a; }
 #score-hud .timer { white-space: nowrap; color: #ffe600; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
 #score-hud .value { font-weight: 600; color: #fff; }
 #score-hud .value small { font-size: 11px; font-weight: 400; color: #fff; margin-right: 4px; }
