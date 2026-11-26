@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
 import { Preview } from './preview';
-import { arcade2Command, clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
+import { arcade2Command, arcade2Level, arcade2Press, clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
 import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
 import { FRIENDS } from '../game/sim/friends';
@@ -95,6 +95,48 @@ describe('format', () => {
     expect(litFor('arcade-2', { command: 'away', flankEasy: true })).toEqual(['away', 'easy']);
     expect(litFor('arcade-2', { command: 'lie_down', lieSide: -1 })).toEqual(['come_by', 'lie_down']);
     expect(litFor('arcade-2', { command: 'easy', steady: true })).toEqual(['easy']);
+  });
+
+  it('arcade-2: Easy goes on to steady and stay there, and back to easy on any other command', () => {
+    expect(arcade2Level({ command: 'walk_on' })).toBe(0);
+    expect(arcade2Level({ command: 'easy' })).toBe(0); // his own easing (a stall, the end of a flank) is not the button's
+    expect(arcade2Level({ command: 'come_by', pace: 1 })).toBe(1);
+    expect(arcade2Level({ command: 'easy', pace: 2 })).toBe(2);
+    expect(arcade2Level({ command: 'stay_there' })).toBe(3);
+    expect(arcade2Press('easy', { command: 'come_by' })).toEqual({ send: 'come_by_easy', pace: 1, say: 'EASY' });
+    expect(arcade2Press('easy', { command: 'come_by', pace: 1 })).toEqual({ send: 'come_by_easy', pace: 2, say: 'STEADY' });
+    expect(arcade2Press('easy', { command: 'come_by', pace: 2 })).toEqual({ send: 'stay_there' });
+    expect(arcade2Press('easy', { command: 'walk_on' })).toEqual({ send: 'easy', pace: 1, say: 'EASY' });
+    expect(arcade2Press('easy', { command: 'easy', pace: 1 })).toEqual({ send: 'easy', pace: 2, say: 'STEADY' });
+    expect(arcade2Press('easy', { command: 'lie_down', lieSide: 1 })).toEqual({ send: 'away_easy', pace: 1, say: 'EASY' });
+    expect(arcade2Press('lie_down', { command: 'away', pace: 2 })).toEqual({ send: 'lie_down_right', say: 'LIE DOWN' });
+    expect(arcade2Press('walk_on', { command: 'easy', pace: 2 })).toEqual({ send: 'walk_on' });
+    expect(litFor('arcade-2', { command: 'stay_there' })).toEqual(['easy']);
+    expect(PADS['arcade-2'].easyFaces?.length).toBe(4);
+    // through the sim: two thirds and one third of full pace, a stop, and any other command clears it
+    const s = new Session('pasture', 7);
+    const dog = s.sim.dog as { command: string; pace: number; flankEasy: boolean; vel: { x: number; y: number } };
+    const give = (cmd: string) => { const p = arcade2Press(cmd, dog); s.issue(p.send, undefined, p.pace); };
+    const top = (secs: number) => { let v = 0; for (let i = 0; i < secs * 60; i++) { s.step(1 / 60); v = Math.max(v, Math.hypot(dog.vel.x, dog.vel.y)); } return v; };
+    const vmax = (s.sim.p as { dogVMax: number }).dogVMax;
+    give('come_by');
+    expect(top(1)).toBeCloseTo(vmax, 3);
+    give('easy');
+    expect([dog.command, dog.flankEasy, dog.pace]).toEqual(['come_by', true, 1]);
+    top(0.2);
+    expect(top(0.5)).toBeCloseTo((vmax * 2) / 3, 3);
+    give('easy');
+    expect(dog.pace).toBe(2);
+    top(0.2);
+    expect(top(0.5)).toBeCloseTo(vmax / 3, 3);
+    give('easy');
+    expect([dog.command, dog.pace]).toEqual(['stay_there', 0]);
+    top(0.5);
+    expect(top(0.5)).toBeLessThan(1);
+    give('easy');
+    expect(dog.command).toBe('stay_there');
+    give('away');
+    expect([dog.command, dog.pace, arcade2Level(dog)]).toEqual(['away', 0, 0]);
   });
 
   it('maps keys to pad commands with their modifiers', () => {

@@ -11,7 +11,7 @@ import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
-import { arcade2Command, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
+import { arcade2Level, arcade2Press, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
 import { UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
@@ -590,9 +590,11 @@ export class App {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade-2 pad's; the arcade pad's are what they say
-    const sent = this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : this.pad.id === 'arcade-2' ? arcade2Command(cmd, this.s.sim.dog) : cmd;
-    this.sayAs = sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
-    const ok = this.s.issue(sent, flavor);
+    // …and the arcade-2 pad's Easy goes on to steady and stay there (format.ts arcade2Press)
+    const press = this.pad.id === 'arcade-2' ? arcade2Press(cmd, this.s.sim.dog) : null;
+    const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
+    this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    const ok = this.s.issue(sent, flavor, press?.pace);
     this.sayAs = null;
     if (!ok && REFUSED[cmd]) this.pad.flash(REFUSED[cmd]);
     if (cmd === 'battle_stations' && !ok) this.game.view.assault.flashNote('battle stations — no wolves in any gun’s sights');
@@ -923,6 +925,7 @@ export class App {
     const lit = litFor(this.pad.id, this.s.sim.dog, this.s.battle);
     for (const b of this.pad.buttons) b.classList.toggle('active', lit.includes(b.dataset.cmd!));
     this.pad.setPressure(pressureOf(this.s.sim.dog, this.s.battle));
+    this.pad.setEasyFace(this.s.battle ? 0 : arcade2Level(this.s.sim.dog));
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
@@ -973,7 +976,8 @@ export class App {
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
       ev.preventDefault();
-      this.issue(keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
+      // (the arcade-2 pad's ⇧↑ is its Easy button, which goes on to steady and stay there by itself)
+      this.issue(this.pad.id === 'arcade-2' ? hk[0] : keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
     }
   }
 
