@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-26: Take the dog is the bar's button only, and asks `Exit the …?`
+- Decision (Kevin): a tutorial's or a demo's popup has no `take the dog` button. The button on top always reads `take the dog`, in a replay, a demo and a tutorial, and always asks first: `Exit the tutorial?` (or demo, or replay).
+- Decision (Claude): the bar's `#replay-take` shows for as long as a recorded game plays, at a stop too (before: only between stops). The question is the one there was, headed `Exit the …?`; `keep watching` goes back and `take the dog` ends the recorded game with the dog the player's where he stands. Esc at a stop still asks it. This overrides the 2026-11-25 entry that put the button in the stop's popup.
+
 ## 2026-11-25: The landscape page has the upright page's buttons
 - Decision (Kevin): the same control set on the landscape page as on the upright page: the same buttons and wording; where it goes was left to Claude.
 - Decision (Claude): one row of icon buttons at the left of the pasture's top: home, the switch between the top and orbit cameras, pause, overlays, recorded games, sound, settings, new (`#cam-bar`, `src/ui/game.css` "ONE ROW OF ICON BUTTONS"; the same rules lay out the upright page's foot bar). In the landscape page's top view it is a column two buttons wide down the left edge, as before, so nothing lies over the field. The `orbit` / `top` pair, `demo`, `commands` and the pad's name are no longer shown on any page: the commands summary opens from the recorded games' popup, and the keys (1, 2, C, A) still work. The capture button sits at the end of the row (under the column in top view), and `exit demo` shows at the middle of the pasture's top.
