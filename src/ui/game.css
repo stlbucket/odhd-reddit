@@ -567,7 +567,9 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop td.none { color: #7b8894; text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #library-pop .btns { display: flex; justify-content: flex-end; }
-#library-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
+/* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
+#library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+#library-pop td.acts button + button { margin-left: 6px; }
 #library-pop button[data-play] { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 #cam-bar #trophy-btn svg { fill: currentColor; }
 /* a demo's or a tutorial's stop at a command (replay.ts `syncStop`): the popup over the foot of the pasture, clear of the pad and of the middle of the picture, and the button the tutorial waits for */

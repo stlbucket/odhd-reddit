@@ -7,8 +7,8 @@ import type { KV } from './records';
 
 /**
  * THE LIBRARY (owner 2026-11-26): the trophy button's popup, a table of every recorded game this page can play: its
- * name, its standard time (how long the recorded game took), the player's own best time on its course, and `play`,
- * which starts a game of the player's own there. The best times are kept in the browser's storage and nowhere else,
+ * name, its standard time (how long the recorded game took), the player's own best time on its course, `play`, which
+ * starts a game of the player's own there, and, once the player has won there, `watch`, which plays their best game again. The best times are kept in the browser's storage and nowhere else,
  * one per course: a game counts when it was won, by the player (not the demo handler), on settings nobody changed.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
@@ -18,26 +18,37 @@ type Course = Pick<RunLog, 'simVersion' | 'mode' | 'seed' | 'upright'>;
 /** One key per course as a run log names it. The sim's version is part of it: another version plays the course another way. */
 export const courseKey = (log: Course): string => `${log.simVersion}|${log.mode}|${log.seed}|${log.upright ? 'upright' : 'wide'}`;
 
+const isRun = (r: unknown): r is KeptRun => {
+  const o = r as KeptRun | null;
+  return !!o && typeof o === 'object' && typeof o.fingerprint === 'string' && !!o.log && typeof o.log === 'object' && typeof o.log.ticks === 'number' && o.log.ticks > 0 && Array.isArray(o.log.inputs);
+};
+
 export class CourseBests {
-  private bests: Record<string, number> | null = null;
+  /** Each best game whole (its run log and the fingerprint of where it ended), so it can be watched again. */
+  private bests: Record<string, KeptRun> | null = null;
 
   constructor(private readonly kv: KV | null) {}
 
-  private read(): Record<string, number> {
+  private read(): Record<string, KeptRun> {
     if (this.bests) return this.bests;
-    const out: Record<string, number> = {};
+    const out: Record<string, KeptRun> = {};
     try {
-      const o = JSON.parse(this.kv?.getItem(BESTS_KEY) ?? 'null') as { v?: unknown; ticks?: unknown } | null;
-      if (o && o.v === 1 && o.ticks && typeof o.ticks === 'object') for (const [k, t] of Object.entries(o.ticks)) if (typeof t === 'number' && t > 0) out[k] = t;
+      const o = JSON.parse(this.kv?.getItem(BESTS_KEY) ?? 'null') as { v?: unknown; runs?: unknown } | null;
+      if (o && o.v === 1 && o.runs && typeof o.runs === 'object') for (const [k, r] of Object.entries(o.runs)) if (isRun(r) && courseKey(r.log) === k) out[k] = r;
     } catch {
       /* unreadable: nothing saved */
     }
     return (this.bests = out);
   }
 
-  /** The player's best time on a course, in ticks, or null: never won there. */
-  best(log: Course): number | null {
+  /** The player's fastest won game on a course, or null: never won there. */
+  bestRun(log: Course): KeptRun | null {
     return this.read()[courseKey(log)] ?? null;
+  }
+
+  /** Its time, in ticks. */
+  best(log: Course): number | null {
+    return this.bestRun(log)?.log.ticks ?? null;
   }
 
   /** A game finished. True: it was won and is the player's best time on its course. */
@@ -47,10 +58,10 @@ export class CourseBests {
     const bests = this.read();
     const key = courseKey(log);
     const was = bests[key];
-    if (was !== undefined && was <= log.ticks) return false;
-    bests[key] = log.ticks;
+    if (was && was.log.ticks <= log.ticks) return false;
+    bests[key] = { log, fingerprint: run.fingerprint };
     try {
-      this.kv?.setItem(BESTS_KEY, JSON.stringify({ v: 1, ticks: bests }));
+      this.kv?.setItem(BESTS_KEY, JSON.stringify({ v: 1, runs: bests }));
     } catch {
       /* full or refused: the best lives as long as the page does */
     }
@@ -81,6 +92,8 @@ export interface LibraryHost {
   togglePause(): void;
   /** Start a game of the player's own on this recorded game's course. */
   play(game: ListedRecording): void;
+  /** Watch the player's best game on a recorded game's course again, as it went. */
+  watch(run: KeptRun, title: string): void;
 }
 
 export class LibraryUI {
@@ -101,11 +114,13 @@ export class LibraryUI {
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'library-close') return this.close();
-      const id = el.closest<HTMLElement>('button[data-play]')?.dataset.play;
-      const game = id === undefined ? undefined : this.games.find((g) => g.id === id);
-      if (!game) return;
+      const btn = el.closest<HTMLElement>('button[data-play], button[data-watch]');
+      const game = btn && this.games.find((g) => g.id === (btn.dataset.play ?? btn.dataset.watch));
+      if (!btn || !game) return;
+      const run = btn.dataset.watch === undefined ? null : this.bests.bestRun(game.log);
       this.close(true);
-      this.host.play(game);
+      if (run) this.host.watch(run, `your best on ${game.title}`);
+      else this.host.play(game);
     });
   }
 
@@ -122,11 +137,11 @@ export class LibraryUI {
     this.games = games;
     const rows = libraryRows(games, this.bests);
     const body = rows.length
-      ? rows.map((r) => `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td>${r.standard}</td><td class="${r.beaten ? 'beaten' : ''}">${r.best || '—'}</td><td><button type="button" data-play="${esc(r.id)}" title="play this course yourself">play</button></td></tr>`).join('')
+      ? rows.map((r) => `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td>${r.standard}</td><td class="${r.beaten ? 'beaten' : ''}">${r.best || '—'}</td><td class="acts">${r.best ? `<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : ''}<button type="button" data-play="${esc(r.id)}" title="play this course yourself">play</button></td></tr>`).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="library"><h2>library</h2>' +
-      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">standard</th><th scope="col">your best</th><th scope="col"><span class="sr">play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
+      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">standard</th><th scope="col">your best</th><th scope="col"><span class="sr">watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
       '<div class="btns"><button type="button" id="library-close">close</button></div></div>';
     if (this.isOpen) return;
     this.held = !this.host.isPaused();

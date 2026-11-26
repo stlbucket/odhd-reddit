@@ -126,7 +126,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game) });
+    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {

@@ -36,6 +36,9 @@ describe("the library's best times", () => {
     expect(b.add(won(2, 9000))).toBe(true); // another course
     expect(new CourseBests(kv).best(won(1, 1).log)).toBe(5400);
     expect(new CourseBests(kv).best(won(2, 1).log)).toBe(9000);
+    const kept = new CourseBests(kv).bestRun(won(1, 1).log)!; // whole, to be watched again
+    expect(kept.fingerprint).toBe(won(1, 1).fingerprint);
+    expect(kept.log.inputs).toEqual(won(1, 5400).log.inputs);
     expect(kv.getItem(BESTS_KEY)).toContain(courseKey(won(1, 1).log));
   });
 

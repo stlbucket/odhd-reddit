@@ -4,7 +4,7 @@ import { type Moments, Playback } from '../game/playback';
 import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import type { RunInput } from '../game/runlog';
-import type { Session } from '../game/session';
+import type { KeptRun, Session } from '../game/session';
 import { copyBox } from './diag';
 import { esc } from './format';
 import { listedRuns, type PlayedRun } from './run-history';
@@ -433,6 +433,11 @@ export class ReplayUI {
     const why = this.lastWhy();
     if (!run || why) return why;
     return this.begin({ ...recordingOf(run), id: 'last-run', title: 'your last run' }, 'replay');
+  }
+
+  /** Watch a kept game of the player's again, as it went (the library's `watch`: their best on a course). Why not, or null. */
+  watchRun(run: KeptRun, title: string): string | null {
+    return this.begin({ ...recordingOf(run), id: 'best-run', title }, 'replay');
   }
 
   /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
