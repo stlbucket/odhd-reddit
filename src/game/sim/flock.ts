@@ -69,6 +69,7 @@ export class FlockSim {
     this.trotTurnT = 0    // T5 (POC-v13): seconds left of the turn window after the dog ends / reverses a sweep
     this.trotDogSweep = 0 //   sign of the dog's live flank sweep last tick (0 = not sweeping)
     this.gateCone = { len: 0, ang: 0 } // G5 (POC-v13): extra reach of the gate's draw along `ang` (from the mouth toward the trot leaders)
+    this.crossT = 0       // G6: seconds left in which the gate draws nobody, after the dog crossed the stream (updateCross)
     this.crushTime = 0    // seconds sustained over threshold
     this.injuries = 0     // down-sheep count (welfare hit; scoring uses it in P6)
   }
@@ -80,7 +81,7 @@ export class FlockSim {
   // condition statistics, jackpots, end multipliers and the side objectives.
   resetRun() {
     this.run = { t: 0, lineDev: 0, onLine: 0, strag: 0, split: 0, stress: 0, won: false, finished: false, bust: false,
-      combo: 1, comboT: 0, comboLive: false, comboBest: 1, breaks: 0, crossings: 0, calmPenned: 0, commands: 0,
+      combo: 1, comboT: 0, comboLive: false, comboBest: 1, breaks: 0, crossings: 0, crossed: 0, calmPenned: 0, commands: 0,
       chain: { n: 0, rushed: 0, points: 0 }, chains: 0, longest: 0, frenzyT: 0, frenzyStep: 0, gateMult: 0,
       tiers: { rushed: 0, calm: 0, perfect: 0 },
       strikes: 0, panics: 0, slams: 0, lastStrikeT: -1e9, lieDowns: 0, fullFlanks: 0, trotEver: false,
@@ -2313,7 +2314,7 @@ export class FlockSim {
     this.nextGroup = sizes.length // fresh ids for groups re-derived after pressure (B2)
     this.groupCap = {} // per-group target size for re-derived groups (spawn groups default to clusterSizeMax)
     this.crush = 0; this.crushTime = 0
-    this.trotTurnT = 0; this.trotDogSweep = 0; this.gateCone = { len: 0, ang: 0 }
+    this.trotTurnT = 0; this.trotDogSweep = 0; this.gateCone = { len: 0, ang: 0 }; this.crossT = 0
     if (!keepRun) { this.injuries = 0; this.resetRun() } // a new wave (RM5) keeps the run and its score
   }
 
@@ -3252,7 +3253,7 @@ export class FlockSim {
         const cosT = ((s.pos.x - gt.x) * DMath.cos(cone.ang) + (s.pos.y - gt.y) * DMath.sin(cone.ang)) / gdist
         reach += cone.len * smoothstep(DMath.cos(half), DMath.cos(half * 0.5), cosT)
       }
-      let pull = p.gateAttractR > 0 && this.penOpen() ? smoothstep(reach, p.gateAttractR * 0.5, gdist) : 0 // CC4: a shut pen draws nobody
+      let pull = p.gateAttractR > 0 && this.penOpen() && !(this.crossT > 0) ? smoothstep(reach, p.gateAttractR * 0.5, gdist) : 0 // CC4: a shut pen draws nobody
       let lead = -1
       if (pull < 1 && p.gateFollowR > 0 && p.gateFollowDecay > 0) {
         for (const n of nbrs) {
@@ -3275,7 +3276,7 @@ export class FlockSim {
     {
       const gt = this.gate
       const gdist = vec2.dist(s.pos, gt)
-      if (!this.penOpen()) s.committed = false
+      if (!this.penOpen() || this.crossT > 0) s.committed = false // (G6: nor while a crossed stream is scattered)
       else if (!s.committed && !s.idle && gdist < p.gateApproachR) {
         const outSpeed = s.vel.x * gt.nx + s.vel.y * gt.ny
         if (outSpeed > p.stallSpeed) s.committed = true
@@ -3643,6 +3644,49 @@ export class FlockSim {
     }
   }
 
+  // G6 (owner 2026-11-26): the dog CROSSES THE STREAM. Sheep the gate is drawing (G1 committed, G2 / G3 pulled) are
+  // on their way out; a dog who gets between them and the mouth, on their line, is in the one place a dog must never
+  // be. When he is across the way of crossMin of them or more, the rush busts up: every drawn sheep bolts off him on a
+  // line thrown crossScatterDeg either side of straight away (the chaos), for crossBolt seconds dying away, which is
+  // back up the field for those he has cut off and on out for the few already past him; every trot towards the gate ends; and for crossShy seconds the gate draws nobody, so they have to be
+  // gathered and brought again. "Across her way": he is nearer the mouth than she is, and within crossWidth of the
+  // line from her to it. A dog coming to heel on that'll do presses nobody and busts nothing. The draws are on the
+  // seeded stream and are made only when it happens, so a run in which he never crosses plays as it did.
+  updateCross(dt: any) {
+    const p = this.p, d = this.dog, gt = this.gate
+    if (this.crossT > 0) { this.crossT = Math.max(0, this.crossT - dt); return }
+    if (!(p.crossMin > 0) || !this.penOpen() || this.run.finished || d.command === 'that_ll_do' || d.getIn) return
+    const mx = gt.x + gt.nx * 8, my = gt.y + gt.ny * 8 // where the drawn sheep are heading (integrate)
+    const dgate = DMath.hypot(d.pos.x - mx, d.pos.y - my)
+    const hit = []
+    for (const s of this.sheep) {
+      if (s.down || s.through || !(s.committed || s.gatePull > 0)) continue
+      const wx = mx - s.pos.x, wy = my - s.pos.y, wl = DMath.hypot(wx, wy)
+      if (wl < 1e-6 || dgate >= wl) continue             // he is not between her and the mouth
+      const along = ((d.pos.x - s.pos.x) * wx + (d.pos.y - s.pos.y) * wy) / wl
+      if (along <= 0) continue                           // behind her
+      const off = Math.abs((d.pos.x - s.pos.x) * wy - (d.pos.y - s.pos.y) * wx) / wl
+      if (off < p.crossWidth) hit.push(s)
+    }
+    if (hit.length < p.crossMin) return
+    this.crossT = p.crossShy
+    this.gateCone.len = 0
+    const spread = p.crossScatterDeg * Math.PI / 180
+    for (const s of this.sheep) {
+      if (s.down || s.through) continue
+      const drawn = s.committed || s.gatePull > 0
+      const gateward = s.vel.x * (gt.x - s.pos.x) + s.vel.y * (gt.y - s.pos.y) > 0
+      if (s.trot && (drawn || gateward)) { s.trot = false; s.trotLead = -1; s.trotFreeT = 0; s.trotT = 0; s.trotEase = 0; s.trotRest = p.trotRest }
+      if (!drawn) continue
+      s.committed = false; s.gatePull = 0; s.gateLead = -1
+      const a = DMath.atan2(s.pos.y - d.pos.y, s.pos.x - d.pos.x) + (this.rng() - 0.5) * 2 * spread
+      s.turnDir = { x: DMath.cos(a), y: DMath.sin(a) }
+      s.boltT = p.crossBolt; s.boltDur = p.crossBolt
+    }
+    this.run.crossed++
+    this.note('cross', 'CROSSED THE FLOCK', d.pos.x, d.pos.y, { n: hit.length })
+  }
+
   // G5 (POC-v13, owner 2026-11-16): while a trotting line's LEADERS are
   // heading gate-ward, the gate's draw area grows a cone along the axis from
   // the mouth toward them (gateConeGrow px/s, up to gateConeMax, never past
@@ -3657,7 +3701,8 @@ export class FlockSim {
       cx += s.pos.x; cy += s.pos.y; n++
     }
     const step = p.gateConeGrow * dt
-    if (n > 0 && step > 0 && p.gateConeMax > 0 && p.gateAttractR > 0) {
+    if (this.crossT > 0) c.len = 0 // G6: the dog crossed the stream, the draw is gone
+    else if (n > 0 && step > 0 && p.gateConeMax > 0 && p.gateAttractR > 0) {
       const ax = cx / n - gt.x, ay = cy / n - gt.y
       c.ang = DMath.atan2(ay, ax)
       c.len = Math.min(c.len + step, p.gateConeMax, Math.max(0, DMath.hypot(ax, ay) - p.gateAttractR * 0.5))
@@ -4069,6 +4114,7 @@ export class FlockSim {
     this.updateGetIn(dt)               // get in: his run across the wall, and how long the split it made stays on offer
     this.updateStandoff(dt)            // the dog's interaction radius: a special sheep inside it, the stand-off game (a ram standing him off) → stepDog holds him, flee keeps the ram rooted
     this.stepDog(dt)                   // dog moves first → sheep react to it
+    this.updateCross(dt)               // G6: the dog across the stream at the gate busts it up → updateTrot, updateGateCone and integrate read it
     this.updateTrot(dt)                // T1–T7 trot state (POC-v9, v13) → integrate reads it
     this.updateGateCone(dt)            // G5 gate cone (POC-v13) → integrate + overlays read it
     for (let i = 0; i < this.sheep.length; i++) this.integrate(i, dt)

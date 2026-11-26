@@ -64,7 +64,7 @@ describe("Reddit's spikeRunEnded", () => {
     expect(text).toContain(`competition seed 7 · 8 sheep · 200 ticks · 2 inputs`);
     expect(text).toContain(`score: phone ${run.log.claimed.score}, server ${run.log.claimed.score}: same`);
     expect(text).toContain(`fingerprint: phone ${run.fingerprint}, server ${run.fingerprint}: same`);
-    expect(text).toMatch(/server replay: 12 ms, 0\.060 ms a tick, 8 sheep · waited \d+\.\d s · sim version 4/);
+    expect(text).toMatch(/server replay: 12 ms, 0\.060 ms a tick, 8 sheep · waited \d+\.\d s · sim version 5/);
     expect(text).toContain('sim maths (stdlib): phone and server alike');
     expect(text).toContain('engine maths (not used by the sim): phone and server alike');
   });
