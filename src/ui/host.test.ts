@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MODES } from '../game/modes';
 import { Session } from '../game/session';
-import { DEFAULT_HOST, hostMode, isUpright, layer, resolveHost, UPRIGHT_QUERY } from './host';
+import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, resolveHost, UPRIGHT_QUERY } from './host';
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: DEFAULT_HOST.mayDiagnose, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
+    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: DEFAULT_HOST.mayDiagnose, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
+    expect(resolveHost(DEV_HOST).modes).toEqual(MODES); // ?dev-mode=1 on a page with no config: every game
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
     expect(resolveHost({})).toEqual(DEFAULT_HOST);
@@ -91,7 +92,9 @@ describe('isUpright', () => {
 
 describe('hostMode', () => {
   it('opens the game ?mode= asks for when the host offers it, and the menu over the pasture when not', () => {
-    expect(hostMode(DEFAULT_HOST, 'jerky')).toEqual({ urlMode: 'jerky', mode: 'jerky' });
+    expect(hostMode(resolveHost(DEV_HOST), 'jerky')).toEqual({ urlMode: 'jerky', mode: 'jerky' });
+    expect(hostMode(DEFAULT_HOST, 'jerky')).toEqual({ urlMode: null, mode: 'pasture' }); // the website offers the two main games
+    expect(hostMode(DEFAULT_HOST, 'competition')).toEqual({ urlMode: 'competition', mode: 'competition' });
     expect(hostMode(DEFAULT_HOST, null)).toEqual({ urlMode: null, mode: 'pasture' });
     expect(hostMode({ modes: ['pasture', 'competition'] }, 'jerky')).toEqual({ urlMode: null, mode: 'pasture' });
     expect(hostMode({ modes: ['competition'] }, null)).toEqual({ urlMode: null, mode: 'competition' });
