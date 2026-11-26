@@ -232,7 +232,7 @@ describe('the stand-off game', () => {
     expect(bolt.sim.interaction).toBeNull();
     expect(bolt.ram.pos.x - 600).toBeGreaterThan(40); // flat out away from the dog
     expect(bolt.sim.points).toBe(pts); // un-nipped: no points either way
-    expect(bolt.sim.dog.command).toBe('walk_on');
+    expect(bolt.sim.dog.command).toBe('stay_there'); // after a stand-off he stays there (owner 2026-11-25), and it is not counted as a command
   });
 
   it('the stomp: the ram rears up, jumps 10 px at the dog and lands on all four while the dog gets off him', () => {
