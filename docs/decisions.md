@@ -3,6 +3,14 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-26: The dog across the stream at the gate busts the rush up; sim version 5
+- Context: Kevin's recorded game `bad-cross-0:25` (Pasture, seed 409363, upright, 80 sheep): a come by takes the dog between the trotting flock and the gate, and all 80 went out past him in 25 seconds.
+- Decision (Kevin): the dog crossing the sheep stream is bad. The rush should bust up, with a little chaos.
+- Decision (Claude): the rule is `updateCross` in the sim (`flock.ts`, G6). The stream is the sheep the gate is drawing (committed, or pulled by the gate or by the one ahead). The dog is across a sheep's way when he is nearer the mouth than she is and within `crossWidth` (24 px) of the line from her to it. Across the way of `crossMin` (3) or more, the rush busts up: every drawn sheep bolts off him for `crossBolt` (1.2 s, dying away) on a line up to `crossScatterDeg` (70°) either side of straight away, every trot towards the gate ends, and the gate draws nobody for `crossShy` (3 s). The few already past him run on out. A dog coming to heel on that'll do busts nothing, nor does his run on a get in. The five values are in the settings drawer under Gate + Crush; `crossMin` 0 turns the rule off.
+- Decision (Claude): it is not a strike. The page says `CROSSED THE FLOCK` as it says a strike, and the cost is the time to gather them again (and whatever panic his being that close gives, which was a strike in this run already). The sim counts it (`run.crossed`).
+- On Kevin's run: the stream stops at the cross with 11 out; the flock goes back up the field; 31 are out at the 25 seconds the old run ended on. `src/game/sim/cross.test.ts` plays it.
+- Decision (Claude), to be confirmed by Kevin: `SIM_VERSION` goes from 4 to 5, since that run now plays out differently. The three recorded games and the two fixture runs replay to the same scores and fingerprints on the new sim (no dog crosses in them), so they are kept and re-stamped as version 5, as on 2026-11-25 and for version 4. The rule in `AGENTS.md` says a bump deletes them; say so and they go.
+
 ## 2026-11-26: A bust scores 0; sim version 4
 - Decision (Kevin): if there is a bust, the score is 0.
 - Decision (Kevin): it is done in the sim, not only on screen, so the score Reddit's server replays to is the score the player sees.

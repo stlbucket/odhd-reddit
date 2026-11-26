@@ -80,7 +80,7 @@ interface CardAnim {
 const FEED_ROWS = 8;
 const FLASH_SECS = 0.9;
 const FLASH_RGB: Record<string, [number, number, number]> = { rushed: [150, 160, 170], calm: [70, 220, 120], perfect: [255, 200, 40], gate: [90, 170, 255] }; // a shade stronger than the text colours: they have to show on white wool
-const BANNER_KINDS = new Set(['strike', 'file', 'finisher', 'onego', 'objective']); // no centre banner for a frenzy (owner 2026-11-18)
+const BANNER_KINDS = new Set(['strike', 'cross', 'file', 'finisher', 'onego', 'objective']); // no centre banner for a frenzy (owner 2026-11-18)
 const DAILY_KEYS = ['sheepCount', 'obstacleRandom', 'obstacleFreq', 'spawnLayout'];
 const now = () => performance.now() / 1000;
 /** Seconds between the run ending (the last sheep in) and the end card, so the player sees it happen. */
@@ -359,6 +359,10 @@ export class ScoreUI {
     if (ev.kind === 'strike') {
       const why = ({ panic: 'the flock is panicking', slam: 'a sheep hit the fence', injury: 'a sheep is down', mortar: 'a sheep lost to a shell' } as Record<string, string>)[ev.reason ?? ''] ?? '';
       this.queueBanner(ev.bust ? 'strike bust' : 'strike', (ev.bust ? 'BUST' : esc(ev.label)) + (why ? `<small>${ev.bust ? 'third strike — ' : ''}${why}</small>` : ''), ev.bust ? 2.6 : 1.7, true);
+      return;
+    }
+    if (ev.kind === 'cross') { // the dog crossed the stream at the gate (sim `updateCross`): said as a strike is, though it is not one
+      this.queueBanner('strike', `${esc(ev.label)}<small>the dog cut between the sheep and the gate</small>`, 1.7, true);
       return;
     }
     this.queueBanner('jackpot', esc(ev.label), sim.run.finished ? 1.1 : 1.7, true);
