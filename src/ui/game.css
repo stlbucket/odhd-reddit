@@ -124,6 +124,8 @@ body.score-closed #controls #over-pad #over-score:not(#_) { visibility: visible;
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #controls button kbd { opacity: 0.55; font-size: 9.9px; margin-left: 3px; text-transform: none; }
+/* the arcade-2 pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
+#controls .pad button[data-cmd="easy"][data-level="2"].active, body.drawer-closed #controls .pad button[data-cmd="easy"][data-level="2"].active { background: #173a22; border-color: #2f6b42; color: #cfeeda; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
 #controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
 #controls .pressure { align-self: stretch; container-type: size; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; }

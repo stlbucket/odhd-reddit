@@ -490,6 +490,33 @@ export class SoundBackend {
   }
 
   /**
+   * A chime in place of a line that has not been recorded (owner 2026-11-25: steady and stay there, for now): sine
+   * notes made here, no file, out through the shepherd's voice bus so his volume and mute hold. `notes` are Hz, one
+   * after the other.
+   */
+  chime(name: string, notes: number[]): void {
+    const waking = !!this.ctx && this.waking === this.ctx && !this.held && !!this.verb;
+    const ctx = this.ctx;
+    if (!ctx || (!this.running && !waking) || !this.voiceBus || typeof ctx.createOscillator !== 'function') return;
+    this.note(`Chime.${name}`, '(made in the page)');
+    const step = 0.13, ring = 0.45;
+    notes.forEach((hz, i) => {
+      const t = ctx.currentTime + 0.01 + i * step;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+      osc.connect(g);
+      g.connect(this.voiceBus!);
+      osc.start(t);
+      osc.stop(t + ring + 0.05);
+    });
+  }
+
+  /**
    * The shepherd's lines: mono, panned to his screen side only (no distance treatment; the
    * prototype's `play`). Returns the voice so a newer line can cut it off.
    */

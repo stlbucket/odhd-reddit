@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Steady and stay there chime; the steady button goes darker once pressed
+- Decision (Kevin): on Arcade Too the steady button turns a darker green once pressed. For now steady plays a chime, and stay there a different one.
+- Decision (Claude): the chimes are sine notes made in the page (`SoundBackend.chime`), no files: steady is two notes going down (660 Hz, 523 Hz), stay there one low note twice (392 Hz). They go through the shepherd's voice bus, so the voice volume and mute apply, and they play wherever STEADY or STAY THERE is given, on any pad, until a line is recorded for them (`COMMAND_LINES`). The darker green is the easy button at level 2 (`data-level`, game.css).
+
 ## 2026-11-25: Arcade Too: a Stay There button, no That'll Do, Easy stops at steady
 - Decision (Kevin): easy and lie down are two thirds wide on the left; stay there is its own button in the right-hand third, two rows high; that'll do is hidden on this pad; the top row stays two rows high. The easy button reads easy, then steady, and stays on steady: stopping is the stay there button's job.
 - Decision (Claude): this replaces the two entries below where they differ (that'll do in the grid; easy going on to stay there). `Pad.tall` stretches the buttons over their areas and `Pad.noRecall` hides that'll do, on the page and in the controls popup; the ⏎ key still recalls him. After stay there the easy button reads `easy` again and gets him going at two thirds pace. Stay there has no key.

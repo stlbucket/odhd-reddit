@@ -315,7 +315,10 @@ export class PadUI {
     this.easyFace = level;
     const btn = this.padEl.querySelector<HTMLElement>('button[data-cmd="easy"]');
     const kbd = btn?.querySelector('kbd')?.outerHTML ?? '';
-    if (btn) btn.innerHTML = `${faces[level] ?? faces[0]} ${kbd}`;
+    if (btn) {
+      btn.innerHTML = `${faces[level] ?? faces[0]} ${kbd}`;
+      btn.dataset.level = String(level); // (game.css: on steady, level 2, its green is darker)
+    }
   }
 
   /** The pressure row's level (controls.ts `pressureOf`); the CSS swaps easy, steady and the circles on it. */
