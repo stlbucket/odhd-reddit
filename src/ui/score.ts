@@ -131,7 +131,7 @@ export class ScoreUI {
   private readonly popLayer: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly panelEl: HTMLElement;
-  /** A recorded game is being watched: its length in ticks, shown after the timer (`00:12 / 00:33`); else null (app.ts). */
+  /** A recorded game is being watched, or its course played (the popup's `play`): its length in ticks, shown after the timer (`00:12 / 00:33`); else null (app.ts). */
   recordedTicks: number | null = null;
   private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'timer' | 'value' | 'sub' | 'objs', HTMLElement>;
 
