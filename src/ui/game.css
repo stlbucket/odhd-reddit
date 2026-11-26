@@ -463,7 +463,8 @@ html.upright #demo-exit.on { display: block; }
 #install-pop button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #install-pop #install-yes { border-color: #7fd79a; color: #7fd79a; }
 /* in the menu's top left corner, never under its foot: on a phone held upright the cards fill the view and it was a scroll away (owner 2026-11-25) */
-#diag-btn { position: absolute; top: 3px; left: max(16px, var(--il)); padding: 0 6px; border: 1px solid #3a4650; border-radius: 4px; background: none; color: #7b8894; font: inherit; font-size: 11px; cursor: pointer; }
+/* the first thing in the menu, in the middle and big enough for a thumb (owner 2026-11-25: it was a small one in the top left corner) */
+#diag-btn { order: -1; align-self: center; min-height: 40px; margin: 0 0 18px; padding: 8px 20px; border: 1px solid #3a4650; border-radius: 8px; background: none; color: #9fb0c0; font: inherit; font-size: 13px; cursor: pointer; }
 #diag-btn[hidden] { display: none; }
 #diag-pop[hidden] { display: none; }
 :is(#diag-pop, #replay-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }

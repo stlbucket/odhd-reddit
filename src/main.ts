@@ -9,7 +9,7 @@ import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
 import { gateDiag, installDiag } from './ui/diag';
-import { hostMode, isUpright, resolveHost } from './ui/host';
+import { DEV_HOST, hostMode, isUpright, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
 import { QUALITY, type Quality } from './ui/settings';
@@ -36,7 +36,8 @@ async function start(): Promise<void> {
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
   // What the surroundings decide (src/ui/host.ts): the website's values, unless the page was given a config (Reddit's is)
   const hosted = window.__sheepHost !== undefined;
-  const host = resolveHost(window.__sheepHost);
+  // the website offers the two main games; with ?dev-mode=1 and no config, every game (host.ts `DEV_HOST`)
+  const host = resolveHost(window.__sheepHost ?? (params.get('dev-mode') === '1' ? DEV_HOST : undefined));
   // a host may hold the page upright, and so may a phone: the upright layout and field (game.css `html.upright`)
   const upright = isUpright(host, (q) => matchMedia(q).matches);
   const { urlMode, mode } = hostMode(host, parseMode(params.get('mode'))); // a game this host does not offer is not opened

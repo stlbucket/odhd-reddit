@@ -16,8 +16,8 @@ This file is the agent guide for every harness (Claude Code, Codex CLI, Grok Bui
 - `scripts/`: `gen-manifest.mjs`, `gltf-check.mjs` (validate + stats of a .glb).
 
 ## URL knobs
-- `?mode=pasture|competition|assault|jerky|standoff|golden|lamb|black|bell|yearling` skips the start menu, `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
-- `?dev-mode=1` shows the settings and capture buttons and lets D open the settings drawer. Players don't see them without it.
+- `?mode=pasture|competition|assault|jerky|standoff|golden|lamb|black|bell|yearling` skips the start menu (on the website only `pasture` and `competition`, the two games it offers; the rest need `?dev-mode=1` too), `?seed=N` pins the course, `?cam=orbit|top|handler|dog` picks the starting camera.
+- `?dev-mode=1` shows the settings and capture buttons, lets D open the settings drawer, and on the website offers every game, not only the two main ones. Players don't see them without it.
 - Capturing a game has no knob: it is the `allow capture` switch in the start menu's diagnostics popup (once called replay mode), on unless switched off and kept on the device, for players who may see diagnostics. `pnpm recording:add [file] --title "…"` files a block copied by its capture button (or pasted on standard input); `pnpm recording:demo` makes one from the demo handler; `pnpm recording:list` lists them.
 - There is no knob for Reddit. `pnpm reddit:preview` builds the game, copies it into the Devvit app with Reddit's host config and serves that copy (`pnpm reddit:preview --port 5181`): the upright page, always, with only Pasture and Competition in the start menu and by `?mode=`. On the website a phone held upright gets the upright page too. The preview answers Reddit's allow-list question itself: diagnostics are shown, or hidden with `ODHD_DIAGNOSTICS=no pnpm reddit:preview`.
 
