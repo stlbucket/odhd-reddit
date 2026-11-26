@@ -252,13 +252,14 @@ export class ReplayUI {
       this.capture();
     });
     this.captureBtn.textContent = CAPTURE_LABEL;
-    // a replay has no stops, so no popup to carry `take the dog`: it is a button of the bar while one plays (owner 2026-11-25)
+    // a replay has no stops, so no popup to carry `take the dog`: it is a button of the bar while one plays, and
+    // between the stops of a demo or a tutorial (owner 2026-11-25)
     this.takeBtn = doc.createElement('button');
     this.takeBtn.id = 'replay-take';
     this.takeBtn.type = 'button';
     this.takeBtn.hidden = true;
     this.takeBtn.textContent = 'take the dog';
-    this.takeBtn.title = 'stop the replay here and work the dog yourself';
+    this.takeBtn.title = 'stop the recorded game here and work the dog yourself';
     this.takeBtn.addEventListener('click', () => {
       this.takeBtn.blur();
       this.askTake();
@@ -596,14 +597,23 @@ export class ReplayUI {
   }
 
   /**
-   * A press of a pad button, a special button or a command's key while a recorded game is stopped at a command
-   * (app.ts `stopped`). True: the popup took it, whether or not it was the press the tutorial waits for, and the page
-   * does nothing more with it. False: no popup is up, and the press is the player taking the dog.
+   * A press of a pad button, a special button or a command's key (app.ts `stopped`). True: a recorded game is playing,
+   * so the press goes no further: at a stop the popup took it, whether or not it was the press the tutorial waits for,
+   * and between stops, or in a replay, it does nothing (the dog is taken with `take the dog`, not by a press: owner
+   * 2026-11-25). False: no recorded game is playing, and the press is the player's.
    */
   press(name: string): boolean {
     const p = this.playback;
     if (this.asking) return true; // the question is up: only its own buttons answer it
-    if (!this.stopAt || !p || (!p.opening && !p.pending && !p.moment)) return false;
+    if (!p || p.state !== 'playing') return false;
+    if (!this.stopAt || (!p.opening && !p.pending && !p.moment)) {
+      // a recorded game is playing and nothing asks for a press: the pad is not the player's until they take the dog
+      // (owner 2026-11-25). The `take the dog` button shakes, to say where that is done.
+      this.takeBtn.classList.remove('nudge');
+      void this.takeBtn.offsetWidth; // (restart the animation)
+      this.takeBtn.classList.add('nudge');
+      return true;
+    }
     if (p.pending && this.want && (name === this.want || name === pressesFor(p.pending, this.host.session.sim.dog as { command: string; lieSide?: number })[0])) this.carryOn();
     else {
       // not the one: the popup shakes its last line (the button to press stays lit)
@@ -692,7 +702,7 @@ export class ReplayUI {
     const p = this.playback;
     if (p && p.state !== 'playing' && s.playbackRun !== s.sim.run) this.playback = null; // a new run began: the verdict was the last one's
     this.syncStop();
-    const loose = !!this.playback && this.playback.state === 'playing' && !(this.playback.stops && stopsAs(this.host.watch())); // a replay: nothing stops it
+    const loose = !!this.playback && this.playback.state === 'playing' && !this.stopAt; // a replay, or a demo or a tutorial between its stops: no popup to carry the button
     if (this.takeBtn.hidden === loose) this.takeBtn.hidden = !loose;
     let html = '';
     if (this.note && performance.now() < this.noteUntil) html = esc(this.note);

@@ -579,8 +579,8 @@ export class App {
   }
 
   /**
-   * A recorded game is stopped at a command (replay.ts, a demo or a tutorial): the press answers the popup, or is not
-   * the one it asked for, and either way it goes no further. False: nothing is stopped, the press is the player's.
+   * A recorded game is playing (replay.ts: a replay, a demo or a tutorial): the press answers a stop's popup, or is not
+   * the one it asked for, or comes when nothing is asked, and either way it goes no further. False: none is playing, the press is the player's.
    */
   private stopped(press: string): boolean {
     return this.replay?.press(press) ?? false;
