@@ -25,51 +25,65 @@ function won(seed: number, ticks: number, over: Partial<KeptRun['log']> = {}): K
 
 const listed = (run: KeptRun, id: string): ListedRecording => ({ kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note: '', id, title: id });
 
-describe("the library's best times", () => {
-  it('keeps the fastest win on each course, across a reload', () => {
+/** A finished run said to have scored `score` in `ticks`. */
+const scored = (seed: number, score: number, ticks: number, over: Partial<KeptRun['log']> = {}): KeptRun => {
+  const run = won(seed, ticks, over);
+  return { ...run, log: { ...run.log, claimed: { ...run.log.claimed, score, ...over.claimed } } };
+};
+
+describe("the library's best games", () => {
+  it('keeps the game with the most points on each course, the faster of two the same, across a reload', () => {
     const kv = new MemKV();
     const b = new CourseBests(kv);
-    expect(b.best(won(1, 1).log)).toBeNull();
-    expect(b.add(won(1, 6000))).toBe(true);
-    expect(b.add(won(1, 7000))).toBe(false); // slower
-    expect(b.add(won(1, 5400))).toBe(true);
-    expect(b.add(won(2, 9000))).toBe(true); // another course
-    expect(new CourseBests(kv).best(won(1, 1).log)).toBe(5400);
-    expect(new CourseBests(kv).best(won(2, 1).log)).toBe(9000);
-    const kept = new CourseBests(kv).bestRun(won(1, 1).log)!; // whole, to be watched again
+    expect(b.bestRun(scored(1, 1, 1).log)).toBeNull();
+    expect(b.add(scored(1, 5000, 6000))).toBe(true);
+    expect(b.add(scored(1, 4000, 3000))).toBe(false); // faster, but fewer points
+    expect(b.add(scored(1, 5000, 7000))).toBe(false); // the same points, slower
+    expect(b.add(scored(1, 5000, 5400))).toBe(true); // the same points, faster
+    expect(b.add(scored(1, 9000, 8000))).toBe(true);
+    expect(b.add(scored(2, 100, 9000))).toBe(true); // another course
+    const kept = new CourseBests(kv).bestRun(scored(1, 1, 1).log)!; // whole, to be watched again
+    expect([kept.log.claimed.score, kept.log.ticks]).toEqual([9000, 8000]);
     expect(kept.fingerprint).toBe(won(1, 1).fingerprint);
-    expect(kept.log.inputs).toEqual(won(1, 5400).log.inputs);
+    expect(kept.log.inputs).toEqual(won(1, 1).log.inputs);
+    expect(new CourseBests(kv).bestRun(scored(2, 1, 1).log)!.log.claimed.score).toBe(100);
     expect(kv.getItem(BESTS_KEY)).toContain(courseKey(won(1, 1).log));
   });
 
-  it('counts only a game the player won, on settings nobody changed', () => {
+  it('counts only a game of the player that scored, on settings nobody changed', () => {
     const b = new CourseBests(new MemKV());
-    const run = won(3, 100);
-    expect(b.add({ ...run, log: { ...run.log, claimed: { ...run.log.claimed, won: false } } })).toBe(false);
+    const run = scored(3, 500, 100);
+    expect(b.add(scored(3, 0, 100))).toBe(false);
     expect(b.add({ ...run, log: { ...run.log, claimed: { ...run.log.claimed, bust: true } } })).toBe(false);
-    expect(b.add(won(3, 100, { demo: true }))).toBe(false);
-    expect(b.add(won(3, 100, { tuned: true }))).toBe(false);
-    expect(b.best(run.log)).toBeNull();
+    expect(b.add(scored(3, 500, 100, { demo: true }))).toBe(false);
+    expect(b.add(scored(3, 500, 100, { tuned: true }))).toBe(false);
+    expect(b.bestRun(run.log)).toBeNull();
   });
 
   it('keeps the two fields and the sim versions apart, and survives storage that is unreadable or missing', () => {
-    const run = won(4, 100);
+    const run = scored(4, 500, 100);
     expect(courseKey(run.log)).not.toBe(courseKey({ ...run.log, upright: false }));
     expect(courseKey(run.log)).not.toBe(courseKey({ ...run.log, simVersion: run.log.simVersion + 1 }));
     const kv = new MemKV();
     kv.setItem(BESTS_KEY, '{nonsense');
-    expect(new CourseBests(kv).best(run.log)).toBeNull();
+    expect(new CourseBests(kv).bestRun(run.log)).toBeNull();
     const none = new CourseBests(null);
     expect(none.add(run)).toBe(true);
-    expect(none.best(run.log)).toBe(100);
+    expect(none.bestRun(run.log)!.log.ticks).toBe(100);
   });
 
-  it('lists every game with its standard time and the best, marked when it is no slower', () => {
+  it("lists every game with its own result and the player's best, marked when it has no fewer points", () => {
     const b = new CourseBests(new MemKV());
-    b.add(won(5, 3000));
-    b.add(won(6, 9000));
-    const rows = libraryRows([listed(won(5, 3600), 'a'), listed(won(6, 6000), 'b'), listed(won(7, 60), 'c')], b);
-    expect(rows.map((r) => [r.id, r.standard, r.best, r.beaten])).toEqual([['a', '1:00', '0:50', true], ['b', '1:40', '2:30', false], ['c', '0:01', '', false]]);
+    b.add(scored(5, 8000, 3000));
+    b.add(scored(6, 100, 9000));
+    const rank = (_: unknown, score: number) => (score >= 5000 ? 'Champion' : 'Novice');
+    const games = [listed(scored(5, 7000, 3600), 'a'), listed(scored(6, 6000, 6000), 'b'), listed(scored(7, 0, 60, { claimed: { ...won(7, 1).log.claimed, bust: true, score: 0 } }), 'c')];
+    const rows = libraryRows(games, b, rank);
+    expect(rows.map((r) => [r.id, r.standard, r.best, r.beaten])).toEqual([
+      ['a', { title: 'Champion', score: 7000, time: '1:00' }, { title: 'Champion', score: 8000, time: '0:50' }, true],
+      ['b', { title: 'Champion', score: 6000, time: '1:40' }, { title: 'Novice', score: 100, time: '2:30' }, false],
+      ['c', { title: 'BUST', score: 0, time: '0:01' }, null, false],
+    ]);
     expect(rows[0]!.game).toBe('Pasture');
   });
 });

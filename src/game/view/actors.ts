@@ -212,7 +212,39 @@ export class Flock {
 const groups = (o: THREE.Object3D) => o.children.filter((c) => !(c instanceof THREE.Mesh));
 
 // ---- the dog (a collie: body follows his travel, head holds the eye) --------------------------
+/**
+ * The dog's breed (owner 2026-11-26: the easter eggs, src/ui/eggs.ts). There is one dog model: a corgi and a pug are
+ * the collie drawn another size, on shorter legs, broader, with his black coat another colour (a pug keeps a black face).
+ */
+export type Breed = 'collie' | 'corgi' | 'pug';
+const BREEDS: Record<Breed, { scale: number; leg: number; wide: number; coat: [number, number, number] | null; mask: boolean }> = {
+  collie: { scale: 1.25, leg: 1, wide: 1, coat: null, mask: false },
+  corgi: { scale: 1.15, leg: 0.45, wide: 1.1, coat: [0.86, 0.47, 0.14], mask: false },
+  pug: { scale: 0.9, leg: 0.65, wide: 1.35, coat: [0.84, 0.69, 0.45], mask: true },
+};
+
+/** A copy of a geometry with its dark vertices (the black of the coat) painted `coat`, lighter where they were lighter. */
+function recoat(geometry: THREE.BufferGeometry, coat: [number, number, number]): THREE.BufferGeometry {
+  const g = geometry.clone();
+  const c = g.getAttribute('color');
+  if (!c) return g;
+  for (let i = 0; i < c.count; i++) {
+    const lum = 0.2126 * c.getX(i) + 0.7152 * c.getY(i) + 0.0722 * c.getZ(i);
+    if (lum >= 0.2) continue; // the white of him stays white
+    const k = 0.8 + lum * 2;
+    c.setXYZ(i, Math.min(1, coat[0] * k), Math.min(1, coat[1] * k), Math.min(1, coat[2] * k));
+  }
+  c.needsUpdate = true;
+  return g;
+}
+
 export class Dog {
+  /** Each mesh's own geometry (the collie's), and the recoloured copies made so far, by breed. */
+  private readonly coats = new Map<THREE.Mesh, Partial<Record<Breed, THREE.BufferGeometry>>>();
+  private readonly legLength: number;
+  /** How far the breed's shorter legs let the body down. */
+  private sink = 0;
+  breed: Breed = 'collie';
   readonly root: THREE.Object3D;
   readonly body: THREE.Object3D;
   readonly head: THREE.Object3D;
@@ -236,7 +268,30 @@ export class Dog {
     this.head = head!;
     this.tail = tail!;
     this.legs = legs;
+    this.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) this.coats.set(o, { collie: o.geometry as THREE.BufferGeometry });
+    });
+    // a leg's length, from where it hangs to the ground, in the model's own units
+    this.root.updateMatrixWorld(true);
+    const leg = this.legs[0];
+    this.legLength = leg ? Math.max(0, leg.getWorldPosition(new THREE.Vector3()).y - new THREE.Box3().setFromObject(leg).min.y) / 1.25 : 0;
     scene.add(this.root);
+  }
+
+  setBreed(breed: Breed): void {
+    if (breed === this.breed) return;
+    this.breed = breed;
+    const b = BREEDS[breed];
+    this.root.scale.setScalar(b.scale);
+    this.body.scale.z = b.wide;
+    for (const leg of this.legs) leg.scale.y = b.leg;
+    this.sink = this.legLength * (1 - b.leg) * b.scale;
+    for (const [mesh, coats] of this.coats) {
+      let masked = false;
+      for (let o: THREE.Object3D | null = mesh; o && !masked; o = o.parent) masked = o === this.head;
+      const coat = b.coat && !(b.mask && masked) ? b.coat : null;
+      mesh.geometry = coat ? (coats[breed] ??= recoat(coats.collie!, coat)) : coats.collie!;
+    }
   }
 
   /** `manning`: the assault's battle stations, at the gun (he rears up on his hind legs). */
@@ -245,7 +300,7 @@ export class Dog {
     const speed = Math.hypot(d.vel.x, d.vel.y);
     const want = speed > 6 ? Math.atan2(d.vel.y, d.vel.x) : d.facing;
     this.yaw += angleDiff(want, this.yaw) * ease(10, dt);
-    this.root.position.set(d.pos.x, 0, d.pos.y);
+    this.root.position.set(d.pos.x, -this.sink, d.pos.y);
     this.root.rotation.y = -this.yaw;
     const rel = Math.max(-1.4, Math.min(1.4, angleDiff(d.facing, this.yaw)));
     this.headYaw += (rel - this.headYaw) * ease(12, dt);

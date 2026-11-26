@@ -2,14 +2,16 @@ import { MODE_INFO } from '../game/modes';
 import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recording';
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
-import { esc } from './format';
+import { esc, fmt } from './format';
 import type { KV } from './records';
 
 /**
  * THE LIBRARY (owner 2026-11-26): the trophy button's popup, a table of every recorded game this page can play: its
- * name, its standard time (how long the recorded game took), the player's own best time on its course, `play`, which
- * starts a game of the player's own there, and, once the player has won there, `watch`, which plays their best game again. The best times are kept in the browser's storage and nowhere else,
- * one per course: a game counts when it was won, by the player (not the demo handler), on settings nobody changed.
+ * name, what the recorded game came to and what the player's own best game on its course did (each the title earned
+ * over the score, as the pad's game-over overlay writes them, with the time under), `play`, which starts a game of
+ * the player's own there, and, once the player has scored there, `watch`, which plays their best game again. The best games are kept in the browser's storage and nowhere else,
+ * one per course, the one with the most points (the faster of two with the same): a game counts when it scored, played
+ * by the player (not the demo handler), on settings nobody changed.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -41,24 +43,20 @@ export class CourseBests {
     return (this.bests = out);
   }
 
-  /** The player's fastest won game on a course, or null: never won there. */
+  /** The player's best game on a course, by points, or null: never scored there. */
   bestRun(log: Course): KeptRun | null {
     return this.read()[courseKey(log)] ?? null;
   }
 
-  /** Its time, in ticks. */
-  best(log: Course): number | null {
-    return this.bestRun(log)?.log.ticks ?? null;
-  }
-
-  /** A game finished. True: it was won and is the player's best time on its course. */
+  /** A game finished. True: it is the player's best on its course. */
   add(run: KeptRun): boolean {
     const log = run.log;
-    if (log.demo || whyNotRecorded(log) || !log.claimed.won || log.claimed.bust) return false;
+    const score = log.claimed.score;
+    if (log.demo || whyNotRecorded(log) || log.claimed.bust || !(score > 0)) return false;
     const bests = this.read();
     const key = courseKey(log);
     const was = bests[key];
-    if (was && was.log.ticks <= log.ticks) return false;
+    if (was && (was.log.claimed.score > score || (was.log.claimed.score === score && was.log.ticks <= log.ticks))) return false;
     bests[key] = { log, fingerprint: run.fingerprint };
     try {
       this.kv?.setItem(BESTS_KEY, JSON.stringify({ v: 1, runs: bests }));
@@ -69,21 +67,32 @@ export class CourseBests {
   }
 }
 
+/** What a game came to, as a row shows it. */
+export interface Result {
+  /** The title its score earned on the course, or BUST. */
+  title: string;
+  score: number;
+  time: string;
+}
+
 export interface LibraryRow {
   id: string;
   title: string;
   game: string;
-  standard: string;
-  /** '' when the player has never won on the course. */
-  best: string;
-  /** The player's best is no slower than the standard time. */
+  /** The recorded game's own result. */
+  standard: Result;
+  /** The player's best game on the course, or null: never scored there. */
+  best: Result | null;
+  /** The player's best has no fewer points than the recorded game. */
   beaten: boolean;
 }
 
-export function libraryRows(games: readonly ListedRecording[], bests: CourseBests): LibraryRow[] {
+/** `rank`: the title a score earns on a log's course (app.ts: it depends on the course). */
+export function libraryRows(games: readonly ListedRecording[], bests: CourseBests, rank: (log: RunLog, score: number) => string): LibraryRow[] {
+  const result = (log: RunLog): Result => ({ title: log.claimed.bust ? 'BUST' : rank(log, log.claimed.score), score: log.claimed.score, time: lengthOf(log.ticks) });
   return games.map((r) => {
-    const best = bests.best(r.log);
-    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, standard: lengthOf(r.log.ticks), best: best === null ? '' : lengthOf(best), beaten: best !== null && best <= r.log.ticks };
+    const best = bests.bestRun(r.log)?.log ?? null;
+    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, standard: result(r.log), best: best && result(best), beaten: !!best && best.claimed.score >= r.log.claimed.score };
   });
 }
 
@@ -92,6 +101,8 @@ export interface LibraryHost {
   togglePause(): void;
   /** Start a game of the player's own on this recorded game's course. */
   play(game: ListedRecording): void;
+  /** The title a score earns on a log's course. */
+  rank(log: RunLog, score: number): string;
   /** Watch the player's best game on a recorded game's course again, as it went. */
   watch(run: KeptRun, title: string): void;
 }
@@ -135,13 +146,14 @@ export class LibraryUI {
 
   open(games: readonly ListedRecording[]): void {
     this.games = games;
-    const rows = libraryRows(games, this.bests);
+    const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
+    const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
     const body = rows.length
-      ? rows.map((r) => `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td>${r.standard}</td><td class="${r.beaten ? 'beaten' : ''}">${r.best || '—'}</td><td class="acts">${r.best ? `<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : ''}<button type="button" data-play="${esc(r.id)}" title="play this course yourself">play</button></td></tr>`).join('')
+      ? rows.map((r) => `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td class="res">${cell(r.standard)}</td><td class="res${r.beaten ? ' beaten' : ''}">${r.best ? cell(r.best) : '—'}</td><td class="acts">${r.best ? `<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : ''}<button type="button" data-play="${esc(r.id)}" title="play this course yourself">play</button></td></tr>`).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="library"><h2>library</h2>' +
-      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">standard</th><th scope="col">your best</th><th scope="col"><span class="sr">watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
+      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
       '<div class="btns"><button type="button" id="library-close">close</button></div></div>';
     if (this.isOpen) return;
     this.held = !this.host.isPaused();

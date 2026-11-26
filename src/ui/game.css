@@ -554,7 +554,7 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* the library (library.ts, the trophy button): a table of the recorded games, each with its standard time, the player's best and `play` */
 #library-pop[hidden] { display: none; }
 #library-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-#library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+#library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 460px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
 #library-pop h2 { margin: 0; color: #7b8894; font-size: 12px; font-weight: 400; }
 #library-pop .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #library-pop table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -563,10 +563,26 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop tbody :is(th, td) { padding: 7px 6px; border-top: 1px solid #232b32; text-align: right; white-space: nowrap; }
 #library-pop tbody th { width: 100%; text-align: left; color: #eafaef; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 #library-pop tbody th small { display: block; color: #7b8894; font-size: 11px; font-weight: 400; }
-#library-pop td.beaten { color: #ffe9a8; font-weight: 700; }
+/* a result, as the pad's game-over overlay writes one (`#over-bench`): the title earned over the score, and the time under */
+#library-pop td.res :is(b, i, small) { display: block; }
+#library-pop td.res b { color: #ffe9a8; font-size: 11px; font-weight: 700; }
+#library-pop td.res i { color: #fff; font: 800 15px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#library-pop td.res small { color: #7b8894; font-size: 11px; }
+#library-pop td.res.beaten i { color: #8df0ad; }
 #library-pop td.none { color: #7b8894; text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #library-pop .btns { display: flex; justify-content: flex-end; }
+/* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
+#new-pop[hidden] { display: none; }
+#new-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+#new-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+#new-pop h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
+#new-pop p { margin: 0; color: #7b8894; font-size: 12px; }
+#new-pop .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#new-pop .btns .go { grid-column: 1 / -1; }
+#new-pop .btns #new-cancel { grid-column: 1 / -1; }
+#new-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+#new-pop button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 /* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
 #library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
 #library-pop td.acts button + button { margin-left: 6px; }

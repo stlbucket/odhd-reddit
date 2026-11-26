@@ -5,7 +5,7 @@ import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { DOG_PICK } from '../game/view';
 import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/modes';
-import type { Session } from '../game/session';
+import { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
@@ -19,7 +19,11 @@ import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
-import { CourseBests, LibraryUI } from './library';
+import { Rng } from '../core/rng';
+import { corgiHears, EGG_NAME, PUG_PARAMS, type Egg } from './eggs';
+import { courseKey, CourseBests, LibraryUI } from './library';
+import type { RunLog } from '../game/runlog';
+import { NewGameUI } from './new-game';
 import { RunHistory } from './run-history';
 import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
@@ -82,6 +86,10 @@ export class App {
   /** The player's best time on each course, and the trophy button's popup that shows them (library.ts). */
   private readonly bests: CourseBests;
   private readonly library: LibraryUI;
+  /** The `+` button's popup, the easter egg being played (eggs.ts) and, for a corgi, what he draws his answers from. */
+  private readonly newGame: NewGameUI;
+  private egg: Egg | null = null;
+  private corgi: Rng | null = null;
   private readonly overWatch: HTMLButtonElement;
   private overTitle: HTMLElement | null = null;
   private overTotal: HTMLElement | null = null;
@@ -126,7 +134,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
+    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -296,7 +304,12 @@ export class App {
     canvas.addEventListener('pointercancel', () => (press = null));
 
     // ---- centre stack + drawer --------------------------------------------------------------------
-    $(doc, 'reseed-btn').addEventListener('click', () => this.setSeed(freshSeed()));
+    // `+` asks first (owner 2026-11-26), and offers the easter eggs
+    this.newGame = new NewGameUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), begin: (egg) => this.beginNew(egg) });
+    $(doc, 'reseed-btn').addEventListener('click', (ev) => {
+      (ev.currentTarget as HTMLElement).blur();
+      this.newGame.open();
+    });
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
       // the popup of recorded games (owner 2026-11-25: it took the help popup's place, and the tutorial button is gone)
@@ -413,6 +426,7 @@ export class App {
     this.doc.body.classList.remove('start-open');
     this.sound.setHeld('menu', false);
     this.s.upright = this.upright;
+    this.setEgg(null);
     this.s.setMode(mode, seed);
     this.syncMode();
     this.score.setPage(PAGE_KEY[mode]);
@@ -460,6 +474,7 @@ export class App {
     this.demo.set(false);
     const no = start(); // (Playback.start: refused, nothing has changed)
     if (no) return no;
+    this.setEgg(null);
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
     this.doc.body.classList.remove('start-open');
@@ -603,12 +618,16 @@ export class App {
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade pad's; the arcold pad's are what they say
     // …and the arcade pad's Easy goes on to steady (format.ts arcadePress)
+    // a corgi makes what he likes of it (eggs.ts): the shepherd says what was asked, the dog does what he drew
+    const asked = cmd;
+    if (this.corgi) cmd = corgiHears(cmd, this.corgi);
     const press = this.pad.id === 'arcade' ? arcadePress(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
-    this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    this.sayAs = cmd !== asked ? commandLabel('', asked) : press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor, press?.pace);
     this.sayAs = null;
-    if (!ok && REFUSED[cmd]) this.pad.flash(REFUSED[cmd]);
+    const refused = ok ? undefined : REFUSED[cmd];
+    if (refused) this.pad.flash(refused);
     if (cmd === 'battle_stations' && !ok) this.game.view.assault.flashNote('battle stations — no wolves in any gun’s sights');
     this.updateStrip();
   }
@@ -888,17 +907,58 @@ export class App {
     el.querySelector('i')!.textContent = fmt(b.score);
   }
 
+  /** The sim's reference and params of each course the library has asked about (`rankOn`). */
+  private readonly courses = new Map<string, { p: Record<string, number>; run: { reference: number } }>();
+
+  /** The title a score earns on a run log's course: the course is laid once, on a session of its own, to read its reference. */
+  private rankOn(log: RunLog, score: number): string {
+    const key = courseKey(log);
+    let sim = this.courses.get(key);
+    if (!sim) this.courses.set(key, (sim = new Session(log.mode, log.seed, log.upright).sim as unknown as { p: Record<string, number>; run: { reference: number } }));
+    return rankName(sim, score);
+  }
+
+  /** The easter egg being played, or none: the dog's breed in the picture, and a corgi's draws, which begin again with the course. */
+  private setEgg(egg: Egg | null): void {
+    this.egg = egg;
+    this.corgi = egg === 'corgi' ? new Rng(this.s.seed) : null;
+    this.game.view.dog.setBreed(egg ?? 'collie');
+  }
+
+  /** The `+` popup's answer: a new course of the game being played, plain or as an easter egg. */
+  private beginNew(egg: Egg | null): void {
+    const seed = freshSeed();
+    if (!egg) return this.setSeed(seed);
+    this.s.upright = this.upright;
+    this.s.setMode(this.s.mode, seed); // the mode's own params…
+    if (egg === 'pug') {
+      Object.assign(this.s.params, PUG_PARAMS); // …but for the pug's, on a new sim
+      this.s.respawn();
+    }
+    this.setEgg(egg);
+    this.s.issue('that_ll_do');
+    this.score.hide();
+    this.game.view.startIntro();
+    this.pad.flash(EGG_NAME[egg]);
+    console.info(`[scene] ${egg} mode: ${this.s.mode} seed ${this.s.seed}`);
+  }
+
   restartRun(): void {
     this.s.restart();
+    if (this.egg) this.setEgg(this.egg); // the same egg again
     this.score.hide();
     this.game.view.startIntro();
   }
 
   setSeed(seed: number): void {
-    if (this.s.upright !== this.upright) {
+    const egg = this.egg;
+    if (egg) this.setEgg(null);
+    if (egg || this.s.upright !== this.upright) {
       // the page was turned since this course was laid: the new one gets the field of the layout it is now in
+      // (and a game after an easter egg gets the mode's own params back)
       this.s.upright = this.upright;
       this.s.setMode(this.s.mode, seed);
+      if (egg) this.s.issue('that_ll_do');
     } else this.s.setSeed(seed);
     this.score.hide();
     this.game.view.startIntro();
