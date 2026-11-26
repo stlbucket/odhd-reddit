@@ -550,8 +550,9 @@ html.upright #replay-coach .head kbd { display: none; }
 #replay-coach button[data-coach="ok"] { min-width: 72px; background: #1fa64a; border-color: #8df0ad; color: #fff; }
 #replay-coach .nudge { animation: coach-nudge 0.35s; }
 @keyframes coach-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.coach-press:not(#_) { outline: 3px solid #9fd0ff; outline-offset: 2px; animation: coach-press 0.9s ease-in-out infinite; }
-@keyframes coach-press { 50% { outline-color: rgba(159, 208, 255, 0.25); box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
+/* the whole face of the button pulses, not a ring round it (owner 2026-11-26); the colours are in the keyframes so they win over the pad's own, whatever state the button is in */
+.coach-press:not(#_) { animation: coach-press 0.9s ease-in-out infinite; }
+@keyframes coach-press { 0%, 100% { background: #9fd0ff; border-color: #9fd0ff; color: #0d1a24; text-shadow: none; box-shadow: 0 0 0 0 rgba(159, 208, 255, 0); } 50% { background: rgba(159, 208, 255, 0.25); border-color: rgba(159, 208, 255, 0.25); color: #fff; text-shadow: none; box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
 #replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #replay-say.on { display: block; }
 #replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
