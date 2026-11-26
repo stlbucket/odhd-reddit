@@ -3,7 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
-## 2026-11-25: Arcade Too's layout: tall flanks, that'll do on the right
+## 2026-11-25: Arcade Too: a Stay There button, no That'll Do, Easy stops at steady
+- Decision (Kevin): easy and lie down are two thirds wide on the left; stay there is its own button in the right-hand third, two rows high; that'll do is hidden on this pad; the top row stays two rows high. The easy button reads easy, then steady, and stays on steady: stopping is the stay there button's job.
+- Decision (Claude): this replaces the two entries below where they differ (that'll do in the grid; easy going on to stay there). `Pad.tall` stretches the buttons over their areas and `Pad.noRecall` hides that'll do, on the page and in the controls popup; the ⏎ key still recalls him. After stay there the easy button reads `easy` again and gets him going at two thirds pace. Stay there has no key.
+
 - Decision (Kevin), from a phone screenshot: come by, walk on and away are twice as high; easy and lie down are two thirds of the pad's width, one row further down; that'll do moves over to the right.
 - Decision (Claude): that'll do takes the right-hand third beside easy and lie down, two rows high, so the pad is as tall as it was (four rows). A pad may now name a grid area for that'll do (`Pad.recall`); `PadUI.setPad` moves the button into the grid and back out for the other pads, whose row under the grid is unchanged. The special buttons are still sized from one row.
 

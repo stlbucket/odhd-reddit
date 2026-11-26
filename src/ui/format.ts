@@ -72,11 +72,10 @@ export function arcade2Command(cmd: string, dog: { command: string; lieSide?: nu
 
 /**
  * Where the arcade-2 pad's Easy button stands (owner 2026-11-25): 0 it reads `easy`, 1 he is on its easy (two thirds
- * of full pace) and it reads `steady`, 2 he is on its steady (one third) and it reads `stay there`, 3 he is on stay
- * there, stopped, and it still reads that. Any other command puts it back to 0 (the sim clears `pace`).
+ * of full pace) and it reads `steady`, 2 he is on its steady (one third) and it still reads `steady`. Any other
+ * command, stay there among them, puts it back to 0 (the sim clears `pace`).
  */
-export function arcade2Level(dog: { command: string; pace?: number }): 0 | 1 | 2 | 3 {
-  if (dog.command === 'stay_there') return 3;
+export function arcade2Level(dog: { command: string; pace?: number }): 0 | 1 | 2 {
   return dog.pace === 1 ? 1 : dog.pace === 2 ? 2 : 0;
 }
 
@@ -85,9 +84,7 @@ export function arcade2Press(cmd: string, dog: { command: string; lieSide?: numb
   const send = arcade2Command(cmd, dog);
   if (cmd === 'lie_down') return send === cmd ? { send } : { send, say: 'LIE DOWN' };
   if (cmd !== 'easy') return { send };
-  const level = arcade2Level(dog);
-  if (level >= 2) return { send: 'stay_there' };
-  return level === 1 ? { send, pace: 2, say: 'STEADY' } : { send, pace: 1, say: 'EASY' };
+  return arcade2Level(dog) ? { send, pace: 2, say: 'STEADY' } : { send, pace: 1, say: 'EASY' };
 }
 
 /** The pad buttons lit for what `displayCommand` reports: a variant lights its long button and its flank. */
