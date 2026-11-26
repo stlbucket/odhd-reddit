@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: The website offers only Pasture and Competition; the diagnostics button is a full-size one
+- Decision (Kevin): function-bucket.com shows only the Pasture and Competition games. The diagnostics button was too small and too far in the corner to press.
+- Decision (Claude): the host's default `modes` is the two main games (`MAIN_MODES`), so the website and Reddit offer the same, in the menu and by `?mode=`. The other eight are still in the build: `?dev-mode=1` on a page with no config offers every game (`DEV_HOST`, main.ts). The diagnostics button stays the first thing in the start menu, now in the middle above the title, 40 px high.
+
 ## 2026-11-25: Replay mode is called allow capture, and is on for whoever may see diagnostics
 - Decision (Kevin): in the diagnostics popup the switch reads `allow capture`, with no line of text beside it. It defaults to on if the player can see diagnostics.
 - Decision (Claude): the setting is a new key, `allowCapture` (default true), in `odhd.settings.v1`; the old `replayMode` is no longer read. A stored `replayMode: false` could not be told from the old default, so every device starts on once. It still counts only when the host's `mayDiagnose` says yes (`replayOn`), so a player who cannot see diagnostics has no capture button. The code keeps the names `replayOn`, `body.replay-mode` and `#diag-replay`.

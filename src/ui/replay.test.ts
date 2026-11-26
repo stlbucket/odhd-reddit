@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MODES } from '../game/modes';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
@@ -33,8 +34,10 @@ describe('replay mode', () => {
     const list = [rec('a', 'pasture', true), rec('b', 'competition', true), rec('c', 'pasture', false), rec('d', 'jerky', true), rec('e', 'jerky', false)];
     const ids = (upright: boolean, modes: readonly string[]) => playable(list, upright, modes as typeof DEFAULT_HOST.modes).map((r) => r.id);
     expect(ids(true, ['pasture', 'competition'])).toEqual(['a', 'b']); // Reddit's page
-    expect(ids(true, DEFAULT_HOST.modes)).toEqual(['a', 'b', 'd']); // the website on a phone held upright
-    expect(ids(false, DEFAULT_HOST.modes)).toEqual(['c', 'e']);
+    expect(ids(true, DEFAULT_HOST.modes)).toEqual(['a', 'b']); // the website on a phone held upright: the two main games too
+    expect(ids(false, DEFAULT_HOST.modes)).toEqual(['c']);
+    expect(ids(true, MODES)).toEqual(['a', 'b', 'd']); // every game (?dev-mode=1)
+    expect(ids(false, MODES)).toEqual(['c', 'e']);
     expect(ids(false, ['competition'])).toEqual([]);
   });
 

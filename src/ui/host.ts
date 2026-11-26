@@ -44,8 +44,14 @@ export interface Host {
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
 export type HostOverride = Partial<Host>;
 
+/** The two main games: all a player is offered, on the website and on Reddit (owner 2026-11-25). */
+export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
+
+/** Every game there is: what `?dev-mode=1` offers on a page with no config (main.ts). */
+export const DEV_HOST: HostOverride = { modes: MODES };
+
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), spikeRunEnded: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), spikeRunEnded: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
