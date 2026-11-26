@@ -93,6 +93,8 @@ export class SoundBackend {
   private markAt = 0;
   private rebuilt = 0;
   private faded: 0 | 1 = 1;
+  /** The context a hold was just taken off, until it runs again (`hold`). */
+  private waking: AudioContext | null = null;
   /** The shepherd's lines go out through here, everything else (the animals, the pasture) through `fxBus`. */
   private voiceBus: GainNode | null = null;
   private fxBus: GainNode | null = null;
@@ -316,7 +318,12 @@ export class SoundBackend {
     } else if (ctx.state !== 'running' && ctx.state !== 'closed') {
       // not only 'suspended': WebKit (iPhones) reports 'interrupted' before the first tap and after
       // the app was left, and only a resume() from a tap gets it going again
-      void ctx.resume().catch(() => {});
+      // (`waking`: a line asked for before it is running again is still said, see `line`)
+      this.waking = ctx;
+      const woke = () => {
+        if (this.waking === ctx) this.waking = null;
+      };
+      void ctx.resume().then(woke, woke);
     }
   }
 
@@ -487,7 +494,10 @@ export class SoundBackend {
    * prototype's `play`). Returns the voice so a newer line can cut it off.
    */
   line(key: string, side: number | null): Voice | null {
-    if (!this.running) return null;
+    // a demo's stop holds the sound, and `ok` lets it go and gives the command in the same instant: the context is
+    // still waking then, and the line starts when it runs (it was dropped, so a demo's commands were never heard)
+    const waking = !!this.ctx && this.waking === this.ctx && !this.held && !!this.verb;
+    if (!this.running && !waking) return null;
     const file = this.takeOf(key);
     if (!file) return null;
     const ctx = this.ctx!;

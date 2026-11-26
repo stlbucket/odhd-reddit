@@ -85,9 +85,11 @@ export interface Box {
 /**
  * Where on the stage the popup of a stop goes: of nine places (three across, three down) the one furthest from the
  * dog, never one that covers something in `avoid` (the pad and the bar of buttons, where they lie over the pasture)
- * unless every place does. The foot of the pasture wins a tie. `foot`: room left under it for the replay line.
+ * unless every place does. A place over the dog, or over a sheep (`sheep`, each with `BODY` of room round it), is
+ * taken only when no place is clear, and then the one over the fewest (owner 2026-11-25: the popup hides neither).
+ * The foot of the pasture wins a tie. `foot`: room left under it for the replay line.
  */
-export function placePopup(stage: { w: number; h: number }, box: { w: number; h: number }, dog: { x: number; y: number } | null, avoid: readonly Box[], margin = 10, foot = 44): { x: number; y: number } {
+export function placePopup(stage: { w: number; h: number }, box: { w: number; h: number }, dog: { x: number; y: number } | null, avoid: readonly Box[], margin = 10, foot = 44, sheep: readonly { x: number; y: number }[] = []): { x: number; y: number } {
   const xs = [(stage.w - box.w) / 2, margin, stage.w - box.w - margin];
   const ys = [stage.h - box.h - foot, (stage.h - box.h) / 2, margin];
   let best = { x: xs[0]!, y: ys[0]! };
@@ -97,7 +99,9 @@ export function placePopup(stage: { w: number; h: number }, box: { w: number; h:
       const hits = avoid.some((a) => x < a.x + a.w && a.x < x + box.w && y < a.y + a.h && a.y < y + box.h);
       // how far the dog is from the box (0: under it)
       const far = dog ? Math.hypot(Math.max(x - dog.x, 0, dog.x - (x + box.w)), Math.max(y - dog.y, 0, dog.y - (y + box.h))) : 0;
-      const score = far - (hits ? 1e6 : 0);
+      const over = (p: { x: number; y: number }): boolean => p.x > x - BODY && p.x < x + box.w + BODY && p.y > y - BODY && p.y < y + box.h + BODY;
+      const hidden = (dog && over(dog) ? DOG_WEIGHT : 0) + sheep.filter(over).length;
+      const score = far - (hits ? 1e9 : 0) - hidden * 1e4;
       if (score > bestScore + 0.5) {
         bestScore = score;
         best = { x, y };
@@ -106,6 +110,11 @@ export function placePopup(stage: { w: number; h: number }, box: { w: number; h:
   }
   return { x: Math.max(0, best.x), y: Math.max(0, best.y) };
 }
+
+/** How far round the point an animal stands on its picture reaches, in CSS pixels: the popup keeps that far off. */
+const BODY = 22;
+/** Hiding the dog is as bad as hiding this many sheep. */
+const DOG_WEIGHT = 50;
 
 /** Where each special button is on the page (index.html), by the name its press goes by (app.ts `stopped`). */
 const SPECIAL_BUTTONS: Record<string, string> = {
@@ -164,8 +173,9 @@ export class ReplayUI {
   private stopAt: RunInput | Moment | 'opening' | null = null;
   private stopAs: Watch = 'replay';
   /**
-   * A command's first time in a game is told in two steps (owner 2026-11-25): what it means in herding, and after
-   * `ok` why it comes now. True while the popup is on the first. A command told before has only the second.
+   * A command's or a moment's first time in a game is told in two popups, one after the other (owner 2026-11-25):
+   * what it means in herding (a moment: what it is), and after `ok` why it comes now. True while the first is up.
+   * One told before has only the second.
    */
   private meaning = false;
   /** Tutorial: the press that carries on, and its button; null when `ok` does. */
@@ -433,7 +443,7 @@ export class ReplayUI {
     const at = p && p.state === 'playing' ? (p.opening ? 'opening' : (p.pending ?? p.moment)) : null;
     const as = this.host.watch();
     if (at === this.stopAt && (!at || as === this.stopAs)) return;
-    this.meaning = !!at && at !== 'opening' && !!p?.pending && !p.repeat && (at !== this.stopAt || this.meaning); // (a change of how it is watched keeps the step)
+    this.meaning = !!at && at !== 'opening' && !p?.repeat && (at !== this.stopAt || this.meaning); // (a change of how it is watched keeps the step)
     this.showStop(at, as);
   }
 
@@ -476,8 +486,8 @@ export class ReplayUI {
     const n = p.stopCount;
     const ok = this.want ? '' : '<button type="button" data-coach="ok">ok</button>';
     const count = cmd ? `${n.at} of ${n.of}` : '';
-    // a command told before in this game: only why it comes now. Its first time: what it means, then (after ok) why. A moment's first time has both at once
-    const means = p.repeat || (cmd && !this.meaning) ? '' : `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>`;
+    // a command or a moment told before in this game: only why it comes now. Its first time: what it means, then (after ok) why
+    const means = this.meaning ? `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>` : '';
     const why = this.meaning ? '' : `<p><i>Why now</i>${esc(lesson.why)}</p>`;
     const line = as === 'tutorial' && cmd && !this.meaning ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
     this.coach.className = `on ${as}`;
@@ -486,10 +496,10 @@ export class ReplayUI {
       `${means}${why}${line}` +
       `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button>${ok}</div>`;
     this.placeStop();
-    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : p.repeat || cmd ? ', why now' : ''}`);
+    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : ', why now'}`);
   }
 
-  /** Put the popup where the dog is not, and off the pad (`placePopup`). The game is stopped, so he stays where he is. */
+  /** Put the popup where the dog and the sheep are not, and off the pad (`placePopup`). The game is stopped, so they stay where they are. */
   private placeStop(): void {
     const stage = this.doc.getElementById('stage');
     if (!stage) return;
@@ -499,8 +509,9 @@ export class ReplayUI {
       return r && r.width > 0 && r.height > 0 ? { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height } : null;
     };
     const avoid = ['side', 'center-stack', 'replay-bar', ...Object.values(SPECIAL_BUTTONS)].map(rel).filter((b): b is Box => !!b);
-    const pos = (this.host.session.sim.dog as { pos: { x: number; y: number } }).pos;
-    const at = placePopup({ w: s.width, h: s.height }, { w: this.coach.offsetWidth, h: this.coach.offsetHeight }, this.host.project(pos.x, pos.y), avoid);
+    const sim = this.host.session.sim as unknown as { dog: { pos: { x: number; y: number } }; sheep: { pos: { x: number; y: number } }[] };
+    const sheep = sim.sheep.map((sh) => this.host.project(sh.pos.x, sh.pos.y)).filter((q): q is { x: number; y: number } => !!q && q.x >= 0 && q.x <= s.width && q.y >= 0 && q.y <= s.height);
+    const at = placePopup({ w: s.width, h: s.height }, { w: this.coach.offsetWidth, h: this.coach.offsetHeight }, this.host.project(sim.dog.pos.x, sim.dog.pos.y), avoid, 10, 44, sheep);
     this.coach.style.left = `${Math.round(at.x)}px`;
     this.coach.style.top = `${Math.round(at.y)}px`;
   }
