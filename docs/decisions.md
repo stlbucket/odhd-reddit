@@ -3,6 +3,13 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-26: A bust scores 0; sim version 4
+- Decision (Kevin): if there is a bust, the score is 0.
+- Decision (Kevin): it is done in the sim, not only on screen, so the score Reddit's server replays to is the score the player sees.
+- Decision (Claude): the sim's `total()` is 0 on a bust and `points` otherwise; `score().total` and the rank read it, so a bust has the lowest rank and 0% of a textbook run. `points` keeps what was earned, so the card's lines still list it. It holds in every game, the waves games too.
+- Decision (Kevin): `SIM_VERSION` goes from 3 to 4. The three recorded games that are not busts (Nice and Easy, medium-1, Minor Bull Stuff-1:39) are kept and re-stamped as version 4, and `recordings.test.ts` replays each to its own score and fingerprint; `difficult-1`, a bust, is deleted. As on 2026-11-25 this is an exception for this bump, not a new rule.
+- Consequences: every run recorded before today is refused (`version`). A best score saved on a device from an earlier bust stays as it was.
+
 ## 2026-11-26: Take the dog is the bar's button only, and asks `Exit the …?`
 - Decision (Kevin): a tutorial's or a demo's popup has no `take the dog` button. The button on top always reads `take the dog`, in a replay, a demo and a tutorial, and always asks first: `Exit the tutorial?` (or demo, or replay).
 - Decision (Claude): the bar's `#replay-take` shows for as long as a recorded game plays, at a stop too (before: only between stops). The question is the one there was, headed `Exit the …?`; `keep watching` goes back and `take the dog` ends the recorded game with the dog the player's where he stands. Esc at a stop still asks it. This overrides the 2026-11-25 entry that put the button in the stop's popup.

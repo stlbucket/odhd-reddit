@@ -212,7 +212,7 @@ const ARCADE: Pad = {
   id: 'arcade',
   title: 'Arcade',
   // (owner 2026-11-25) the top three two rows high; easy and lie down two thirds wide under them; stay there to
-  // their right, two rows high; no that'll do
+  // their right, two rows high; no that'll do. With the pad on the left the low rows are mirrored (game.css)
   areas: ['c0 c1 c2', 'c0 c1 c2', 'c3 c3 c5', 'c4 c4 c5'],
   tall: true,
   noRecall: true,
