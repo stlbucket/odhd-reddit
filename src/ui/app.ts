@@ -436,7 +436,7 @@ export class App {
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
   /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
-  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean }): void {
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number }): void {
     this.bench = { mode, seed, upright: this.upright, ...bench };
     this.demo.set(false);
     if (this.s.paused) this.togglePause();
@@ -855,7 +855,7 @@ export class App {
 
   /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
   /** The recorded game whose course is being played (`playCourse`): its score is the benchmark on the end overlay. */
-  private bench: { mode: Mode; seed: number; upright: boolean; score: number; bust: boolean } | null = null;
+  private bench: { mode: Mode; seed: number; upright: boolean; score: number; bust: boolean; ticks: number } | null = null;
 
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
@@ -1141,6 +1141,9 @@ export class App {
       const text = this.game.view.assault.status;
       if (st.textContent !== text) st.textContent = text;
     }
+    // the timer's second time: the recorded game's length, while it is watched and while its course is played (owner 2026-11-26)
+    const b = this.bench;
+    this.score.recordedTicks = this.replay?.recordedTicks ?? (b && b.mode === s.mode && b.seed === s.seed && b.upright === s.upright ? b.ticks : null);
     this.score.frame(sim);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();

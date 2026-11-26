@@ -70,7 +70,7 @@ export interface ReplayHost {
   watch(): Watch;
   setWatch(watch: Watch): void;
   /** Start a game of the player's own on this course (the popup's `play`). */
-  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean }): void;
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number }): void;
   /** Hold every sound while the game is stopped at a command, as the pause does. */
   hold(on: boolean): void;
   /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
@@ -252,8 +252,8 @@ export class ReplayUI {
       this.capture();
     });
     this.captureBtn.textContent = CAPTURE_LABEL;
-    // a replay has no stops, so no popup to carry `take the dog`: it is a button of the bar while one plays, and
-    // between the stops of a demo or a tutorial (owner 2026-11-25)
+    // the way out of a recorded game: `take the dog`, a button of the bar for as long as one plays, replay, demo or
+    // tutorial. A stop's popup does not carry it (owner 2026-11-26)
     this.takeBtn = doc.createElement('button');
     this.takeBtn.id = 'replay-take';
     this.takeBtn.type = 'button';
@@ -274,12 +274,11 @@ export class ReplayUI {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-coach]');
       if (!b) return;
       if (b.dataset.coach === 'ok') this.carryOn();
-      else if (b.dataset.coach === 'take') this.askTake(); // take the dog: asked once more first (owner 2026-11-25)
       else if (b.dataset.coach === 'back') this.endAsk();
       else this.take(); // `end`: the game goes on from here, the player's
     });
     doc.getElementById('stage')?.appendChild(this.coach);
-    // while the popup is up: Escape asks to take the dog (and takes the question back), and where it has an ok button Enter and space
+    // while the popup is up: Escape asks whether to leave the recorded game (and takes the question back), and where it has an ok button Enter and space
     // press it; on the question Enter and space take him (before the page's own keys)
     doc.defaultView?.addEventListener(
       'keydown',
@@ -308,6 +307,11 @@ export class ReplayUI {
     );
     console.info(`[replay] replay mode: ${this.list.length} recorded games`);
     this.place(host.upright());
+  }
+
+  /** The length, in ticks, of the recorded game that is playing or has played to its end; null once the dog is taken or a new run began. */
+  get recordedTicks(): number | null {
+    return this.playback ? this.playback.recording.log.ticks : null;
   }
 
   /** Lay the bar out for the page as it now is, and list what that page can play. */
@@ -402,7 +406,7 @@ export class ReplayUI {
     if (watch === 'play') {
       // not watched: its course is the player's, a game of their own from the start
       this.playback = null;
-      this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust });
+      this.host.playCourse(r.log.mode, r.log.seed, { score: r.log.claimed.score, bust: r.log.claimed.bust, ticks: r.log.ticks });
       console.info(`[replay] playing the course of ${r.id}: ${r.log.mode} seed ${r.log.seed}`);
       return;
     }
@@ -494,7 +498,7 @@ export class ReplayUI {
       this.coach.innerHTML =
         `<p class="head"><span class="cmd">${esc(as === 'tutorial' ? 'Tutorial' : 'Demo')}: ${esc(MODE_INFO[mode].title)}</span></p>` +
         `<p><i>The goal</i>${esc(goalOf(mode))}</p><p><i>How this ${as} goes</i>${esc(watchSays(as === 'tutorial'))}</p>` +
-        `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button><button type="button" data-coach="ok">ok</button></div>`;
+        `<div class="btns"><button type="button" data-coach="ok">ok</button></div>`;
       this.placeStop();
       console.info(`[replay] opening at tick ${this.host.session.runTick}: ${as} of ${mode}`);
       return;
@@ -523,7 +527,7 @@ export class ReplayUI {
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${count}</span></p>` +
       `${means}${why}${line}` +
-      `<div class="btns"><button type="button" data-coach="take" title="stop the recorded game here and work the dog yourself (Esc)">take the dog</button>${ok}</div>`;
+      (ok ? `<div class="btns">${ok}</div>` : '');
     this.placeStop();
     console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : ', why now'}`);
   }
@@ -542,9 +546,9 @@ export class ReplayUI {
       if (this.askPaused) this.host.togglePause();
     }
     this.coach.innerHTML =
-      `<p class="head"><span class="cmd">End the ${esc(as)}?</span></p>` +
+      `<p class="head"><span class="cmd">Exit the ${esc(as)}?</span></p>` +
       `<p>It stops for good. You work the dog from here.</p>` +
-      `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="end the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
+      `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="exit the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
     this.placeStop();
     console.info(`[replay] asked whether to end the ${as} at tick ${this.host.session.runTick}`);
   }
@@ -702,8 +706,8 @@ export class ReplayUI {
     const p = this.playback;
     if (p && p.state !== 'playing' && s.playbackRun !== s.sim.run) this.playback = null; // a new run began: the verdict was the last one's
     this.syncStop();
-    const loose = !!this.playback && this.playback.state === 'playing' && !this.stopAt; // a replay, or a demo or a tutorial between its stops: no popup to carry the button
-    if (this.takeBtn.hidden === loose) this.takeBtn.hidden = !loose;
+    const out = !!this.playback && this.playback.state === 'playing'; // a recorded game plays: the bar has its way out
+    if (this.takeBtn.hidden === out) this.takeBtn.hidden = !out;
     let html = '';
     if (this.note && performance.now() < this.noteUntil) html = esc(this.note);
     else if (this.playback) {
