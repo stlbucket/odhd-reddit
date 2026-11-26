@@ -135,10 +135,23 @@ export class PadUI {
     this.shedBtn.hidden = id !== 'shepherd';
     const pad = PADS[id];
     this.doc.body.dataset.pad = id;
+    // that'll do has its own row under the grid, or a cell of the grid on a pad that gives it one (`recall`): it is
+    // taken out before the grid is rebuilt, and put in after
+    const recall = this.doc.querySelector<HTMLElement>('#controls button[data-cmd="that_ll_do"]');
+    if (recall && recall.parentElement === this.padEl) this.shedBtn.after(recall);
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
     this.padEl.innerHTML = pad.controls
-      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
+      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" data-cell="c${c.cell ?? i}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
       .join('');
+    if (recall) {
+      if (pad.recall) this.padEl.appendChild(recall);
+      recall.style.gridArea = pad.recall ?? '';
+    }
+    // …and on such a pad every button fills its area, however many rows that is (the stylesheet's height is one row)
+    for (const b of [...this.padEl.querySelectorAll<HTMLElement>('button'), ...(recall ? [recall] : [])]) {
+      b.style.height = pad.recall ? 'auto' : '';
+      b.style.alignSelf = pad.recall ? 'stretch' : '';
+    }
     if (pad.pressureCell === undefined) delete this.padEl.dataset.pressure;
     else {
       this.padEl.insertAdjacentHTML('beforeend', `<div class="pressure" style="grid-area: c${pad.pressureCell}" aria-hidden="true"><i></i><i></i><i></i></div>`);
@@ -147,7 +160,7 @@ export class PadUI {
     // the first cell of the grid's third row, or where that row is one wide button (arcade-2) the first cell of the first
     const cells = (pad.areas[2] ?? '').split(' ');
     const third = cells[0] === cells[1] ? pad.areas[0]?.split(' ')[0] : cells[0];
-    this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[style$=" ${third}"]`) : null;
+    this.nipAnchor = third ? this.padEl.querySelector<HTMLElement>(`button[data-cell="${third}"]`) : null;
     this.placed.clear();
     this.easyFace = 0;
     if (this.padLabel) this.padLabel.textContent = pad.title.toLowerCase();
@@ -348,8 +361,9 @@ export class PadUI {
     const gapX = parseFloat(cs.columnGap) || 0;
     const gapY = parseFloat(cs.rowGap) || 0;
     // three quarters of two command buttons each way, with a clear gap between one and the next (owner 2026-11-21)
+    const row = Math.min(cell.height, parseFloat(cs.gridAutoRows) || cell.height); // (the anchor may be a button two rows high)
     const w = Math.round((cell.width * 2 + gapX) * SPECIAL_SCALE);
-    const h = Math.round((cell.height * 2 + gapY) * SPECIAL_SCALE);
+    const h = Math.round((row * 2 + gapY) * SPECIAL_SCALE);
     const gap = Math.max(gapX, SPECIAL_GAP);
     const out = slot * (w + gap); // how far out from the grid this slot starts
     // the upright page (game.css `html.upright`): the pad fills the width of the page, so the specials go in a row

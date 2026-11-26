@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Arcade Too's layout: tall flanks, that'll do on the right
+- Decision (Kevin), from a phone screenshot: come by, walk on and away are twice as high; easy and lie down are two thirds of the pad's width, one row further down; that'll do moves over to the right.
+- Decision (Claude): that'll do takes the right-hand third beside easy and lie down, two rows high, so the pad is as tall as it was (four rows). A pad may now name a grid area for that'll do (`Pad.recall`); `PadUI.setPad` moves the button into the grid and back out for the other pads, whose row under the grid is unchanged. The special buttons are still sized from one row.
+
 ## 2026-11-25: The arcade-2 pad is named Arcade Too
 - Decision (Kevin): the pad's name is Arcade Too, and the controls popup says what it now does.
 - Decision (Claude): only the name shown changes (`title`: the card, settings' `arcade too`, the label by the controls button). Its id stays `arcade-2`, so a saved choice and the host configs still hold. In the popup its long button is listed as `Easy, steady, stay there`, with an animation of all three presses on a come by.

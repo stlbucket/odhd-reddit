@@ -91,7 +91,8 @@ describe('format', () => {
     expect(arcade2Command('walk_on', { command: 'easy' })).toBe('walk_on'); // the arcade pad's walk on
     expect(arcade2Command('come_by', { command: 'lie_down', lieSide: 1 })).toBe('come_by');
     expect(PADS['arcade-2'].controls.map((c) => c.cmd)).toEqual(['come_by', 'walk_on', 'away', 'easy', 'lie_down']);
-    expect(PADS['arcade-2'].areas).toEqual(['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4']); // easy and lie down as wide as the pad
+    expect(PADS['arcade-2'].areas).toEqual(['c0 c1 c2', 'c0 c1 c2', 'c3 c3 td', 'c4 c4 td']); // the top three two rows high; that'll do right of easy and lie down
+    expect(PADS['arcade-2'].recall).toBe('td');
     expect(litFor('arcade-2', { command: 'away', flankEasy: true })).toEqual(['away', 'easy']);
     expect(litFor('arcade-2', { command: 'lie_down', lieSide: -1 })).toEqual(['come_by', 'lie_down']);
     expect(litFor('arcade-2', { command: 'easy', steady: true })).toEqual(['easy']);

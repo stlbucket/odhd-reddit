@@ -71,6 +71,11 @@ export interface Pad {
   pressureCell?: number;
   /** The faces of its Easy button by level (format.ts `arcade2Level`): the arcade-2 pad's goes on to steady and stay there. */
   easyFaces?: string[];
+  /**
+   * The grid area That'll Do takes inside the pad (pad.ts moves the button in). Without it the button has its own
+   * row under the grid. A pad that has it stretches its buttons over the rows their areas span.
+   */
+  recall?: string;
 }
 
 const FLANK_END = ' He stops by himself once he is behind the flock, in line with the gate, and eases into a slow drive.';
@@ -211,7 +216,9 @@ const ARCADE_2: Pad = {
   id: 'arcade-2',
   title: 'Arcade Too',
   blurb: 'Arcade with one lie down and one easy, which goes on to steady and stay there.',
-  areas: ['c0 c1 c2', 'c3 c3 c3', 'c4 c4 c4'],
+  // (owner 2026-11-25) the top three two rows high; easy and lie down two thirds wide under them; that'll do to their right
+  areas: ['c0 c1 c2', 'c0 c1 c2', 'c3 c3 td', 'c4 c4 td'],
+  recall: 'td',
   easyFaces: ['easy', 'steady', 'stay <span class="w2">there</span>', 'stay <span class="w2">there</span>'],
   controls: [
     comeBy,
