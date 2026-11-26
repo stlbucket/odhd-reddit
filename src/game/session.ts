@@ -23,7 +23,7 @@ export const VARIANTS: Record<string, [string, { easy?: boolean; side?: number; 
   walk_on_drive: ['walk_on', { push: false }], // the shepherd pad's walk on off an easy: the full drive, never the short push
   come_by_easy: ['come_by', { easy: true }],
   away_easy: ['away', { easy: true }],
-  come_by_pace_1: ['come_by', { easy: true, pace: 1 }], // the arcade-2 pad's easy and steady on a come by (the controls popup's animation)
+  come_by_pace_1: ['come_by', { easy: true, pace: 1 }], // the arcade pad's easy and steady on a come by (the controls popup's animation)
   come_by_pace_2: ['come_by', { easy: true, pace: 2 }],
   lie_down_left: ['lie_down', { side: -1 }],
   lie_down_right: ['lie_down', { side: 1 }],
@@ -38,7 +38,7 @@ export interface CommandOpts {
   impulse?: Flavor;
   /** False: a walk on given on easy is the full drive, not the short push. */
   push?: boolean;
-  /** The arcade-2 pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
+  /** The arcade pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
   pace?: number;
 }
 

@@ -2,11 +2,12 @@ import { displayCommand } from '../game/session';
 import { litButtons } from './format';
 
 /**
- * The command pads (owner 2026-11-20; arcade-2 2026-11-25) and what the controls popup says about every button.
- *   arcade    the three rows of three the game always had: each button is one fixed command
- *   arcade-2  (named Arcade Too) arcade with one Easy and one Lie Down in place of the three of each: both follow
- *             the side the dog is on (format.ts `arcade2Command`); Easy goes on to steady (`arcade2Press`); a
+ * The command pads (owner 2026-11-20; arcade 2026-11-25, arcold hidden the same day) and what the controls popup says about every button.
+ *   arcade    (the default; once arcade-2, Arcade Too) one Easy and one Lie Down: both follow
+ *             the side the dog is on (format.ts `arcadeCommand`); Easy goes on to steady (`arcadePress`); a
  *             Stay There button beside them, and no That'll Do
+ *   arcold    (hidden: no host offers it) the three rows of three the game first had, once named arcade: each
+ *             button is one fixed command
  *   shepherd  the traditional set (docs/commands-analysis.md): Easy and Lie Down follow the flank the
  *             dog is on, plus steady, stand, get out, get back and look back. Its second row is the
  *             PRESSURE ROW (owner 2026-11-20), which mirrors the dog (`pressureOf`):
@@ -17,7 +18,7 @@ import { litButtons } from './format';
  *             The circles only show the level. Every other command puts him back to full pace.
  * DOM-free: the pad (pad.ts) lays the buttons out from this, the preview (preview.ts) plays each `scene`.
  */
-export type PadId = 'arcade' | 'arcade-2' | 'shepherd';
+export type PadId = 'arcade' | 'shepherd' | 'arcold';
 
 /** A little scripted run that shows a command: where the dog starts and what he is told, when. */
 export interface Scene {
@@ -69,7 +70,7 @@ export interface Pad {
   controls: Control[];
   /** The cell the pressure circles are drawn in (the shepherd pad's easy / steady cell). */
   pressureCell?: number;
-  /** The faces of its Easy button by level (format.ts `arcade2Level`): the arcade-2 pad's goes on to steady and stay there. */
+  /** The faces of its Easy button by level (format.ts `arcadeLevel`): the arcade pad's goes on to steady and stay there. */
   easyFaces?: string[];
   /** Its buttons fill their areas, however many rows those span (the stylesheet's height is one row). */
   tall?: boolean;
@@ -163,10 +164,10 @@ const leaveThese: Control = {
 
 export const COMMON: Control[] = [thatllDo, heelNip, takeThis, turn, leaveIt, shedding, takeThese, getIn, leaveThese, battle];
 
-const ARCADE: Pad = {
-  id: 'arcade',
-  title: 'Arcade',
-  blurb: 'Nine buttons, one fixed command each. The simple one to start on.',
+const ARCOLD: Pad = {
+  id: 'arcold',
+  title: 'Arcold',
+  blurb: 'Nine buttons, one fixed command each.',
   areas: ['c0 c1 c2', 'c3 c4 c5', 'c6 c7 c8'],
   controls: [
     comeBy,
@@ -211,10 +212,10 @@ const ARCADE: Pad = {
   ],
 };
 
-const ARCADE_2: Pad = {
-  id: 'arcade-2',
-  title: 'Arcade Too',
-  blurb: 'Arcade with one lie down, one easy that goes on to steady, and stay there.',
+const ARCADE: Pad = {
+  id: 'arcade',
+  title: 'Arcade',
+  blurb: 'One lie down, one easy that goes on to steady, and stay there. The simple one to start on.',
   // (owner 2026-11-25) the top three two rows high; easy and lie down two thirds wide under them; stay there to
   // their right, two rows high; no that'll do
   areas: ['c0 c1 c2', 'c0 c1 c2', 'c3 c3 c5', 'c4 c4 c5'],
@@ -302,8 +303,10 @@ const SHEPHERD: Pad = {
   ],
 };
 
-export const PADS: Record<PadId, Pad> = { arcade: ARCADE, 'arcade-2': ARCADE_2, shepherd: SHEPHERD };
-export const isPad = (v: unknown): v is PadId => v === 'arcade' || v === 'arcade-2' || v === 'shepherd';
+export const PADS: Record<PadId, Pad> = { arcade: ARCADE, shepherd: SHEPHERD, arcold: ARCOLD };
+/** The pads a player is offered where the host does not say (host.ts `padsOffered`): arcold is hidden (owner 2026-11-25). */
+export const SHOWN_PADS: readonly PadId[] = ['arcade', 'shepherd'];
+export const isPad = (v: unknown): v is PadId => v === 'arcade' || v === 'shepherd' || v === 'arcold';
 
 interface DogLike {
   command: string;
@@ -321,9 +324,9 @@ interface DogLike {
 export function litFor(pad: PadId, dog: DogLike, battle = false): string[] {
   // a bark or a shove rides on the live command: the command itself stays lit
   const shown = displayCommand({ command: dog.command, flankEasy: dog.flankEasy, lieSide: dog.lieSide }, battle);
-  if (pad === 'arcade' || battle) return [shown];
+  if (pad === 'arcold' || battle) return [shown];
   let lit = litButtons(shown);
-  if (pad === 'arcade-2') return lit; // the flank and the long button under it, and none of the shepherd pad's verbs
+  if (pad === 'arcade') return lit; // the flank and the long button under it, and none of the shepherd pad's verbs
   if (dog.steady) lit = lit.filter((c) => c !== 'easy').concat('steady');
   else if (dog.flankWide) lit.push('get_out');
   if (dog.work) lit.push('look_back');

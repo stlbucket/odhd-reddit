@@ -25,16 +25,16 @@ describe('the host with no config (the website)', () => {
 
 describe('a host config', () => {
   it('changes only the entries it names', () => {
-    expect(resolveHost({ pad: 'arcade' })).toEqual({ ...DEFAULT_HOST, pad: 'arcade' });
+    expect(resolveHost({ pad: 'arcold' })).toEqual({ ...DEFAULT_HOST, pad: 'arcold' });
     expect(resolveHost({ modes: ['competition'], upright: 'always', fullscreen: false, install: false })).toEqual({ ...DEFAULT_HOST, modes: ['competition'], upright: 'always', fullscreen: false, install: false });
     expect(resolveHost({ pad: 'shepherd' }).pad).toBe('shepherd');
     expect(resolveHost({ pad: null }).pad).toBeNull();
-    expect(resolveHost({ pad: ['arcade', 'arcade-2'] }).pad).toEqual(['arcade', 'arcade-2']);
-    expect(resolveHost({ pad: ['arcade', 'joystick'] }).pad).toBeNull(); // a list with a pad there is not: ignored
+    expect(resolveHost({ pad: ['arcold', 'arcade'] }).pad).toEqual(['arcold', 'arcade']);
+    expect(resolveHost({ pad: ['arcold', 'joystick'] }).pad).toBeNull(); // a list with a pad there is not: ignored
     expect(resolveHost({ pad: [] }).pad).toBeNull();
-    expect(padsOffered(null)).toEqual(['arcade', 'arcade-2', 'shepherd']);
+    expect(padsOffered(null)).toEqual(['arcade', 'shepherd']);
     expect(padsOffered('shepherd')).toEqual(['shepherd']);
-    expect(padsOffered(['arcade', 'arcade-2'])).toEqual(['arcade', 'arcade-2']);
+    expect(padsOffered(['arcold', 'arcade'])).toEqual(['arcold', 'arcade']);
   });
 
   it('has an entry the game cannot use ignored, with a warning, and the rest still taken', () => {

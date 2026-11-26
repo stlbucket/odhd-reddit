@@ -1,6 +1,6 @@
 import { isMode, MODES, type Mode } from '../game/modes';
 import type { SpikeRun, SpikeVerdict } from '../game/spike';
-import { isPad, PADS, type PadId } from './controls';
+import { isPad, SHOWN_PADS, type PadId } from './controls';
 
 /**
  * The host: everything the game's surroundings decide (reddit/docs/plan.md, M0; docs/decisions.md 2026-11-24).
@@ -100,7 +100,7 @@ export function resolveHost(override?: unknown, warn: (message: string) => void 
 
 /** The pads a host's `pad` entry lets the player have, the default first. One: there is nothing to pick. */
 export function padsOffered(pad: Host['pad']): PadId[] {
-  if (pad === null) return Object.keys(PADS) as PadId[];
+  if (pad === null) return [...SHOWN_PADS];
   return typeof pad === 'string' ? [pad] : [...new Set(pad)];
 }
 

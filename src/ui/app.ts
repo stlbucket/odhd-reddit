@@ -11,7 +11,7 @@ import { sound } from '../game/sound';
 import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
-import { arcade2Level, arcade2Press, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
+import { arcadeLevel, arcadePress, commandLabel, esc, flavorOf, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
 import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage } from './records';
@@ -589,9 +589,9 @@ export class App {
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.stopped(cmd)) return;
-    // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade-2 pad's; the arcade pad's are what they say
-    // …and the arcade-2 pad's Easy goes on to steady (format.ts arcade2Press)
-    const press = this.pad.id === 'arcade-2' ? arcade2Press(cmd, this.s.sim.dog) : null;
+    // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade pad's; the arcold pad's are what they say
+    // …and the arcade pad's Easy goes on to steady (format.ts arcadePress)
+    const press = this.pad.id === 'arcade' ? arcadePress(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
     this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor, press?.pace);
@@ -733,7 +733,7 @@ export class App {
     if (lost > this.takeLost) this.pad.flash('SHE\'S AWAY'); // out of his pressure radius: the take is off
     this.takeLost = lost;
     // take these, take those and get in are the shepherd pad's, and only while its shedding toggle is on (owner 2026-11-21): otherwise none of them appears, nor their outlines.
-    // take this is the shepherd pad's too, and the arcade pad's only in a game of one special kind (owner 2026-11-23)
+    // take this is the shepherd pad's too, and the arcold pad's only in a game of one special kind (owner 2026-11-23)
     const groups = this.pad.shedding && !this.startOpen && !so && !gt;
     this.game.view.overlays.takes = groups;
     // the special buttons, nearest the pad first (controls.ts specialsOffered: the popup's animations show the same ones)
@@ -925,7 +925,7 @@ export class App {
     const lit = litFor(this.pad.id, this.s.sim.dog, this.s.battle);
     for (const b of this.pad.buttons) b.classList.toggle('active', lit.includes(b.dataset.cmd!));
     this.pad.setPressure(pressureOf(this.s.sim.dog, this.s.battle));
-    this.pad.setEasyFace(this.s.battle ? 0 : arcade2Level(this.s.sim.dog));
+    this.pad.setEasyFace(this.s.battle ? 0 : arcadeLevel(this.s.sim.dog));
   }
 
   private onKeyCapture(ev: KeyboardEvent): void {
@@ -976,8 +976,8 @@ export class App {
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
       ev.preventDefault();
-      // (the arcade-2 pad's ⇧↑ is its Easy button, which goes on to steady by itself)
-      this.issue(this.pad.id === 'arcade-2' ? hk[0] : keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
+      // (the arcade pad's ⇧↑ is its Easy button, which goes on to steady by itself)
+      this.issue(this.pad.id === 'arcade' ? hk[0] : keyCommand(hk[0], this.s.sim.dog, this.s.battle), hk[1]);
     }
   }
 

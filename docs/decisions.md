@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-25: Arcade Too becomes Arcade, the default; the first arcade pad is arcold, hidden
+- Decision (Kevin): the pad named Arcade Too is the default and is named Arcade. The first arcade pad is renamed arcold and hidden. Reddit has the arcade pad only; the website offers arcade and shepherd. This overrides the entries below that name `arcade-2`, Arcade Too and two pads on Reddit.
+- Decision (Claude): the ids change with the names (`arcade-2` is now `arcade`, the first `arcade` is now `arcold`; `arcade2Command`, `arcade2Level`, `arcade2Press` are `arcadeCommand`, `arcadeLevel`, `arcadePress`). So a browser that saved `arcade` gets the new Arcade, and one that saved `arcade-2` falls to the default, which is the same pad. Arcold stays in `PADS` and still works for a host that names it, but `SHOWN_PADS` (`src/ui/controls.ts`) leaves it out, so no player is offered it.
+
 ## 2026-11-25: After a ram's stand-off the dog stays there; sim version 3
 - Decision (Kevin): after a ram confrontation the dog goes to stay there.
 - Decision (Claude): `endStandoff` gives him `stay_there` whenever a ram's stand-off ends and the run is not over, whatever the outcome (nip, feint, near miss and bolt, the ram gone). It is his own move, so it is not counted as a command. The page flashes STAY THERE and plays its chime, as for any command. The games of the other special sheep (turn) are not changed.

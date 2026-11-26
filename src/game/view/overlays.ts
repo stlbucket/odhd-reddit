@@ -73,7 +73,7 @@ const C_TRACK = new THREE.Color(0xf0a24f);
 
 export class Overlays {
   on = true;
-  /** Draw the outlines of the groups Take These and Take Those are on offer for (the page turns it off on the arcade pad, which has neither). */
+  /** Draw the outlines of the groups Take These and Take Those are on offer for (the page turns it off on the arcold pad, which has neither). */
   takes = true;
   readonly group = new THREE.Group();
   private readonly eyeDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;

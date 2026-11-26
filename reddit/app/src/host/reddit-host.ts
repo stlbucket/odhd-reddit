@@ -5,7 +5,7 @@ import { spikeRunEnded } from './spike-replay';
 /**
  * What Reddit changes about the game (the game's src/ui/host.ts has the website's values and what each entry means).
  * Reddit's app holds a post's web view upright and gives the page no way to turn it or go full screen
- * (reddit/docs/platform-notes.md); only the two daily games exist there, on the arcade pad or the arcade-2 pad, picked in settings (docs/decisions.md 2026-11-23, 2026-11-25).
+ * (reddit/docs/platform-notes.md); only the two daily games exist there, on the arcade pad (docs/decisions.md 2026-11-23, 2026-11-25).
  *
  * Calls to this app's server (`/api/*`) go here too, as functions: `mayDiagnose` (./diagnostics.ts) asks whether the
  * player is on the subreddit's allow-list for the diagnostics menu. Another is Spike B's `spikeRunEnded`, a throwaway
@@ -14,7 +14,7 @@ import { spikeRunEnded } from './spike-replay';
 export const REDDIT_HOST: HostOverride = {
   modes: ['pasture', 'competition'],
   upright: 'always',
-  pad: ['arcade', 'arcade-2'],
+  pad: 'arcade',
   fullscreen: false,
   install: false,
   mayDiagnose: () => mayDiagnose(),

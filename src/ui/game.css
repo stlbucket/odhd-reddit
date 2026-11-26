@@ -124,7 +124,7 @@ body.score-closed #controls #over-pad #over-score:not(#_) { visibility: visible;
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #controls button kbd { opacity: 0.55; font-size: 9.9px; margin-left: 3px; text-transform: none; }
-/* the arcade-2 pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
+/* the arcade pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
 #controls .pad button[data-cmd="easy"][data-level="2"].active, body.drawer-closed #controls .pad button[data-cmd="easy"][data-level="2"].active { background: #173a22; border-color: #2f6b42; color: #cfeeda; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
 #controls .pad[data-pressure]:not([data-pressure="0"]) button[data-cmd="easy"], #controls .pad[data-pressure]:not([data-pressure="1"]) button[data-cmd="steady"] { display: none; }
@@ -773,7 +773,7 @@ html.upright:not(#_) body.score-open #side { display: none; }
 html.upright:not(#_) #card.score-card { top: 0; left: 0; transform: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: 100%; max-height: none; overflow: hidden; padding: 14px 16px; border: none; border-radius: 0; box-shadow: none; }
 /* a host without it (src/ui/host.ts `install`; Reddit: no home-screen install from inside Reddit's app) */
 html.no-install #start-menu #install-btn { display: none; }
-/* a host with one pad (src/ui/host.ts `pad`; Reddit had the arcade pad only until 2026-11-25;
+/* a host with one pad (src/ui/host.ts `pad`; Reddit, the arcade pad;
    pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
    side) in settings */
 html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }

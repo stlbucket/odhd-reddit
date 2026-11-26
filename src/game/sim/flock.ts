@@ -14,7 +14,7 @@ import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } fro
 // Owner 2026-11-20 (the shepherd pad, docs/commands-analysis.md): the traditional verbs the game
 // lacked — `get_back`, `get_out`, `steady` and `look_back` modify what the dog is doing,
 // `stay_there` is a held verb (a neutral stop on his feet).
-// The arcade-2 pad's Easy button (owner 2026-11-25): `opts.pace` 1 or 2 on an easy or a gentle flank sets his top
+// The arcade pad's Easy button (owner 2026-11-25): `opts.pace` 1 or 2 on an easy or a gentle flank sets his top
 // speed to this share of the full pace of what he is doing (a flank: dogVMax; a drive: walk on's), in place of
 // easy's own speeds. Any command without it clears it.
 export const PACE_FRAC = [1, 2 / 3, 1 / 3]
@@ -59,7 +59,7 @@ export class FlockSim {
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
-      pace: 0,                      //   the arcade-2 pad's Easy (owner 2026-11-25): 0 none, 1 two thirds of full pace, 2 one third (PACE_FRAC)
+      pace: 0,                      //   the arcade pad's Easy (owner 2026-11-25): 0 none, 1 two thirds of full pace, 2 one third (PACE_FRAC)
       steady: false,                //   steady: slowed and given ground (lights the pad)
       eyeFade: 0,                   //   seconds left in which his eye may only come on gradually (eyeFadeIn), set by a command change
       work: null,                   //   look back: the Set of sheep he is working instead of the whole flock (null = all)
@@ -2973,7 +2973,7 @@ export class FlockSim {
                : backing ? walk * p.backSpeedFrac  // Get back: straight off them, a little quicker than they walk
                : d.command === 'walk_on' ? walk * p.walkOnSpeedFrac
                : d.command === 'easy'    ? (d.pace ? walk * p.walkOnSpeedFrac * paceFrac(d.pace) : walk * p.easySpeedFrac * steady)
-               : d.pace && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * paceFrac(d.pace) // the arcade-2 pad's easy and steady
+               : d.pace && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * paceFrac(d.pace) // the arcade pad's easy and steady
                : d.flankEasy && (d.command === 'come_by' || d.command === 'away') ? p.dogVMax * p.flankEasySpeedFrac * steady // C11 (POC-v10)
                : p.dogVMax
     const speed = dist < arriveR && !nipping && !creeping && !coming && !cutting && !(soMove > 0) ? vmax * (dist / arriveR) : vmax
