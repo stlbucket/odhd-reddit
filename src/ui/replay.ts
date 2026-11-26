@@ -125,7 +125,7 @@ const SPECIAL_BUTTONS: Record<string, string> = {
 
 /** What the popup's last line says in a tutorial: the press it waits for, or that this pad has no button for it. */
 export function tutorialLine(name: string, hasButton: boolean): string {
-  return hasButton ? `Press ${name.toUpperCase()} on the pad to carry on.` : `This pad has no button for ${name.toUpperCase()}: ok carries on.`;
+  return hasButton ? `Press ${name.toUpperCase()}.` : `No ${name.toUpperCase()} button on this pad. Press ok.`;
 }
 
 /** What the dropdown lists: the recordings of this page's field and of the games it offers, in the list's order. */
@@ -543,7 +543,7 @@ export class ReplayUI {
     }
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">End the ${esc(as)}?</span></p>` +
-      `<p>The ${esc(as)} stops here and does not come back. The game goes on from this point with the dog yours to work.</p>` +
+      `<p>It stops for good. You work the dog from here.</p>` +
       `<div class="btns"><button type="button" data-coach="back" title="go back to the ${esc(as)} (Esc)">keep watching</button><button type="button" data-coach="end" title="end the ${esc(as)} and work the dog yourself (Enter)">take the dog</button></div>`;
     this.placeStop();
     console.info(`[replay] asked whether to end the ${as} at tick ${this.host.session.runTick}`);
