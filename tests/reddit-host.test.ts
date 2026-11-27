@@ -17,15 +17,21 @@ describe("Reddit's host config", () => {
     expect(warnings).toEqual([]);
   });
 
-  it('gives the two daily games, the page always upright, the arcade pad, no full screen and no install', () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture', 'competition'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, spikeRunEnded });
+  it("gives Pasture alone, the page always upright, the arcade pad, no full screen, no install, no start menu, and the day's run first", () => {
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, spikeRunEnded });
   });
 
   it('opens no other game by ?mode=, and is upright on any screen', () => {
     const host = resolveHost(REDDIT_HOST, () => {});
     expect(hostMode(host, 'jerky')).toEqual({ urlMode: null, mode: 'pasture' });
-    expect(hostMode(host, 'competition')).toEqual({ urlMode: 'competition', mode: 'competition' });
+    expect(hostMode(host, 'competition')).toEqual({ urlMode: null, mode: 'pasture' }); // not on Reddit for now (owner 2026-11-27)
     expect(isUpright(host, () => false)).toBe(true);
+  });
+
+  it('has no start menu: with no game asked for (main.ts asks for none there) the page opens Pasture, the daily game', () => {
+    const host = resolveHost(REDDIT_HOST, () => {});
+    expect(host.startMenu).toBe(false);
+    expect(hostMode(host, null)).toEqual({ urlMode: null, mode: 'pasture' });
   });
 
   it('changes every entry the website has (a new entry is decided for Reddit too)', () => {

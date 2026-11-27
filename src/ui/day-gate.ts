@@ -1,0 +1,81 @@
+import type { Daily } from '../game/daily';
+import type { KV } from './records';
+
+/** Where the last day whose run was finished on this device is kept (its day number). */
+export const DAY_DONE_KEY = 'odhd.daily.done';
+
+/** The daily game the gate is about: Pasture, the only daily there is (src/game/daily.ts `DAILY_GAMES`). */
+const GAME = 'pasture';
+
+/** What of a run says which course it was played on (a run log has these, and so has the session: `flock` there). */
+export type CourseOf = { mode: string; seed: number; sheep?: number | null };
+
+/**
+ * The day's run comes first (reddit/docs/plan.md, M10; owner 2026-11-27; src/ui/host.ts `dayFirst`).
+ *
+ * `pending`: this host puts the day's run first, there is a day, and its run has not been finished on this device.
+ * While it is, the page holds back whatever starts another game (app.ts `syncGate`); once the run is finished
+ * (`finish`) the page is as it always was, for the rest of the day and across reloads.
+ *
+ * That the run was finished is kept on the device only, as the day's number: a browser that cannot keep it forgets
+ * on a reload, and so does another device. It is a courtesy of the page and no rule: one scored run a day is the
+ * server's to hold, and that is plan step M5.
+ */
+export class DayGate {
+  private daily: Daily | null = null;
+  private done = false;
+
+  constructor(
+    private readonly kv: KV | null,
+    /** The host's `dayFirst`: without it nothing is ever pending. */
+    private readonly on: boolean,
+  ) {}
+
+  /** The day's course, as the host gave it (null: there is no day, and nothing is held back). */
+  setDaily(daily: Daily | null): void {
+    this.daily = daily;
+    this.done = false;
+    if (!daily) return;
+    try {
+      this.done = this.kv?.getItem(DAY_DONE_KEY) === String(daily.day);
+    } catch {
+      /* storage refused: the day counts as not played */
+    }
+  }
+
+  get pending(): boolean {
+    return this.on && this.daily !== null && !this.done;
+  }
+
+  /** `course` is the day's: its game, its seed and its flock. */
+  isDay(course: CourseOf): boolean {
+    const d = this.daily;
+    return d !== null && course.mode === GAME && course.seed === d[GAME].seed && course.sheep === d[GAME].sheep;
+  }
+
+  /** The day's run was finished. */
+  finish(): void {
+    if (!this.daily || this.done) return;
+    this.done = true;
+    try {
+      this.kv?.setItem(DAY_DONE_KEY, String(this.daily.day));
+    } catch {
+      /* storage refused: done for this page load only */
+    }
+  }
+}
+
+/** What the page holds back: nothing; or the day's run is being played; or it is still to come and another course (a tutorial) is up. */
+export type GateState = 'open' | 'day' | 'before';
+
+export function gateState(gate: DayGate, now: CourseOf, playing: boolean): GateState {
+  if (!gate.pending) return 'open';
+  return !playing && gate.isDay(now) ? 'day' : 'before';
+}
+
+export const GATE_WHY = {
+  new: "new game: once today's run is finished",
+  games: "tutorial and recorded games: once today's run is finished",
+  library: "library: once today's run is finished",
+  today: "play today's game",
+};

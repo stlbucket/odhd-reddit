@@ -14,6 +14,8 @@ import { bandOf, browserStorage, isTuned, Records, snapshotDefaults, type Record
  * The sim owns every number: this only READS sim.score() and drains sim.scoreEvents.
  */
 export interface ScoreHost {
+  /** The run that just finished is one whose result is shown as it stands, with no count-up (app.ts: a watched last run where the day's run comes first). */
+  still?(): boolean;
   stage: HTMLElement;
   card: HTMLElement;
   /** Where banners show: the centre stack, under the icon row (never over the middle of the field). */
@@ -508,7 +510,7 @@ export class ScoreUI {
       per: 0.5,
       done: false,
     };
-    if (!this.anim.rows.length) this.skip();
+    if (!this.anim.rows.length || this.host.still?.()) this.skip();
   }
 
   private stepCard(): void {

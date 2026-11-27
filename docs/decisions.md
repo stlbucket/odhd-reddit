@@ -3,6 +3,25 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Reddit always opens straight into Pasture, and the day's run comes first (plan M10)
+- Decision (Kevin): "reddit version should always go straight into pasture in all cases". No start menu and no game selection on Reddit, ever. Competition is not on Reddit for now: this changes the same day's "it stays on Reddit's start menu" in the entry below.
+- Decision (Kevin): until the day's run is finished, `+` is disabled and `?` (the recorded games and tutorial popup) is disabled; once it is finished `+` is enabled, and `new run` and `repeat last run` are never disabled: "after they play the daily, it works like it does today, until further changes". Disabled means greyed, in its place, with the reason as its title.
+- Decision (Kevin): a first-ever visitor gets a popup that says new players are encouraged to watch a tutorial before playing for the first time, with `yes, play tutorial` (the Nice and Easy tutorial, "we will adjust this later") and `no, just play game`.
+- Decision (Kevin): only the first run of the daily game is recorded to the server.
+- Decision (Kevin): with no start menu, the pad's home button shows only to the diagnostics allow-list on Reddit and opens diagnostics directly.
+- Decision (Kevin): when a watched last run ends, the run's result is shown still: no second count-up, nothing recorded again.
+- Decision (Kevin): the splash shows the day of its post, `Day #1 · Fri 27 Nov`.
+- Decision (Claude): two new `Host` entries, both the website's by default so the website is unchanged. `startMenu` (website true, Reddit false): the page opens `hostMode(host, null)`'s game and `?mode=` is not read; a pinned `?seed=` is still that course. `dayFirst` (website false, Reddit true): everything else above. Reddit's `modes` is `['pasture']`, so no recorded Competition game is listed there either.
+- Decision (Claude): "the day's run is finished" is kept on the device: `localStorage` `odhd.daily.done` holds the day's number (`src/ui/day-gate.ts`). It is a courtesy of the page, not a rule: a reload before the run is finished, another device, or storage that is cleared or refused gives another go. One scored run a day is the server's and is M5; so are a restart by reload and a run abandoned half way. The R key does not restart the day's run.
+- Decision (Claude): the library (trophy) button is greyed with `?` until the day's run is finished: its `play` starts another course. The replay-mode bar that only the allow-list sees is not held back.
+- Decision (Claude): a tutorial is a recorded game played back, so it is never the day's run and never sent. While one is up before the day's run, `+` is not greyed: it and the end overlay's first button (which then reads `today's game`) lead to the day's course, so a new player is never left without a way to it. `take the dog` in a tutorial still hands over the recorded course.
+- Decision (Claude): the first tutorial is named in one place, `FIRST_TUTORIAL` in `src/ui/welcome.ts` (`nice-and-easy`); where the page cannot play it, the first recorded game of the game stands in, and with none the popup does not come up. The popup uses the same once-per-browser flag as the website's first visit.
+- Decision (Claude): "only the first run goes to the server" is done on the throwaway spike sender: where `dayFirst` is set, `Host.spikeRunEnded` is called only for the run that finishes the day. A post with no day sends nothing. M5 replaces it.
+- Decision (Claude): after the day's run, a reload opens the day's course again (as M1 has it), as practice: nothing is held back and nothing is sent. `+` then offers what it does on the website: a new Pasture course, corgi mode and pug mode.
+- Decision (Claude): the still result applies to `watch last run` only, where `dayFirst` is set; a recorded game watched from the popup counts up as before. Nothing was recorded for a played-back game before this either.
+- Decision (Claude): the splash reads the day from the post's own data in the page (`context.postData`), with no request. `reddit/app/src/shared/day-label.ts` names a day for both the post's title and the splash, and repeats `DAY_ONE` so the splash does not load the game's code; `tests/reddit-splash.test.ts` holds it to the game's. A post with no day shows no day line.
+- Not built: M5, a replacement for onboarding (M12), the real splash (M8). Not seen on Reddit: it needs an upload.
+
 ## 2026-11-27: The scheduled daily post (plan M2), and how M5 verifies (Q21)
 - Decision (Kevin): the post's title is the name, the day and the date: `One Dude and His Dog · Day #4 · Mon 30 Nov`.
 - Decision (Kevin): today's post is pinned and yesterday's unpinned, by the server.

@@ -432,7 +432,26 @@ export class ReplayUI {
     const run = this.host.session.lastRun;
     const why = this.lastWhy();
     if (!run || why) return why;
-    return this.begin({ ...recordingOf(run), id: 'last-run', title: 'your last run' }, 'replay');
+    const no = this.begin({ ...recordingOf(run), id: 'last-run', title: 'your last run' }, 'replay');
+    if (!no) this.lastRunOf = this.host.session.sim.run;
+    return no;
+  }
+
+  /** The run that is `watch last run`'s playback, while that run is the session's (app.ts: its result is not counted up again where the day's run comes first). */
+  private lastRunOf: unknown = null;
+  get watchingLast(): boolean {
+    return this.lastRunOf !== null && this.lastRunOf === this.host.session.sim.run;
+  }
+
+  /** The recorded game a first visit is shown as its tutorial: the one named `id` if this page can play it, else the first of `mode`; or none. */
+  tutorialFor(id: string, mode: Mode): ListedRecording | null {
+    const games = playable(this.list, this.host.upright(), this.host.modes);
+    return games.find((r) => r.id === id) ?? firstGame(games, mode);
+  }
+
+  /** Start `r` as a tutorial, with no popup of this page's own (welcome.ts). Why not, or null. */
+  playTutorial(r: ListedRecording): string | null {
+    return this.begin(r, 'tutorial');
   }
 
   /** Watch a kept game of the player's again, as it went (the library's `watch`: their best on a course). Why not, or null. */

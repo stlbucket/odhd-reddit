@@ -25,6 +25,8 @@ import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
+import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
+import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
@@ -123,20 +125,25 @@ export class App {
     const session = game.session;
     this.s = session;
     this.modes = host.modes;
+    this.dayFirst = host.dayFirst;
+    this.startMenu = host.startMenu;
     this.spike = new SpikeReplay(session, (run, replayHere) => {
       if (session.playbackRun === session.sim.run) return; // a recorded game played back is nobody's run: it goes to no server
+      // where the day's run comes first, only the run that finishes the day goes to the server (owner 2026-11-27; the rule itself is M5's)
+      if (host.dayFirst && !(this.gate.pending && this.gate.isDay({ mode: run.log.mode, seed: run.log.seed, sheep: run.log.sheep }))) return;
       host.spikeRunEnded(run, replayHere);
     });
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
     const kv = browserStorage();
+    this.gate = new DayGate(kv, host.dayFirst);
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
     this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
-    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => this.openStart(), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
+    this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
         stage,
@@ -146,6 +153,8 @@ export class App {
         sim: () => session.sim,
         params: () => session.params,
         demoRun: () => session.demoRun,
+        // where the day's run comes first, a watched last run ends on its result as it stood: no second count-up (owner 2026-11-27)
+        still: () => host.dayFirst && !!this.replay?.watchingLast,
         result: (title, total, done) => this.showResult(title, total, done),
         setSeed: (seed) => this.setSeed(seed),
         newCourse: () => this.setSeed(freshSeed()),
@@ -214,7 +223,8 @@ export class App {
     this.overScore.disabled = true; // until a score has been counted up (`showResult`)
     $(doc, 'controls').appendChild(overPad);
     this.overWatch = overPad.querySelector<HTMLButtonElement>('#over-watch')!;
-    overPad.querySelector('#over-new')!.addEventListener('click', () => this.setSeed(freshSeed()));
+    this.overNew = overPad.querySelector<HTMLButtonElement>('#over-new')!;
+    this.overNew.addEventListener('click', () => (this.gate.pending ? this.startDay() : this.setSeed(freshSeed())));
     overPad.querySelector('#over-repeat')!.addEventListener('click', () => {
       this.restartRun(); // the same course again, from the home camera (as the card's replay button did)
       game.view.rig.set(this.homeCam);
@@ -310,6 +320,7 @@ export class App {
     this.newGame = new NewGameUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), begin: (egg) => this.beginNew(egg) });
     $(doc, 'reseed-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
+      if (this.gate.pending) return this.startDay(); // (off while the day's run is played: `syncGate`)
       this.newGame.open();
     });
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
@@ -354,6 +365,14 @@ export class App {
     });
     $(doc, 'reset-btn').addEventListener('click', () => this.restartRun());
     $(doc, 'home-link').addEventListener('click', () => this.openStart());
+    if (!host.startMenu) {
+      // no start menu to go to: the home button is the way to diagnostics, for a player who may see them (`setDiagnostics`)
+      $(doc, 'home-link').hidden = true;
+      this.pad.menuBtn.hidden = true;
+      this.pad.menuBtn.title = 'diagnostics';
+      this.pad.menuBtn.setAttribute('aria-label', 'diagnostics');
+    }
+    this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial() });
     const herd = $<HTMLInputElement>(doc, 'herd-size');
     const herdOut = $(doc, 'herd-size-out');
     const hs = setting('sheepCount');
@@ -428,6 +447,8 @@ export class App {
 
   setDaily(daily: Daily | null): void {
     this.daily = daily;
+    this.gate.setDaily(daily);
+    if (this.gate.pending) console.info(`[daily] day ${daily?.day}: the day's run comes first`);
     if (daily) console.info(`[daily] day ${daily.day}: pasture seed ${daily.pasture.seed}, ${daily.pasture.sheep} sheep`);
   }
 
@@ -466,8 +487,66 @@ export class App {
     if (this.gameGuideOnce(mode)) return;
     if (!this.welcomed) {
       this.welcomed = true;
-      this.firstVisit(mode);
+      if (this.dayFirst) this.askTutorial(mode);
+      else this.firstVisit(mode);
     }
+  }
+
+  // ---- the day's run comes first (host.ts `dayFirst`; day-gate.ts) ---------------------------------------------
+  private readonly dayFirst: boolean;
+  private readonly startMenu: boolean;
+  private readonly gate: DayGate;
+  private readonly welcome: WelcomeUI;
+  private overNew!: HTMLButtonElement;
+  private gateShown: GateState | null = null;
+
+  /** The day's course, from wherever the page is (a tutorial, its end): the run that comes first. */
+  private startDay(): void {
+    this.dailyLaid.clear();
+    this.demo.set(false);
+    if (this.s.paused) this.togglePause();
+    this.score.hide();
+    this.startMode(DAILY_GAMES[0]);
+  }
+
+  /** Grey what is held back until the day's run is finished, each in its place with the reason as its title (owner 2026-11-27). Once a frame; it writes only on a change. */
+  private syncGate(): void {
+    const state = gateState(this.gate, { mode: this.s.mode, seed: this.s.seed, sheep: this.s.flock }, this.s.playing);
+    if (state === this.gateShown) return;
+    const first = this.gateShown === null;
+    this.gateShown = state;
+    if (first && state === 'open') return; // nothing was ever held back: the page's own titles stand
+    const set = (id: string, off: boolean, why: string, was: string): void => {
+      const b = $(this.doc, id) as HTMLButtonElement;
+      b.disabled = off;
+      b.title = off || (id === 'reseed-btn' && state === 'before') ? why : was;
+    };
+    set('reseed-btn', state === 'day', state === 'day' ? GATE_WHY.new : GATE_WHY.today, 'new game: draw a new course and start again');
+    set('sheep-btn', state !== 'open', GATE_WHY.games, 'recorded games: a tutorial, a demo, or watch one played');
+    set('trophy-btn', state !== 'open', GATE_WHY.library, 'library: every recorded game, its standard time, your best time, and play');
+    this.overNew.textContent = state === 'open' ? 'new run' : "today's game";
+    this.overNew.title = state === 'open' ? 'a brand-new random course' : GATE_WHY.today;
+    console.info(`[daily] ${state === 'open' ? "today's run is finished: nothing is held back" : state === 'day' ? "today's run: new game, recorded games and library are off until it is finished" : "today's run is still to come"}`);
+  }
+
+  /**
+   * A first visit where the day's run comes first (once per browser, owner 2026-11-27): asked whether to watch a
+   * tutorial before playing (welcome.ts). Not asked when the page has no tutorial to show, and the visit then stays a first one.
+   */
+  private askTutorial(mode: Mode): void {
+    if (!this.demo.newHere()) return;
+    void this.loadReplay().then((replay) => {
+      if (!replay || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return;
+      this.demo.seen();
+      this.welcome.open();
+    });
+  }
+
+  /** `yes, play tutorial`: the first visit's tutorial. It is a recorded game, so it is nobody's run and never the day's. */
+  private firstTutorial(): void {
+    const game = this.replay?.tutorialFor(FIRST_TUTORIAL, this.s.mode);
+    const no = game ? this.replay!.playTutorial(game) : 'no tutorial on this page';
+    if (no) console.info(`[ui] tutorial not played: ${no}`);
   }
 
   /**
@@ -525,6 +604,7 @@ export class App {
   /** The host's answer to `mayDiagnose` (main.ts): without it the diagnostics button is hidden and replay mode is off. */
   setDiagnostics(allowed: boolean): void {
     this.diagnostics = allowed;
+    if (!this.startMenu) this.pad.menuBtn.hidden = !allowed;
     this.syncReplay();
   }
 
@@ -1075,7 +1155,7 @@ export class App {
     if (!ev.metaKey && !ev.ctrlKey) {
       const act: Record<string, () => void> = {
         f: () => this.s.finishRun(),
-        r: () => this.restartRun(),
+        r: () => void (this.gateShown === 'day' || this.restartRun()), // not the day's run: it is played once (the server's rule is M5's)
         d: () => this.toggleDrawer(),
         p: () => this.togglePause(),
         m: () => this.settings.toggleMute(),
@@ -1186,8 +1266,10 @@ export class App {
       if (s.lastRun) {
         this.runs.add(s.lastRun, Date.now());
         if (this.bests.add(s.lastRun)) console.info('[ui] best time on this course');
+        if (this.gate.pending && this.gate.isDay(s.lastRun.log)) this.gate.finish(); // the day's run is done: the page is as it always was
       }
     }
+    this.syncGate();
     const over = !!(sim.run as { finished?: boolean }).finished;
     if (over !== this.over) this.setOver(over);
     // the easter eggs: the dog is never still, and it is never the player's doing. One run ends, he draws the next (eggs.ts)

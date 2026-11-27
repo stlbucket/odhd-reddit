@@ -40,7 +40,8 @@ async function start(): Promise<void> {
   const host = resolveHost(window.__sheepHost ?? (params.get('dev-mode') === '1' ? DEV_HOST : undefined));
   // a host may hold the page upright, and so may a phone: the upright layout and field (game.css `html.upright`)
   const upright = isUpright(host, (q) => matchMedia(q).matches);
-  const { urlMode, mode } = hostMode(host, parseMode(params.get('mode'))); // a game this host does not offer is not opened
+  // a game this host does not offer is not opened; with no start menu none is asked for, the page opens the daily game
+  const { urlMode, mode } = hostMode(host, host.startMenu ? parseMode(params.get('mode')) : null);
   const root = document.documentElement.classList;
   root.toggle('upright', upright);
   root.toggle('no-install', !host.install); // game.css
@@ -52,7 +53,7 @@ async function start(): Promise<void> {
   const mayDiagnose = gateDiag(document.getElementById('diag-btn'), host.mayDiagnose);
   // the day's course, where the host has one (Reddit: from the post; the website: none), asked while the models load
   const daily = host.daily().catch(() => null);
-  console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
+  console.info(`[game] start mode=${urlMode ?? (host.startMenu ? 'menu' : mode)} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.high.pixelRatio)); // the settings' quality sets it again below
@@ -111,7 +112,8 @@ async function start(): Promise<void> {
   app.setCamera(params.get('cam'));
   app.setDaily(await daily); // before the first game is picked: the first of a daily kind is the day's
   // a pinned ?seed= is that course; with none, the day's where there is a day, else a new one
-  if (urlMode) app.startMode(urlMode, pinned !== null ? seed : undefined);
+  if (!host.startMenu) app.startMode(mode, pinned !== null ? seed : undefined);
+  else if (urlMode) app.startMode(urlMode, pinned !== null ? seed : undefined);
   else {
     game.view.startIntro();
     app.openStart();

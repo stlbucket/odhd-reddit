@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { dailyCourse } from '../game/daily';
+import { DAY_DONE_KEY, DayGate, gateState } from './day-gate';
+import type { KV } from './records';
+
+const memory = (): KV & { map: Map<string, string> } => {
+  const map = new Map<string, string>();
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), } as KV & { map: Map<string, string> };
+};
+
+const day = dailyCourse(3);
+const course = { mode: 'pasture', seed: day.pasture.seed, sheep: day.pasture.sheep };
+
+describe("the day's run comes first", () => {
+  it('holds nothing back on a host without it (the website), day or no day', () => {
+    const gate = new DayGate(memory(), false);
+    gate.setDaily(day);
+    expect(gate.pending).toBe(false);
+    expect(gateState(gate, course, false)).toBe('open');
+  });
+
+  it('holds nothing back where there is no day', () => {
+    const gate = new DayGate(memory(), true);
+    gate.setDaily(null);
+    expect(gate.pending).toBe(false);
+    expect(gate.isDay(course)).toBe(false);
+  });
+
+  it("is pending until the day's run is finished, and knows the day's course from any other", () => {
+    const gate = new DayGate(memory(), true);
+    gate.setDaily(day);
+    expect(gate.pending).toBe(true);
+    expect(gateState(gate, course, false)).toBe('day');
+    expect(gateState(gate, course, true)).toBe('before'); // a recorded game playing is never the day's run
+    expect(gateState(gate, { ...course, seed: course.seed + 1 }, false)).toBe('before');
+    expect(gateState(gate, { ...course, sheep: null }, false)).toBe('before'); // the game's own flock, not the day's
+    expect(gateState(gate, { ...course, mode: 'competition' }, false)).toBe('before');
+    gate.finish();
+    expect(gate.pending).toBe(false);
+    expect(gateState(gate, course, false)).toBe('open');
+  });
+
+  it('remembers a finished day across a reload, and only that day', () => {
+    const kv = memory();
+    const gate = new DayGate(kv, true);
+    gate.setDaily(day);
+    gate.finish();
+    expect(kv.map.get(DAY_DONE_KEY)).toBe('3');
+    const again = new DayGate(kv, true);
+    again.setDaily(day);
+    expect(again.pending).toBe(false);
+    const tomorrow = new DayGate(kv, true);
+    tomorrow.setDaily(dailyCourse(4));
+    expect(tomorrow.pending).toBe(true);
+  });
+
+  it('works for the page load when storage is refused or missing', () => {
+    const refuses = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } } as unknown as KV;
+    for (const kv of [refuses, null]) {
+      const gate = new DayGate(kv, true);
+      gate.setDaily(day);
+      expect(gate.pending).toBe(true);
+      gate.finish();
+      expect(gate.pending).toBe(false);
+    }
+  });
+});
