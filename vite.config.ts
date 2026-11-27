@@ -3,6 +3,7 @@ import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync,
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { dailyAt } from './src/game/daily';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -95,8 +96,9 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
 }
 
 /**
- * `pnpm reddit:preview` serves Reddit's page with no Reddit server behind it, so the one question that page asks a
- * server at start-up gets its answer here: may this player see diagnostics (reddit/app/src/server/routes/diagnostics.ts;
+ * `pnpm reddit:preview` serves Reddit's page with no Reddit server behind it, so the questions that page asks a
+ * server at start-up get their answers here: which day it is (today's, by this machine's clock), and may this player
+ * see diagnostics (reddit/app/src/server/routes/diagnostics.ts;
  * on Reddit, an allow-list). The preview says yes, so the menu and replay mode can be tried locally;
  * `ODHD_DIAGNOSTICS=no pnpm reddit:preview` says no, to see the page as a player who is not on the list does.
  * Only `vite preview` has it: never the dev server, never a build.
@@ -109,6 +111,13 @@ export function previewApi(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify({ allowed: process.env.ODHD_DIAGNOSTICS !== 'no' }));
+      });
+      // the day's course, as a post made today would carry it (reddit/app/src/server/routes/day.ts): this machine's
+      // clock stands in for Reddit's server
+      server.middlewares.use('/api/day', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify({ daily: dailyAt(new Date()) }));
       });
     },
   };

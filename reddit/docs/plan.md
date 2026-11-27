@@ -11,6 +11,8 @@ What the 2026-11-26 check against the code found, in short:
 - **The daily loop has not been started.** The server is still the wizard's template: no day, no seed from the server, no scheduled post, no stored run, no board, no streak, no real splash. That is all of phase B, which was due to end on 29 Nov.
 - So the schedule (section 9) is recalculated: the minimum cut moves from 29 Nov to 1 Dec, the first scheduled post stays at 30 Nov, and the Should items shrink to S2 and S1 unless a phase finishes early.
 
+**Owner, 2026-11-27: for now only Pasture is the daily game; Competition may join later.** It stays on Reddit's start menu and lays a course of its own each time. Pasture's flock on a day is 50 to 80 (was 30 to 80), and Day 1 is Fri 27 Nov 2026. M1 is built on that, and sections 6, 9 (B1's exit test) and 12 are corrected. The rest of this plan still speaks of two dailies (the pitch, a board and a streak per game, the splash's card per game, "Pasture as the second daily", M10): those steps need a second look when each is started, they are not rewritten here.
+
 ## 1. The pitch
 
 Two sheepdog games a day, in one post. **Competition**: eight sheep, four to six numbered gates in order, then the pen, about a minute. **Pasture**: a scattered flock on an open field with trees, rocks and the odd bull, to be gathered and penned. Every player gets the same two fields. You work one dog with spoken commands, the sheep behave like sheep, and you get **one scored run at each per day**; after that it is practice. Your score, your rank and the day's best run (replayable, command for command) go on that game's board in the day's post.
@@ -42,14 +44,14 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | The sim on the server (M4) | `reddit/app`'s server bundle is built from the game's own `src/game/runlog.ts` (one import, in `reddit/app/src/server/core/sim.ts`; no copy), 239 KB more and nothing from the browser. A throwaway endpoint for Spike B, `POST /api/spike/replay`, replays a posted run log and logs and returns the claimed score, the replayed score, whether they match, the time and a fingerprint of where everything ended; it refuses logs over 20,000 ticks. `pnpm reddit:check` runs the app's type check, lint, build and a replay of the two recorded runs through the bundled route. In Node on a Mac: Competition (4,443 ticks) 0.26 s, Pasture at 80 sheep 0.86 ms a tick (`docs/decisions.md` 2026-11-24). M5 deletes the endpoint |
 | Float determinism (Spike B) | **Answered 2026-11-25: they do not agree.** A Competition run on the iPhone in the Reddit app (11,622 ticks) replayed on Reddit's server to another end: 12,063 points and 8 penned on the phone, 900 and 0 on the server, parting after tick 1,500. The phone's own replay of the log matched its game, so the recorder is sound; the two engines round `sin`, `cos`, `tan`, `asin`, `atan2`, `hypot`, `pow` and `log` differently. The server took 0.18 ms a tick, about three times the Mac. Results in [spike-b-playtest.md](spike-b-playtest.md), the decision in `docs/decisions.md` 2026-11-25: M5 on bounds, M20 beside it. The sender, the box on the page and `POST /api/spike/replay` stay until M20's phone test is done |
 | The sim's maths from stdlib (M20) | **Done and merged (pull request #45); the phone retest matched (2026-11-25):** a Pasture run of 80 sheep and 5,754 ticks on the iPhone replayed on Reddit's server to the same score, the same fingerprint and 95 of 95 checkpoints, in 7.7 s (1.338 ms a tick). The code a replay runs takes `sin`, `cos`, `asin`, `atan2`, `pow` and `log` from stdlib and `hypot` from `sqrt`, through `src/core/dmath.ts`; eslint forbids it the engine's own; `SIM_VERSION` is 2 and the fixtures are recorded again. At the desk Node, Chrome, JavaScriptCore and a Linux Chrome now give the same bits, and a commanded Competition run and an 80-sheep Pasture run played in the Linux Chrome replay in Node in full. +28 KB in the game and in the server bundle; replays are no slower (Competition 0.034 ms a tick, Pasture at 80 sheep 0.72, on the Mac). The retest is in Pasture, where the limit is the server's time: it stops at 20 s and answers for what it reached ([spike-b-playtest.md](spike-b-playtest.md), `docs/decisions.md` 2026-11-25) |
+| The daily course (M1) | `src/game/daily.ts`: day number from a UTC date and back (Day 1 is 27 Nov 2026), a seed per game by a fixed hash of the day and the game's name, Pasture's flock for the day (50 to 80), the day's data and its parser; pure, pinned by `daily.test.ts`. Only Pasture is a daily (owner 2026-11-27). Every post the server makes carries the day's course as its post data (`{ day, pasture: { seed, sheep } }`) and writes `day:{N}:meta` in Redis; `GET /api/day` answers a post's own day from that data. The game is told through the host (`Host.daily`, null on the website) and lays the first Pasture game of a page load on the day's seed and flock; any game after it, and every Competition game, is a course of its own. A run log carries the flock (`sheep`) when it is the day's, so such a run replays. `pnpm reddit:preview` answers `/api/day` with today's course. Not yet seen on Reddit itself: it needs a playtest |
 | Eight more games | Sheep Jerky, Standoff City, Gold Rush, The Nursery, Black Sheep Row, Skittish Flats, Bell Town (unfinished), Assault (not playable). Not in the first plan. **Hidden on Reddit** (Q19); they stay on the website |
 
 ### Not done
 
 | Thing | State today |
 |---|---|
-| Server | Still the template but for two routes of ours (`/api/diagnostics/allowed`, the throwaway `/api/spike/replay`): the counter (`/api/init`, `/increment`, `/decrement`), an example form, a "create a new post" menu item, an install trigger that makes a bare post titled with the game's name. No Redis keys of ours, no scheduler, no post data. It replays a run and stores nothing |
-| Daily course | No `src/game/daily.ts`. `dailySeed()` in `src/ui/format.ts` still reads the device's date, and nothing on the page offers a daily. Every game on Reddit is a random course |
+| Server | Still the template but for three routes of ours (`/api/diagnostics/allowed`, `/api/day`, the throwaway `/api/spike/replay`): the counter (`/api/init`, `/increment`, `/decrement`), an example form, a "create a new post" menu item and an install trigger, which since M1 make a post that carries the day's course, still titled with the game's name alone, and as many a day as they are asked for. One Redis key of ours (`day:{N}:meta`), no scheduler. It replays a run and stores nothing |
 | Run submission, board, streaks | None. A finished run on Reddit still goes to the spike's endpoint and nowhere else |
 | The result card's Reddit half | The end overlay has no place on a board, no streak, no Comment my score, no Join the community |
 | Splash | A placeholder: an emoji, the name, one line, Play. It opens the game's start menu (two games), not a game |
@@ -69,7 +71,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | # | State | What is left |
 |---|---|---|
 | M0 | Done | — |
-| M1 | Not started | All of it, and `src/game/daily.ts` before it |
+| M1 | Done, for Pasture | A playtest on Reddit to see a post carry its day. Competition as a daily, if the owner opens it |
 | M2 | Not started | All of it. Needs M16 for the public subreddit, but can be built and watched on the dev one |
 | M3 | Done | — |
 | M4 | Done | — |
@@ -157,7 +159,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 |---|---|
 | `src/game/sim/`, `src/game/session.ts`, `src/game/modes.ts` | The one copy of the physics, used by the web client and by the Reddit server |
 | `src/game/runlog.ts` | The run-log format, `SIM_VERSION` and `replayRun` (M3). `Session` only records. Pure, tested in Node |
-| `src/game/daily.ts` (new) | Day number ↔ UTC date ↔ seed per game; the course preset for a day. Pure, tested in Node |
+| `src/game/daily.ts` | Day number ↔ UTC date ↔ seed per game; Pasture's flock for a day; the day's data and its parser. Pure, tested in Node (M1) |
 | `src/ui/` | The upright page gains the score line, the result card and the guided run; it calls the server only through the host (`src/ui/host.ts`, M0): each call is a function on the `Host` whose default, the website's, does nothing |
 | `reddit/app/src/host/` | Reddit's host config: its values (two games, always upright, the arcade pad) and the functions that talk to `/api/*`. Built to `host.js` and loaded ahead of the game's script |
 | `reddit/app/src/client/splash.*` | The inline splash (entry `default`), plain DOM |
@@ -172,6 +174,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 
 | Endpoint | Caller | Does |
 |---|---|---|
+| `GET /api/day` | game, as the page loads (M1) | The post's own day and course, read from its post data: `{ daily: { day, pasture: { seed, sheep } } }`, or `{ daily: null }` for a post with none |
 | `GET /api/init` | splash, game | Day number; per game its seed, preset and whether the player's scored run is unused, in progress or spent; the player's name, streaks, today's scores; today's top three; logged in or not; the player's saved settings and flags |
 | `POST /api/start` | game, at the first command of a scored run | Spends the player's one scored attempt at `{ day, game }`. Refused if already spent; the client then runs as practice |
 | `POST /api/checkpoint` | game, every few seconds and on `visibilitychange` | Stores the command log so far |
@@ -189,7 +192,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 
 | Key | Type | Holds |
 |---|---|---|
-| `day:{N}:meta` | hash | postId, sticky comment id, `simVersion`, per game its seed and preset |
+| `day:{N}:meta` | hash | postId, sticky comment id, `simVersion`, per game its seed and preset. Since M1: `postId`, `date`, `simVersion`, `pasture.seed`, `pasture.sheep` |
 | `day:{N}:{game}:board` | sorted set | member userId, score = points (ties broken by time, in the fraction) |
 | `day:{N}:{game}:run:{userId}` | string (JSON) | The scored run: state (`started`, `finished`, `abandoned`), its log and summary, capped in size |
 | `week:{isoWeek}:board`, `all:board` | sorted sets | Sums, when S6 lands |
@@ -202,10 +205,10 @@ Old `day:{N}:*:run:*` keys expire after a few weeks; a command log is a few hund
 
 | Decision | Plan |
 |---|---|
-| One pair of courses for everyone | Day number N = whole UTC days since launch day. Each game's seed = a fixed hash of N and the game. The server writes it into the post's data (`{ day, competition: { seed }, pasture: { seed, sheep } }`), so the client needs no clock |
+| One course for everyone | Day number N = whole UTC days since launch day, counted from 1: Day 1 is Fri 27 Nov 2026 (owner 2026-11-27), so the first public post, on 30 Nov, is Day #4. Each game's seed = a fixed hash of N and the game. Only Pasture is a daily for now (owner 2026-11-27), so the server writes `{ day, pasture: { seed, sheep } }` into the post's data and the client needs no clock; a `competition: { seed }` entry joins it if Competition becomes a daily |
 | The post | One post a day carrying both games (Q1a), created at about 13:00 UTC (Q8), with a stickied "Scores for Day #N" comment. Old posts stay playable but score only on their own day's board and never count toward a streak |
 | Attempts | One scored run per game per day, then practice (Q4). The attempt is spent at the first command; a run closed mid-way counts as it stands (Q4a) |
-| Pasture flock size | Varies by day, range **30–80** (Q13, confirmed 2026-11-23). The upright field is smaller than the prototype's (790 × 850 against 1120 × 720) and 420 px wide on a phone, so Spike D measures the top of the range for frame rate and replay time; a flock the server cannot replay in time is scored by bounds (section 7), it is not made smaller |
+| Pasture flock size | Varies by day, any whole number in **50–80** (owner 2026-11-27; it was 30–80, Q13). The upright field is smaller than the prototype's (790 × 850 against 1120 × 720) and 420 px wide on a phone, so Spike D measures the top of the range for frame rate and replay time; a flock the server cannot replay in time is scored by bounds (section 7), it is not made smaller |
 | Bulls and special sheep | As the sim draws them (Q10). A ram's stand-off and the Take This turn are timing games inside the sim, so their button presses are part of the run log |
 | Side objectives | Off on the upright field today (`modeParams`) |
 | Variety (S5) | The seed already picks gate count, path, pen side and the flock's start. Later: a weekly rhythm and a named daily modifier |
@@ -253,7 +256,7 @@ Two spikes decide how much of layer 2 survives, and they come first this week:
 | Phase | Dates | Work | Exit test |
 |---|---|---|---|
 | A. Foundations and spikes | Mon 23 – Wed 25 Nov | **Over.** Done: M0, M3, M4, Spike B, M20, the server half of Spike D, most of M7, and (unplanned) recorded games with demo and tutorial. Carried into B1: `src/game/daily.ts`, M10's second half. Owner, not recorded: Devpost registration, the public subreddit (M16) | Met: a phone's run replays on the server to the same score |
-| B1. The day | Thu 26 – Sat 28 Nov | `src/game/daily.ts`; M1 the day's two courses from the server, in the post's data; M2 the scheduler, the install trigger and "post today's now"; M10 the splash's button opens the day's game with no start menu. Owner: M16, and Q21 answered by Fri 27 | A post made by the scheduler on the dev subreddit opens the same Competition course on two devices |
+| B1. The day | Thu 26 – Sat 28 Nov | `src/game/daily.ts`; M1 the day's two courses from the server, in the post's data; M2 the scheduler, the install trigger and "post today's now"; M10 the splash's button opens the day's game with no start menu. Owner: M16, and Q21 answered by Fri 27 | A post made by the scheduler on the dev subreddit opens the same Pasture course, with the same flock, on two devices |
 | B2. The board | Sun 29 Nov – Tue 1 Dec | M5 run submission (start, checkpoint, run; delete the spike); M6 today's boards; M11 streaks; M7's Reddit half; M8 the real splash; Pasture as the second daily | **Minimum cut reached, 1 Dec.** Mon 30 Nov's post is made by the scheduler on the public subreddit; scores are on the board from 1 Dec, eight days before the deadline |
 | C. Onboarding and Reddit features | Wed 2 – Fri 4 Dec | M15 settings and flags in Redis; M12's remainder (a gentle tutorial per game, never spending the attempt); M13; M14; M9; M19; the board page; then S2 (cheap now: the player exists) and S1 | A first-time tester gets the flock out on the first daily without being told anything |
 | D. Polish | Sat 5 – Sun 6 Dec | M18 device matrix with the phone's frame rate by flock size (Spike D's other half); visual pass on splash and cards; M17 README and Devpost text; S8 video. S3 to S7 only if C finished early | Section 11 checklist is green |
@@ -340,6 +343,16 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | Q19 | The eight other games on Reddit | **Hidden on Reddit. Only Pasture and Competition** |
 | Q7 | Public repository in the submission? | Still open; decide by 4 Dec |
 
+### Owner, 2026-11-27
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Which mode is the daily? | **For now only Pasture.** Competition may be opened as a second daily later; it stays on Reddit's start menu as a game with a course of its own each time. This sets Q1 and Q1a of 2026-11-18 aside until then |
+| Q13 | Pasture flock range | **50–80**, any whole number (was 30–80) |
+| Q23 | Which date is Day 1? | **Fri 27 Nov 2026 (UTC).** Posts on the dev subreddit count from 1; the public subreddit starts at Day #4 on Mon 30 Nov |
+| Q24 | How far the game uses the day's course before M10 | The start menu stays. The first Pasture game of a page load is the day's seed and flock; "play new" after it is a course of its own, as before |
+| Q25 | What makes a post that carries the day, before M2 | The template's menu item and install trigger: every post they make carries today's course. Names and the title stay until M2 |
+
 ### Settled by measurement, 2026-11-23
 
 | Question | Answer |
@@ -359,8 +372,8 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 
 ## 13. Next things
 
-- `src/game/daily.ts` (day number, UTC date, a seed per game, Pasture's flock size for the day), tested in Node. Everything in B1 and B2 waits on it.
-- M1 and M2 together: the day's meta in Redis and in the post's data, the scheduler task, the install trigger and the moderator's "post today's now", replacing the template's counter, form and menu items as they go (part of M19).
+- Done 2026-11-27: `src/game/daily.ts` and M1 (section 2). Left of M1: a playtest on Reddit, to see a post carry its day and two devices get the same Pasture.
+- M2: the scheduler task, one post a day, the post's title with its day, the install trigger and the moderator's "post today's now", replacing the template's counter, form and menu items as they go (part of M19).
 - M10's second half: the splash's button opens the day's game on the server's seed, with no start menu.
 - Owner: answer Q21, register on Devpost, create the public demo subreddit (M16), and close issues #44 and #46.
 
@@ -489,7 +502,7 @@ flowchart TD
   BUF --> RUN
 
   classDef done fill:#cfe8cf,stroke:#3a7a3a,color:#123;
-  class M0,M3,M4,SB,M20,REC done;
+  class M0,M3,M4,SB,M20,REC,DAILY,M1 done;
 ```
 
 Green is done. M9, M17 and M19 depend on nothing and can be done at any point in their phase.

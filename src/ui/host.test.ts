@@ -8,11 +8,16 @@ import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, padsOffered, resolv
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: DEFAULT_HOST.mayDiagnose, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
+    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: DEFAULT_HOST.mayDiagnose, daily: DEFAULT_HOST.daily, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
     expect(resolveHost(DEV_HOST).modes).toEqual(MODES); // ?dev-mode=1 on a page with no config: every game
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
     expect(resolveHost({})).toEqual(DEFAULT_HOST);
+  });
+
+  it('has no daily: the website asks nobody which day it is', async () => {
+    expect(await resolveHost().daily()).toBeNull();
+    expect(resolveHost({ daily: '/api/day' }).daily).toBe(DEFAULT_HOST.daily); // not a function: ignored
   });
 
   it('is a fresh object each time: nothing can change the default', () => {

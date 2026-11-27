@@ -12,5 +12,7 @@ export {
   type RunLog,
   type RunResult,
 } from '../../../../../src/game/runlog';
+// The daily course (M1): which day it is and the course every player gets on it.
+export { dailyAt, dailyCourse, dayDate, parseDaily, type Daily } from '../../../../../src/game/daily';
 // THROWAWAY (Spike B): what the replay route and the game's sender share. M5 deletes it with the route.
 export { judgeRun, type SpikeBody, type SpikeVerdict } from '../../../../../src/game/spike';

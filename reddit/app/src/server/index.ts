@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import { createServer, getServerPort } from '@devvit/web/server';
 import { api } from './routes/api';
+import { day } from './routes/day';
 import { diagnostics } from './routes/diagnostics';
 import { forms } from './routes/forms';
 import { menu } from './routes/menu';
@@ -16,6 +17,7 @@ internal.route('/form', forms);
 internal.route('/triggers', triggers);
 
 app.route('/api', api);
+app.route('/api', day);
 app.route('/api/diagnostics', diagnostics);
 app.route('/api/spike', spike); // throwaway: M5 removes it
 app.route('/internal', internal);

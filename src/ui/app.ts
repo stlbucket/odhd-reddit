@@ -21,6 +21,7 @@ import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
+import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -420,22 +421,47 @@ export class App {
     console.info('[ui] start menu');
   }
 
-  /** Pick a mode (start menu, `?mode=`): a fresh course of it, the camera's intro, the first visit's popup once. */
-  startMode(mode: Mode, seed = freshSeed()): void {
+  /** The day's course, where the host has one (host.ts `daily`; main.ts hands it over before the first game begins). */
+  private daily: Daily | null = null;
+  /** The daily games whose day's course has been laid on this page load: each is laid once, the first time its game is picked. */
+  private readonly dailyLaid = new Set<DailyGame>();
+
+  setDaily(daily: Daily | null): void {
+    this.daily = daily;
+    if (daily) console.info(`[daily] day ${daily.day}: pasture seed ${daily.pasture.seed}, ${daily.pasture.sheep} sheep`);
+  }
+
+  /** The day's course of `mode`, the first time it is asked for; after that, and for a game that is not a daily, nothing. */
+  private dailyOnce(mode: Mode): { seed: number; sheep: number } | null {
+    const game = DAILY_GAMES.find((g) => g === mode);
+    if (!this.daily || !game || this.dailyLaid.has(game)) return null;
+    this.dailyLaid.add(game);
+    return this.daily[game];
+  }
+
+  /**
+   * Pick a mode (start menu, `?mode=`): a fresh course of it, the camera's intro, the first visit's popup once.
+   * With no `seed` named, the first game of a daily kind is the day's course (its seed and its flock), where there is
+   * a day; every other game is a course nobody has seen. `sheep`: a flock of that size, with a named seed.
+   */
+  startMode(mode: Mode, seed?: number, sheep?: number): void {
+    const days = seed === undefined ? this.dailyOnce(mode) : null;
+    if (days) [seed, sheep] = [days.seed, days.sheep];
+    seed ??= freshSeed();
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
     this.doc.body.classList.remove('start-open');
     this.sound.setHeld('menu', false);
     this.s.upright = this.upright;
     this.setEgg(null);
-    this.s.setMode(mode, seed);
+    this.s.setMode(mode, seed, sheep);
     this.syncMode();
     this.score.setPage(PAGE_KEY[mode]);
     this.issue('that_ll_do');
     this.game.view.rig.set(this.homeCam);
     this.game.view.update(0, 0);
     this.game.view.startIntro();
-    console.info(`[scene] mode ${mode} seed ${this.s.seed}`);
+    console.info(`[scene] mode ${mode} seed ${this.s.seed}${days ? `, the day's course: ${days.sheep} sheep` : ''}`);
     // a target game says how it is played the first time it is entered, whatever else is going on; the first visit's popup waits for the next start
     if (this.gameGuideOnce(mode)) return;
     if (!this.welcomed) {
@@ -462,12 +488,12 @@ export class App {
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
   /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
-  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number }): void {
-    this.bench = { mode, seed, upright: this.upright, ...bench };
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number }, sheep?: number): void {
+    this.bench = { mode, seed, upright: this.upright, flock: sheep ?? null, ...bench };
     this.demo.set(false);
     if (this.s.paused) this.togglePause();
     this.score.hide();
-    this.startMode(mode, seed);
+    this.startMode(mode, seed, sheep);
   }
 
   playRecording(start: () => string | null): string | null {
@@ -512,7 +538,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed, bench) => this.playCourse(mode, seed, bench), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed, bench, sheep) => this.playCourse(mode, seed, bench, sheep), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;
@@ -891,7 +917,7 @@ export class App {
 
   /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
   /** The recorded game whose course is being played (`playCourse`): its score is the benchmark on the end overlay. */
-  private bench: { mode: Mode; seed: number; upright: boolean; score: number; bust: boolean; ticks: number } | null = null;
+  private bench: { mode: Mode; seed: number; upright: boolean; flock: number | null; score: number; bust: boolean; ticks: number } | null = null;
 
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
@@ -905,7 +931,7 @@ export class App {
     const b = this.bench;
     const el = this.doc.getElementById('over-bench');
     if (!el) return;
-    const on = !!b && b.mode === this.s.mode && b.seed === this.s.seed && b.upright === this.s.upright;
+    const on = !!b && b.mode === this.s.mode && b.seed === this.s.seed && b.upright === this.s.upright && b.flock === this.s.flock;
     el.hidden = !on;
     el.parentElement?.classList.toggle('bench', on);
     if (!on || !b) return;
@@ -920,7 +946,7 @@ export class App {
   private rankOn(log: RunLog, score: number): string {
     const key = courseKey(log);
     let sim = this.courses.get(key);
-    if (!sim) this.courses.set(key, (sim = new Session(log.mode, log.seed, log.upright).sim as unknown as { p: Record<string, number>; run: { reference: number } }));
+    if (!sim) this.courses.set(key, (sim = new Session(log.mode, log.seed, log.upright, log.sheep).sim as unknown as { p: Record<string, number>; run: { reference: number } }));
     return rankName(sim, score);
   }
 
@@ -957,12 +983,13 @@ export class App {
   setSeed(seed: number): void {
     const egg = this.egg;
     if (egg) this.setEgg(null);
-    if (egg || this.s.upright !== this.upright) {
+    const days = this.s.flock !== null;
+    if (egg || days || this.s.upright !== this.upright) {
       // the page was turned since this course was laid: the new one gets the field of the layout it is now in
-      // (and a game after an easter egg gets the mode's own params back)
+      // (and a game after an easter egg gets the mode's own params back, and one after the day's course the game's own flock)
       this.s.upright = this.upright;
       this.s.setMode(this.s.mode, seed);
-      if (egg) this.s.issue('that_ll_do');
+      if (egg || days) this.s.issue('that_ll_do');
     } else this.s.setSeed(seed);
     this.score.hide();
     this.game.view.startIntro();
@@ -1227,7 +1254,7 @@ export class App {
     }
     // the timer's second time: the recorded game's length, while it is watched and while its course is played (owner 2026-11-26)
     const b = this.bench;
-    this.score.recordedTicks = this.replay?.recordedTicks ?? (b && b.mode === s.mode && b.seed === s.seed && b.upright === s.upright ? b.ticks : null);
+    this.score.recordedTicks = this.replay?.recordedTicks ?? (b && b.mode === s.mode && b.seed === s.seed && b.upright === s.upright && b.flock === s.flock ? b.ticks : null);
     this.score.frame(sim);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();
