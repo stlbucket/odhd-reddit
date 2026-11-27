@@ -10,6 +10,8 @@ export interface WelcomeHost {
   togglePause(): void;
   /** `yes, play tutorial`: the tutorial starts. */
   tutorial(): void;
+  /** `no, just play game`: the game under the popup goes on. */
+  play(): void;
 }
 
 /**
@@ -37,7 +39,10 @@ export class WelcomeUI {
       this.close();
       this.host.tutorial();
     });
-    this.pop.querySelector('#welcome-no')!.addEventListener('click', () => this.close());
+    this.pop.querySelector('#welcome-no')!.addEventListener('click', () => {
+      this.close();
+      this.host.play();
+    });
   }
 
   private readonly key = (ev: KeyboardEvent): void => {

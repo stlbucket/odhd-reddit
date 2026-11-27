@@ -1,4 +1,4 @@
-import type { Daily } from '../game/daily';
+import { dayLabel, type Daily } from '../game/daily';
 import type { KV } from './records';
 
 /** Where the last day whose run was finished on this device is kept (its day number). */
@@ -45,6 +45,11 @@ export class DayGate {
 
   get pending(): boolean {
     return this.on && this.daily !== null && !this.done;
+  }
+
+  /** The day's name, as the splash has it (`Day #1 · Fri 27 Nov`); null where there is no day. */
+  get label(): string | null {
+    return this.daily ? dayLabel(this.daily.day) : null;
   }
 
   /** `course` is the day's: its game, its seed and its flock. */

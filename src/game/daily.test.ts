@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyAt, dailyCourse, DAILY_GAMES, DAY_ONE, dayDate, dayFlock, dayNumber, daySeed, FLOCK_MAX, FLOCK_MIN, parseDaily } from './daily';
+import { dailyAt, dailyCourse, DAILY_GAMES, DAY_ONE, dayDate, dayFlock, dayLabel, dayNumber, daySeed, FLOCK_MAX, FLOCK_MIN, parseDaily } from './daily';
 
 describe('the day number', () => {
   it('is 1 on 27 Nov 2026 UTC and changes at midnight UTC', () => {
@@ -27,6 +27,10 @@ describe('the day number', () => {
     expect(dayDate(4)).toBe('2026-11-30');
     expect(dayDate(36)).toBe('2027-01-01');
     expect(dayDate(0)).toBe('2026-11-26');
+    // how a day is named to players: the splash's words
+    expect(dayLabel(1)).toBe('Day #1 · Fri 27 Nov');
+    expect(dayLabel(4)).toBe('Day #4 · Mon 30 Nov');
+    expect(dayLabel(36)).toBe('Day #36 · Fri 1 Jan');
     for (let day = -5; day < 400; day++) expect(dayNumber(new Date(`${dayDate(day)}T13:00:00Z`))).toBe(day);
   });
 });
