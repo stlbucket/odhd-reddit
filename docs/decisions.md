@@ -3,6 +3,21 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: The scheduled daily post (plan M2), and how M5 verifies (Q21)
+- Decision (Kevin): the post's title is the name, the day and the date: `One Dude and His Dog · Day #4 · Mon 30 Nov`.
+- Decision (Kevin): today's post is pinned and yesterday's unpinned, by the server.
+- Decision (Kevin): a day's post that was removed or is gone is replaced, by the menu item, the scheduler and the install trigger alike: same day, same course.
+- Decision (Kevin): no stickied "Scores for Day #N" comment in M2; it comes with M13.
+- Decision (Claude, shown to Kevin, no objection): a second request on the same UTC day makes nothing. The menu item opens the day's post with the toast `Day #N is already posted`; the scheduler and the install trigger log it on `[day]` and answer success.
+- Decision (Claude): the task is `daily`, cron `0 13 * * *` (13:00 UTC, plan Q8), at `/internal/scheduler/daily`; the menu item "Post today's now" is at `/internal/menu/new-day`. The day is the UTC date at the moment the post is made, so a post made by hand before 13:00 is that day's and the scheduler then makes none.
+- Decision (Claude): once-a-day is held in `day:{N}:meta`. `postId` names the day's post. Before a post is made the asker claims the day with `hSetNX` on the field `posting` (the time in ms), so two askers at the same second make one post; the other is told `busy`. The claim is deleted when the post is in or failed; one older than 60 s was left by a request that died and is taken over.
+- Decision (Claude): "gone" is `isRemoved()` or any `removedByCategory` (a post its author deleted has `deleted`). If Reddit cannot be asked about the post, it is taken to stand and nothing is made: a duplicate is worse than a late replacement, and the menu item can be pressed again.
+- Decision (Claude): pinning never fails the post: if `sticky()` or `unsticky()` throws it is logged on `[day]` and the post stands. A replaced post is not unpinned (Reddit drops a removed post from the pins).
+- Decision (Claude): `ensureDayPost` (`reddit/app/src/server/core/daily-post.ts`) takes Reddit and Redis as arguments, and `tools/test-daily-post.mjs` runs it against fakes as part of `npm run check` (`pnpm reddit:check`).
+- Removed: the template's counter (`/api/init`, `/increment`, `/decrement`, `src/shared/api.ts`), the example form and its menu item, "Create a new post". Nothing in the client called them.
+- Not checked on Reddit: that the cron fires, that the app account may pin, and what a removed post answers there. It needs an upload and a day on the dev subreddit.
+- Decision (Kevin), Q21: M5 verifies only the top scores. The leaders' runs are replayed; everything else stays on bounds. In his words: "option 3 - but with the permission that allows me to capture, i also want to be able to request verification of any specific game". Read as (an interpretation, to be confirmed when M5 starts): a player on the diagnostics allow-list (`diagnosticsUsers`) can ask the server to verify any one specific run. Nothing of M5 is built.
+
 ## 2026-11-27: The daily course (plan M1): Pasture only, Day 1 is 27 Nov, a flock of 50 to 80
 - Decision (Kevin): for now only Pasture is the daily game; Competition may be opened as a second daily later. It stays on Reddit's start menu and lays a course of its own each time.
 - Decision (Kevin): Day 1 is Fri 27 Nov 2026, UTC; the day changes at 00:00 UTC. The public subreddit's first post, on 30 Nov, is Day #4.

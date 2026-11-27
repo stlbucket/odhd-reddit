@@ -1,42 +1,32 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
-import { createPost } from '../core/post';
+import { ensureTodaysPost } from '../core/post';
 
+/** The moderator's "Post today's now" (reddit/docs/plan.md, M2): makes the day's post, or opens the one there is. */
 export const menu = new Hono();
 
-menu.post('/post-create', async (c) => {
+menu.post('/new-day', async (c) => {
   try {
-    const post = await createPost();
-
+    const r = await ensureTodaysPost('menu');
+    if (r.kind === 'busy') {
+      return c.json<UiResponse>(
+        { showToast: `Day #${r.daily.day} is being posted right now` },
+        200
+      );
+    }
+    const navigateTo = `https://reddit.com/r/${context.subredditName}/comments/${r.postId}`;
     return c.json<UiResponse>(
-      {
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
-      },
+      r.kind === 'already'
+        ? { navigateTo, showToast: `Day #${r.daily.day} is already posted` }
+        : { navigateTo },
       200
     );
   } catch (error) {
-    console.error(`Error creating post: ${error}`);
+    console.error(`[day] menu: the day's post was not made: ${error}`);
     return c.json<UiResponse>(
-      {
-        showToast: 'Failed to create post',
-      },
+      { showToast: "Today's post could not be made" },
       400
     );
   }
-});
-
-menu.post('/example-form', async (c) => {
-  return c.json<UiResponse>(
-    {
-      showForm: {
-        name: 'exampleForm',
-        form: {
-          title: 'Example form',
-          fields: [{ name: 'message', label: 'Message', type: 'string' }],
-        },
-      },
-    },
-    200
-  );
 });

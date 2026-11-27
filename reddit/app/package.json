@@ -6,13 +6,14 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check": "npm run test:types && npm run lint && npm run build && npm run test:replay",
+    "check": "npm run test:types && npm run lint && npm run build && npm run test:replay && npm run test:daily-post",
     "deploy": "npm run test:types && npm run lint && devvit upload",
     "dev": "devvit playtest",
     "launch": "npm run deploy && devvit publish",
     "lint": "eslint 'src/**/*.{ts,tsx}'",
     "login": "devvit login",
     "prettier": "prettier --write .",
+    "test:daily-post": "node tools/test-daily-post.mjs",
     "test:replay": "node tools/test-replay.mjs",
     "test:types": "tsc --build && tsc -p tools/tsconfig.server.json",
     "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
