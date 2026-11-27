@@ -56,11 +56,13 @@ export function eggRuns(rng: Rng, dog: At, sheep: readonly At[]): { angle: numbe
 
 /**
  * The sim's settings for a corgi, each a little off the game's own. The sheep are more skittish: they feel him from
- * further off (flee radius 120 → 145), mind him sooner (boldness hold 0.5 → 0.38) and panic sooner (0.7 → 0.58).
+ * further off (flee radius 120 → 145), mind him sooner (boldness hold 0.5 → 0.38), and panic far sooner (panic threshold 0.7 → 0.45) and bolt harder when
+ * they do (panic sprint 1.4 → 1.8 × their top pace). Only his stare straight ahead, close to, is as much as that: it is
+ * the sheep he runs right into that panic, some 75 px in front of him and nearer, not the ones he passes.
  * He is more aggressive: quicker (110 → 130 px/s) and with more of a stare all round him (ambient 0.2 → 0.3).
  * And no number of strikes ends the game (`strikeMax` 0: a run cannot bust): it is none of the player's doing, so it runs on.
  */
-export const CORGI_PARAMS: Readonly<Record<string, number>> = { R_flee: 145, boldnessTheta: 0.38, panicThreshold: 0.58, dogVMax: 130, ambient: 0.3, strikeMax: 0 };
+export const CORGI_PARAMS: Readonly<Record<string, number>> = { R_flee: 145, boldnessTheta: 0.38, panicThreshold: 0.45, panicMult: 1.8, dogVMax: 130, ambient: 0.3, strikeMax: 0 };
 
 /**
  * The sim's settings for a pug: his eye reaches nowhere (flock.ts `flee`: no sheep is ever inside his flee radius, so

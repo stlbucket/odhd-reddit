@@ -80,6 +80,31 @@ describe('the easter eggs', () => {
     expect(sim.run.finished).toBe(false);
   });
 
+  it('a corgi running right into the sheep panics more of them than a collie doing the same', () => {
+    /** The sheep that panicked at some moment of a run-off straight at the nearest sheep, from 150 px off her. */
+    const panicked = (corgi: boolean): number => {
+      const s = new Session('pasture', 11, true);
+      if (corgi) {
+        Object.assign(s.params, CORGI_PARAMS);
+        s.respawn();
+      }
+      s.runTicks(60);
+      const sim = s.sim as unknown as { dog: { pos: { x: number; y: number } }; sheep: { pos: { x: number; y: number }; panic: boolean }[] };
+      const her = sim.sheep[0]!.pos;
+      sim.dog.pos = { x: her.x - 150, y: her.y };
+      const seen = new Set<number>();
+      s.runOff(0, 0, 2);
+      for (let t = 0; t < 120; t++) {
+        s.runTicks(1);
+        sim.sheep.forEach((a, i) => a.panic && seen.add(i));
+      }
+      return seen.size;
+    };
+    const corgi = panicked(true);
+    expect(corgi).toBeGreaterThan(0);
+    expect(corgi).toBeGreaterThan(panicked(false));
+  });
+
   it('a run with a turn is an arc that lasts its own time', () => {
     const s = new Session('pasture', 11, true);
     const dog = s.sim.dog as { pos: { x: number; y: number }; runOff: { a: number } | null };
