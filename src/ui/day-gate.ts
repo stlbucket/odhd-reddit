@@ -17,9 +17,9 @@ export type CourseOf = { mode: string; seed: number; sheep?: number | null };
  * While it is, the page holds back whatever starts another game (app.ts `syncGate`); once the run is finished
  * (`finish`) the page is as it always was, for the rest of the day and across reloads.
  *
- * That the run was finished is kept on the device only, as the day's number: a browser that cannot keep it forgets
- * on a reload, and so does another device. It is a courtesy of the page and no rule: one scored run a day is the
- * server's to hold, and that is plan step M5.
+ * Whether the day's attempt is spent is the server's to say (plan M5; host.ts `dayRun`): one scored run a day, on every
+ * device. Where no server says (the website's host, a player who is not logged in, no answer in time) the page goes
+ * by what this device remembers, the day's number: a courtesy then, and no rule.
  */
 export class DayGate {
   private daily: Daily | null = null;
@@ -31,16 +31,37 @@ export class DayGate {
     private readonly on: boolean,
   ) {}
 
-  /** The day's course, as the host gave it (null: there is no day, and nothing is held back). */
-  setDaily(daily: Daily | null): void {
+  /**
+   * The day's course, as the host gave it (null: there is no day, and nothing is held back), and whether the day's
+   * attempt is spent, as the host's server says it (null: nobody says, and the device's own memory is asked).
+   */
+  setDaily(daily: Daily | null, spent: boolean | null = null): void {
     this.daily = daily;
     this.done = false;
     if (!daily) return;
+    if (spent !== null) {
+      this.done = spent; // the server's word, whatever this device remembers
+      if (spent) this.remember(daily.day);
+      return;
+    }
     try {
       this.done = this.kv?.getItem(DAY_DONE_KEY) === String(daily.day);
     } catch {
       /* storage refused: the day counts as not played */
     }
+  }
+
+  private remember(day: number): void {
+    try {
+      this.kv?.setItem(DAY_DONE_KEY, String(day));
+    } catch {
+      /* storage refused: done for this page load only */
+    }
+  }
+
+  /** The day's number; null where there is no day. */
+  get day(): number | null {
+    return this.daily ? this.daily.day : null;
   }
 
   get pending(): boolean {
@@ -62,11 +83,7 @@ export class DayGate {
   finish(): void {
     if (!this.daily || this.done) return;
     this.done = true;
-    try {
-      this.kv?.setItem(DAY_DONE_KEY, String(this.daily.day));
-    } catch {
-      /* storage refused: done for this page load only */
-    }
+    this.remember(this.daily.day);
   }
 }
 

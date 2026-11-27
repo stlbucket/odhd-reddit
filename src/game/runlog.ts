@@ -79,7 +79,7 @@ export type Replay =
  * Play a recorded run again on a fresh session: each input at its tick, `log.ticks` ticks in all.
  * Refused: a log of another `simVersion`, one that did not begin on a new sim, one played on changed params.
  * It checks nothing else about the log's shape (the server's own checks are M5): inputs out of order land late.
- * `watch` is called after every tick with the ticks played so far and the session, to read it (Spike B's checkpoints).
+ * `watch` is called after every tick with the ticks played so far and the session, to read it, or to stop it by throwing (the server's time limit on a replay).
  */
 export function replayRun(log: RunLog, watch?: (ticks: number, s: Session) => void): Replay {
   if (log.simVersion !== SIM_VERSION) {

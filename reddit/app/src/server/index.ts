@@ -4,7 +4,7 @@ import { createServer, getServerPort } from '@devvit/web/server';
 import { day } from './routes/day';
 import { diagnostics } from './routes/diagnostics';
 import { menu } from './routes/menu';
-import { spike } from './routes/replay';
+import { run } from './routes/run';
 import { scheduler } from './routes/scheduler';
 import { triggers } from './routes/triggers';
 
@@ -17,7 +17,7 @@ internal.route('/triggers', triggers);
 
 app.route('/api', day);
 app.route('/api/diagnostics', diagnostics);
-app.route('/api/spike', spike); // throwaway: M5 removes it
+app.route('/api', run);
 app.route('/internal', internal);
 
 serve({

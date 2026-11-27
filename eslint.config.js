@@ -28,7 +28,7 @@ export default tseslint.config(
     // The code a replay runs must come out the same, to the last bit, on every engine (a phone, Reddit's server):
     // the engine's own sin, cos, pow… are each rounded the engine's way, so this code takes them from
     // src/core/dmath.ts (stdlib). Tests are free: one engine runs both sides of what they compare.
-    files: ['src/game/sim/**/*.ts', 'src/core/**/*.ts', 'src/game/session.ts', 'src/game/modes.ts', 'src/game/runlog.ts', 'src/game/spike.ts', 'src/game/sheep-kinds.ts'],
+    files: ['src/game/sim/**/*.ts', 'src/core/**/*.ts', 'src/game/session.ts', 'src/game/modes.ts', 'src/game/runlog.ts', 'src/game/sheep-kinds.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-properties': [

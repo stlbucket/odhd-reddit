@@ -21,9 +21,10 @@ const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // 1. What is declared, and that the server answers it.
 const config = JSON.parse(readFileSync(resolve(app, 'devvit.json'), 'utf8'));
 const serverCode = readFileSync(resolve(app, 'dist/server/index.cjs'), 'utf8');
-assert.deepEqual(config.scheduler.tasks, {
-  daily: { endpoint: '/internal/scheduler/daily', cron: '0 13 * * *' },
-});
+assert.deepEqual(config.scheduler.tasks.daily, {
+  endpoint: '/internal/scheduler/daily',
+  cron: '0 13 * * *',
+}); // (the other task, `verify`, is M5's: tools/test-replay.mjs)
 assert.deepEqual(config.triggers, {
   onAppInstall: '/internal/triggers/on-app-install',
 });

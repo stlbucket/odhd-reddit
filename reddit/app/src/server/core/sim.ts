@@ -14,5 +14,14 @@ export {
 } from '../../../../../src/game/runlog';
 // The daily course (M1): which day it is and the course every player gets on it.
 export { dailyAt, dailyCourse, dayDate, parseDaily, type Daily } from '../../../../../src/game/daily';
-// THROWAWAY (Spike B): what the replay route and the game's sender share. M5 deletes it with the route.
-export { judgeRun, type SpikeBody, type SpikeVerdict } from '../../../../../src/game/spike';
+// The day's scored run (M5): the limits and the answers the game and the server share.
+export {
+  MAX_LOG_BYTES,
+  MAX_RUN_TICKS,
+  MIN_WIN_TICKS,
+  type DayRun,
+  type RunPlaced,
+  type RunVerdict,
+} from '../../../../../src/game/day-run';
+// The commands a pad can send (the easter eggs' `run_off` is among them: the run check leaves it out).
+export { COMMANDS } from '../../../../../src/game/sim/flock';

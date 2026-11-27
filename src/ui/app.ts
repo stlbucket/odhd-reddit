@@ -22,14 +22,15 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
+import type { DayRun } from '../game/day-run';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
+import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
-import { SpikeReplay } from './spike-replay';
 import { TalkUI } from './talk';
 import { FRIENDS } from '../game/sim/friends';
 import { RANK_KEYS, RANKS } from '../game/sim/settings';
@@ -112,8 +113,8 @@ export class App {
   private readonly sheepCard: SheepCard;
   /** What the gate friends and One Dude say to each other (talk.ts). */
   private readonly talk: TalkUI;
-  /** THROWAWAY (plan, Spike B): hands the host each run's log as it ends. */
-  private readonly spike: SpikeReplay;
+  /** The day's scored run (plan M5): tells the host when it begins, as it goes and when it ends. */
+  private readonly dayRunSender: DayRunSender;
 
   constructor(
     private readonly doc: Document,
@@ -128,11 +129,10 @@ export class App {
     this.modes = host.modes;
     this.dayFirst = host.dayFirst;
     this.startMenu = host.startMenu;
-    this.spike = new SpikeReplay(session, (run, replayHere) => {
-      if (session.playbackRun === session.sim.run) return; // a recorded game played back is nobody's run: it goes to no server
-      // where the day's run comes first, only the run that finishes the day goes to the server (owner 2026-11-27; the rule itself is M5's)
-      if (host.dayFirst && !(this.gate.pending && this.gate.isDay({ mode: run.log.mode, seed: run.log.seed, sheep: run.log.sheep }))) return;
-      host.spikeRunEnded(run, replayHere);
+    // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
+    this.dayRunSender = new DayRunSender(session, host, () => (!this.dayHeld && session.playbackRun !== session.sim.run && this.dayUp() ? this.gate.day : null));
+    doc.addEventListener('visibilitychange', () => {
+      if (doc.visibilityState === 'hidden') this.dayRunSender.hidden();
     });
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
@@ -442,14 +442,15 @@ export class App {
     console.info('[ui] start menu');
   }
 
-  /** The day's course, where the host has one (host.ts `daily`; main.ts hands it over before the first game begins). */
+  /** The day's course, where the host has one (host.ts `daily`; main.ts hands it over before the first game begins), and the player's attempt at it where a server says (`dayRun`). */
   private daily: Daily | null = null;
   /** The daily games whose day's course has been laid on this page load: each is laid once, the first time its game is picked. */
   private readonly dailyLaid = new Set<DailyGame>();
 
-  setDaily(daily: Daily | null): void {
+  setDaily(daily: Daily | null, dayRun: DayRun | null = null): void {
     this.daily = daily;
-    this.gate.setDaily(daily);
+    this.gate.setDaily(daily, dayRun ? dayRun.state === 'spent' : null);
+    if (daily && dayRun) console.info(`[daily] day ${daily.day}: the server says the scored run is ${dayRun.state}${dayRun.score === undefined ? '' : `, score ${dayRun.score}`}`);
     if (this.gate.pending) console.info(`[daily] day ${daily?.day}: the day's run comes first`);
     if (daily) console.info(`[daily] day ${daily.day}: pasture seed ${daily.pasture.seed}, ${daily.pasture.sheep} sheep`);
   }
@@ -1286,7 +1287,7 @@ export class App {
 
   /** Once per rendered frame: pad highlight, nip button, HUD, stress bar, score, demo line. */
   frame(delta: number): void {
-    this.spike.frame(); // first: before anything this frame can give the dog a command
+    this.dayRunSender.frame(); // before the day's gate below is told the run finished
     const s = this.s;
     const sim = s.sim;
     if (s.lastRun !== this.runKept) {

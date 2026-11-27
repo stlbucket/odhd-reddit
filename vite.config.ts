@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { dailyAt } from './src/game/daily';
@@ -101,8 +103,47 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * see diagnostics (reddit/app/src/server/routes/diagnostics.ts;
  * on Reddit, an allow-list). The preview says yes, so the menu and replay mode can be tried locally;
  * `ODHD_DIAGNOSTICS=no pnpm reddit:preview` says no, to see the page as a player who is not on the list does.
+ * It also keeps the day's scored run (plan M5: `/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`), by the
+ * server's own rules, in memory: one attempt a day until the preview is stopped and started again.
  * Only `vite preview` has it: never the dev server, never a build.
  */
+/** The local preview's one player. */
+const PREVIEW_USER = { userId: 't2_preview', username: 'preview' };
+type Runs = typeof import('./reddit/app/src/server/core/runs');
+type RunDeps = import('./reddit/app/src/server/core/runs').RunDeps;
+let previewing: Promise<{ runs: Runs; deps: RunDeps }> | null = null;
+/**
+ * The server's run rules and a store in memory, the first time the preview is asked (never in a build or the dev
+ * server). The rules are bundled to one file as the server's are (reddit/app/tools/test-replay.mjs does the same) and
+ * loaded from there: naming the file here outright would have every `vite` command read the whole sim with its config.
+ */
+function previewRuns(): NonNullable<typeof previewing> {
+  previewing ??= (async () => {
+    const { build } = await import('vite');
+    const outDir = join(root, 'node_modules/.cache/odhd-preview');
+    await build({
+      root,
+      configFile: false,
+      logLevel: 'warn',
+      publicDir: false,
+      ssr: { noExternal: true },
+      build: { ssr: true, outDir, emptyOutDir: true, minify: false, rollupOptions: { input: join(root, 'reddit/app/src/server/core/runs.ts'), output: { format: 'cjs', entryFileNames: 'runs.cjs' } } },
+    });
+    const runs = createRequire(import.meta.url)(join(outDir, 'runs.cjs')) as Runs;
+    const deps: RunDeps = {
+      store: runs.memoryStore(),
+      // the leaders' replay: a moment later, off the request, as Reddit's background job is
+      schedule: (day, userId) => {
+        setTimeout(() => void runs.verifyRun(deps, day, userId).catch((error: unknown) => console.warn('[preview] the replay failed:', error)), 50);
+        return Promise.resolve();
+      },
+      now: () => Date.now(),
+    };
+    return { runs, deps };
+  })();
+  return previewing;
+}
+
 export function previewApi(): Plugin {
   return {
     name: 'sheep-preview-api',
@@ -117,8 +158,47 @@ export function previewApi(): Plugin {
       server.middlewares.use('/api/day', (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
-        res.end(JSON.stringify({ daily: dailyAt(new Date()) }));
+        void (async () => {
+          const daily = dailyAt(new Date());
+          const { runs, deps } = await previewRuns();
+          res.end(JSON.stringify({ daily, run: await runs.dayRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId) }));
+        })();
       });
+      // the day's scored run (plan M5): the server's own rules (reddit/app/src/server/core/runs.ts) over a store in
+      // memory, for one made-up player who is on the allow-list. Stopping the preview forgets every run.
+      const json = (res: ServerResponse, body: unknown): void => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify(body));
+      };
+      const posted = (req: IncomingMessage): Promise<{ day?: unknown; log?: unknown; username?: unknown }> =>
+        new Promise((done) => {
+          let text = '';
+          req.on('data', (chunk: Buffer) => (text += chunk.toString('utf8')));
+          req.on('end', () => {
+            try {
+              done((JSON.parse(text) ?? {}) as { day?: unknown });
+            } catch {
+              done({});
+            }
+          });
+        });
+      const route = (path: string, answer: (body: Awaited<ReturnType<typeof posted>>, daily: ReturnType<typeof dailyAt>, r: Awaited<ReturnType<typeof previewRuns>>) => Promise<unknown>): void => {
+        server.middlewares.use(path, (req, res) => {
+          void (async () => {
+            const body = await posted(req);
+            const daily = dailyAt(new Date());
+            json(res, await answer(body, daily, await previewRuns()));
+          })().catch((error: unknown) => {
+            res.statusCode = 500;
+            json(res, { ok: false, scored: false, reason: 'error', message: String(error) });
+          });
+        });
+      };
+      route('/api/start', (body, daily, { runs, deps }) => (body.day === daily.day ? runs.startRun(deps, daily.day, PREVIEW_USER.userId, PREVIEW_USER.username) : Promise.resolve({ scored: false, reason: 'day' })));
+      route('/api/checkpoint', (body, daily, { runs, deps }) => (body.day === daily.day ? runs.checkpointRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId, body.log) : Promise.resolve({ ok: false, reason: 'day' })));
+      route('/api/run', (body, daily, { runs, deps }) => (body.day === daily.day ? runs.finishRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId, body.log) : Promise.resolve({ scored: false, reason: 'day' })));
+      route('/api/verify', (body, _daily, { runs, deps }) => runs.verifyOnRequest(deps, PREVIEW_USER.username, PREVIEW_USER, body.day, body.username));
     },
   };
 }

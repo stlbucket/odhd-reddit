@@ -73,4 +73,26 @@ describe("the day's run comes first", () => {
       expect(gate.pending).toBe(false);
     }
   });
+
+  it("the server's word on the attempt decides, whatever the device remembers (plan M5)", () => {
+    const kv = memory();
+    kv.setItem(DAY_DONE_KEY, String(day.day)); // this device thinks the day is done
+    const gate = new DayGate(kv, true);
+    gate.setDaily(day, false); // the server: unused
+    expect(gate.pending).toBe(true);
+    expect(gate.day).toBe(day.day);
+
+    const other = memory(); // another device, which remembers nothing
+    const there = new DayGate(other, true);
+    there.setDaily(day, true); // the server: spent
+    expect(there.pending).toBe(false);
+    expect(gateState(there, course, false)).toBe('open');
+    expect(other.map.get(DAY_DONE_KEY)).toBe(String(day.day)); // and now it remembers
+
+    const alone = new DayGate(kv, true);
+    alone.setDaily(day, null); // nobody says: the device's own memory
+    expect(alone.pending).toBe(false);
+    alone.setDaily(null, true);
+    expect(alone.day).toBeNull();
+  });
 });

@@ -1,5 +1,7 @@
 # Spike B — a phone's run replayed on the server
 
+**The code this page describes is gone (2026-11-27):** the spike's sender, its box and `POST /api/spike/replay` were deleted with plan step M5, which keeps the replay itself (`reddit/app/src/server/core/runs.ts` `replayWithin`, for the leaders and for `verify a run`). The page stays as the record of what was measured.
+
 **First test, 2026-11-25: mismatch.** One Competition run on Kevin's iPhone in the Reddit app did not replay to the same end on Reddit's server (table 1). The phone's engine and the server's round `sin`, `cos`, `tan`, `asin`, `atan2`, `hypot`, `pow` and `log` differently.
 
 **Second test: not run yet.** The sim now takes those functions from stdlib (`src/core/dmath.ts`), which gives the same bits on every engine, and `SIM_VERSION` is 2. At the desk every engine tried now agrees and the kind of run that mismatched now matches (below). The phone test is to be run again, in **Pasture**, and written into table 2. Nothing is merged and no other step starts until it is.

@@ -39,6 +39,9 @@
       "daily": {
         "endpoint": "/internal/scheduler/daily",
         "cron": "0 13 * * *"
+      },
+      "verify": {
+        "endpoint": "/internal/scheduler/verify"
       }
     }
   },
