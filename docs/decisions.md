@@ -3,6 +3,11 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: the first visit's tutorial question on every host (fixes 2026-11-27 b)
+- Decision (Kevin): "all versions everywhere should get that new popup at the beginning of the daily reddit game encouraging the tutorial".
+- Decision (Claude): the website's first visit now gets the same question (`src/ui/welcome.ts`, `App.askTutorial`) in place of the recorded games' popup coming up by itself (`App.firstVisit`, removed). It no longer hangs on `Host.dayFirst`. On the website it is asked when the first game is started from the start menu, and `no, just play game` lets that game go on.
+- Decision (Claude): it is still asked only where the page has a recorded game it can play as a tutorial. The website's landscape page has none, so a desktop visitor is asked nothing and the visit stays a first one. `ReplayUI.offer` is no longer called and was left in place.
+
 ## 2026-11-27: "ready to play today's run?", and the day's name beside the clock (fixes 2026-11-27 a)
 - Decision (Kevin): "after the introductory tutorial, should they choose it, there should be a 'ready to play today's run?' popup before beginning today's play. the same popup should happen when playing the daily game each day". And: during the daily game the game's title shows in small text to the right of the clock, in blue; the title is the day and date as on the splash, `Day #1 · Fri 27 Nov`.
 - Decision (Claude): Reddit only, by `Host.dayFirst`; no new host entry, and the website is unchanged. The popup (`src/ui/ready.ts`) comes up every time the day's course is laid while its run is still to be finished: on opening the page, and on `+` or `today's game` from a tutorial. It has one button, `yes, play today's run`, and no other way out; under the question it names the day. It does not come up once the day's run is finished (practice games, `repeat last run`), nor on a post with no day.
