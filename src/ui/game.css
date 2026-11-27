@@ -594,6 +594,22 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 :is(#ready-pop, #played-pop) p.day { color: #6fb2ff; font-weight: 600; }
 #played-pop p.title { color: #ffd66b; font-size: 17px; font-weight: 700; }
 #played-pop p.score { color: #eafaef; font-size: 14px; font-weight: 600; }
+/* the day's board under the score (plan M6; played.ts `boardSaid`): place, name, title, points, tick. A row never wraps: a long name is what gives way */
+#played-pop .box { max-width: 380px; }
+#played-pop .board[hidden], #played-pop .board .rows[hidden] { display: none; }
+#played-pop .board { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #232b32; }
+#played-pop .board p.head { color: #6fb2ff; font-weight: 600; }
+#played-pop .board .rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 10px; column-gap: 6px; row-gap: 3px; align-items: baseline; font-size: 11.5px; }
+#played-pop .board .row { display: contents; }
+#played-pop .board .row span { white-space: nowrap; }
+#played-pop .board .place { color: #7b8894; text-align: right; font-variant-numeric: tabular-nums; }
+#played-pop .board .name { overflow: hidden; text-overflow: ellipsis; color: #cdd6df; }
+#played-pop .board .rank { color: #ffd66b; }
+#played-pop .board .points { color: #eafaef; text-align: right; font-variant-numeric: tabular-nums; }
+#played-pop .board .tick { color: #7fd79a; }
+#played-pop .board .row.you span { font-weight: 700; }
+#played-pop .board .row.you .name { color: #fff; }
+#played-pop .board .row.below span { margin-top: 4px; padding-top: 5px; border-top: 1px dashed #37424c; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }

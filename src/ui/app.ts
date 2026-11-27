@@ -22,7 +22,7 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
-import type { DayRun } from '../game/day-run';
+import type { Board, DayRun } from '../game/day-run';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -34,7 +34,7 @@ import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
 import { FRIENDS } from '../game/sim/friends';
-import { RANK_KEYS, RANKS } from '../game/sim/settings';
+import { rankName } from '../game/rank';
 import { friendPos, handlerPos } from '../game/view/actors';
 import { HANDLER_HEIGHT } from '../game/view/models';
 import { openSheepGuide } from './sheep-guide';
@@ -130,6 +130,7 @@ export class App {
     this.modes = host.modes;
     this.dayFirst = host.dayFirst;
     this.startMenu = host.startMenu;
+    this.askBoard = host.board;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
     this.dayRunSender = new DayRunSender(session, host, () => (!this.dayHeld && session.playbackRun !== session.sim.run && this.dayUp() ? this.gate.day : null));
     doc.addEventListener('visibilitychange', () => {
@@ -567,7 +568,16 @@ export class App {
       this.playedHeld = true;
     }
     const title = run.score === undefined ? '' : rankName(this.s.sim as unknown as { p: Record<string, number>; run: { reference: number } }, run.score);
-    this.playedPop.open(this.gate.label, title, run.score);
+    this.playedPop.open(this.gate.label, title, run.score, this.dayBoard(Promise.resolve()));
+  }
+
+  private readonly askBoard: Host['board'];
+
+  /** The day's board for the played popup (plan M6), asked once `after` settles: the run just finished is on it by then. */
+  private dayBoard(after: Promise<void>): Promise<Board | null> | undefined {
+    const day = this.gate.day;
+    if (day === null) return undefined;
+    return after.then(() => this.askBoard(day)).catch(() => null);
   }
 
   private releasePlayed(): void {
@@ -1336,7 +1346,7 @@ export class App {
           // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
           const score = s.lastRun.log.claimed.score;
           this.played = null;
-          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score);
+          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(this.dayRunSender.sent));
         }
       }
     }
@@ -1424,15 +1434,4 @@ export class App {
   setCamera(cam: string | null): void {
     this.game.view.rig.set(isCam(cam) ? cam : this.homeCam);
   }
-}
-
-/** The rank a score earns on the course a sim is on (sim `rank()`, for a score that is not the run's own): '' where there is no reference. */
-function rankName(sim: { p: Record<string, number>; run: { reference: number } }, score: number): string {
-  if (!(sim.run.reference > 0)) return '';
-  const pct = score / sim.run.reference;
-  let i = 0;
-  RANK_KEYS.forEach((k: string, j: number) => {
-    if (pct >= (sim.p[k] ?? Infinity)) i = j + 1;
-  });
-  return String(RANKS[i] ?? '');
 }

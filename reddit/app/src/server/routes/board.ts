@@ -1,0 +1,40 @@
+import { Hono } from 'hono';
+import { context, redis } from '@devvit/web/server';
+import { boardOf, titlesOf } from '../core/board';
+import { parseDaily, type Board, type Daily } from '../core/sim';
+
+/**
+ * GET /api/board (reddit/docs/plan.md, M6): the board of the post's own day, Pasture's: `{ board }`, the best five
+ * runs and the asker's own row (../core/board.ts decides; the game's `Board`). `{ board: null }` for a post with no
+ * day, or when it could not be read. A player who is not logged in gets the best rows and no row of their own.
+ * It takes no parameters: one game, one day. Never logs a handle or a user id.
+ */
+export const board = new Hono();
+
+board.get('/board', async (c) => {
+  c.header('cache-control', 'no-store');
+  try {
+    let daily: Daily | null = null;
+    try {
+      daily = parseDaily(context.postData);
+    } catch {
+      /* outside a post */
+    }
+    if (!daily) return c.json<{ board: Board | null }>({ board: null });
+    const answer = await boardOf(
+      redis,
+      daily.day,
+      context.userId,
+      titlesOf(daily.day, daily.pasture)
+    );
+    console.info(
+      `[board] day ${daily.day}: ${answer.of} on the board, the asker ${answer.you ? `is place ${answer.you.rank}` : 'has no place'}`
+    );
+    return c.json<{ board: Board | null }>({ board: answer });
+  } catch (error) {
+    console.error(
+      `[board] failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return c.json<{ board: Board | null }>({ board: null }, 500);
+  }
+});

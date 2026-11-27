@@ -18,7 +18,7 @@ describe("Reddit's host config", () => {
   });
 
   it("gives Pasture alone, the page always upright, the arcade pad, no full screen, no install, no start menu, and the day's run first", () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun });
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun, board: REDDIT_HOST.board });
     expect(typeof REDDIT_HOST.verifyRun).toBe('function');
   });
 

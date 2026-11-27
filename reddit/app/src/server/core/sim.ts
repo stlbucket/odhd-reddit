@@ -19,9 +19,14 @@ export {
   MAX_LOG_BYTES,
   MAX_RUN_TICKS,
   MIN_WIN_TICKS,
+  BOARD_TOP,
+  type Board,
+  type BoardRow,
   type DayRun,
   type RunPlaced,
   type RunVerdict,
 } from '../../../../../src/game/day-run';
+// The title a score earns on a course (M6): the game's own rule, for the board's rows.
+export { courseTitles } from '../../../../../src/game/rank';
 // The commands a pad can send (the easter eggs' `run_off` is among them: the run check leaves it out).
 export { COMMANDS } from '../../../../../src/game/sim/flock';

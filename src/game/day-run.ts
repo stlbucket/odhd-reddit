@@ -62,3 +62,36 @@ export interface RunBody {
   day: number;
   log: RunLog;
 }
+
+/** How many of the day's best runs a board shows (owner 2026-11-27, plan M6), ahead of the asker's own row. */
+export const BOARD_TOP = 5;
+
+/** One run on a day's board. */
+export interface BoardRow {
+  /** Its place, 1 the best. */
+  rank: number;
+  username: string;
+  /** The title its score earns on the day's course (src/game/rank.ts): `Trial Champion`. */
+  title: string;
+  score: number;
+  /** The run's length, in ticks. */
+  ticks: number;
+  /** The server replayed it: the score is the replay's own. */
+  verified: boolean;
+  /** It is the asker's. */
+  you: boolean;
+}
+
+/**
+ * A day's board, as a server answers it (plan M6): the best `BOARD_TOP` runs and the asker's own. A run of no points
+ * is on no board: it has no row, is not counted in `of`, and its player has no place (`you: null`).
+ */
+export interface Board {
+  day: number;
+  /** How many runs are on the board. */
+  of: number;
+  /** The best, the first the best. */
+  top: BoardRow[];
+  /** The asker's own row, in `top` or below it; null: not logged in, not played, or a run of no points. */
+  you: BoardRow | null;
+}
