@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { daily, DAY_URL } from '../reddit/app/src/host/daily';
 import { REDDIT_HOST } from '../reddit/app/src/host/reddit-host';
@@ -80,10 +81,105 @@ describe("Reddit's daily", () => {
     expect(await daily(() => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token <')) }))).toBeNull();
   });
 
-  it('a server that never answers is not waited for', async () => {
+  it('a server that never answers is not waited for, and the console says the course is not the day\'s', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const began = Date.now();
     expect(await daily(() => new Promise(() => {}), 30)).toBeNull();
     expect(Date.now() - began).toBeLessThan(1000);
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(["[daily] no answer from /api/day in 30 ms: not the day's course, a course of its own"]);
+    warn.mockRestore();
+  });
+});
+
+/**
+ * The day is asked for before the game's assets (docs/decisions.md 2026-11-27 "The day before the assets"): Reddit's
+ * host script sends the request as it is evaluated, ahead of the game's own script, and the game is given that answer.
+ * Each test takes the module anew: it remembers the request it sent ahead.
+ */
+describe("Reddit's daily, asked ahead of the game", () => {
+  const fresh = async () => {
+    vi.resetModules();
+    return await import('../reddit/app/src/host/daily');
+  };
+  const tick = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  type Res = { ok: boolean; json(): Promise<unknown> };
+
+  it('the request goes out when it is asked ahead, and the game is given its answer with no second request', async () => {
+    const m = await fresh();
+    const fetcher = vi.fn((_url: string, _init: { cache: 'no-store' }) => Promise.resolve({ ok: true, json: () => Promise.resolve(dayAnswer(dailyCourse(4)) as unknown) }));
+    m.askAhead(fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(1); // sent at once, not when the game asks
+    expect(fetcher.mock.calls[0]![0]).toBe('/api/day');
+    m.askAhead(fetcher);
+    const later = vi.fn(() => Promise.reject(new Error('a second request')));
+    expect(await m.daily(later)).toEqual(dailyCourse(4));
+    expect(await m.daily(later)).toEqual(dailyCourse(4)); // and again: the same answer
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('an answer that came while the game was still loading is the day, however long the loading took', async () => {
+    const m = await fresh();
+    m.askAhead(() => Promise.resolve({ ok: true, json: () => Promise.resolve(dayAnswer(dailyCourse(2)) as unknown) }));
+    await tick(40); // the game's script downloads and starts: longer than the patience below
+    expect(await m.daily(undefined, 10)).toEqual(dailyCourse(2));
+  });
+
+  it('the patience runs from when the game asks: a slow answer has the time before that as well', async () => {
+    const m = await fresh();
+    let answer: (res: Res) => void = () => {};
+    m.askAhead(() => new Promise<Res>((done) => (answer = done)));
+    await tick(40);
+    const day = m.daily(undefined, 60); // asked 40 ms after the request went out
+    setTimeout(() => answer({ ok: true, json: () => Promise.resolve(dayAnswer(dailyCourse(3)) as unknown) }), 20);
+    expect(await day).toEqual(dailyCourse(3)); // 60 ms after the request: in time
+  });
+
+  it('with no answer in time there is no daily, and the request is ended', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const m = await fresh();
+    let signal: AbortSignal | undefined;
+    m.askAhead((_url, init) => {
+      signal = init.signal;
+      return new Promise(() => {});
+    });
+    expect(await m.daily(undefined, 20)).toBeNull();
+    expect(signal?.aborted).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("Reddit's host script asks for the day as it is evaluated, before it hands the game its config", async () => {
+    vi.resetModules();
+    const asked: string[] = [];
+    const page: { __sheepHost?: unknown } = {};
+    vi.stubGlobal('window', page);
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(`${url} ${page.__sheepHost === undefined ? 'before' : 'after'} the config`);
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(dayAnswer(dailyCourse(4))) });
+    });
+    try {
+      await import('../reddit/app/src/host/host');
+      expect(asked).toEqual(['/api/day before the config']);
+      const host = resolveHost(page.__sheepHost as typeof REDDIT_HOST, () => {});
+      expect(await host.daily()).toEqual(dailyCourse(4)); // what main.ts calls: the answer already asked for
+      expect(asked).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("the copied page loads the host script ahead of the game's own, so the day is asked for before any asset", () => {
+    const copy = readFileSync(new URL('../reddit/app/tools/copy-game.sh', import.meta.url), 'utf8');
+    expect(copy).toContain(`s|</title>|</title><link rel="stylesheet" href="./error-box.css" /><script src="./error-box.js"></script><script src="./host.js"></script>|`);
+    const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(page.indexOf('</title>')).toBeGreaterThan(0);
+    expect(page.indexOf('</title>')).toBeLessThan(page.indexOf('<script type="module"')); // the head, before the game's script
+    // …and the game asks its host for the day before it loads a model or a sound
+    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+    expect(main.indexOf('host.daily()')).toBeGreaterThan(0);
+    expect(main.indexOf('host.daily()')).toBeLessThan(main.indexOf('loadModels(loaders'));
+    expect(main.indexOf('host.daily()')).toBeLessThan(main.indexOf('loadSound()'));
   });
 });
 

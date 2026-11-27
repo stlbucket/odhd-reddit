@@ -1,36 +1,63 @@
 import { parseDaily, type Daily } from '../../../../src/game/daily';
 
 export const DAY_URL = '/api/day';
+/** How long the game is kept waiting for the day, in ms, from the moment it asks (not from when the request went out). */
+export const DAY_PATIENCE = 4000;
 
 type Fetcher = (url: string, init: { cache: 'no-store'; signal?: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+type Asked = { answer: Promise<Daily | null>; stop: AbortController };
 
-/**
- * The host's `daily` on Reddit (reddit/docs/plan.md, M1; the game's src/ui/host.ts): ask this app's server which day
- * the post is (src/server/routes/day.ts). Anything but a well-formed day is "no daily", and the game then lays a
- * course of its own as it always did: a failed request, an error status, an answer of another shape, or no answer
- * within `patience` ms (the game waits for this before it shows its start menu). Never throws.
- */
-export async function daily(fetcher: Fetcher = (url, init) => fetch(url, init), patience = 4000): Promise<Daily | null> {
+const fetchIt: Fetcher = (url, init) => fetch(url, init);
+
+/** The request itself: a well-formed day, or null for anything else. Never throws, and has no limit of its own. */
+function ask(fetcher: Fetcher): Asked {
   const stop = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((done) => {
-    timer = setTimeout(() => {
-      stop.abort();
-      done(null);
-    }, patience);
-  });
-  const asked = (async () => {
+  const answer = (async () => {
     try {
       const res = await fetcher(DAY_URL, { cache: 'no-store', signal: stop.signal });
       if (!res.ok) return null;
-      const answer = (await res.json()) as { daily?: unknown } | null;
-      return answer !== null && typeof answer === 'object' ? parseDaily(answer.daily) : null;
+      const body = (await res.json()) as { daily?: unknown } | null;
+      return body !== null && typeof body === 'object' ? parseDaily(body.daily) : null;
     } catch {
       return null;
     }
   })();
+  return { answer, stop };
+}
+
+/** The request `askAhead` sent, if it has: `daily` then waits for that one and sends no second. */
+let ahead: Asked | null = null;
+
+/**
+ * Ask for the day now, ahead of the game. Reddit's host script (./host.ts) calls it as it is evaluated, which is before
+ * the game's own script has run and so before the game has asked for one model, texture or sound: the small request
+ * is on the wire first and never waits in a queue behind them (it did: 6.5 s on a slow browser, the game gave up at 4 s
+ * and played a course that was not the day's; docs/decisions.md 2026-11-27). Asking twice sends one request.
+ */
+export function askAhead(fetcher: Fetcher = fetchIt): void {
+  ahead ??= ask(fetcher);
+}
+
+/**
+ * The host's `daily` on Reddit (reddit/docs/plan.md, M1; the game's src/ui/host.ts): which day the post is, from this
+ * app's server (src/server/routes/day.ts). The answer to the request `askAhead` sent, when it has sent one (on Reddit
+ * it always has, and the answer is usually there before the game asks); else it asks now. Anything but a well-formed
+ * day is "no daily", and the game then lays a course of its own as it always did, holds nothing back and sends nothing:
+ * a failed request, an error status, an answer of another shape, or no answer within `patience` ms of the game asking
+ * (the game waits for this before its first game). Never throws.
+ */
+export async function daily(fetcher: Fetcher = fetchIt, patience = DAY_PATIENCE): Promise<Daily | null> {
+  const asked = ahead ?? ask(fetcher);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => {
+      asked.stop.abort();
+      console.warn(`[daily] no answer from ${DAY_URL} in ${patience} ms: not the day's course, a course of its own`);
+      done(null);
+    }, patience);
+  });
   try {
-    return await Promise.race([asked, late]);
+    return await Promise.race([asked.answer, late]);
   } finally {
     clearTimeout(timer);
   }
