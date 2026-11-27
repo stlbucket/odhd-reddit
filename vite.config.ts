@@ -104,12 +104,13 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * on Reddit, an allow-list). The preview says yes, so the menu and replay mode can be tried locally;
  * `ODHD_DIAGNOSTICS=no pnpm reddit:preview` says no, to see the page as a player who is not on the list does.
  * It also keeps the day's scored run (plan M5: `/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`), by the
- * server's own rules, in memory: one attempt a day until the preview is stopped and started again.
+ * server's own rules, in memory: one attempt a day until the preview is stopped and started again. And the day's
+ * board (plan M6: `/api/board`), of that one player; `ODHD_BOARD=demo pnpm reddit:preview` starts it with made-up runs.
  * Only `vite preview` has it: never the dev server, never a build.
  */
 /** The local preview's one player. */
 const PREVIEW_USER = { userId: 't2_preview', username: 'preview' };
-type Runs = typeof import('./reddit/app/src/server/core/runs');
+type Runs = typeof import('./reddit/app/src/server/core/local');
 type RunDeps = import('./reddit/app/src/server/core/runs').RunDeps;
 let previewing: Promise<{ runs: Runs; deps: RunDeps }> | null = null;
 /**
@@ -127,7 +128,7 @@ function previewRuns(): NonNullable<typeof previewing> {
       logLevel: 'warn',
       publicDir: false,
       ssr: { noExternal: true },
-      build: { ssr: true, outDir, emptyOutDir: true, minify: false, rollupOptions: { input: join(root, 'reddit/app/src/server/core/runs.ts'), output: { format: 'cjs', entryFileNames: 'runs.cjs' } } },
+      build: { ssr: true, outDir, emptyOutDir: true, minify: false, rollupOptions: { input: join(root, 'reddit/app/src/server/core/local.ts'), output: { format: 'cjs', entryFileNames: 'runs.cjs' } } },
     });
     const runs = createRequire(import.meta.url)(join(outDir, 'runs.cjs')) as Runs;
     const deps: RunDeps = {
@@ -139,6 +140,26 @@ function previewRuns(): NonNullable<typeof previewing> {
       },
       now: () => Date.now(),
     };
+    // `ODHD_BOARD=demo`: today's board begins with seven made-up runs (and one of no points, which is on no board),
+    // to see the board's rows, a long name, and the player's own row below the best five
+    if (process.env.ODHD_BOARD === 'demo') {
+      const { day, pasture } = dailyAt(new Date());
+      const titles = runs.titlesOf(day, pasture);
+      // the least score (to within a third) that earns a title on today's course, so the board shows every title
+      const earning = (title: string): number => {
+        let score = 500;
+        while (titles(score) !== title && score < 1e12) score = Math.round(score * 1.3);
+        return score;
+      };
+      const made: [string, number, boolean][] = [['Bo_Peep', earning('One Dude and His Dog'), true], ['A_Very_Long_Reddit_Username_Here', earning('Trial Champion'), true], ['shep', earning('Head Shepherd'), false], ['OldRoy', earning('Shepherd'), true], ['drover99', earning('Drover'), false], ['fly', earning('Farmhand'), false], ['wool_gatherer', 800, false], ['lost_tourist', 0, false]];
+      for (const [username, score, verified] of made) {
+        const userId = `t2_demo_${username}`;
+        const summary = { score, penned: 0, ticks: 6_000, won: score > 0, bust: score === 0 };
+        await deps.store.set(runs.runKey(day, userId), JSON.stringify({ state: 'finished', userId, username, startedAt: 0, endedAt: 0, summary, verified }));
+        await deps.store.zAdd(runs.boardKey(day), { member: userId, score: runs.boardScore(score, summary.ticks) });
+      }
+      console.info(`[preview] ODHD_BOARD=demo: day ${day}'s board begins with ${made.length - 1} made-up runs`);
+    }
     return { runs, deps };
   })();
   return previewing;
@@ -163,6 +184,19 @@ export function previewApi(): Plugin {
           const { runs, deps } = await previewRuns();
           res.end(JSON.stringify({ daily, run: await runs.dayRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId) }));
         })();
+      });
+      // the day's board (plan M6), by the server's own rules (reddit/app/src/server/core/board.ts) over the same store
+      server.middlewares.use('/api/board', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        void (async () => {
+          const daily = dailyAt(new Date());
+          const { runs, deps } = await previewRuns();
+          res.end(JSON.stringify({ board: await runs.boardOf(deps.store, daily.day, PREVIEW_USER.userId, runs.titlesOf(daily.day, daily.pasture)) }));
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ board: null, message: String(error) }));
+        });
       });
       // the day's scored run (plan M5): the server's own rules (reddit/app/src/server/core/runs.ts) over a store in
       // memory, for one made-up player who is on the allow-list. Stopping the preview forgets every run.

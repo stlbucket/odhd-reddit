@@ -8,7 +8,7 @@ import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, padsOffered, resolv
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: DEFAULT_HOST.mayDiagnose, daily: DEFAULT_HOST.daily, dayRun: DEFAULT_HOST.dayRun, runStart: DEFAULT_HOST.runStart, runCheckpoint: DEFAULT_HOST.runCheckpoint, runEnd: DEFAULT_HOST.runEnd, verifyRun: null });
+    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: DEFAULT_HOST.mayDiagnose, daily: DEFAULT_HOST.daily, dayRun: DEFAULT_HOST.dayRun, runStart: DEFAULT_HOST.runStart, runCheckpoint: DEFAULT_HOST.runCheckpoint, runEnd: DEFAULT_HOST.runEnd, verifyRun: null, board: DEFAULT_HOST.board });
     expect(resolveHost(DEV_HOST).modes).toEqual(MODES); // ?dev-mode=1 on a page with no config: every game
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
@@ -102,6 +102,7 @@ describe("the day's scored run with no config (the website)", () => {
     expect(host.runCheckpoint(4, log)).toBeUndefined();
     expect(await host.runEnd(4, log)).toBeNull();
     expect(host.verifyRun).toBeNull();
+    expect(await host.board(4)).toBeNull(); // the website has no board
   });
 
   it('a host may say there is nobody to verify, or give the function; nothing else takes its place', () => {

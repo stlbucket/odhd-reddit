@@ -1,0 +1,43 @@
+import type { Board, BoardRow } from '../../../../src/game/day-run';
+
+/**
+ * The day's board on Reddit (reddit/docs/plan.md, M6; the game's src/ui/host.ts `board`): asked of this app's server
+ * (src/server/routes/board.ts). Never throws: anything but a well-formed board of the day asked for is null, and the
+ * page then shows no board.
+ */
+export const BOARD_URL = '/api/board';
+
+type Fetcher = (url: string, init: { cache: 'no-store' }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+const fetchIt: Fetcher = (url, init) => fetch(url, init);
+
+function parseRow(row: unknown): BoardRow | null {
+  if (row === null || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  if (typeof r.rank !== 'number' || typeof r.score !== 'number' || typeof r.username !== 'string') return null;
+  return {
+    rank: r.rank,
+    username: r.username,
+    title: typeof r.title === 'string' ? r.title : '',
+    score: r.score,
+    ticks: typeof r.ticks === 'number' ? r.ticks : 0,
+    verified: r.verified === true,
+    you: r.you === true,
+  };
+}
+
+export async function board(day: number, fetcher: Fetcher = fetchIt): Promise<Board | null> {
+  try {
+    const res = await fetcher(BOARD_URL, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { board?: unknown } | null;
+    const b = body !== null && typeof body === 'object' ? body.board : null;
+    if (b === null || typeof b !== 'object') return null;
+    const { day: d, of, top, you } = b as Record<string, unknown>;
+    if (d !== day || typeof of !== 'number' || !Array.isArray(top)) return null;
+    const rows = top.map(parseRow);
+    if (rows.some((r) => r === null)) return null;
+    return { day, of, top: rows as BoardRow[], you: parseRow(you) };
+  } catch {
+    return null;
+  }
+}

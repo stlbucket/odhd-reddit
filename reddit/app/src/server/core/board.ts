@@ -1,0 +1,102 @@
+import type { Course } from './run-check';
+import { boardKey, runKey, type RunStore, type StoredRun } from './runs';
+import { BOARD_TOP, courseTitles, type Board, type BoardRow } from './sim';
+
+/**
+ * The day's board (reddit/docs/plan.md, M6): the best runs of a day and the asker's own place, read from what M5
+ * stores (./runs.ts: the sorted set `day:{N}:pasture:board` and each player's run). Pasture only, the day only.
+ *
+ * It imports nothing from Devvit: the store is handed in, so tests/reddit-board.test.ts and the local preview run the
+ * same code against a store in memory. The route that hands it Reddit's Redis is ../routes/board.ts.
+ *
+ * A run of no points is on no board (owner 2026-11-27): a bust, or a run closed with nothing. M5 still lists them in
+ * the sorted set (nothing stored changes); they are left out here, on reading. A set's score is the points plus a
+ * fraction under 1 for the time (`boardScore`), so the runs of no points are exactly the members under 1, and they
+ * are the first of the set from the lowest: `zeros` counts them and every place is counted without them.
+ *
+ * Only `zRange` by rank from the lowest is asked of the store, never in reverse (not yet seen on Reddit's Redis): the
+ * best are the last of the set, taken by their places from `zCard` and turned round here.
+ */
+
+/** A member counts for the board from here: at least one point. */
+const LISTED = 1;
+
+const at = (store: RunStore, key: string, start: number, stop: number) =>
+  store.zRange(key, start, stop, { by: 'rank', reverse: false });
+
+/** How many of the set's `n` members are runs of no points: they are its first. Found by halving, one member a look. */
+async function zeros(store: RunStore, key: string, n: number): Promise<number> {
+  let lo = 0;
+  let hi = n; // the first member with points is in [lo, hi]
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const m = (await at(store, key, mid, mid))[0];
+    if (m && m.score < LISTED) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+async function stored(store: RunStore, day: number, userId: string): Promise<StoredRun | null> {
+  const text = await store.get(runKey(day, userId));
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as StoredRun;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The board of `day`: its best `top` runs, and the row of `userId` (undefined: not logged in). `title` names what a
+ * score earns on the day's course (`titlesOf`).
+ */
+export async function boardOf(
+  store: RunStore,
+  day: number,
+  userId: string | undefined,
+  title: (score: number) => string,
+  top = BOARD_TOP
+): Promise<Board> {
+  const key = boardKey(day);
+  const n = await store.zCard(key);
+  const none = n > 0 ? await zeros(store, key, n) : 0;
+  const of = n - none;
+  const row = async (member: string, zscore: number, rank: number): Promise<BoardRow> => {
+    const run = await stored(store, day, member);
+    const score = run?.summary?.score ?? Math.floor(zscore);
+    return {
+      rank,
+      username: run?.username ?? '',
+      title: title(score),
+      score,
+      ticks: run?.summary?.ticks ?? 0,
+      verified: run?.verified === true,
+      you: member === userId,
+    };
+  };
+  const best = of > 0 ? (await at(store, key, Math.max(none, n - top), n - 1)).reverse() : [];
+  const rows = await Promise.all(best.map((m, i) => row(m.member, m.score, i + 1)));
+  let you = rows.find((r) => r.you) ?? null;
+  if (!you && userId && of > 0) {
+    const fromLowest = await store.zRank(key, userId);
+    if (typeof fromLowest === 'number' && fromLowest >= none) {
+      const mine = (await at(store, key, fromLowest, fromLowest))[0];
+      if (mine?.member === userId) you = await row(userId, mine.score, n - fromLowest);
+    }
+  }
+  return { day, of, top: rows, you };
+}
+
+const titles = new Map<number, (score: number) => string>();
+
+/** The titles of a day's course, as the page names them: the course is laid once a day asked for, and kept. */
+export function titlesOf(day: number, course: Course): (score: number) => string {
+  let t = titles.get(day);
+  if (!t) {
+    t = courseTitles('pasture', course.seed, true, course.sheep);
+    if (titles.size > 8) titles.clear();
+    titles.set(day, t);
+  }
+  return t;
+}

@@ -24,6 +24,11 @@ export class DayRunSender {
   private scoring: { day: number; scored: Promise<boolean> } | null = null;
   private nextCheckpoint = CHECKPOINT_TICKS;
   private ended = false;
+  /**
+   * Settles once the last finished scored run has been handed in and answered (or was not sent at all): the day's
+   * board is asked for after it, so the run is on it (played.ts). Never rejects.
+   */
+  sent: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly session: Session,
@@ -99,7 +104,7 @@ export class DayRunSender {
       this.ended = true;
       const { day, scored } = this.scoring;
       const log = s.runLog();
-      void scored
+      this.sent = scored
         .then((yes) => (yes ? this.host.runEnd(day, log) : null))
         .then(
           (placed) => {

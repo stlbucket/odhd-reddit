@@ -3,6 +3,19 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Today's board (plan M6)
+- Decision (Kevin): M6 delivers the board's server rule, `GET /api/board`, `Host.board`, and the board shown in the "you have played today's run" popup, under the title and the score. The splash (M8), the end overlay (M7) and the board page are not M6's.
+- Decision (Kevin): the board shows the best 5 (`BOARD_TOP`), and the player's own row below them when it is not among them.
+- Decision (Kevin): a row says "place, name, title, points, tick": the title is the one that run's score earns on the day's course, and the tick is only on a run the server replayed.
+- Decision (Kevin): a run of 0 points is not shown: no row, not counted in "of N", and its player has no place; the popup then says nothing of a place.
+- Decision (Claude): runs of 0 points are left out on reading; what M5 stores and lists is unchanged. A sorted-set score is the points plus a fraction under 1, so they are exactly the members under 1 and the first of the set; `boardOf` counts them by halving (one member a look) and counts every place without them. M5's own `place N of M` in the server log and in `RunPlaced` still counts them.
+- Decision (Claude): the title is derived, not stored: the rule moved out of `src/ui/app.ts` into `src/game/rank.ts` (`rankName`, one copy, used by the page and the server), and the server lays the day's course once a day (`courseTitles`, a new sim never advanced) for its reference score. Runs already listed need no change.
+- Decision (Claude), shown to Kevin and not objected to: `GET /api/board` takes no parameters (the post's day, Pasture, the day's scope) and answers `{ board }` with `Board` of `src/game/day-run.ts`: `{ day, of, top: [{ rank, username, title, score, ticks, verified, you }], you }`. The host function is `board(day)`; the website's answers null and its popup shows no board.
+- Decision (Claude), shown to Kevin: the board asks Redis's `zRange` only by rank from the lowest, never in reverse (not yet seen on Reddit); the best are taken by their places from `zCard` and turned round in code. M5's `replayNextLeader` still asks in reverse.
+- Decision (Claude), shown to Kevin: the board is asked for when the popup opens, not with `/api/day`; at the end of the day's run it is asked once that run has been handed in and answered (`DayRunSender.sent`), so the run is on it.
+- Decision (Claude): the popup's box is 380 px wide at most (the others stay 300) and a row never wraps: the name is the column that gives way, with an ellipsis. The heading reads `today's board · you are 3 of 12`, or `today's board · 12 runs` to a player with no place.
+- Decision (Claude), not asked: `ODHD_BOARD=demo pnpm reddit:preview` starts the preview's board with seven made-up runs (one per title, a long name) and one of no points, to see the rows locally. Without it the preview's board has only its one player.
+- Consequences: the preview bundles `reddit/app/src/server/core/local.ts` (runs and board in one entry). An unverified run can stand first, without a tick, for the minute before its replay lands.
 ## 2026-11-27: Run submission, on bounds (plan M5)
 - Decision (Kevin): M5 delivers all of: `/api/start`, `/api/checkpoint`, `/api/run`; shape checks and bounds; a run closed mid-way counts as it stands; the page learns from the server that the day's attempt is spent, on any device; the leaders' runs replayed; one run verified on request; the spike deleted.
 - Decision (Kevin), Q21's detail: the leaders are the first 10 of the day, each replayed as it arrives, by a background job. Verify on request is a `verify a run` row in the diagnostics popup: a username (blank is my own), the day, and the verdict shown there.

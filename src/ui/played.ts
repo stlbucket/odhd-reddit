@@ -1,6 +1,34 @@
+import type { Board, BoardRow } from '../game/day-run';
+
 export interface PlayedHost {
   /** `free play`: the game behind the popup goes on. */
   play(): void;
+}
+
+/** One line of the board, as the popup writes it. */
+export interface BoardLine {
+  place: string;
+  name: string;
+  title: string;
+  points: string;
+  /** A tick: the server replayed this run. */
+  tick: string;
+  you: boolean;
+  /** The player's own row, set under the best ones because it is not among them. */
+  below: boolean;
+}
+
+/**
+ * What the popup says of the day's board (plan M6): a heading with the player's place, and the best runs, each with
+ * its place, name, title, points and a tick where the server replayed it; the player's own row is added below when it
+ * is not among them. A player with no place (a run of no points, or not on the board) is told nothing of one.
+ */
+export function boardSaid(board: Board): { head: string; lines: BoardLine[] } {
+  const line = (r: BoardRow, below: boolean): BoardLine => ({ place: String(r.rank), name: r.username, title: r.title, points: r.score.toLocaleString('en-US'), tick: r.verified ? '✓' : '', you: r.you, below });
+  const lines = board.top.map((r) => line(r, false));
+  if (board.you && !board.top.some((r) => r.you)) lines.push(line(board.you, true));
+  const head = board.you ? `today's board · you are ${board.you.rank} of ${board.of}` : board.of > 0 ? `today's board · ${board.of} ${board.of === 1 ? 'run' : 'runs'}` : "today's board · no runs on it yet";
+  return { head, lines };
 }
 
 /** What the popup says of the day's run: the title it earned and its score, or that nothing of it was kept. */
@@ -13,7 +41,8 @@ export function playedResult(title: string, score: number | undefined): { title:
  * The day's run is played (owner 2026-11-27; host.ts `dayFirst` and `dayRun`): the player is told the title and the
  * score of that run, and that what follows is free play. Twice it is said: the moment the day's run finishes (app.ts
  * `frame`), and once per page load to a player who opens the day's game again (app.ts `startMode`), where the page
- * holds the game while it is up, as it does for `ready?` (ready.ts).
+ * holds the game while it is up, as it does for `ready?` (ready.ts). Under the score it shows the day's board where
+ * the host has one (plan M6; `boardSaid`).
  */
 export class PlayedUI {
   private readonly pop: HTMLElement;
@@ -28,6 +57,7 @@ export class PlayedUI {
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="you have played today\'s run"><h2>you have played today\'s run</h2>' +
       '<p class="day"></p><p class="title"></p><p class="score"></p>' +
+      '<div class="board" hidden><p class="head"></p><div class="rows"></div></div>' +
       '<p>You are now entering free play: play as much as you like, it does not change today\'s score.</p>' +
       '<div class="btns"><button type="button" id="played-ok" class="go">free play</button></div></div>';
     doc.body.appendChild(this.pop);
@@ -45,8 +75,48 @@ export class PlayedUI {
     return !this.pop.hidden;
   }
 
-  /** `day`: the day's name (`Day #1 · Fri 27 Nov`). `title`: what `score` earned on the day's course. No `score`: the run was closed with nothing kept. */
-  open(day: string | null, title: string, score: number | undefined): void {
+  /** Which opening of the popup a board was asked for: one that answers after the popup closed is dropped. */
+  private asked = 0;
+
+  /** The day's board under the score: nothing until it answers, and nothing at all where there is none. */
+  private showBoard(board: Promise<Board | null> | undefined): void {
+    const box = this.pop.querySelector<HTMLElement>('.board')!;
+    box.hidden = true;
+    const asked = ++this.asked;
+    if (!board) return;
+    void board.then(
+      (b) => {
+        if (!b || asked !== this.asked || !this.isOpen) return;
+        const said = boardSaid(b);
+        box.querySelector('.head')!.textContent = said.head;
+        const rows = box.querySelector<HTMLElement>('.rows')!;
+        rows.textContent = '';
+        for (const l of said.lines) {
+          const row = this.pop.ownerDocument.createElement('div');
+          row.className = `row${l.you ? ' you' : ''}${l.below ? ' below' : ''}`;
+          for (const [cls, text] of [['place', l.place], ['name', l.name], ['rank', l.title], ['points', l.points], ['tick', l.tick]] as const) {
+            const cell = this.pop.ownerDocument.createElement('span');
+            cell.className = cls;
+            cell.textContent = text;
+            if (cls === 'name') cell.title = text;
+            if (cls === 'tick' && text) cell.title = 'replayed by the server';
+            row.appendChild(cell);
+          }
+          rows.appendChild(row);
+        }
+        rows.hidden = said.lines.length === 0;
+        box.hidden = false;
+        console.info(`[ui] today's board shown: ${b.of} on it`);
+      },
+      () => {},
+    );
+  }
+
+  /**
+   * `day`: the day's name (`Day #1 · Fri 27 Nov`). `title`: what `score` earned on the day's course. No `score`: the
+   * run was closed with nothing kept. `board`: the day's board (host.ts `board`), shown under the score when it answers.
+   */
+  open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>): void {
     if (this.isOpen) return;
     const said = playedResult(title, score);
     const set = (cls: string, text: string): void => {
@@ -58,6 +128,7 @@ export class PlayedUI {
     set('title', said.title);
     set('score', said.score);
     this.pop.hidden = false;
+    this.showBoard(board);
     window.addEventListener('keydown', this.key, true);
     this.pop.querySelector<HTMLButtonElement>('#played-ok')?.focus();
     console.info("[ui] today's run is played: free play told");
