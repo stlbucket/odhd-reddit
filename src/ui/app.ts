@@ -29,6 +29,7 @@ import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
+import { PlayedUI } from './played';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
@@ -375,6 +376,7 @@ export class App {
     }
     this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial(), play: () => this.releaseDay() });
     this.ready = new ReadyUI(doc, { play: () => this.releaseDay() });
+    this.playedPop = new PlayedUI(doc, { play: () => this.releasePlayed() });
     const herd = $<HTMLInputElement>(doc, 'herd-size');
     const herdOut = $(doc, 'herd-size-out');
     const hs = setting('sheepCount');
@@ -450,6 +452,7 @@ export class App {
   setDaily(daily: Daily | null, dayRun: DayRun | null = null): void {
     this.daily = daily;
     this.gate.setDaily(daily, dayRun ? dayRun.state === 'spent' : null);
+    this.played = this.dayFirst && daily && dayRun?.state === 'spent' ? dayRun : null;
     if (daily && dayRun) console.info(`[daily] day ${daily.day}: the server says the scored run is ${dayRun.state}${dayRun.score === undefined ? '' : `, score ${dayRun.score}`}`);
     if (this.gate.pending) console.info(`[daily] day ${daily?.day}: the day's run comes first`);
     if (daily) console.info(`[daily] day ${daily.day}: pasture seed ${daily.pasture.seed}, ${daily.pasture.sheep} sheep`);
@@ -488,6 +491,8 @@ export class App {
     console.info(`[scene] mode ${mode} seed ${this.s.seed}${days ? `, the day's course: ${days.sheep} sheep` : ''}`);
     // a target game says how it is played the first time it is entered, whatever else is going on; the first visit's popup waits for the next start
     if (this.gameGuideOnce(mode)) return;
+    // the day's run is already played, the server says: said once, on the day's course, with what it came to (owner 2026-11-27)
+    if (days && this.played) return this.tellPlayed(this.played);
     // the day's run does not begin until the player says so (owner 2026-11-27): held from here, before its first tick
     const days1 = this.dayUp();
     if (days1) this.holdDay();
@@ -504,6 +509,11 @@ export class App {
   private readonly gate: DayGate;
   private readonly welcome: WelcomeUI;
   private readonly ready: ReadyUI;
+  private readonly playedPop: PlayedUI;
+  /** The day's run as the server has it, when it was already played as the page loaded: told once (`tellPlayed`). */
+  private played: DayRun | null = null;
+  /** The game is paused behind the `played` popup: the pause is that popup's to lift. */
+  private playedHeld = false;
   /** The day's run is laid and held for the player's word (`holdDay`): the pause is this hold's to lift. */
   private dayHeld = false;
   /** The run that is the day's (the sim's `run` of it), from the frame it is first up: the day's name shows beside the clock for it alone. */
@@ -542,6 +552,29 @@ export class App {
     this.dayHeld = false;
     if (this.s.paused) this.togglePause();
     console.info("[daily] today's run begins");
+  }
+
+  /**
+   * The day's game opened again after its run was played (owner 2026-11-27; played.ts): the title and the score of
+   * that run, and that this is free play. Once per page load; the game is held behind it, and it stands in for the
+   * first visit's question on this start.
+   */
+  private tellPlayed(run: DayRun): void {
+    this.played = null;
+    this.welcomed = true;
+    if (!this.s.paused) {
+      this.togglePause();
+      this.playedHeld = true;
+    }
+    const title = run.score === undefined ? '' : rankName(this.s.sim as unknown as { p: Record<string, number>; run: { reference: number } }, run.score);
+    this.playedPop.open(this.gate.label, title, run.score);
+  }
+
+  private releasePlayed(): void {
+    if (!this.playedHeld) return;
+    this.playedHeld = false;
+    if (this.s.paused) this.togglePause();
+    console.info('[daily] free play begins');
   }
 
   /** Grey what is held back until the day's run is finished, each in its place with the reason as its title (owner 2026-11-27). Once a frame; it writes only on a change. */
@@ -609,6 +642,8 @@ export class App {
     if (no) return no;
     this.dayHeld = false; // the day's run is no longer up: it is asked for again when it is laid again
     this.ready.close();
+    this.playedHeld = false;
+    this.playedPop.close();
     this.setEgg(null);
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;

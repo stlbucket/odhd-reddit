@@ -582,20 +582,22 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #library-pop .btns { display: flex; justify-content: flex-end; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
-:is(#new-pop, #welcome-pop, #ready-pop)[hidden] { display: none; }
-:is(#new-pop, #welcome-pop, #ready-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-:is(#new-pop, #welcome-pop, #ready-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-:is(#new-pop, #welcome-pop, #ready-pop) h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
-:is(#new-pop, #welcome-pop, #ready-pop) p { margin: 0; color: #7b8894; font-size: 12px; }
-:is(#new-pop, #welcome-pop, #ready-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop)[hidden] { display: none; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) p { margin: 0; color: #7b8894; font-size: 12px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #new-pop .btns .go { grid-column: 1 / -1; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
-#welcome-pop .btns button, #ready-pop .btns button { grid-column: 1 / -1; }
-#ready-pop p.day { color: #6fb2ff; font-weight: 600; }
+#welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button { grid-column: 1 / -1; }
+:is(#ready-pop, #played-pop) p.day { color: #6fb2ff; font-weight: 600; }
+#played-pop p.title { color: #ffd66b; font-size: 17px; font-weight: 700; }
+#played-pop p.score { color: #eafaef; font-size: 14px; font-weight: 600; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
-:is(#new-pop, #welcome-pop, #ready-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 /* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
 #library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
 #library-pop td.acts button + button { margin-left: 6px; }
