@@ -1330,7 +1330,13 @@ export class App {
       if (s.lastRun) {
         this.runs.add(s.lastRun, Date.now());
         if (this.bests.add(s.lastRun)) console.info('[ui] best time on this course');
-        if (this.gate.pending && this.gate.isDay(s.lastRun.log)) this.gate.finish(); // the day's run is done: the page is as it always was
+        if (this.gate.pending && this.gate.isDay(s.lastRun.log)) {
+          this.gate.finish(); // the day's run is done: the page is as it always was
+          // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
+          const score = s.lastRun.log.claimed.score;
+          this.played = null;
+          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score);
+        }
       }
     }
     this.syncGate();

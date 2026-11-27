@@ -10,9 +10,10 @@ export function playedResult(title: string, score: number | undefined): { title:
 }
 
 /**
- * The day's run is already played (owner 2026-11-27; host.ts `dayFirst` and `dayRun`; app.ts `startMode`): a player
- * who opens the day's game again is told so once per page load, with the title and the score of that run, and that
- * what follows is free play. The page holds the game while it is up, as it does for `ready?` (ready.ts).
+ * The day's run is played (owner 2026-11-27; host.ts `dayFirst` and `dayRun`): the player is told the title and the
+ * score of that run, and that what follows is free play. Twice it is said: the moment the day's run finishes (app.ts
+ * `frame`), and once per page load to a player who opens the day's game again (app.ts `startMode`), where the page
+ * holds the game while it is up, as it does for `ready?` (ready.ts).
  */
 export class PlayedUI {
   private readonly pop: HTMLElement;
