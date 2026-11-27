@@ -133,7 +133,8 @@ export function playable(list: readonly ListedRecording[], upright: boolean, mod
   return list.filter((r) => r.log.upright === upright && modes.includes(r.log.mode));
 }
 
-export const optionLabel = (r: ListedRecording): string => `${r.title} · ${MODE_INFO[r.log.mode].title} · ${lengthOf(r.log.ticks)}`;
+/** `named`: the game's name is one somebody gave it. A name the page made (a game of the player's own) does not say which game it is (owner 2026-11-27). */
+export const optionLabel = (r: ListedRecording, named = true): string => `${r.title}${named ? ` · ${MODE_INFO[r.log.mode].title}` : ''} · ${lengthOf(r.log.ticks)}`;
 
 /** When a game of the player's finished, as the dropdown says it: "Nov 25, 2:42 PM" in the device's own way. */
 const whenOf = (at: number): string => new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -391,8 +392,8 @@ export class ReplayUI {
     const recorded = playable(this.list, this.host.upright(), this.host.modes);
     this.shown = [...mine, ...recorded];
     const was = this.pick.value;
-    const opts = (rs: readonly ListedRecording[]) => rs.map((r) => `<option value="${esc(r.id)}">${esc(optionLabel(r))}</option>`).join('');
-    this.pick.innerHTML = !this.shown.length ? '<option value="">no recorded games for this page</option>' : mine.length ? `<optgroup label="your last games">${opts(mine)}</optgroup><optgroup label="recorded games">${opts(recorded)}</optgroup>` : opts(recorded);
+    const opts = (rs: readonly ListedRecording[], named = true) => rs.map((r) => `<option value="${esc(r.id)}">${esc(optionLabel(r, named))}</option>`).join('');
+    this.pick.innerHTML = !this.shown.length ? '<option value="">no recorded games for this page</option>' : mine.length ? `<optgroup label="your last games">${opts(mine, false)}</optgroup><optgroup label="recorded games">${opts(recorded)}</optgroup>` : opts(recorded);
     this.pick.disabled = this.playBtn.disabled = this.shown.length === 0;
     if (this.shown.some((r) => r.id === was)) this.pick.value = was; // else the first
   }

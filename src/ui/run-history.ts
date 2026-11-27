@@ -1,3 +1,4 @@
+import { dayLabel } from '../game/daily';
 import { type ListedRecording, RECORDING_KIND, whyNotRecorded } from '../game/recording';
 import type { Mode } from '../game/modes';
 import { SIM_VERSION } from '../game/runlog';
@@ -17,6 +18,8 @@ export const RUNS_MAX = 10;
 export interface PlayedRun extends KeptRun {
   /** When it finished, in milliseconds since 1970. */
   at: number;
+  /** It was the day's run of this day (src/ui/day-gate.ts): the list names it by its day. */
+  day?: number;
 }
 
 const isRun = (r: unknown): r is PlayedRun => {
@@ -42,10 +45,10 @@ export class RunHistory {
     return this.runs;
   }
 
-  /** A game finished: it goes in at the head and the eleventh falls off the end. False: it is not one to keep. */
-  add(run: KeptRun, at: number): boolean {
+  /** A game finished: it goes in at the head and the eleventh falls off the end. `day`: it was that day's run. False: it is not one to keep. */
+  add(run: KeptRun, at: number, day: number | null = null): boolean {
     if (run.log.demo || whyNotRecorded(run.log)) return false;
-    const runs = [{ log: run.log, fingerprint: run.fingerprint, at }, ...this.list()].slice(0, RUNS_MAX);
+    const runs = [{ log: run.log, fingerprint: run.fingerprint, at, ...(day === null ? {} : { day }) }, ...this.list()].slice(0, RUNS_MAX);
     try {
       this.kv?.setItem(RUNS_KEY, JSON.stringify({ v: 1, runs }));
     } catch {
@@ -56,9 +59,15 @@ export class RunHistory {
   }
 }
 
+/** A kept game's name in the list: the day's run by its day (`Day #1 · Fri 27 Nov · 1,200 pts`, owner 2026-11-27), any other by when it finished. */
+export function runTitle(run: PlayedRun, when: (at: number) => string): string {
+  const pts = `${run.log.claimed.score.toLocaleString('en-US')} pts`;
+  return typeof run.day === 'number' ? `${dayLabel(run.day)} · ${pts}` : `Your game ${when(run.at)} · ${pts}`;
+}
+
 /** The kept games this page can play (its field, the host's games), as the popup lists them: `when` writes the time of one. */
 export function listedRuns(runs: readonly PlayedRun[], upright: boolean, modes: readonly Mode[], when: (at: number) => string): ListedRecording[] {
   return runs
     .filter((r) => r.log.upright === upright && modes.includes(r.log.mode))
-    .map((r) => ({ kind: RECORDING_KIND, log: r.log, fingerprint: r.fingerprint, note: '', id: `run-${r.at}`, title: `Your game ${when(r.at)} · ${r.log.claimed.score.toLocaleString('en-US')} pts` }));
+    .map((r) => ({ kind: RECORDING_KIND, log: r.log, fingerprint: r.fingerprint, note: '', id: `run-${r.at}`, title: runTitle(r, when) }));
 }

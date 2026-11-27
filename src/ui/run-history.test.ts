@@ -61,4 +61,14 @@ describe("the player's last games", () => {
     expect(listedRuns(h.list(), false, ['pasture'], when).map((r) => r.id)).toEqual(['run-2']);
     expect(listedRuns(h.list(), true, ['competition'], when)).toEqual([]);
   });
+
+  it("names the day's run by its day, and keeps that across a reload", () => {
+    const kv = new MemKV();
+    const h = new RunHistory(kv);
+    h.add(played(6, true), 1, 1);
+    h.add(played(7, true), 2);
+    const titles = listedRuns(new RunHistory(kv).list(), true, ['pasture'], (at) => `t${at}`).map((r) => r.title);
+    expect(titles[0]).toMatch(/^Your game t2 · [\d,]+ pts$/);
+    expect(titles[1]).toMatch(/^Day #1 · Fri 27 Nov · [\d,]+ pts$/);
+  });
 });
