@@ -1,6 +1,7 @@
 import type { Daily } from '../game/daily';
 import { isMode, MODES, type Mode } from '../game/modes';
-import type { SpikeRun, SpikeVerdict } from '../game/spike';
+import type { DayRun, RunPlaced, RunVerdict } from '../game/day-run';
+import type { RunLog } from '../game/runlog';
 import { isPad, SHOWN_PADS, type PadId } from './controls';
 
 /**
@@ -12,7 +13,8 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  * entries it changes, and `resolveHost` lays those over the default.
  *
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
- * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and `spikeRunEnded`, which is Spike B's and goes with it.
+ * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and the day's scored run (M5): `dayRun`, `runStart`,
+ * `runCheckpoint`, `runEnd` and `verifyRun`.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -40,8 +42,8 @@ export interface Host {
    * run has not been finished on this device: `+` is off while that run is played, the recorded games' `?` and the
    * library are off, and `+` and `new run` from any other course (a tutorial) lead to the day's. Once the day's run
    * is finished everything works as it does without this. (A first visit is asked whether to watch a
-   * tutorial first, src/ui/welcome.ts, on every host, with this or without.) With it also: only the run that finishes the day
-   * goes to `spikeRunEnded`; and `watch last run` ends on the result as it stood, not counted up again.
+   * tutorial first, src/ui/welcome.ts, on every host, with this or without.) With it also: only the day's run is a scored
+   * run (`runStart`, src/ui/day-run.ts); and `watch last run` ends on the result as it stood, not counted up again.
    */
   dayFirst: boolean;
   /**
@@ -60,13 +62,27 @@ export interface Host {
    */
   daily: () => Promise<Daily | null>;
   /**
-   * THROWAWAY (plan, Spike B; M5 replaces it): a run just ended, and this is its log with the fingerprints of the live
-   * game (src/ui/spike-replay.ts). The website does nothing with it. Reddit posts it to its server, which replays it,
-   * and shows the answer on the page. `replayHere` replays the log on this device and compares it with the game that
-   * was played (null: the log is one that does not replay): it takes as long as a server's replay, so it is for asking
-   * only when the server's answer was a mismatch.
+   * The player's one scored attempt at the day (plan M5; Q4): `unused`, or `spent`. Asked once, as the page loads,
+   * with `daily`. Reddit's server says, so it is the same on every device; a spent attempt means nothing is held back
+   * and every run is practice. null where nobody can say (the website; a player who is not logged in; no answer): the
+   * page then goes by what it remembers itself (src/ui/day-gate.ts).
    */
-  spikeRunEnded: (run: SpikeRun, replayHere: () => SpikeVerdict | null) => void;
+  dayRun: () => Promise<DayRun | null>;
+  /**
+   * The day's run has had its first input from the player: spend the attempt (plan M5: "at the first command").
+   * True: it is the scored run, and `runCheckpoint` and `runEnd` follow. False (the website; spent already; logged
+   * out; no answer): the run is practice and nothing more is sent. The game never waits for the answer to play.
+   */
+  runStart: (day: number) => Promise<boolean>;
+  /** The scored run so far, every few seconds and when the page is hidden: a run closed mid-way counts as it stands (Q4a). */
+  runCheckpoint: (day: number, log: RunLog) => void;
+  /** The scored run has finished: its log, for the day's board. Answers its place, or null with no answer. */
+  runEnd: (day: number, log: RunLog) => Promise<RunPlaced | null>;
+  /**
+   * `verify a run` in the diagnostics popup (plan M5, Q21): replay one stored run of a day on the server, by its
+   * player's name (blank: the asker's own). null: there is no server to ask, and the popup has no such row.
+   */
+  verifyRun: ((day: number, username: string) => Promise<RunVerdict>) | null;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
@@ -79,7 +95,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), spikeRunEnded: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -118,7 +134,11 @@ const HOST_CHECKS: Checks<Host> = {
   dayFirst: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',
   daily: (v) => typeof v === 'function',
-  spikeRunEnded: (v) => typeof v === 'function',
+  dayRun: (v) => typeof v === 'function',
+  runStart: (v) => typeof v === 'function',
+  runCheckpoint: (v) => typeof v === 'function',
+  runEnd: (v) => typeof v === 'function',
+  verifyRun: (v) => v === null || typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */

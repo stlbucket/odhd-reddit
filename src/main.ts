@@ -9,6 +9,7 @@ import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
 import { gateDiag, installDiag } from './ui/diag';
+import { installVerify } from './ui/verify';
 import { DEV_HOST, hostMode, isUpright, padsOffered, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
@@ -53,6 +54,9 @@ async function start(): Promise<void> {
   const mayDiagnose = gateDiag(document.getElementById('diag-btn'), host.mayDiagnose);
   // the day's course, where the host has one (Reddit: from the post; the website: none), asked while the models load
   const daily = host.daily().catch(() => null);
+  // and whether the player's one scored attempt at it is spent, where a server says (plan M5)
+  const dayRun = host.dayRun().catch(() => null);
+  installVerify(document, host.verifyRun, daily.then((d) => d?.day ?? null));
   console.info(`[game] start mode=${urlMode ?? (host.startMenu ? 'menu' : mode)} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -110,7 +114,7 @@ async function start(): Promise<void> {
     };
   }
   app.setCamera(params.get('cam'));
-  app.setDaily(await daily); // before the first game is picked: the first of a daily kind is the day's
+  app.setDaily(await daily, await dayRun); // before the first game is picked: the first of a daily kind is the day's
   // a pinned ?seed= is that course; with none, the day's where there is a day, else a new one
   if (!host.startMenu) app.startMode(mode, pinned !== null ? seed : undefined);
   else if (urlMode) app.startMode(urlMode, pinned !== null ? seed : undefined);

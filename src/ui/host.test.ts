@@ -8,7 +8,7 @@ import { DEFAULT_HOST, DEV_HOST, hostMode, isUpright, layer, padsOffered, resolv
 
 describe('the host with no config (the website)', () => {
   it('offers every game, is upright only on a phone held upright, and leaves the pad, full screen and install to the player', () => {
-    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: DEFAULT_HOST.mayDiagnose, daily: DEFAULT_HOST.daily, spikeRunEnded: DEFAULT_HOST.spikeRunEnded });
+    expect(resolveHost()).toEqual({ modes: ['pasture', 'competition'], upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: DEFAULT_HOST.mayDiagnose, daily: DEFAULT_HOST.daily, dayRun: DEFAULT_HOST.dayRun, runStart: DEFAULT_HOST.runStart, runCheckpoint: DEFAULT_HOST.runCheckpoint, runEnd: DEFAULT_HOST.runEnd, verifyRun: null });
     expect(resolveHost(DEV_HOST).modes).toEqual(MODES); // ?dev-mode=1 on a page with no config: every game
     expect(resolveHost(undefined)).toEqual(DEFAULT_HOST);
     expect(resolveHost(null)).toEqual(DEFAULT_HOST);
@@ -45,9 +45,9 @@ describe('a host config', () => {
   it('has an entry the game cannot use ignored, with a warning, and the rest still taken', () => {
     const warnings: string[] = [];
     const warn = (m: string) => warnings.push(m);
-    const bad = { modes: ['pasture', 'chess'], upright: 'sideways', pad: 'joystick', fullscreen: 'no', install: 0, spikeRunEnded: '/api/spike/replay', colour: 'red' };
+    const bad = { modes: ['pasture', 'chess'], upright: 'sideways', pad: 'joystick', fullscreen: 'no', install: 0, runEnd: '/api/run', verifyRun: 'yes', colour: 'red' };
     expect(resolveHost(bad, warn)).toEqual(DEFAULT_HOST);
-    expect(warnings).toHaveLength(7);
+    expect(warnings).toHaveLength(8);
     expect(warnings.join('\n')).toContain('"colour"');
     expect(resolveHost({ modes: [], install: false }, warn)).toEqual({ ...DEFAULT_HOST, install: false }); // no games at all is not a config
     expect(resolveHost('reddit', warn)).toEqual(DEFAULT_HOST);
@@ -63,7 +63,7 @@ describe('a host config', () => {
   });
 });
 
-/** The Host's one function today is Spike B's throwaway (spike-replay.test.ts): a made-up one shows the layering carries them. */
+/** How the layering carries a host's functions, shown on a made-up one. */
 describe('functions in a host config', () => {
   interface FakeHost {
     install: boolean;
@@ -90,6 +90,24 @@ describe('functions in a host config', () => {
     const host = layer(base, { submitRun: '/api/run' }, {}, (m) => warnings.push(m));
     expect(await host.submitRun(1)).toEqual({ rank: null });
     expect(warnings).toHaveLength(1);
+  });
+});
+
+describe("the day's scored run with no config (the website)", () => {
+  it('has no server: no attempt is known, a run is never scored, nothing is stored or sent, and there is nobody to verify', async () => {
+    const host = resolveHost();
+    expect(await host.dayRun()).toBeNull();
+    expect(await host.runStart(4)).toBe(false);
+    const log = new Session('pasture', 7, true).runLog();
+    expect(host.runCheckpoint(4, log)).toBeUndefined();
+    expect(await host.runEnd(4, log)).toBeNull();
+    expect(host.verifyRun).toBeNull();
+  });
+
+  it('a host may say there is nobody to verify, or give the function; nothing else takes its place', () => {
+    const verifyRun = () => Promise.resolve({ ok: false as const, reason: 'no-run', message: 'none' });
+    expect(resolveHost({ verifyRun }, () => {}).verifyRun).toBe(verifyRun);
+    expect(resolveHost({ verifyRun: null }, () => {}).verifyRun).toBeNull();
   });
 });
 

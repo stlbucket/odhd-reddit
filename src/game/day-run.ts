@@ -1,0 +1,64 @@
+import type { RunLog } from './runlog';
+
+/**
+ * The day's scored run, as the game and a server speak of it (reddit/docs/plan.md, M5): what the page is told about
+ * the player's one attempt, and what a server answers when a run is begun, ended or verified. Types and limits only:
+ * the game reaches a server through its host (src/ui/host.ts), and the Reddit server's own rules are in
+ * reddit/app/src/server/core/runs.ts. Pure and DOM-free.
+ */
+
+/** The longest run a server takes: about five and a half minutes of play. */
+export const MAX_RUN_TICKS = 20_000;
+/** The biggest run log a server takes, as JSON text. A log is a few hundred bytes; this is a guard, not a budget. */
+export const MAX_LOG_BYTES = 64_000;
+/** The time floor (owner 2026-11-27): a won run is at least this long, 10 seconds. The fastest recorded win is 19 s. */
+export const MIN_WIN_TICKS = 600;
+/** The page stores the run so far about this often, in ticks of the run: every 5 seconds. */
+export const CHECKPOINT_TICKS = 300;
+
+/** The player's one scored attempt at a day: still to be played, or spent (played, abandoned, or under way elsewhere). */
+export interface DayRun {
+  state: 'unused' | 'spent';
+  /** The points it is listed with, once spent and listed. */
+  score?: number;
+}
+
+/** What a server answers when a finished run is handed in. */
+export interface RunPlaced {
+  /** It is on the day's board. False: it was practice, or it was refused (`reason`). */
+  scored: boolean;
+  /** Its place on the day's board, 1 the best, of `of` runs. */
+  rank?: number;
+  of?: number;
+  reason?: string;
+}
+
+/** What a server answers when a stored run is replayed (the leaders' check, and `verify a run`). */
+export type RunVerdict =
+  | {
+      ok: true;
+      day: number;
+      username: string;
+      /** `finished`, or `abandoned`: closed mid-way, counted as it stood at its last checkpoint. */
+      state: string;
+      /**
+       * `match`: the replay reached the claimed result. `mismatch`: it reached another, which is now the run's score.
+       * `out-of-time`: the replay hit the server's time limit, so nothing is known and the run stays unverified.
+       * `unreplayable`: the log cannot be replayed (another sim version).
+       */
+      outcome: 'match' | 'mismatch' | 'out-of-time' | 'unreplayable';
+      verified: boolean;
+      claimed: number;
+      replayed: number | null;
+      ticks: number;
+      ticksReplayed: number;
+      ms: number;
+      message?: string;
+    }
+  | { ok: false; reason: string; message: string };
+
+/** A run log, as it is posted with its day. */
+export interface RunBody {
+  day: number;
+  log: RunLog;
+}

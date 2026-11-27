@@ -1,7 +1,7 @@
 import type { HostOverride } from '../../../../src/ui/host';
-import { daily } from './daily';
+import { daily, dayRun } from './daily';
 import { mayDiagnose } from './diagnostics';
-import { spikeRunEnded } from './spike-replay';
+import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
 
 /**
  * What Reddit changes about the game (the game's src/ui/host.ts has the website's values and what each entry means).
@@ -13,8 +13,8 @@ import { spikeRunEnded } from './spike-replay';
  *
  * Calls to this app's server (`/api/*`) go here too, as functions: `mayDiagnose` (./diagnostics.ts) asks whether the
  * player is on the subreddit's allow-list for the diagnostics menu, and `daily` (./daily.ts) which day the post is and
- * its course (M1). Another is Spike B's `spikeRunEnded`, a throwaway
- * (./spike-replay.ts): M5 puts the real run submission in its place.
+ * its course (M1), with `dayRun`, whether the player's one scored attempt at it is spent (M5, the same request). The day's
+ * scored run goes through ./run.ts: `runStart`, `runCheckpoint`, `runEnd`, and `verifyRun` for the diagnostics popup.
  */
 export const REDDIT_HOST: HostOverride = {
   modes: ['pasture'],
@@ -26,5 +26,9 @@ export const REDDIT_HOST: HostOverride = {
   dayFirst: true,
   mayDiagnose: () => mayDiagnose(),
   daily: () => daily(),
-  spikeRunEnded,
+  dayRun: () => dayRun(),
+  runStart: (day) => runStart(day),
+  runCheckpoint: (day, log) => runCheckpoint(day, log),
+  runEnd: (day, log) => runEnd(day, log),
+  verifyRun: (day, username) => verifyRun(day, username),
 };

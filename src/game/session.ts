@@ -185,6 +185,11 @@ export class Session {
     return this.loop.tick - this.runStart;
   }
 
+  /** Inputs recorded in this run so far (`runLog().inputs.length`, without the copy): the page reads it every frame (src/ui/day-run.ts). */
+  get inputCount(): number {
+    return this.inputs.length;
+  }
+
   /** Every command given (pad, keys, demo): the pad flashes its name from here. */
   onCommand(fn: CommandListener): void {
     this.commandListeners.push(fn);
