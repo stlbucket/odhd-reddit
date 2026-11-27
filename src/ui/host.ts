@@ -29,6 +29,22 @@ export interface Host {
   /** The start menu offers the home-screen install. */
   install: boolean;
   /**
+   * There is a start menu. False (Reddit, plan M10; owner 2026-11-27): the page opens straight into the daily game
+   * (`hostMode` with nothing asked: Pasture), on the day's course where there is a day, and `?mode=` is not read. The
+   * pad's home button, which has no menu to go to, is shown only to a player who may see diagnostics and opens that
+   * popup (the button to it lives in the start menu).
+   */
+  startMenu: boolean;
+  /**
+   * The day's run comes first (Reddit, plan M10; owner 2026-11-27; src/ui/day-gate.ts). Where there is a day and its
+   * run has not been finished on this device: `+` is off while that run is played, the recorded games' `?` and the
+   * library are off, and `+` and `new run` from any other course (a tutorial) lead to the day's. Once the day's run
+   * is finished everything works as it does without this. With it also: a first visit is asked whether to watch a
+   * tutorial first (src/ui/welcome.ts) in place of the recorded games' popup; only the run that finishes the day
+   * goes to `spikeRunEnded`; and `watch last run` ends on the result as it stood, not counted up again.
+   */
+  dayFirst: boolean;
+  /**
    * May this player see the diagnostics menu, and with it replay mode (issue #46)? The website says yes to everyone.
    * Reddit asks its server, which looks the player's handle up in a list its moderators keep; until the answer comes,
    * and whenever it is no or the asking fails, the menu is not shown (src/ui/diag.ts `gateDiag`). It hides the menu
@@ -63,7 +79,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), spikeRunEnded: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), spikeRunEnded: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -98,6 +114,8 @@ const HOST_CHECKS: Checks<Host> = {
   pad: (v) => v === null || isPad(v) || (Array.isArray(v) && v.length > 0 && v.every(isPad)),
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
+  startMenu: (v) => typeof v === 'boolean',
+  dayFirst: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',
   daily: (v) => typeof v === 'function',
   spikeRunEnded: (v) => typeof v === 'function',

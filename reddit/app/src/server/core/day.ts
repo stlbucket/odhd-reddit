@@ -1,3 +1,4 @@
+import { dayLabel } from '../../shared/day-label';
 import { dailyAt, dayDate, parseDaily, SIM_VERSION, type Daily } from './sim';
 
 /**
@@ -16,18 +17,12 @@ export function postDataAt(now: Date): Daily {
 /** The game's name, as a post's title begins. */
 export const GAME_NAME = 'One Dude and His Dog';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
 /**
  * The title of a day's post (M2; owner 2026-11-27): `One Dude and His Dog · Day #4 · Mon 30 Nov`. The date is the
- * day's UTC date, written out here and not by the engine's locale code, so every server writes the same.
+ * day's UTC date (../../shared/day-label.ts: the splash says the same day in the same words).
  */
 export function postTitle(daily: Daily): string {
-  const date = new Date(`${dayDate(daily.day)}T00:00:00Z`);
-  return `${GAME_NAME} \u00b7 Day #${daily.day} \u00b7 ${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  return `${GAME_NAME} \u00b7 ${dayLabel(daily.day, dayDate(daily.day))}`;
 }
 
 /** The Redis key of a day's meta, a hash (plan, section 5). */
