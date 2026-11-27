@@ -135,7 +135,9 @@ export class ScoreUI {
   private readonly panelEl: HTMLElement;
   /** A recorded game is being watched, or its course played (the popup's `play`): its length in ticks, shown after the timer (`00:12 / 00:33`); else null (app.ts). */
   recordedTicks: number | null = null;
-  private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'timer' | 'value' | 'sub' | 'objs', HTMLElement>;
+  /** The day's run is being played: the day's name, shown small after the timer (`Day #1 · Fri 27 Nov`); else null (app.ts). */
+  dayLabel: string | null = null;
+  private readonly el: Record<'pts' | 'mult' | 'frz' | 'bar' | 'barFill' | 'strikes' | 'timer' | 'day' | 'value' | 'sub' | 'objs', HTMLElement>;
 
   constructor(
     private readonly host: ScoreHost,
@@ -148,7 +150,7 @@ export class ScoreUI {
     this.hudEl.id = 'score-hud';
     this.hudEl.innerHTML =
       '<div class="top"><span class="pts">0</span><span class="mult">×1</span><span class="frz"></span></div>' +
-      '<div class="bar"><i></i></div><div class="mid"><span class="strikes"></span><span class="timer" title="time in this game">00:00</span><span class="value"></span></div>' +
+      '<div class="bar"><i></i></div><div class="mid"><span class="strikes"></span><span class="timer" title="time in this game">00:00</span><span class="day"></span><span class="value"></span></div>' +
       '<div class="sub"></div><ul class="objs"></ul>';
     this.popLayer = doc.createElement('div');
     this.popLayer.id = 'score-pops';
@@ -162,7 +164,7 @@ export class ScoreUI {
     host.stage.append(this.popLayer, this.hudEl, this.panelEl);
     host.banners.appendChild(this.bannerEl);
     const q = (sel: string) => this.hudEl.querySelector<HTMLElement>(sel)!;
-    this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), timer: q('.timer'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
+    this.el = { pts: q('.pts'), mult: q('.mult'), frz: q('.frz'), bar: q('.bar'), barFill: q('.bar i'), strikes: q('.strikes'), timer: q('.timer'), day: q('.day'), value: q('.value'), sub: q('.sub'), objs: q('.objs') };
     host.card.classList.add('score-card');
     window.addEventListener('resize', () => this.fit());
     host.card.addEventListener('click', (ev) => {
@@ -682,6 +684,8 @@ export class ScoreUI {
       e.timer.dataset.sig = time;
       e.timer.innerHTML = time;
     }
+    const day = this.dayLabel ?? '';
+    if (e.day.textContent !== day) e.day.textContent = day;
     const value = `<small>flock</small>${fmt(sc.flockValue)}`;
     if (e.value.innerHTML !== value) e.value.innerHTML = value;
     e.value.classList.toggle('falling', !!sc.draining);

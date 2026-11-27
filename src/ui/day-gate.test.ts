@@ -40,6 +40,15 @@ describe("the day's run comes first", () => {
     expect(gateState(gate, course, false)).toBe('open');
   });
 
+  it("names the day as the splash does, and nothing where there is no day", () => {
+    const gate = new DayGate(null, true);
+    expect(gate.label).toBeNull();
+    gate.setDaily(dailyCourse(1));
+    expect(gate.label).toBe('Day #1 · Fri 27 Nov');
+    gate.finish();
+    expect(gate.label).toBe('Day #1 · Fri 27 Nov'); // the result of the day's run still carries it
+  });
+
   it('remembers a finished day across a reload, and only that day', () => {
     const kv = memory();
     const gate = new DayGate(kv, true);

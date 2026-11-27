@@ -26,6 +26,7 @@ import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
+import { ReadyUI } from './ready';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { SpikeReplay } from './spike-replay';
@@ -372,7 +373,8 @@ export class App {
       this.pad.menuBtn.title = 'diagnostics';
       this.pad.menuBtn.setAttribute('aria-label', 'diagnostics');
     }
-    this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial() });
+    this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial(), play: () => this.releaseDay() });
+    this.ready = new ReadyUI(doc, { play: () => this.releaseDay() });
     const herd = $<HTMLInputElement>(doc, 'herd-size');
     const herdOut = $(doc, 'herd-size-out');
     const hs = setting('sheepCount');
@@ -485,11 +487,15 @@ export class App {
     console.info(`[scene] mode ${mode} seed ${this.s.seed}${days ? `, the day's course: ${days.sheep} sheep` : ''}`);
     // a target game says how it is played the first time it is entered, whatever else is going on; the first visit's popup waits for the next start
     if (this.gameGuideOnce(mode)) return;
+    // the day's run does not begin until the player says so (owner 2026-11-27): held from here, before its first tick
+    const days1 = this.dayUp();
+    if (days1) this.holdDay();
     if (!this.welcomed) {
       this.welcomed = true;
-      if (this.dayFirst) this.askTutorial(mode);
-      else this.firstVisit(mode);
+      if (this.dayFirst) return this.askTutorial(mode); // (it asks `ready?` itself where it does not offer the tutorial)
+      this.firstVisit(mode);
     }
+    if (days1) this.ready.open(this.gate.label);
   }
 
   // ---- the day's run comes first (host.ts `dayFirst`; day-gate.ts) ---------------------------------------------
@@ -497,6 +503,11 @@ export class App {
   private readonly startMenu: boolean;
   private readonly gate: DayGate;
   private readonly welcome: WelcomeUI;
+  private readonly ready: ReadyUI;
+  /** The day's run is laid and held for the player's word (`holdDay`): the pause is this hold's to lift. */
+  private dayHeld = false;
+  /** The run that is the day's (the sim's `run` of it), from the frame it is first up: the day's name shows beside the clock for it alone. */
+  private dayRun: unknown = null;
   private overNew!: HTMLButtonElement;
   private gateShown: GateState | null = null;
 
@@ -507,6 +518,30 @@ export class App {
     if (this.s.paused) this.togglePause();
     this.score.hide();
     this.startMode(DAILY_GAMES[0]);
+  }
+
+  /** The course that is up is the day's, and its run is still to be finished: the run that comes first. */
+  private dayUp(): boolean {
+    return gateState(this.gate, { mode: this.s.mode, seed: this.s.seed, sheep: this.s.flock }, this.s.playing) === 'day';
+  }
+
+  /**
+   * Hold the day's run until the player says they are ready (owner 2026-11-27; ready.ts, and the first visit's
+   * welcome.ts). Held by the session's pause, on a sim that has stepped nothing: no tick and no input goes into the
+   * run's log while it is held, so the run replays as if it began at the press.
+   */
+  private holdDay(): void {
+    if (this.dayHeld) return;
+    if (!this.s.paused) this.togglePause();
+    this.dayHeld = true;
+  }
+
+  /** The player's word (`yes, play today's run`, or the welcome's `no, just play game`): the held run begins. */
+  private releaseDay(): void {
+    if (!this.dayHeld) return;
+    this.dayHeld = false;
+    if (this.s.paused) this.togglePause();
+    console.info("[daily] today's run begins");
   }
 
   /** Grey what is held back until the day's run is finished, each in its place with the reason as its title (owner 2026-11-27). Once a frame; it writes only on a change. */
@@ -534,11 +569,15 @@ export class App {
    * tutorial before playing (welcome.ts). Not asked when the page has no tutorial to show, and the visit then stays a first one.
    */
   private askTutorial(mode: Mode): void {
-    if (!this.demo.newHere()) return;
+    // no tutorial is offered (not a first visit, or the page has none): the day's run, if it is held, is asked for as on any other day
+    const ready = (): void => {
+      if (this.dayHeld && this.dayUp()) this.ready.open(this.gate.label);
+    };
+    if (!this.demo.newHere()) return ready();
     void this.loadReplay().then((replay) => {
-      if (!replay || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return;
+      if (!replay || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return ready();
       this.demo.seen();
-      this.welcome.open();
+      this.welcome.open(); // `no, just play game` is the player's word too: no second popup (`releaseDay`)
     });
   }
 
@@ -580,6 +619,8 @@ export class App {
     this.demo.set(false);
     const no = start(); // (Playback.start: refused, nothing has changed)
     if (no) return no;
+    this.dayHeld = false; // the day's run is no longer up: it is asked for again when it is laid again
+    this.ready.close();
     this.setEgg(null);
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
@@ -1270,6 +1311,9 @@ export class App {
       }
     }
     this.syncGate();
+    // the day's name beside the clock, for the day's run alone: while it is played and on its result, not for a tutorial or a game after it (owner 2026-11-27)
+    if (this.gateShown === 'day') this.dayRun = sim.run;
+    this.score.dayLabel = this.dayRun === sim.run ? this.gate.label : null;
     const over = !!(sim.run as { finished?: boolean }).finished;
     if (over !== this.over) this.setOver(over);
     // the easter eggs: the dog is never still, and it is never the player's doing. One run ends, he draws the next (eggs.ts)

@@ -46,6 +46,19 @@ export function dayDate(day: number): string {
   return new Date(DAY_ONE_MS + (day - 1) * DAY_MS).toISOString().slice(0, 10);
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * How a day is named to players: `Day #4 · Mon 30 Nov`, its number and its UTC date, written out here and not by the
+ * engine's locale code. The same words as the post's title and the splash (reddit/app/src/shared/day-label.ts, which
+ * may not load the game's code; tests/reddit-splash.test.ts holds the two together).
+ */
+export function dayLabel(day: number): string {
+  const at = new Date(DAY_ONE_MS + (day - 1) * DAY_MS);
+  return `Day #${day} · ${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
+}
+
 /** A game's seed on a day: a fixed hash (FNV-1a, `seedFrom`) of the day number and the game's name. */
 export function daySeed(day: number, game: SeededGame): number {
   return seedFrom(`odhd-daily:${day}:${game}`);
