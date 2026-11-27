@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import { daily, DAY_URL } from '../reddit/app/src/host/daily';
 import { REDDIT_HOST } from '../reddit/app/src/host/reddit-host';
+import { dayAnswer, dayMeta, dayMetaKey, postDataAt } from '../reddit/app/src/server/core/day';
+import { dailyCourse } from '../src/game/daily';
+import { SIM_VERSION } from '../src/game/runlog';
 import { readout, sendRun, SPIKE_URL, spikeRunEnded, type SpikeAnswer } from '../reddit/app/src/host/spike-replay';
 import { Session } from '../src/game/session';
 import { engineMathsProbe, judgeRun, mathsProbe, sessionFingerprint, type SpikeBody, type SpikeRun } from '../src/game/spike';
@@ -14,7 +18,7 @@ describe("Reddit's host config", () => {
   });
 
   it('gives the two daily games, the page always upright, the arcade pad, no full screen and no install', () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture', 'competition'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, mayDiagnose: REDDIT_HOST.mayDiagnose, spikeRunEnded });
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture', 'competition'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, spikeRunEnded });
   });
 
   it('opens no other game by ?mode=, and is upright on any screen', () => {
@@ -26,6 +30,54 @@ describe("Reddit's host config", () => {
 
   it('changes every entry the website has (a new entry is decided for Reddit too)', () => {
     expect(Object.keys(REDDIT_HOST).sort()).toEqual(Object.keys(DEFAULT_HOST).sort());
+  });
+});
+
+/** The daily course on Reddit (plan M1): what the server gives a post, and what the game is told when it asks. */
+describe("Reddit's daily", () => {
+  const answering = (status: number, body: unknown) => vi.fn((_url: string, _init: { cache: 'no-store' }) => Promise.resolve({ ok: status >= 200 && status < 300, json: () => Promise.resolve(body) }));
+
+  it('a post made on a day carries that UTC day\'s course, and nothing but Pasture', () => {
+    const data = postDataAt(new Date('2026-11-30T13:00:00Z'));
+    expect(data).toEqual(dailyCourse(4));
+    expect(data).toEqual({ day: 4, pasture: { seed: 686477660, sheep: 80 } });
+    expect(postDataAt(new Date('2026-11-27T00:00:00Z')).day).toBe(1);
+    expect(JSON.stringify(data).length).toBeLessThan(2000); // post data holds 2 KB
+  });
+
+  it('the day\'s meta in Redis names the post, the date, the physics and the course', () => {
+    expect(dayMetaKey(4)).toBe('day:4:meta');
+    expect(dayMeta(dailyCourse(4), 't3_abc')).toEqual({ postId: 't3_abc', date: '2026-11-30', simVersion: String(SIM_VERSION), 'pasture.seed': '686477660', 'pasture.sheep': '80' });
+  });
+
+  it('a post answers with its own day, and a post with none says so', () => {
+    expect(dayAnswer(JSON.parse(JSON.stringify(postDataAt(new Date('2026-11-28T09:00:00Z')))))).toEqual({ daily: dailyCourse(2) });
+    expect(dayAnswer(undefined)).toEqual({ daily: null }); // a post made before there were dailies
+    expect(dayAnswer({ count: 3 })).toEqual({ daily: null });
+  });
+
+  it('the game is told the day by the server, through the host', async () => {
+    const fetcher = answering(200, dayAnswer(dailyCourse(4)));
+    expect(await daily(fetcher)).toEqual(dailyCourse(4));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]![0]).toBe(DAY_URL);
+    expect(DAY_URL).toBe('/api/day');
+  });
+
+  it('anything but a day is no daily, and nothing throws', async () => {
+    expect(await daily(answering(200, { daily: null }))).toBeNull();
+    expect(await daily(answering(200, { daily: { day: 4, pasture: { seed: 1, sheep: 500 } } }))).toBeNull();
+    expect(await daily(answering(200, null))).toBeNull();
+    expect(await daily(answering(200, 'day 4'))).toBeNull();
+    expect(await daily(answering(500, dayAnswer(dailyCourse(4))))).toBeNull();
+    expect(await daily(() => Promise.reject(new Error('Load failed')))).toBeNull();
+    expect(await daily(() => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token <')) }))).toBeNull();
+  });
+
+  it('a server that never answers is not waited for', async () => {
+    const began = Date.now();
+    expect(await daily(() => new Promise(() => {}), 30)).toBeNull();
+    expect(Date.now() - began).toBeLessThan(1000);
   });
 });
 

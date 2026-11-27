@@ -138,6 +138,11 @@ export class Session {
   private runTuned = false;
   /** The field the course being played was laid on (`upright` may have been changed since, for the next course). */
   private fieldUpright: boolean;
+  /**
+   * The flock the course being played was laid with, when that is not the game's own size (the day's Pasture,
+   * daily.ts); null: the game's own. It is part of which course this is, so it goes into the run's log (`sheep`).
+   */
+  flock: number | null;
   /** The demo handler is giving its commands (step): what reaches the sim now is recorded as its presses. */
   private autoDriving = false;
   private readonly commandListeners: CommandListener[] = [];
@@ -147,15 +152,18 @@ export class Session {
   /**
    * `upright`: the upright field (modes.ts UPRIGHT_FIELD). It is read when a course's params are made (here and in
    * `setMode`), so setting it changes the field from the next `setMode` on, never the course being played.
+   * `sheep`: a flock of that size in place of the game's own (`flock`).
    */
   constructor(
     mode: Mode,
     seed: number,
     public upright = false,
+    sheep?: number,
   ) {
     this.mode = mode;
     this.fieldUpright = upright;
-    this.params = modeParams(mode, seed, upright);
+    this.flock = sheep ?? null;
+    this.params = modeParams(mode, seed, upright, sheep);
     const dt = Number(this.params.dt) || 1 / 60;
     const maxDelta = Number(this.params.maxFrameDelta) || 0.25;
     // The prototype stepped every whole tick a (clamped) frame covered: no ticks dropped.
@@ -238,11 +246,12 @@ export class Session {
     for (const fn of this.simListeners) fn(this.sim);
   }
 
-  /** A fresh sim of `mode` on `seed`, tick 0 (start menu). */
-  setMode(mode: Mode, seed: number): void {
+  /** A fresh sim of `mode` on `seed`, tick 0 (start menu). `sheep`: a flock of that size in place of the game's own (`flock`). */
+  setMode(mode: Mode, seed: number, sheep?: number): void {
     this.mode = mode;
     this.fieldUpright = this.upright;
-    this.params = modeParams(mode, seed, this.upright);
+    this.flock = sheep ?? null;
+    this.params = modeParams(mode, seed, this.upright, sheep);
     this.replaceSim();
   }
 
@@ -440,7 +449,7 @@ export class Session {
   private tuned(): boolean {
     // `goal` is the sim's own: it writes where the seed put the pen's mouth into the params (placeGate)
     const own = (p: Record<string, unknown>) => JSON.stringify({ ...p, goal: undefined });
-    return own(this.params) !== own(modeParams(this.mode, this.seed, this.fieldUpright));
+    return own(this.params) !== own(modeParams(this.mode, this.seed, this.fieldUpright, this.flock ?? undefined));
   }
 
   private record(kind: Exclude<RunInput[1], 'cmd' | 'takeThese'>): void;
@@ -473,6 +482,7 @@ export class Session {
       mode: this.mode,
       seed: this.seed,
       upright: this.fieldUpright,
+      ...(this.flock !== null ? { sheep: this.flock } : {}),
       fresh: this.runFresh,
       demo: this.runDemo,
       tuned: this.runTuned,

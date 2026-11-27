@@ -293,3 +293,43 @@ describe('SIM_VERSION', () => {
     }
   }, 60_000);
 });
+
+/** The day's Pasture (daily.ts) is laid with a flock of the day's size: part of which course it is, so part of the log. */
+describe("a course laid with the day's flock", () => {
+  it('has that many sheep, is not a tuned run, and says so in its log', () => {
+    const s = new Session('pasture', 11, true, 55);
+    expect(s.sim.sheep).toHaveLength(55);
+    expect(s.flock).toBe(55);
+    play(s, 200);
+    expect(s.runLog()).toMatchObject({ mode: 'pasture', seed: 11, upright: true, sheep: 55, fresh: true, tuned: false });
+    expect(new Session('pasture', 11, true).sim.sheep).toHaveLength(80);
+  });
+
+  it('replays to where the live game ended, and not without its flock', () => {
+    const s = new Session('pasture', 11, true, 55);
+    play(s, 900);
+    const log = JSON.parse(JSON.stringify(s.runLog())) as RunLog;
+    const live = fingerprintOf(s.bodies(), log.claimed);
+    const again = ok(replayRun(log));
+    expect(again.bodies).toHaveLength(56); // 55 sheep and the dog
+    expect(replayFingerprint(again)).toBe(live);
+    expect(again.matches).toBe(true);
+    const { sheep: _sheep, ...bare } = log;
+    expect(replayFingerprint(ok(replayRun(bare)))).not.toBe(live); // the game's own 80 is another course
+  });
+
+  it('is kept by a replay of the course and dropped by another game', () => {
+    const s = new Session('competition', 7, true);
+    expect(s.flock).toBeNull();
+    expect('sheep' in s.runLog()).toBe(false); // a log of the game's own flock is as it always was
+    s.setMode('pasture', 11, 62);
+    expect(s.sim.sheep).toHaveLength(62);
+    s.restart();
+    expect(s.sim.sheep).toHaveLength(62);
+    expect(s.runLog()).toMatchObject({ sheep: 62, tuned: false, fresh: true });
+    s.setMode('pasture', 12);
+    expect(s.flock).toBeNull();
+    expect(s.sim.sheep).toHaveLength(80);
+    expect('sheep' in s.runLog()).toBe(false);
+  });
+});

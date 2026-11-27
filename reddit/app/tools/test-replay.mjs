@@ -298,4 +298,46 @@ console.info = info;
 console.log(
   `spike B: a live ${run.log.mode} run of ${run.log.ticks} ticks sent through the host: match (score ${match.answer.replayed.score}, fingerprint ${match.answer.fingerprint}, ${run.checkpoints.length} checkpoints, ${match.answer.ms} ms); altered input: mismatch, parted by tick ${differs.answer.checkpoints.firstDiff} (altered at ${altered.log.inputs[at][0]}); wrong fingerprint: mismatch`
 );
+
+// 5. The day (M1): the server's bundle answers /api/day and writes the day's meta, and the day code, bundled as the
+// server is, gives a post the course the game's own src/game/daily.ts names for that UTC day.
+for (const mark of ['/day', ':meta', 'pasture.sheep', 'odhd-daily:']) {
+  assert.ok(serverCode.includes(mark), `the server bundle lacks the day: ${mark}`);
+}
+const dayOut = resolve(app, 'dist/test-day');
+await build({
+  root: app,
+  configFile: false,
+  logLevel: 'warn',
+  ssr: { noExternal: true },
+  build: {
+    ssr: true,
+    outDir: dayOut,
+    emptyOutDir: true,
+    minify: true,
+    rollupOptions: {
+      input: resolve(app, 'src/server/core/day.ts'),
+      output: { format: 'cjs', entryFileNames: 'day.cjs' },
+    },
+  },
+});
+const { postDataAt, dayMeta, dayMetaKey, dayAnswer } = createRequire(
+  import.meta.url
+)(resolve(dayOut, 'day.cjs'));
+const day4 = postDataAt(new Date('2026-11-30T13:00:00Z'));
+assert.deepEqual(day4, { day: 4, pasture: { seed: 686477660, sheep: 80 } });
+assert.equal(postDataAt(new Date('2026-11-27T00:00:00Z')).day, 1);
+assert.equal(dayMetaKey(4), 'day:4:meta');
+assert.deepEqual(dayMeta(day4, 't3_abc'), {
+  postId: 't3_abc',
+  date: '2026-11-30',
+  simVersion: String(fixture.simVersion),
+  'pasture.seed': '686477660',
+  'pasture.sheep': '80',
+});
+assert.deepEqual(dayAnswer(JSON.parse(JSON.stringify(day4))), { daily: day4 });
+assert.deepEqual(dayAnswer(undefined), { daily: null });
+console.log(
+  `the day: a post of 30 Nov 2026 carries day ${day4.day}, pasture seed ${day4.pasture.seed}, ${day4.pasture.sheep} sheep; a post with no data answers no daily`
+);
 console.log('replay check passed');

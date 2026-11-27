@@ -1,3 +1,4 @@
+import type { Daily } from '../game/daily';
 import { isMode, MODES, type Mode } from '../game/modes';
 import type { SpikeRun, SpikeVerdict } from '../game/spike';
 import { isPad, SHOWN_PADS, type PadId } from './controls';
@@ -11,7 +12,7 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  * entries it changes, and `resolveHost` lays those over the default.
  *
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
- * first needs one adds it (M1 onward): `mayDiagnose`, and `spikeRunEnded`, which is Spike B's and goes with it.
+ * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and `spikeRunEnded`, which is Spike B's and goes with it.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -35,6 +36,14 @@ export interface Host {
    */
   mayDiagnose: () => Promise<boolean>;
   /**
+   * The day's course (plan M1; src/game/daily.ts), or null where there is none: the website has no daily, and neither
+   * has a Reddit post made before there were any. Asked once, as the page loads. Reddit asks its server, which reads
+   * it from the post's own data, so everyone in a post gets the same course and no device's clock is asked. With one,
+   * the first game of each daily kind is laid on the day's course (src/ui/app.ts `startMode`); any game after it is a
+   * course of its own, as always. It must settle, and soon: the start menu waits for it.
+   */
+  daily: () => Promise<Daily | null>;
+  /**
    * THROWAWAY (plan, Spike B; M5 replaces it): a run just ended, and this is its log with the fingerprints of the live
    * game (src/ui/spike-replay.ts). The website does nothing with it. Reddit posts it to its server, which replays it,
    * and shows the answer on the page. `replayHere` replays the log on this device and compares it with the game that
@@ -54,7 +63,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), spikeRunEnded: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), spikeRunEnded: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -90,6 +99,7 @@ const HOST_CHECKS: Checks<Host> = {
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',
+  daily: (v) => typeof v === 'function',
   spikeRunEnded: (v) => typeof v === 'function',
 };
 

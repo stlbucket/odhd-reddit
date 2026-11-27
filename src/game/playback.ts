@@ -241,7 +241,7 @@ export class Playback implements TickDriver {
     const log = this.recording.log;
     const no = Playback.refusal(s, this.recording);
     if (no) return no;
-    s.setMode(log.mode, log.seed);
+    s.setMode(log.mode, log.seed, log.sheep);
     s.play(this);
     if (log.ticks <= 0) this.finish(); // (a run ended before its first tick)
     else if (this.stopping) {

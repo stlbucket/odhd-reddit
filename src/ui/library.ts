@@ -15,10 +15,13 @@ import type { KV } from './records';
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
-type Course = Pick<RunLog, 'simVersion' | 'mode' | 'seed' | 'upright'>;
+type Course = Pick<RunLog, 'simVersion' | 'mode' | 'seed' | 'upright' | 'sheep'>;
 
-/** One key per course as a run log names it. The sim's version is part of it: another version plays the course another way. */
-export const courseKey = (log: Course): string => `${log.simVersion}|${log.mode}|${log.seed}|${log.upright ? 'upright' : 'wide'}`;
+/**
+ * One key per course as a run log names it. The sim's version is part of it: another version plays the course another
+ * way. So is a flock that is not the game's own (the day's Pasture); a log without one has the key it always had.
+ */
+export const courseKey = (log: Course): string => `${log.simVersion}|${log.mode}|${log.seed}|${log.upright ? 'upright' : 'wide'}${log.sheep === undefined ? '' : `|${log.sheep}`}`;
 
 const isRun = (r: unknown): r is KeptRun => {
   const o = r as KeptRun | null;

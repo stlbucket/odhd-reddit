@@ -50,6 +50,8 @@ async function start(): Promise<void> {
   installDiag(document);
   // the diagnostics button, and replay mode with it, only for a player the host allows (Reddit: an allow-list)
   const mayDiagnose = gateDiag(document.getElementById('diag-btn'), host.mayDiagnose);
+  // the day's course, where the host has one (Reddit: from the post; the website: none), asked while the models load
+  const daily = host.daily().catch(() => null);
   console.info(`[game] start mode=${urlMode ?? 'menu'} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -107,7 +109,9 @@ async function start(): Promise<void> {
     };
   }
   app.setCamera(params.get('cam'));
-  if (urlMode) app.startMode(urlMode, seed);
+  app.setDaily(await daily); // before the first game is picked: the first of a daily kind is the day's
+  // a pinned ?seed= is that course; with none, the day's where there is a day, else a new one
+  if (urlMode) app.startMode(urlMode, pinned !== null ? seed : undefined);
   else {
     game.view.startIntro();
     app.openStart();

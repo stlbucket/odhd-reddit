@@ -144,8 +144,11 @@ export const SMALL_FIELD_SCALE = 0.7;
  */
 export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
 
-/** Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed; `upright` lays the upright field. */
-export function modeParams(mode: Mode, seed: number, upright = false): Record<string, unknown> {
+/**
+ * Sim params (a fresh object: the sim writes into it, e.g. `goal`) for a mode and seed; `upright` lays the upright field.
+ * `sheep`: a flock of that size in place of the game's own (the day's Pasture, src/game/daily.ts).
+ */
+export function modeParams(mode: Mode, seed: number, upright = false, sheep?: number): Record<string, unknown> {
   const p = buildParams(SETTINGS) as Record<string, unknown>;
   p.seed = seed >>> 0;
   p.randomSeedOnLoad = false;
@@ -195,5 +198,6 @@ export function modeParams(mode: Mode, seed: number, upright = false): Record<st
     p.course = 'competition';
     p.sheepCount = 8;
   }
+  if (sheep !== undefined) p.sheepCount = sheep;
   return p;
 }

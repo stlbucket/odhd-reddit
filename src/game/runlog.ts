@@ -3,7 +3,7 @@ import { type Body, type CommandOpts, Session } from './session';
 
 /**
  * The record of one run and how to play it again (reddit/docs/plan.md, M3). The sim is deterministic, so a run is
- * its mode, seed and field plus every input that changed it, each with the tick of the run it landed on. `Session`
+ * its mode, seed and field (and its flock, when the day's) plus every input that changed it, each with the tick of the run it landed on. `Session`
  * makes the record (`session.runLog()`); `replayRun` plays one on a fresh session and reads the score, which is how
  * the Reddit server checks a score it is sent. Pure and DOM-free: it runs in Node.
  */
@@ -46,6 +46,11 @@ export interface RunLog {
   seed: number;
   /** Laid on the upright field (Reddit, a phone held upright). */
   upright: boolean;
+  /**
+   * The flock's size, when the course was laid with one that is not the game's own (the day's Pasture: daily.ts).
+   * Left out otherwise, as in every log made before there were dailies.
+   */
+  sheep?: number;
   /** The run began on a new sim, as every run does (session.ts `reset`, `setMode`). False is a guard: a run begun on a sim that had played one does not replay. */
   fresh: boolean;
   /** The demo handler gave some of the commands. */
@@ -83,7 +88,7 @@ export function replayRun(log: RunLog, watch?: (ticks: number, s: Session) => vo
   if (!isMode(log.mode)) return { ok: false, reason: 'mode', message: `no such game: ${String(log.mode)}` };
   if (!log.fresh) return { ok: false, reason: 'not-fresh', message: 'the run did not begin on a new sim' };
   if (log.tuned) return { ok: false, reason: 'tuned', message: 'the run was played on params changed by hand' };
-  const s = new Session(log.mode, log.seed, log.upright);
+  const s = new Session(log.mode, log.seed, log.upright, log.sheep);
   let next = 0;
   for (let t = 0; t < log.ticks; t++) {
     while (next < log.inputs.length && log.inputs[next]![0] <= t) s.applyInput(log.inputs[next++]!);
