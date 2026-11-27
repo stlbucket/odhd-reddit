@@ -39,8 +39,8 @@ export interface Host {
    * The day's run comes first (Reddit, plan M10; owner 2026-11-27; src/ui/day-gate.ts). Where there is a day and its
    * run has not been finished on this device: `+` is off while that run is played, the recorded games' `?` and the
    * library are off, and `+` and `new run` from any other course (a tutorial) lead to the day's. Once the day's run
-   * is finished everything works as it does without this. With it also: a first visit is asked whether to watch a
-   * tutorial first (src/ui/welcome.ts) in place of the recorded games' popup; only the run that finishes the day
+   * is finished everything works as it does without this. (A first visit is asked whether to watch a
+   * tutorial first, src/ui/welcome.ts, on every host, with this or without.) With it also: only the run that finishes the day
    * goes to `spikeRunEnded`; and `watch last run` ends on the result as it stood, not counted up again.
    */
   dayFirst: boolean;

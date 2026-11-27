@@ -369,7 +369,7 @@ export class ReplayUI {
   }
 
   /**
-   * A first visit (owner 2026-11-25, app.ts `firstVisit`): this popup comes up by itself, where the welcome popup did,
+   * Not called since 2026-11-27 (a first visit gets welcome.ts's question on every host). A first visit (owner 2026-11-25): this popup comes up by itself, where the welcome popup did,
    * with the game held under it as always, a game of `mode` chosen and `replay` not to be had: a new player is here to be shown, not to watch. False,
    * and nothing is shown, when the page has no recorded game of `mode`. `closed`: the popup went, by `play` or not.
    */

@@ -492,8 +492,7 @@ export class App {
     if (days1) this.holdDay();
     if (!this.welcomed) {
       this.welcomed = true;
-      if (this.dayFirst) return this.askTutorial(mode); // (it asks `ready?` itself where it does not offer the tutorial)
-      this.firstVisit(mode);
+      return this.askTutorial(mode); // (it asks `ready?` itself where it does not offer the tutorial)
     }
     if (days1) this.ready.open(this.gate.label);
   }
@@ -565,8 +564,9 @@ export class App {
   }
 
   /**
-   * A first visit where the day's run comes first (once per browser, owner 2026-11-27): asked whether to watch a
-   * tutorial before playing (welcome.ts). Not asked when the page has no tutorial to show, and the visit then stays a first one.
+   * A first visit, on every host (once per browser; owner 2026-11-27, first only where the day's run comes first, then
+   * everywhere the same day): asked whether to watch a tutorial before playing (welcome.ts). Not asked when the page
+   * has no tutorial to show, and the visit then stays a first one.
    */
   private askTutorial(mode: Mode): void {
     // no tutorial is offered (not a first visit, or the page has none): the day's run, if it is held, is asked for as on any other day
@@ -575,7 +575,7 @@ export class App {
     };
     if (!this.demo.newHere()) return ready();
     void this.loadReplay().then((replay) => {
-      if (!replay || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return ready();
+      if (!replay || this.startOpen || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return ready();
       this.demo.seen();
       this.welcome.open(); // `no, just play game` is the player's word too: no second popup (`releaseDay`)
     });
@@ -586,19 +586,6 @@ export class App {
     const game = this.replay?.tutorialFor(FIRST_TUTORIAL, this.s.mode);
     const no = game ? this.replay!.playTutorial(game) : 'no tutorial on this page';
     if (no) console.info(`[ui] tutorial not played: ${no}`);
-  }
-
-  /**
-   * A first visit (once per browser, owner 2026-11-25): the popup of recorded games comes up by itself, a tutorial of
-   * this game chosen and `replay` disabled (replay.ts `offer`), with the course held under it as that popup always holds it. A page with no recorded
-   * game of `mode` shows nothing, and the visit stays a first one until a page that has one is opened.
-   */
-  private firstVisit(mode: Mode): void {
-    if (!this.demo.newHere()) return;
-    void this.loadReplay().then((replay) => {
-      if (!replay || this.startOpen || this.s.mode !== mode || this.s.playing || !this.demo.newHere()) return;
-      if (replay.offer(mode, () => {})) this.demo.seen(); // (the popup holds the game itself while it is up)
-    });
   }
 
   /**
