@@ -1328,9 +1328,10 @@ export class App {
     if (s.lastRun !== this.runKept) {
       this.runKept = s.lastRun; // a game of the player's just finished: into the queue of the last ten
       if (s.lastRun) {
-        this.runs.add(s.lastRun, Date.now());
+        const days = this.gate.pending && this.gate.isDay(s.lastRun.log); // the day's run: the list of last games names it by its day
+        this.runs.add(s.lastRun, Date.now(), days ? this.gate.day : null);
         if (this.bests.add(s.lastRun)) console.info('[ui] best time on this course');
-        if (this.gate.pending && this.gate.isDay(s.lastRun.log)) {
+        if (days) {
           this.gate.finish(); // the day's run is done: the page is as it always was
           // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
           const score = s.lastRun.log.claimed.score;
