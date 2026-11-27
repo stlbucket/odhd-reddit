@@ -53,6 +53,7 @@ describe('replay mode', () => {
     expect(new Set(reddit.map((r) => r.log.mode))).toEqual(new Set(['pasture']));
     expect(playable(RECORDINGS, false, DEFAULT_HOST.modes)).toEqual([]); // (the landscape page: its dropdown says so)
     expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:19');
+    expect(optionLabel(reddit[0]!, false)).toBe('Nice and Easy · 0:19'); // a name the page made does not say which game
   });
 
   it('watches a recorded game as the radio of the popup says: a tutorial at first, and whatever was last chosen', () => {
