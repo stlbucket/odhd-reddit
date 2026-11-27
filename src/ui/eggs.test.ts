@@ -66,6 +66,20 @@ describe('the easter eggs', () => {
     expect(west).toBeGreaterThan(120);
   });
 
+  it('no number of strikes ends a corgi game', () => {
+    const s = new Session('pasture', 11, true);
+    Object.assign(s.params, CORGI_PARAMS);
+    s.respawn();
+    const sim = s.sim as unknown as { strike(reason: string, x: number, y: number): void; run: { strikes: number; bust: boolean; finished: boolean } };
+    for (let i = 0; i < 6; i++) {
+      sim.strike('panic', 0, 0);
+      s.runTicks(300); // past the cooldown between strikes
+    }
+    expect(sim.run.strikes).toBeGreaterThan(3);
+    expect(sim.run.bust).toBe(false);
+    expect(sim.run.finished).toBe(false);
+  });
+
   it('a run with a turn is an arc that lasts its own time', () => {
     const s = new Session('pasture', 11, true);
     const dog = s.sim.dog as { pos: { x: number; y: number }; runOff: { a: number } | null };
