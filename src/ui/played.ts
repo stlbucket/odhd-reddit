@@ -1,4 +1,4 @@
-import type { Board, BoardRow } from '../game/day-run';
+import type { Board, BoardRow, Streak } from '../game/day-run';
 
 export interface PlayedHost {
   /** `free play`: the game behind the popup goes on. */
@@ -31,6 +31,14 @@ export function boardSaid(board: Board): { head: string; lines: BoardLine[] } {
   return { head, lines };
 }
 
+/**
+ * What the popup says of the player's streak (plan M11; owner 2026-11-27): `streak · 3 days · best 7`. The days in a
+ * row whose run was on the day's board, and the longest there has been.
+ */
+export function streakSaid(streak: Streak): string {
+  return `streak · ${streak.current} ${streak.current === 1 ? 'day' : 'days'} · best ${streak.best}`;
+}
+
 /** What the popup says of the day's run: the title it earned and its score, or that nothing of it was kept. */
 export function playedResult(title: string, score: number | undefined): { title: string; score: string } {
   if (score === undefined) return { title: '', score: 'no score was kept for it' };
@@ -56,7 +64,7 @@ export class PlayedUI {
     this.pop.hidden = true;
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="you have played today\'s run"><h2>you have played today\'s run</h2>' +
-      '<p class="day"></p><p class="title"></p><p class="score"></p>' +
+      '<p class="day"></p><p class="title"></p><p class="score"></p><p class="streak" hidden></p>' +
       '<div class="board" hidden><p class="head"></p><div class="rows"></div></div>' +
       '<p>You are now entering free play: play as much as you like, it does not change today\'s score.</p>' +
       '<div class="btns"><button type="button" id="played-ok" class="go">free play</button></div></div>';
@@ -112,11 +120,29 @@ export class PlayedUI {
     );
   }
 
+  /** The player's streak under the score (plan M11): nothing until it answers, and nothing at all where there is none. */
+  private showStreak(streak: Promise<Streak | null> | undefined): void {
+    const line = this.pop.querySelector<HTMLElement>('.streak')!;
+    line.hidden = true;
+    const asked = this.asked; // `showBoard` has just counted this opening
+    if (!streak) return;
+    void streak.then(
+      (s) => {
+        if (!s || asked !== this.asked || !this.isOpen) return;
+        line.textContent = streakSaid(s);
+        line.hidden = false;
+        console.info(`[ui] streak shown: ${s.current} in a row, best ${s.best}`);
+      },
+      () => {},
+    );
+  }
+
   /**
    * `day`: the day's name (`Day #1 · Fri 27 Nov`). `title`: what `score` earned on the day's course. No `score`: the
    * run was closed with nothing kept. `board`: the day's board (host.ts `board`), shown under the score when it answers.
+   * `streak`: the player's streak (host.ts `streak`), one line under the score when it answers.
    */
-  open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>): void {
+  open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>, streak?: Promise<Streak | null>): void {
     if (this.isOpen) return;
     const said = playedResult(title, score);
     const set = (cls: string, text: string): void => {
@@ -129,6 +155,7 @@ export class PlayedUI {
     set('score', said.score);
     this.pop.hidden = false;
     this.showBoard(board);
+    this.showStreak(streak);
     window.addEventListener('keydown', this.key, true);
     this.pop.querySelector<HTMLButtonElement>('#played-ok')?.focus();
     console.info("[ui] today's run is played: free play told");

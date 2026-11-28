@@ -35,7 +35,7 @@ try {
     `no server bundle at ${serverBundle}: run 'npm run build' first`
   );
 }
-for (const mark of ['/start', '/checkpoint', '/run', '/verify', '/board', '[board]', '[verify]', ':run:', ':board']) {
+for (const mark of ['/start', '/checkpoint', '/run', '/verify', '/board', '/streak', '[board]', '[streak]', 'streak:pasture:', '[verify]', ':run:', ':board']) {
   assert.ok(serverCode.includes(mark), `the server bundle lacks ${mark}`);
 }
 for (const mark of ['/spike', 'Spike B', 'engineMaths']) {

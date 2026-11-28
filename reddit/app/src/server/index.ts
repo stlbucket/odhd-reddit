@@ -7,6 +7,7 @@ import { diagnostics } from './routes/diagnostics';
 import { menu } from './routes/menu';
 import { run } from './routes/run';
 import { scheduler } from './routes/scheduler';
+import { streak } from './routes/streak';
 import { triggers } from './routes/triggers';
 
 const app = new Hono();
@@ -20,6 +21,7 @@ app.route('/api', day);
 app.route('/api/diagnostics', diagnostics);
 app.route('/api', run);
 app.route('/api', board);
+app.route('/api', streak);
 app.route('/internal', internal);
 
 serve({

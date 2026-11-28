@@ -22,7 +22,7 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
-import type { Board, DayRun } from '../game/day-run';
+import type { Board, DayRun, Streak } from '../game/day-run';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -131,6 +131,7 @@ export class App {
     this.dayFirst = host.dayFirst;
     this.startMenu = host.startMenu;
     this.askBoard = host.board;
+    this.askStreak = host.streak;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
     this.dayRunSender = new DayRunSender(session, host, () => (!this.dayHeld && session.playbackRun !== session.sim.run && this.dayUp() ? this.gate.day : null));
     doc.addEventListener('visibilitychange', () => {
@@ -568,7 +569,7 @@ export class App {
       this.playedHeld = true;
     }
     const title = run.score === undefined ? '' : rankName(this.s.sim as unknown as { p: Record<string, number>; run: { reference: number } }, run.score);
-    this.playedPop.open(this.gate.label, title, run.score, this.dayBoard(Promise.resolve()));
+    this.playedPop.open(this.gate.label, title, run.score, this.dayBoard(Promise.resolve()), this.dayStreak(Promise.resolve()));
   }
 
   private readonly askBoard: Host['board'];
@@ -578,6 +579,14 @@ export class App {
     const day = this.gate.day;
     if (day === null) return undefined;
     return after.then(() => this.askBoard(day)).catch(() => null);
+  }
+
+  private readonly askStreak: Host['streak'];
+
+  /** The player's streak for the played popup (plan M11), asked once `after` settles: the run just finished counts by then. */
+  private dayStreak(after: Promise<void>): Promise<Streak | null> | undefined {
+    if (this.gate.day === null) return undefined;
+    return after.then(() => this.askStreak()).catch(() => null);
   }
 
   private releasePlayed(): void {
@@ -1346,7 +1355,7 @@ export class App {
           // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
           const score = s.lastRun.log.claimed.score;
           this.played = null;
-          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(this.dayRunSender.sent));
+          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(this.dayRunSender.sent), this.dayStreak(this.dayRunSender.sent));
         }
       }
     }

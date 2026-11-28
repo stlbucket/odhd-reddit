@@ -57,8 +57,8 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 
 | Thing | State today |
 |---|---|
-| Server | Since M5: the day's scored run (`/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`, and `/api/day` says whether the attempt is spent), beside `/api/diagnostics/allowed`, the scheduler's daily post and its one-off `verify` job, the install trigger and the menu item. Redis: `day:{N}:meta`, `day:{N}:pasture:run:{userId}`, `day:{N}:pasture:board`, `day:{N}:pasture:players`. Not there: a board to read (`/api/board`, M6), streaks (M11), settings (M15), comment and subscribe (M13). None of it has run on Reddit yet: it needs an upload |
-| Board, streaks | Since M6 the day's board is shown in the "you have played today's run" popup. Not yet: a place on the end overlay (M7), the leader on the splash (M8), the board page (phase C), and streaks (M11) |
+| Server | Since M5: the day's scored run (`/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`, and `/api/day` says whether the attempt is spent), beside `/api/diagnostics/allowed`, the scheduler's daily post and its one-off `verify` job, the install trigger and the menu item. Redis: `day:{N}:meta`, `day:{N}:pasture:run:{userId}`, `day:{N}:pasture:board`, `day:{N}:pasture:players`. Since M6 `/api/board`; since M11 `/api/streak` and the key `streak:pasture:{userId}`. Not there: settings (M15), comment and subscribe (M13). None of it has run on Reddit yet: it needs an upload |
+| Board, streaks | Since M6 the day's board is shown in the "you have played today's run" popup. Not yet: a place on the end overlay (M7), the leader on the splash (M8), the board page (phase C), the streak on the result card (M7) and on the splash (M8). Since M11 the player's streak is one line in the same popup |
 | The result card's Reddit half | The end overlay has no place on a board, no streak, no Comment my score, no Join the community |
 | Splash | Still the placeholder, with the post's day under the name (`Day #4 · Mon 30 Nov`, M10). Play opens the day's Pasture. The real splash is M8 |
 | Loading state | The page stays hidden until the pasture has been drawn (`html.booting`), so a slow load is a blank wait with no sign of life. Measured in the preview ([first-frame-load.md](first-frame-load.md)): 1,004 kB before the first frame, 2.1 s on fast 4G and 8.8 s on slow 4G; no sound is waited for, and 1,986 kB of sound follows |
@@ -87,7 +87,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M8 | Not started | All of it; today's splash is the placeholder |
 | M9 | Not started | A sign of life while the 14 MB loads |
 | M10 | Done 2026-11-27, changed by the owner | Reddit always opens straight into Pasture on the day's course, with no start menu and no Competition; the day's run comes first. Left: to see it on Reddit after an upload. One scored run a day on the server is M5 |
-| M11 | Not started | All of it |
+| M11 | Done 2026-11-27, not yet seen on Reddit | A streak for Pasture: a day counts when the player's run of it is on the day's board (a run with points), and only while its post is the newest day's. `GET /api/streak`, `Host.streak`, and one line in the "you have played today's run" popup (`streak · 3 days · best 7`). Left: an upload, and a look at it on Reddit (Redis's `bitfield` is first asked there). Not M11's: the streak on the result card (M7) and on the splash (M8) |
 | M12 | Mostly done, by another road | The first visit's tutorial of a recorded game stands in for the fixed two-gate course. Left: a tutorial recorded on a gentle upright course for each game, the flag in Redis (M15), and that a tutorial never spends the scored attempt. On Reddit (M10, 2026-11-27) the first visit's popup is now a question, `yes, play tutorial` or `no, just play game`, and the tutorial is Nice and Easy; the recorded games' popup cannot be opened until the day's run is finished, so a returning player who has not played today has no tutorial to reach |
 | M13 | Not started | All of it |
 | M14 | Not started | All of it |
@@ -186,6 +186,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 | `POST /api/checkpoint` | game, every 5 seconds of the run and on `visibilitychange` (M5) | `{ day, log }`. Stores the run log so far, if it passes the shape checks; an older one never replaces a newer |
 | `POST /api/run` | game, when the run finishes (M5) | Receives `{ day, log }`, the run log of `src/game/runlog.ts` (`simVersion`, `inputs: [[tick, kind, …]…]`, `ticks`, `claimed`); validates (section 7, layers 1 and 3); stores the log and lists the claimed score; answers `{ scored, rank, of }`. With no open attempt it is practice and nothing is kept. A run among the first 10 is handed to the `verify` job. The streak is M11's |
 | `POST /api/verify` | the diagnostics popup's `verify a run` row (M5, Q21) | `{ day, username }` (blank: the asker's own). Only for a player on `diagnosticsUsers`. Replays that stored run within 26 s and answers the verdict: `match`, `mismatch` (the replay's score replaces the claim), `out-of-time` or `unreplayable` |
+| `GET /api/streak` | game, for the "you have played today's run" popup (M11); later the result card (M7) and the splash (M8) | The asker's streak, Pasture's: `{ streak: { current, best, today } }`. `current` is the days in a row up to the newest day that has a post (while that day is still to be played, up to the day before it), `best` the longest there has been, `today` whether the newest day counts already. The same answer from any post. `{ streak: null }` when logged out or when it could not be read |
 | `GET /api/board` | game, for the "you have played today's run" popup (M6); later the splash (M8) and the board page | The board of the post's own day, Pasture's: `{ board: { day, of, top: [{ rank, username, title, score, ticks, verified, you }], you } }`, the best five and the asker's own row (null when logged out, not played, or a run of no points: those are on no board). `{ board: null }` for a post with no day. It takes no parameters yet: `game`, `scope=day\|week\|all` and `day=N` come with a second daily or S6 |
 | `GET /api/replay?day=N&game=…&user=…` | game | The stored log of that run |
 | `POST /api/settings` | game | Saves settings and "seen it" flags |
@@ -206,7 +207,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 | `day:{N}:{game}:players` | hash | user id to username: who has spent the day's attempt (M5). Its `hSetNX` is what holds a player to one |
 | `week:{isoWeek}:board`, `all:board` | sorted sets | Sums, when S6 lands |
 | `user:{userId}` | hash | username, rank title, totals, settings and flags |
-| `streak:{game}:{userId}:{year}` | bitfield | One bit per day |
+| `streak:pasture:{userId}` | bitfield | The streak (M11): bit N is set when Day #N counts for the player. One key a player, with no year in it (days are numbered from launch) and no expiry |
 
 Run, board and players keys expire 30 days after they were last written; a command log is a few hundred bytes.
 
@@ -372,6 +373,8 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | Q17 | A run that reaches the 26 s stop | Stays unverified: listed on bounds with no tick, and the server logs that it ran out of time. The game sends no per-second fingerprints |
 | M5 | The ceiling on a claimed score | None. Bounds are the shape checks and the time floor only; the leaders' replay is the guard on the score |
 | M5 | The time floor | A won run is at least 10 seconds |
+| M11 | What makes a day count for the streak | A run of that day with points, which is a run on the day's board. A bust or a run of nothing breaks the streak. A run closed mid-way counts as it stood |
+| M11 | Until when a post counts | While it is the newest day's post: until the next day's post is made |
 | M5 | What M5 delivers | Start, checkpoint and run; shape checks and bounds; a closed run counts as it stands; the page learns from the server that the attempt is spent; the leaders' replay; verify on request; the spike deleted |
 | M2 | The daily post | Title `One Dude and His Dog · Day #4 · Mon 30 Nov`. Today's post is pinned and yesterday's unpinned. A post that was removed or is gone is replaced by the menu item, the scheduler and the install trigger alike, same day, same course. No stickied scores comment until M13 |
 

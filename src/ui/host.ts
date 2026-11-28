@@ -1,6 +1,6 @@
 import type { Daily } from '../game/daily';
 import { isMode, MODES, type Mode } from '../game/modes';
-import type { Board, DayRun, RunPlaced, RunVerdict } from '../game/day-run';
+import type { Board, DayRun, RunPlaced, RunVerdict, Streak } from '../game/day-run';
 import type { RunLog } from '../game/runlog';
 import { isPad, SHOWN_PADS, type PadId } from './controls';
 
@@ -14,7 +14,7 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  *
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
  * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and the day's scored run (M5): `dayRun`, `runStart`,
- * `runCheckpoint`, `runEnd` and `verifyRun`; and the day's board (M6): `board`.
+ * `runCheckpoint`, `runEnd` and `verifyRun`; the day's board (M6): `board`; and the player's streak (M11): `streak`.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -88,6 +88,12 @@ export interface Host {
    * popup (src/ui/played.ts). null where there is none (the website; no answer): the popup then shows no board.
    */
   board: (day: number) => Promise<Board | null>;
+  /**
+   * The player's streak (plan M11): days in a row whose run was on the day's board, and the longest there has been,
+   * shown as one line in the "you have played today's run" popup (src/ui/played.ts). null where there is none (the
+   * website; a player who is not logged in; no answer): the popup then says nothing of one.
+   */
+  streak: () => Promise<Streak | null>;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
@@ -100,7 +106,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null) };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -145,6 +151,7 @@ const HOST_CHECKS: Checks<Host> = {
   runEnd: (v) => typeof v === 'function',
   verifyRun: (v) => v === null || typeof v === 'function',
   board: (v) => typeof v === 'function',
+  streak: (v) => typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */
