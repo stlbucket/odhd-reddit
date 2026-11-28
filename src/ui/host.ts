@@ -16,7 +16,8 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
  * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and the day's scored run (M5): `dayRun`, `runStart`,
  * `runCheckpoint`, `runEnd` and `verifyRun`; the day's board (M6): `board`; the player's streak (M11): `streak`; and the settings and "seen it" flags kept for the
- * player (M15): `saved`, `save`; and the login offered to a visitor who is not logged in (M14): `logIn`.
+ * player (M15): `saved`, `save`; and the login offered to a visitor who is not logged in (M14): `logIn`; and
+ * joining the community from a result (M13): `mayJoin`, `join`.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -113,6 +114,17 @@ export interface Host {
    * login. Reddit opens its login prompt. The website has nobody to log in, and does nothing.
    */
   logIn: () => void;
+  /**
+   * Is `join the community` offered on the result of a run (plan M13; src/ui/join.ts)? Asked once, as the page loads.
+   * Reddit's server says: not to a visitor who is not logged in, and not to a player who pressed it before. The
+   * website has no community to join and says no: it shows no such button.
+   */
+  mayJoin: () => Promise<boolean>;
+  /**
+   * `join the community` was pressed (plan M13): join the surroundings' community, Reddit the subreddit of the post.
+   * True once the player has joined; false where there is none to join (the website) or it did not go through.
+   */
+  join: () => Promise<boolean>;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
@@ -125,7 +137,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -174,6 +186,8 @@ const HOST_CHECKS: Checks<Host> = {
   saved: (v) => typeof v === 'function',
   save: (v) => typeof v === 'function',
   logIn: (v) => typeof v === 'function',
+  mayJoin: (v) => typeof v === 'function',
+  join: (v) => typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */

@@ -1,6 +1,7 @@
 import type { HostOverride } from '../../../../src/ui/host';
 import { board } from './board';
 import { daily, dayRun } from './daily';
+import { join, mayJoin } from './join';
 import { logIn } from './login';
 import { mayDiagnose } from './diagnostics';
 import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
@@ -22,6 +23,7 @@ import { streak } from './streak';
  * The day's board (M6) is ./board.ts: `board`. The player's streak (M11) is ./streak.ts: `streak`. The settings and
  * "seen it" flags the server keeps for the player (M15) are ./settings.ts: `saved`, `save`. A visitor who is not logged
  * in (M14: `dayRun` says `logged-out`) is offered Reddit's login prompt, ./login.ts: `logIn`.
+ * `join the community` on a result (M13) is ./join.ts: `mayJoin`, `join`.
  */
 export const REDDIT_HOST: HostOverride = {
   modes: ['pasture'],
@@ -43,4 +45,6 @@ export const REDDIT_HOST: HostOverride = {
   saved: () => saved(),
   save: (entries) => save(entries),
   logIn: () => logIn(),
+  mayJoin: () => mayJoin(),
+  join: () => join(),
 };

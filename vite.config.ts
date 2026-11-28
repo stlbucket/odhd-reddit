@@ -108,7 +108,9 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * board (plan M6: `/api/board`), of that one player; `ODHD_BOARD=demo pnpm reddit:preview` starts it with made-up runs. And that
  * player's streak (plan M11: `/api/streak`), which begins at nothing each time the preview starts. And the settings and
  * "seen it" flags kept for that player (plan M15: `/api/settings`), in memory too: empty the browser's `localStorage`
- * and they come back; stop the preview and they are gone.
+ * and they come back; stop the preview and they are gone. And the join (plan M13: `/api/subscribe`): the player is
+ * offered `join the community` until they press it, which the preview remembers until it is stopped;
+ * `ODHD_JOIN=fail pnpm reddit:preview` has every join refused, to see what a failed one says.
  * `ODHD_LOGGED_OUT=yes pnpm reddit:preview` (plan M14) has nobody logged in: every answer is the one Reddit's server
  * gives a visitor with no account (`run: { state: 'logged-out' }`, a board with no row of theirs, no streak, no
  * settings, every run refused), to see the page as practice. Its `log in` opens nothing: there is no Reddit to ask.
@@ -251,6 +253,24 @@ export function previewApi(): Plugin {
         })().catch((error: unknown) => {
           res.statusCode = 500;
           res.end(JSON.stringify({ settings: null, ok: false, reason: 'error', message: String(error) }));
+        });
+      });
+      // join the community (plan M13), by the server's own rules (reddit/app/src/server/core/join.ts) over a store in
+      // memory: GET says whether it is offered, POST joins (there is no Reddit: the subscribe is a line here)
+      let joined: ReturnType<Runs['memoryJoin']> | null = null;
+      server.middlewares.use('/api/subscribe', (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        void (async () => {
+          const { runs } = await previewRuns();
+          joined ??= runs.memoryJoin();
+          if (req.method !== 'POST') return res.end(JSON.stringify({ offer: await runs.mayJoin(joined, ASKER) }));
+          const answer = await runs.join(joined, ASKER, () => (process.env.ODHD_JOIN === 'fail' ? Promise.reject(new Error('ODHD_JOIN=fail')) : Promise.resolve()));
+          console.info(`[preview] join: ${answer.ok ? 'joined, and remembered' : `not joined: ${answer.reason}`}`);
+          res.end(JSON.stringify(answer));
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ offer: false, ok: false, reason: 'error', message: String(error) }));
         });
       });
       // the day's scored run (plan M5): the server's own rules (reddit/app/src/server/core/runs.ts) over a store in
