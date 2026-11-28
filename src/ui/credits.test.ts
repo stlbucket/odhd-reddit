@@ -22,9 +22,15 @@ describe('the credits (plan M19)', () => {
 
   it('names every asset that is shown, once, and none that is not', () => {
     const named = artGroups().flatMap((g) => g.names);
-    const shown = [...new Set(Object.values(assets).map((a) => a.provenance.slot))].filter((s) => !NOT_SHOWN.includes(s));
-    expect([...named].sort()).toEqual(shown.map(slotName).sort());
-    for (const hidden of NOT_SHOWN) expect(named).not.toContain(slotName(hidden));
+    const slots = [...new Set(Object.values(assets).map((a) => a.provenance.slot))];
+    const shown = slots.filter((s) => !(s in NOT_SHOWN));
+    expect([...named].sort()).toEqual(shown.map(slotName).sort()); // an asset is in the credits or in NOT_SHOWN
+    expect(shown.map(slotName).sort()).toEqual(['bull', 'dog', 'fence panel', 'grass ground', 'hurdle', 'pen gate', 'rock', 'sheep', 'shepherd', 'straw ground', 'tree']);
+    for (const hidden of Object.keys(NOT_SHOWN)) {
+      expect(slots).toContain(hidden); // no name here for a file that is gone
+      expect(named).not.toContain(slotName(hidden));
+    }
+    for (const assault of ['wolf', 'mortar', 'laser gun', 'star']) expect(creditsHtml()).not.toContain(assault);
   });
 
   it('never presents AI-made art as hand-made', () => {

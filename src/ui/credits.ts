@@ -10,8 +10,23 @@ import { esc } from './format';
  * The fuller record, with what was checked and what is still open, is docs/asset-sources.md. DOM-free.
  */
 
-/** Models kept in `public/assets/` and shown nowhere (sim/friends.ts `FRIENDS_SHOWN`): they are in no credits. */
-export const NOT_SHOWN: readonly string[] = ['Mary', 'Bo', 'Red', 'Mod'];
+/**
+ * The credits name only what a player can see (owner 2026-11-28). These are in `public/assets/` and no game a player
+ * is offered shows them, so they are in no credits; each with why. An asset is credited or it is here: credits.test.ts
+ * fails for one that is neither, and for a name here that the manifest no longer has. Move a name out of here the day
+ * its game is offered.
+ */
+export const NOT_SHOWN: Readonly<Record<string, string>> = {
+  Mary: 'a gate friend: shown nowhere (sim/friends.ts FRIENDS_SHOWN)',
+  Bo: 'a gate friend: shown nowhere',
+  Red: 'a gate friend: shown nowhere',
+  Mod: 'a gate friend: shown nowhere',
+  Wolf: 'Assault only, which no player is offered (the view loads it)',
+  Mortar: 'Assault only',
+  MortarShell: 'Assault only',
+  LaserGun: 'Assault only: the fence guns',
+  Star: 'Assault only: the stars over a stunned sheep',
+};
 
 /** The app icon (public/icons/.game.json: its folder is outside the manifest). */
 export const ICON_CREDIT = 'The app icon was drawn as SVG code by an AI model (Claude); not hand-made.';
@@ -89,7 +104,7 @@ export function artGroups(all: Readonly<Record<string, AssetEntry>> = assets): A
   const groups = new Map<string, { label: string; aiGenerated: boolean; model: string; names: string[] }>();
   for (const entry of Object.values(all)) {
     const p = entry.provenance;
-    if (!p || NOT_SHOWN.includes(p.slot)) continue;
+    if (!p || p.slot in NOT_SHOWN) continue;
     const model = [p.model, p.provider].filter(Boolean).join(', ');
     const key = `${p.label}|${model}`;
     const g = groups.get(key) ?? { label: p.label, aiGenerated: p.aiGenerated, model, names: [] };

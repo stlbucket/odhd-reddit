@@ -29,24 +29,13 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 | Sheep | `Sheep.glb` | The ewe |
 | Dog | `Dog.glb` | The collie (a corgi and a pug are the same model, recoloured and reshaped in code) |
 | Bull | `Bull.glb` | The bull |
-| Wolf | `Wolf.glb` | The assault's wolf in a tin hat |
+| Wolf | `Wolf.glb` | The assault's wolf in a tin hat (Assault is offered to no player: not in the credits) |
 | FencePanel, PenGate, Hurdle | one `.glb` each | Fences, the pen gate, a hurdle |
 | Tree, Rock | one `.glb` each | Scenery |
-| Mortar, MortarShell, LaserGun, Star | one `.glb` each | The assault's weapons, and the star over a stunned animal |
+| Mortar, MortarShell, LaserGun, Star | one `.glb` each | The assault's weapons, and the star over a stunned animal (not in the credits, as the wolf) |
 | GrassGround, StrawGround | one `.png` each | Ground textures, drawn by code on a canvas |
 
-**Route B: Blender generators (`Art/Generators/<family>/generator.py`).** Procedural Python run in Blender. An AI model wrote the generator scripts (Kevin, 2026-11-28), so since M19 the sidecars say `aiGenerated: true`, "Built in Blender by procedural code that an AI model wrote; not hand-made"; which model is not recorded. No image or mesh model was used in the run. Each has a base-colour and an ORM texture baked by the same generator from `Art/palette.toml`. The briefs they were built to are in `assets.toml`.
-
-| Asset | Generator family |
-|---|---|
-| Neighbour | `neighbour` |
-| Ram, Lamb | `flock_sheep` |
-| DryStoneWall | `dry_stone_wall` |
-| HayBale | `hay_bale` |
-| WaterTrough | `water_trough` |
-| Stile | `stile` |
-| JudgesHut | `judges_hut` |
-| Rosette | `rosette` |
+**Route B: Blender generators (`Art/Generators/<family>/generator.py`): not shipped since 2026-11-28.** Procedural Python run in Blender, written by an AI model (Kevin, 2026-11-28; which model is not recorded); no image or mesh model was used in the run. Nine assets were made this way and sat in `public/assets/` without the game ever loading them: Neighbour, Ram, Lamb, DryStoneWall, HayBale, WaterTrough, Stile, JudgesHut, Rosette (592 KB). Their folders were removed with M19 (Kevin); the generators and briefs stay under `Art/` and in `assets.toml`. The game's rams and lambs are drawn from `Sheep.glb`. If one comes back, its sidecar must say `aiGenerated: true`, "Built in Blender by procedural code that an AI model wrote; not hand-made".
 
 **Route C: standalone Blender scripts** (`Art/Generators/gate_friends/build.py`, 2026-11-21, and `Art/Generators/astronaut_shepherd/build.py`, 2026-11-27, which uses the first one's `Figure`; Blender 5.1) that an AI model (Claude, Anthropic) wrote. Sidecars say `aiGenerated: true` and name the model.
 
