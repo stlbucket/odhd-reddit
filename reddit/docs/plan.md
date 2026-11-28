@@ -102,7 +102,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M13 | Not started | All of it |
 | M14 | Not started | All of it |
 | M15 | Not started | All of it |
-| M16 | Owner, not recorded | The public subreddit |
+| M16 | Runbook written 2026-11-27; the subreddit is the owner's, not made yet | The owner's steps are in [public-subreddit.md](public-subreddit.md): create it public, install the uploaded app by Sun 29 Nov (the install makes that day's post, Day #2 or #3, which is accepted), see the scheduler's Day #4 post on Mon 30 Nov, play the day's run daily so the board is not empty. Left: all of it done by the owner, and the subreddit's name recorded there |
 | M17 | Not started | All of it |
 | M18 | Not started | iPhone app only so far |
 | M19 | Half done | Done: the diagnostics button is hidden from players, the probe button is off the splash. The template counter, the example form and the template's menu items went with M2. The spike's sender, box and endpoint went with M5. Left: credits for sounds and AI-made assets |
