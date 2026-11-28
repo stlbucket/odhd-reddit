@@ -14,7 +14,7 @@ Publishes the game as it stands in this repo. It makes no change to the game: ma
 | Game source (this repo) | `/Users/buckfactor/claude/projects/odhd-reddit` |
 | Devvit app | `reddit/app` in this repo (npm, its own lockfile; app name `one-dude-and-his-dog`) |
 | Where the game lands in it | `reddit/app/public/game/` (generated, gitignored, never edited by hand) |
-| Subreddits the app is installed on | `r/one_dude_and_his__dev` (two underscores), where Kevin works, and `r/AFlockToTalkAbout`, the public one the contest's judges open. An upload moves both to the new version at once (seen 2026-11-28): what this skill uploads is what a judge sees |
+| Subreddits the app is installed on | `r/one_dude_and_his__dev` (two underscores), where Kevin works and the only one this skill installs on; and `r/AFlockToTalkAbout`, the public one the contest's judges open, which Kevin moves by hand (2026-11-28). An upload installs nowhere: read the version from the upload's own output or from `npx devvit list installs` after the install, never assume it |
 | Published site | `/Users/buckfactor/claude/projects/sheep-prototype` (`git@github.com:stlbucket/sheep.git`, branch `main`) |
 | Where the game lands in it | `sheep-prototype/web/sheep/` (a mirror of this repo's `dist/`) |
 | Live game | `https://function-bucket.com/web/sheep/index.html` |
@@ -45,7 +45,7 @@ The two halves are independent: if one fails, finish the other and report both.
 
 Short, for a phone:
 
-- Reddit: the version uploaded, the version `r/one_dude_and_his__dev` and `r/AFlockToTalkAbout` are each now on, and that a refresh of the post shows it;
+- Reddit: the version uploaded, the version `r/one_dude_and_his__dev` is now on, the version `r/AFlockToTalkAbout` is on and that it is Kevin's to move, and that a refresh of the post shows it;
 - site: `https://function-bucket.com/web/sheep/index.html?v=<pushed short sha>` (the query string gets past Pages' ten-minute cache of `index.html`);
 - what to look at in the game to see the change;
 - anything that failed or was skipped.
