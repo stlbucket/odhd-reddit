@@ -142,7 +142,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 
 | # | Item |
 |---|---|
-| S1 | Devvit Journeys events (`App.Ready`, `Journey.Start`, `Progress` per gate or share penned, `End` with win and score). Instrumented even if events are dropped before review |
+| S1 | Devvit Journeys events (`App.Ready`, `Journey.Start`, `Progress` at each quarter of the flock penned, `End` with win and score): five events a full run, laid out under "S1: the Journeys events" below. Instrumented even if events are dropped before review |
 | S2 | Watch the best run, from the stored command log |
 | S3 | Rank flair in the subreddit (Farmhand to One Dude and His Dog) |
 | S4 | Solvability check: the demo handler runs each candidate seed; one it cannot finish in a time budget is skipped |
@@ -150,6 +150,24 @@ The two things named, daily games and the leaderboard, need more than themselves
 | S6 | Weekly and all-time boards |
 | S7 | Snoovatars on the board |
 | S8 | A one-minute video on a phone: feed, play, result, board |
+
+### S1: the Journeys events
+
+Journeys is Reddit's view of the funnel: who opened the game, who pressed play, how far they got, how it ended. It is not the record of the run. The events have small fixed fields ([platform-notes.md](platform-notes.md)) and no place for a run log, and Reddit sees only what the page emits. The whole run, every command in it, already goes to our server (`runEnd` → `/api/run` → Redis, M5) and is what a replay verifies.
+
+| Event | Our moment | Where the page already knows it |
+|---|---|---|
+| `App.Ready` | The pasture is drawn and the loading screen goes | the end of `src/ui/boot.ts` |
+| `Journey.Start` | "Yes" on "ready to play today's run?": an explicit press, as Reddit's rule asks, never a page view | `src/ui/ready.ts` |
+| `Journey.Progress` | The share of the flock penned crosses a quarter: `progress` 0.25, 0.5, 0.75 | beside `runCheckpoint` |
+| `Journey.End` | The run finishes: `complete: true`, `win`, `score`. A bust is `win: false` | `runEnd` |
+| `Journey.End`, `complete: false` | The page is hidden mid-run and does not come back | the hidden-page checkpoint |
+
+- **Progress is by milestone, not by sheep.** One event a sheep would be up to 80 a run. It is sent on the highest share reached so far, so a sheep that leaves the pen and comes back sends nothing twice; `Journey.End` stands for 1.0. A full run is five events whatever the flock's size. Quarters are our judgement: our notes record no rate limit and no guidance from Reddit on how fine `Progress` should be; tenths (nine events) would do if finer drop-off is wanted.
+- **`Journey.Interaction` is not sent per command.** A run has hundreds and they are in the log. It is for the result's buttons only (Practice, comment, join, log in), which is the re-engagement loop the judges name.
+- **Practice games** (after the day's run, and a logged-out visitor's, M14) are journeys too, with no score in `End`, so Reddit's numbers match the board. Their `Start` is the press that begins them (`play as practice`, `new run`).
+- **In the code:** one function on `Host` (say `journey(event, fields)`) whose default does nothing, so the website is untouched and `src/` imports nothing from Devvit. Reddit's host (`reddit/app/src/host/`) calls the SDK, `@devvit/analytics/client/reddit`, and `devvit.json` gains `permissions.journeys: true`. Nothing in the sim changes: no `SIM_VERSION` bump.
+- **Not checked against Reddit's live docs:** whether an event takes any free-form field. The risk that events are dropped until review stands (section 10).
 
 ### Later or cut
 
