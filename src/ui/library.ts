@@ -18,8 +18,9 @@ import type { KV } from './records';
  * as the game library's popup does (replay.ts), and `play`, which starts a game of the player's own there. Once the
  * player has scored there, a `watch` under their best plays that game again. The best games are kept in the browser's storage and nowhere else,
  * one per course, the one with the most points (the faster of two with the same): a game counts when it scored, played
- * by the player (not the demo handler), on settings nobody changed. At the foot of the popup, beside `close`, are the
+ * by the player (not the demo handler), on settings nobody changed. At the foot of the popup, on every tab, are the
  * two easter eggs (owner 2026-11-27: they were the `+` button's popup's), each a new game on a new course (eggs.ts).
+ * `close` is top right, beside the tabs (owner 2026-11-28: it was at the foot, with the eggs).
  * The popup has two tabs (owner 2026-11-27): `library`, the table, and `cast`, everybody on the field with a drawing
  * and a short bio (cast.ts). It opens on the library each time. A third tab (plan M19, owner 2026-11-28), `credits`:
  * who made the art, the voice, the sounds and the code, and that an AI model made the art and the voice (credits.ts).
@@ -203,12 +204,13 @@ export class LibraryUI {
       ? rows.map(row).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
     const tab = (id: Tab): string => `<button type="button" role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${id}</button>`;
+    const eggs =
+      '<div class="eggs"><span>easter eggs</span><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
+      '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button></div>';
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}${tab('credits')}</div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="head"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}${tab('credits')}</div><button type="button" class="x" id="library-close">close</button></div>` +
       (this.tab === 'credits' ? `<div class="scroll credits">${creditsHtml()}</div>` : cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>`) +
-      '<div class="btns"><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
-      '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
-      '<button type="button" id="library-close">close</button></div></div>';
+      `${eggs}</div>`;
   }
 
   /** `playing`: a game is about to begin, which sees to the pause itself. */

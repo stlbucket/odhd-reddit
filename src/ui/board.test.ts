@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { boardFilled } from './board';
+import { boardOpen, boardWhere } from './board';
 import type { BoardLine } from './played';
 
 const line = (place: number, below = false): BoardLine => ({ place: String(place), name: `p${place}`, title: 'Drover', points: '9', tick: '', you: below, below });
 
-describe("the trophy button's board is always ten places", () => {
-  it('fills the places nobody has with dashes, ahead of the row below', () => {
-    const filled = boardFilled([line(1), line(2), line(14, true)]);
-    expect(filled.map((f) => f.line.place)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '14']);
-    expect(filled.map((f) => f.empty)).toEqual([false, false, true, true, true, true, true, true, true, true, false]);
-    expect(filled[2]!.line).toMatchObject({ name: '—', title: '—', points: '—' });
-    expect(boardFilled([])).toHaveLength(10);
-    expect(boardFilled(Array.from({ length: 10 }, (_, i) => line(i + 1))).every((f) => !f.empty)).toBe(true);
+describe("the trophy button's board says which places nobody has yet, in one line", () => {
+  it('names the open places, not counting the row below the best', () => {
+    expect(boardOpen([line(1), line(2), line(14, true)])).toBe('Places 3 to 10 are still open today.');
+    expect(boardOpen(Array.from({ length: 9 }, (_, i) => line(i + 1)))).toBe('Place 10 is still open today.');
+    expect(boardOpen([])).toBe('All 10 places are open today.');
+  });
+
+  it('says nothing of a full board', () => {
+    expect(boardOpen(Array.from({ length: 10 }, (_, i) => line(i + 1)))).toBe('');
+  });
+
+  it("leaves the popup's own name out of the heading: its title says it", () => {
+    expect(boardWhere("today's board · you are 2 of 2")).toBe('you are 2 of 2');
+    expect(boardWhere("today's board · no runs on it yet")).toBe('no runs on it yet');
   });
 });
