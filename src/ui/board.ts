@@ -1,5 +1,5 @@
 import { BOARD_FULL, type Board } from '../game/day-run';
-import { boardRows, boardSaid } from './played';
+import { type BoardLine, boardRows, boardSaid } from './played';
 
 export interface BoardHost {
   isPaused(): boolean;
@@ -13,10 +13,21 @@ export const BOARD_SAID = { head: "today's board", asking: 'asking…', none: 't
 export const TROPHY_TITLE = { on: `today's board: the day's best ${BOARD_FULL} runs`, off: "today's board: only where there is a daily game" };
 
 /**
+ * The board's lines made up to `n` places (owner 2026-11-27: the popup is always the same size): a place nobody has
+ * yet is a row of its number and dashes, ahead of the player's own row below the best.
+ */
+export function boardFilled(lines: readonly BoardLine[], n = BOARD_FULL): { line: BoardLine; empty: boolean }[] {
+  const best = lines.filter((l) => !l.below).map((line) => ({ line, empty: false }));
+  for (let i = best.length; i < n; i++) best.push({ line: { place: String(i + 1), name: '—', title: '—', points: '—', tick: '', you: false, below: false }, empty: true });
+  return [...best, ...lines.filter((l) => l.below).map((line) => ({ line, empty: false }))];
+}
+
+/**
  * THE DAY'S BOARD (owner 2026-11-27): the trophy button's popup where the host has a day (Reddit): the day's best ten
  * runs (`BOARD_FULL`), each with its place, name, title, points and a tick where the server replayed it, and the
  * player's own row under them when it is not among them: the rows the "you have played today's run" popup shows
- * (played.ts `boardSaid`, `boardRows`), only more of them. It is asked for each time the popup opens. The game is held
+ * (played.ts `boardSaid`, `boardRows`), only more of them, and always ten: a place nobody has is dashes (`boardFilled`),
+ * while it is asked for too. It is asked for each time the popup opens. The game is held
  * while it is up. Where there is no day the button is off (app.ts `setDaily`).
  */
 export class BoardUI {
@@ -62,8 +73,13 @@ export class BoardUI {
     const head = this.pop.querySelector<HTMLElement>('.head')!;
     const rows = this.pop.querySelector<HTMLElement>('.rows')!;
     head.textContent = BOARD_SAID.asking;
-    rows.textContent = '';
-    rows.hidden = true;
+    const fill = (lines: readonly BoardLine[]): void => {
+      const filled = boardFilled(lines);
+      const els = boardRows(this.pop.ownerDocument, filled.map((f) => f.line));
+      els.forEach((el, i) => el.classList.toggle('empty', filled[i]!.empty));
+      rows.replaceChildren(...els);
+    };
+    fill([]);
     this.held = !this.host.isPaused();
     if (this.held) this.host.togglePause(); // the game is held while the popup is up
     this.pop.hidden = false;
@@ -78,8 +94,7 @@ export class BoardUI {
       }
       const said = boardSaid(b);
       head.textContent = said.head;
-      rows.append(...boardRows(this.pop.ownerDocument, said.lines));
-      rows.hidden = said.lines.length === 0;
+      fill(said.lines);
       console.info(`[ui] today's board shown by the trophy button: ${b.of} on it`);
     });
   }
