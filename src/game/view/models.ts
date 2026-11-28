@@ -204,17 +204,23 @@ function rootOf(scene: THREE.Group): THREE.Object3D {
   return r;
 }
 
-export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer): Promise<Models> {
+/** `count`, when given, is told how many files are waited for and of each as it arrives (the loading screen's bar). */
+export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer, count?: { expect(files: number): void; arrived(): void }): Promise<Models> {
   const keys = [
     'Sheep/Sheep.glb', 'Dog/Dog.glb', 'Bull/Bull.glb', 'Handler/SM_Handler.glb', 'Wolf/Wolf.glb', 'Mortar/Mortar.glb',
     'LaserGun/LaserGun.glb', 'MortarShell/MortarShell.glb', 'Star/Star.glb', 'FencePanel/FencePanel.glb',
     'PenGate/PenGate.glb', 'Tree/Tree.glb', 'Rock/Rock.glb', 'Hurdle/Hurdle.glb',
     'Mary/Mary.glb', 'Bo/Bo.glb', 'Red/Red.glb', 'Mod/Mod.glb',
   ] as const satisfies readonly AssetKey[];
+  count?.expect(keys.length + 2);
+  const counted = <T>(p: Promise<T>): Promise<T> => p.then((v) => {
+    count?.arrived();
+    return v;
+  });
   const [scenes, grass, straw] = await Promise.all([
-    Promise.all(keys.map((k) => sceneOf(loaders, k))),
-    loadTexture('GrassGround/GrassGround.png', renderer),
-    loadTexture('StrawGround/StrawGround.png', renderer),
+    Promise.all(keys.map((k) => counted(sceneOf(loaders, k)))),
+    counted(loadTexture('GrassGround/GrassGround.png', renderer)),
+    counted(loadTexture('StrawGround/StrawGround.png', renderer)),
   ]);
   const byKey = new Map(keys.map((k, i) => [k, scenes[i]!]));
   const get = (k: (typeof keys)[number]) => byKey.get(k)!;

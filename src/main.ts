@@ -8,6 +8,8 @@ import { loadSound } from './game/sound';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
+import './ui/boot.css';
+import { installBoot } from './ui/boot';
 import { gateDiag, installDiag } from './ui/diag';
 import { installVerify } from './ui/verify';
 import { DEV_HOST, hostMode, isUpright, padsOffered, resolveHost } from './ui/host';
@@ -69,7 +71,10 @@ async function start(): Promise<void> {
   renderer.toneMapping = THREE.NoToneMapping; // the prototype's look: no tone mapping
 
   const loaders = createLoaders(renderer);
-  const [models, audio] = await Promise.all([loadModels(loaders, renderer), loadSound()]);
+  // the loading screen's bar (plan M9, ui/boot.ts): every file waited for is counted in as it arrives
+  const boot = installBoot(document);
+  boot.expect(1); // the sound list
+  const [models, audio] = await Promise.all([loadModels(loaders, renderer, boot), loadSound().finally(() => boot.arrived())]);
   const [w, h] = size();
   const game = new Game({ mode, seed, models, dom: canvas, aspect: w / h, coarse, upright });
   const render = () => renderer.render(game.view.scene, game.view.camera);

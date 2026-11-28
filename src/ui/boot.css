@@ -1,0 +1,20 @@
+/* The loading screen (plan M9; boot.ts): shown while `html.booting`, from the stylesheet's arrival until the pasture
+   has been drawn. The look is the splash's (reddit/app/src/client/splash.css): the sheep, the name, the green.
+   Reddit's hand-over page (reddit/app/src/client/game.html) uses this same file and markup, so nothing jumps. */
+#boot { display: none; }
+html.booting #boot { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; box-sizing: border-box; background: #14181c; color: #cdd6df; font: 14px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; pointer-events: none; }
+#boot .sheep { font-size: 34px; line-height: 1; }
+#boot h1 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: #fff; }
+#boot-bar { position: relative; width: min(240px, 70vw); height: 4px; margin-top: 10px; border-radius: 2px; background: #232b32; overflow: hidden; }
+#boot-bar > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #8df0ad; }
+/* while the scripts download: nothing to count, the bar creeps to boot.ts's BOOT_CREEP and waits there */
+#boot-creep { width: 30%; animation: boot-creep 4s cubic-bezier(0.1, 0.6, 0.3, 1) both; }
+/* then the game's script counts the files in (boot.ts `installBoot` sets the width) */
+#boot-count { width: 0; transition: width 0.25s ease-out; }
+#boot-text { color: #7b8894; font-size: 13px; animation: boot-pulse 1.6s ease-in-out infinite; }
+/* a load longer than 10 s says so; the load carries on */
+#boot-slow { min-height: 1.35em; color: #9fb0c0; font-size: 13px; opacity: 0; animation: boot-slow 0.4s ease-out 10s forwards; }
+@keyframes boot-creep { from { width: 0; } to { width: 30%; } }
+@keyframes boot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes boot-slow { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #boot-text { animation: none; } }
