@@ -8,7 +8,7 @@ import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/mode
 import { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
-import { CAM_HINTS, isCam, type CamMode } from '../game/view/camera';
+import { CAM_HINTS, CAMS, isCam, type CamMode } from '../game/view/camera';
 import { keyCommand, litFor, pressureOf, REFUSED, specialsOffered } from './controls';
 import { DemoUI } from './demo';
 import { arcadeLevel, arcadePress, commandLabel, esc, flavorOf, fmt, hotkey, padCommand, stressBar } from './format';
@@ -1288,11 +1288,11 @@ export class App {
         l: () => this.issue('look_back'),
         y: () => this.issue('steady'), // the key steady had before ⇧↑; kept
         o: () => this.toggleOverlays(),
-        c: () => rig.set(rig.mode === 'orbit' ? 'top' : 'orbit'), // the handler and dog views have no button and no key since 2026-11-20 (`?cam=` still reaches them)
+        c: () => rig.next(), // every view in turn: the handler and dog views are back on the button and the keys (owner 2026-11-27)
       };
       const fn = act[k];
       if (fn) return fn();
-      if (k >= '1' && k <= '2' && !ev.altKey) return rig.set((['orbit', 'top'] as const)[+k - 1]!);
+      if (k >= '1' && k <= '4' && !ev.altKey) return rig.set(CAMS[+k - 1]!);
     }
     const hk = hotkey(ev.key, ev.shiftKey, ev.altKey);
     if (hk) {
@@ -1309,7 +1309,7 @@ export class App {
 
   /**
    * The upright page (game.css `html.upright`, owner 2026-11-23): the pasture on top, the command pad under it, and
-   * at the foot, outside the pasture, one row of icon buttons: a switch between the top and orbit cameras, pause, the
+   * at the foot, outside the pasture, one row of icon buttons: the camera button (each press the next view), pause, the
    * other icon buttons, and `new` as an icon. A host may hold the page upright always (Reddit does); a phone is while
    * it is held upright, and goes back to the landscape page when it is turned (src/ui/host.ts).
    */
@@ -1318,10 +1318,10 @@ export class App {
     const rig = this.game.view.rig;
     const cam = $(doc, 'cam-toggle');
     cam.addEventListener('click', () => {
-      rig.set(rig.mode === 'top' ? 'orbit' : 'top');
+      rig.next(); // orbit, top, handler, dog (owner 2026-11-27)
       cam.blur();
     });
-    const show = (mode: CamMode) => (cam.dataset.mode = mode === 'top' ? 'top' : 'orbit');
+    const show = (mode: CamMode) => (cam.dataset.mode = mode);
     show(rig.mode);
     rig.onChange(show);
     const bar = doc.createElement('div');

@@ -4,7 +4,8 @@ import { commandKey } from './audio/rules';
 import { MODES, modeParams, parseMode, SMALL_FIELD } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
-import { homePose } from './view/camera';
+import { dogCamPose, dogEyeDir, handlerCamPose, homePose } from './view/camera';
+import { insetHeight, insetShown } from './view/inset';
 import { outlinePoints } from './view/overlays';
 
 /** FNV-1a hash of a string as 8 hex digits: a cheap fingerprint of the game state. */
@@ -263,5 +264,53 @@ describe('the upright field (Reddit)', () => {
   it('leaves the landscape game exactly as it was', () => {
     const s = new Session('pasture', 42);
     expect([s.params.canvasW, s.params.canvasH]).toEqual([1120, 720]);
+  });
+});
+
+describe('the handler and dog views (owner 2026-11-27)', () => {
+  it('the handler view is from across the nearest fence, twice as far from it as he is, and looks at the dog', () => {
+    const fence = { x0: 56, y0: 56, x1: 1064, y1: 664 };
+    const p = handlerCamPose({ x: 500, y: 634 }, { x: 400, y: 50 }, fence); // 30 inside the south fence
+    expect([p.pos[0], p.pos[2]]).toEqual([500, 664 + 60]);
+    expect(p.pos[1]).toBeCloseTo(152.4, 6);
+    expect([p.target[0], p.target[2]]).toEqual([400, 50]);
+    const w = handlerCamPose({ x: 76, y: 300 }, { x: 400, y: 50 }, fence); // 20 inside the west fence
+    expect([w.pos[0], w.pos[2]]).toEqual([56 - 40, 300]);
+  });
+
+  it('the dog view is a little above and behind him and looks the way his eye points', () => {
+    const dir = 0.7;
+    const p = dogCamPose({ x: 300, y: 300 }, dir);
+    const back = Math.hypot(p.pos[0] - 300, p.pos[2] - 300);
+    expect(back).toBeCloseTo(270, 6);
+    expect(p.pos[1]).toBeCloseTo(108, 6);
+    expect(Math.atan2(p.target[2] - p.pos[2], p.target[0] - p.pos[0])).toBeCloseTo(dir, 6);
+    expect(Math.atan2(300 - p.pos[2], 300 - p.pos[0])).toBeCloseTo(dir, 6); // behind him on that line
+  });
+
+  it('his eye points where he faces, and to the side of a left or right down', () => {
+    const s = new Session('pasture', 42);
+    const d = s.sim.dog;
+    d.lieSide = 0;
+    expect(dogEyeDir(s.sim)).toBeCloseTo(d.facing, 9);
+    d.lieSide = 1;
+    expect(dogEyeDir(s.sim) - d.facing).toBeCloseTo((s.sim.p.downConeOffsetDeg * Math.PI) / 180, 9);
+  });
+});
+
+describe('the small top view over the handler and dog views (owner 2026-11-27)', () => {
+  it('is shown in those two views only', () => {
+    expect((['orbit', 'top', 'handler', 'dog'] as const).filter(insetShown)).toEqual(['handler', 'dog']);
+  });
+
+  it('is high enough to see the whole pasture, whichever way the box is the tighter', () => {
+    const b = { x0: 0, y0: 0, x1: 1000, y1: 600 };
+    const tan = Math.tan((15 * Math.PI) / 180);
+    for (const aspect of [1000 / 600, 1, 3]) {
+      const h = insetHeight(b, 30, aspect);
+      expect(h * tan).toBeGreaterThanOrEqual(300);
+      expect(h * tan * aspect).toBeGreaterThanOrEqual(500);
+    }
+    expect(insetHeight(b, 30, 1000 / 600) * tan).toBeLessThan(300 * 1.05); // and no higher than it needs
   });
 });
