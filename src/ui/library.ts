@@ -2,6 +2,7 @@ import { MODE_INFO } from '../game/modes';
 import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recording';
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
+import { castHtml } from './cast';
 import type { Egg } from './eggs';
 import { esc, fmt } from './format';
 import type { Watch } from './settings';
@@ -18,6 +19,8 @@ import type { KV } from './records';
  * one per course, the one with the most points (the faster of two with the same): a game counts when it scored, played
  * by the player (not the demo handler), on settings nobody changed. At the foot of the popup, beside `close`, are the
  * two easter eggs (owner 2026-11-27: they were the `+` button's popup's), each a new game on a new course (eggs.ts).
+ * The popup has two tabs (owner 2026-11-27): `library`, the table, and `cast`, everybody on the field with a drawing
+ * and a short bio (cast.ts). It opens on the library each time.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -116,6 +119,8 @@ export interface LibraryHost {
   watch(run: KeptRun, title: string): void;
   /** Begin a new game on a new course as an easter egg (eggs.ts). */
   begin(egg: Egg): void;
+  /** The live sim params: the cast tab draws each kind in the colour and at the size the field does. */
+  params(): Record<string, unknown>;
 }
 
 export class LibraryUI {
@@ -123,6 +128,8 @@ export class LibraryUI {
   private games: readonly ListedRecording[] = [];
   /** The popup paused the game, so closing it lets the game go on. */
   private held = false;
+  /** Which tab is up. */
+  private tab: 'library' | 'cast' = 'library';
 
   constructor(
     doc: Document,
@@ -136,6 +143,11 @@ export class LibraryUI {
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'library-close') return this.close();
+      const tab = el.closest<HTMLElement>('button[data-tab]')?.dataset.tab;
+      if (tab === 'library' || tab === 'cast') {
+        this.tab = tab;
+        return this.draw();
+      }
       const egg = el.closest<HTMLElement>('button[data-egg]')?.dataset.egg;
       if (egg === 'corgi' || egg === 'pug') {
         this.close(true);
@@ -163,6 +175,19 @@ export class LibraryUI {
 
   open(games: readonly ListedRecording[]): void {
     this.games = games;
+    this.tab = 'library';
+    this.draw();
+    if (this.isOpen) return;
+    this.held = !this.host.isPaused();
+    if (this.held) this.host.togglePause(); // the game is held while the popup is up
+    this.pop.hidden = false;
+    window.addEventListener('keydown', this.key, true);
+  }
+
+  /** The popup's markup for the tab that is up: the table of recorded games, or the cast. */
+  private draw(): void {
+    const games = this.games;
+    const cast = this.tab === 'cast';
     const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
     const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
     const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'tutorial', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'play', 'play this course yourself']];
@@ -173,17 +198,13 @@ export class LibraryUI {
     const body = rows.length
       ? rows.map(row).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
+    const tab = (id: 'library' | 'cast'): string => `<button type="button" role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${id}</button>`;
     this.pop.innerHTML =
-      '<div class="box" role="dialog" aria-modal="true" aria-label="library"><h2>library</h2>' +
-      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}</div>` +
+      (cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>`) +
       '<div class="btns"><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
       '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
       '<button type="button" id="library-close">close</button></div></div>';
-    if (this.isOpen) return;
-    this.held = !this.host.isPaused();
-    if (this.held) this.host.togglePause(); // the game is held while the popup is up
-    this.pop.hidden = false;
-    window.addEventListener('keydown', this.key, true);
   }
 
   /** `playing`: a game is about to begin, which sees to the pause itself. */

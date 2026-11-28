@@ -577,7 +577,8 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop[hidden] { display: none; }
 #library-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
 #library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-#library-pop h2 { margin: 0; color: #7b8894; font-size: 12px; font-weight: 400; }
+#library-pop .tabs { display: flex; gap: 6px; }
+#library-pop .tabs button[aria-selected="true"] { background: #37424c; border-color: #7b8894; color: #fff; font-weight: 600; }
 #library-pop .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #library-pop table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #library-pop thead th { position: sticky; top: 0; padding: 0 6px 6px; background: #101418; color: #7b8894; font-size: 11px; font-weight: 400; text-align: right; white-space: nowrap; }
@@ -757,25 +758,30 @@ html.upright #replay-coach .head kbd { display: none; }
   #controls-pop canvas, #controls-pop .none { width: auto; height: min(42vh, 170px); margin: 0 auto; }
   #controls-pop h3 { margin-top: 5px; font-size: 14px; }
 }
-/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: One Dude, his dog, one per kind of sheep, then the bulls */
-#sheep-pop .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
-#sheep-pop .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
+/* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: the shepherd, his dog Doug, one per kind of sheep, then the bulls */
+:is(#sheep-pop, #library-pop) .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+:is(#sheep-pop, #library-pop) .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
 #sheep-pop .how { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; } /* a target game's popup: its sheep, then its rules */
 #sheep-pop .how ol { margin: 0; padding-left: 22px; color: #cdd6df; }
 #sheep-pop .how li { margin-bottom: 6px; }
 #sheep-pop .box.game { width: min(640px, 100%); }
 #sheep-pop .kinds .sect { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #9fb0c0; }
-#sheep-pop .kind svg { display: block; width: 100%; height: auto; }
-#sheep-pop h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
+:is(#sheep-pop, #library-pop) .kind svg { display: block; width: 100%; height: auto; }
+:is(#sheep-pop, #library-pop .kind) h3 { margin: 0 0 2px; font-size: 15px; color: #fff; }
 #sheep-pop h3 b { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #14181c; background: #ffd24a; }
 #sheep-pop p { margin: 0; color: #cdd6df; }
+/* the library popup's cast tab (cast.ts): the guide's cards, each with a bio */
+#library-pop .kind p { margin: 4px 0 0; color: #cdd6df; white-space: normal; }
+#library-pop .kinds { overflow: visible; padding-right: 0; }
+html.upright #library-pop .kinds { grid-template-columns: 1fr; }
+html.upright #library-pop .kind { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
 @media (max-height: 600px) {
   #sheep-pop { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
   #sheep-pop .box { gap: 6px; padding: 8px 10px; }
   #sheep-pop h2 { font-size: 14px; } #sheep-pop h3 { font-size: 13px; }
   #sheep-pop .kind { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; padding: 6px; }
 }
-@media (max-width: 640px) { #sheep-pop .kinds { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { :is(#sheep-pop, #library-pop) .kinds { grid-template-columns: 1fr; } }
 /* a phone held upright (owner 2026-11-25): the commands are a few rows of chips, names only, over the animation and what the chosen one does */
 @media (max-width: 560px) and (orientation: portrait) {
   #controls-pop .body { display: flex; flex-direction: column; gap: 10px; }
@@ -786,7 +792,7 @@ html.upright #replay-coach .head kbd { display: none; }
   #controls-pop canvas, #controls-pop .none { max-height: 34vh; width: auto; max-width: 100%; margin: 0 auto; }
 }
 
-/* TALK (talk.ts): a gate friend's word and One Dude's answer, in bubbles over their heads; placed by transform each frame */
+/* TALK (talk.ts): a gate friend's word and the shepherd's answer, in bubbles over their heads; placed by transform each frame */
 #talk { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
 #talk .bubble { position: absolute; left: 0; top: 0; max-width: min(240px, 70vw); padding: 0; background: none; border: 0; color: #fff; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85); } /* owner 2026-11-21: no box, no border: the words alone, outlined so they read on the grass */
 #talk .bubble[hidden] { display: none; }

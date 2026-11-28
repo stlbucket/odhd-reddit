@@ -1,4 +1,4 @@
-import { FRIENDS } from '../sim/friends';
+import { FRIENDS, FRIENDS_SHOWN } from '../sim/friends';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadModel, type Loaders } from '../../assets/loaders';
@@ -160,13 +160,13 @@ function loadTexture(key: AssetKey, renderer: THREE.WebGLRenderer): Promise<THRE
 /** The gate friends' models (sim/friends.ts). */
 const FRIEND_MODEL = { mary: 'Mary/Mary.glb', bo: 'Bo/Bo.glb', red: 'Red/Red.glb', mod: 'Mod/Mod.glb' } as const;
 
-/** The handler's height in game units (1 unit = 0.1 m): the prototype's One Dude, Handler v2's size. */
+/** The handler's height in game units (1 unit = 0.1 m): the shepherd in his spacesuit, to the top of his helmet. */
 export const HANDLER_HEIGHT = 20.8;
 
 /**
- * Extra yaw for the handler model. Handler v3 (the `handler` Blender generator) faces +X like
- * the prototype's, which is what the view's yaw assumes, so none: from the handler camera (over
- * his shoulder toward the field) you see his back.
+ * Extra yaw for the handler model. The shepherd (Art/Generators/astronaut_shepherd) faces +X, which
+ * is what the view's yaw assumes, so none: from the handler camera (over his shoulder toward the
+ * field) you see his back.
  */
 export const HANDLER_YAW = 0;
 
@@ -207,10 +207,10 @@ function rootOf(scene: THREE.Group): THREE.Object3D {
 /** `count`, when given, is told how many files are waited for and of each as it arrives (the loading screen's bar). */
 export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer, count?: { expect(files: number): void; arrived(): void }): Promise<Models> {
   const keys = [
-    'Sheep/Sheep.glb', 'Dog/Dog.glb', 'Bull/Bull.glb', 'Handler/SM_Handler.glb', 'Wolf/Wolf.glb', 'Mortar/Mortar.glb',
+    'Sheep/Sheep.glb', 'Dog/Dog.glb', 'Bull/Bull.glb', 'Shepherd/Shepherd.glb', 'Wolf/Wolf.glb', 'Mortar/Mortar.glb',
     'LaserGun/LaserGun.glb', 'MortarShell/MortarShell.glb', 'Star/Star.glb', 'FencePanel/FencePanel.glb',
     'PenGate/PenGate.glb', 'Tree/Tree.glb', 'Rock/Rock.glb', 'Hurdle/Hurdle.glb',
-    'Mary/Mary.glb', 'Bo/Bo.glb', 'Red/Red.glb', 'Mod/Mod.glb',
+    ...(FRIENDS_SHOWN ? (['Mary/Mary.glb', 'Bo/Bo.glb', 'Red/Red.glb', 'Mod/Mod.glb'] as const) : []), // kept, not loaded (owner 2026-11-27)
   ] as const satisfies readonly AssetKey[];
   count?.expect(keys.length + 2);
   const counted = <T>(p: Promise<T>): Promise<T> => p.then((v) => {
@@ -283,9 +283,9 @@ export async function loadModels(loaders: Loaders, renderer: THREE.WebGLRenderer
     sheep,
     dog: rig('Dog/Dog.glb'),
     bull: rig('Bull/Bull.glb'),
-    handler: toHeight(turned(rig('Handler/SM_Handler.glb'), HANDLER_YAW), HANDLER_HEIGHT),
+    handler: toHeight(turned(rig('Shepherd/Shepherd.glb'), HANDLER_YAW), HANDLER_HEIGHT),
     // built facing +X, as the handler is (Art/Generators/gate_friends)
-    friends: Object.fromEntries(FRIENDS.map((f) => [f.id, toHeight(rig(FRIEND_MODEL[f.id]), f.height)])),
+    friends: FRIENDS_SHOWN ? Object.fromEntries(FRIENDS.map((f) => [f.id, toHeight(rig(FRIEND_MODEL[f.id]), f.height)])) : {},
     wolf: rig('Wolf/Wolf.glb', false),
     mortar: rig('Mortar/Mortar.glb'),
     gun: {

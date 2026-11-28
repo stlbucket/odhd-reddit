@@ -500,7 +500,7 @@ describe('the interaction radius', () => {
       ['lamb', 'mary', "I'm off to school!", "I'm proud of you"],
       ['black', 'bo', 'Thank you for finding my sheep.', "It's what you pay me for"],
       ['yearling', 'red', 'You are a brave little ewe!', 'Oh, you two...'],
-      ['golden', 'mod', 'This will make a lovely rug!', 'The rug is not the issue here.'],
+      ['golden', 'mod', 'This will make a lovely jumper!', 'She is a sheep, not a jumper.'],
     ] as const) {
       const { sim, sheep } = turnGame(kind);
       expect(sim.friend()).toBe(''); // not until she is taken

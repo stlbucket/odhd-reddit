@@ -1,4 +1,4 @@
-# One Dude and His Dog (Sheep) asset manifest.
+# A Flock to Talk About (Sheep) asset manifest.
 # Slots here are the generator-built library assets (assets v3 builds the assets.toml slot of the
 # library asset's name). Sizes are metres (x, y, z); the game's models are in units of 0.1 m.
 # Kit conventions: +Z up, -Y is the front (glTF +Z). The Handler faces +X (the game yaws it so).
@@ -27,6 +27,7 @@ detail = { level = 3, segs = 16, segs_small = 8, bevel = 0.0, bevel_segs = 0 }
 [[slot]]
 name = "Handler"
 family = "handler"
+# Not in the game since 2026-11-27: the shepherd in a spacesuit (public/assets/Shepherd, Art/Generators/astronaut_shepherd/build.py, a plain Blender script outside this pipeline) took his place.
 size_class = "medium"
 size_m = [0.73, 0.92, 2.08]
 pivot = "bottom_center"

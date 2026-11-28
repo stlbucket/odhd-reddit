@@ -105,7 +105,7 @@ describe("a row's title", () => {
     for (const score of [0, 1, Math.round(ref * 0.2), ref, ref * 3, ref * 10]) expect(titles(score)).toBe(rankName(sim, score));
     expect(titles(1)).toBe(RANKS[0]);
     expect(titles(ref)).toBe('Trial Champion');
-    expect(titles(ref * 10)).toBe('One Dude and His Dog');
+    expect(titles(ref * 10)).toBe('A Flock to Talk About');
     expect(courseTitles('pasture', DAY.pasture.seed, true, DAY.pasture.sheep)(ref)).toBe('Trial Champion');
   });
 });

@@ -39,7 +39,6 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 
 | Asset | Generator family |
 |---|---|
-| Handler (the Dude) | `handler` |
 | Neighbour | `neighbour` |
 | Ram, Lamb | `flock_sheep` |
 | DryStoneWall | `dry_stone_wall` |
@@ -51,11 +50,12 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 
 Worth a second look: the sidecars say "no AI model", which is true of the run (no image or mesh model was used), but if the generator scripts themselves were written with an AI model's help, the credits should say so the way route C's sidecars do.
 
-**Route C: `Art/Generators/gate_friends/build.py`.** A standalone Blender script (Blender 5.1, 2026-11-21) that an AI model (Claude, Anthropic) wrote. Sidecars say `aiGenerated: true` and name the model.
+**Route C: standalone Blender scripts** (`Art/Generators/gate_friends/build.py`, 2026-11-21, and `Art/Generators/astronaut_shepherd/build.py`, 2026-11-27, which uses the first one's `Figure`; Blender 5.1) that an AI model (Claude, Anthropic) wrote. Sidecars say `aiGenerated: true` and name the model.
 
 | Asset | Files |
 |---|---|
-| Mary, Bo, Red, Mod | one `.glb` each, plain material colours, no textures |
+| Mary, Bo, Red, Mod | one `.glb` each, plain material colours, no textures. Kept and shown nowhere since 2026-11-27: the game does not load them |
+| Shepherd | `Shepherd.glb`, plain material colours, no textures: the handler, a shepherd in a spacesuit. He took the place of the Dude (route B's `handler` family, whose source stays in `Art/Handler/` and is no longer shipped) |
 
 **Licensing of the three routes.** The code is the project's own. The tools that ran it put no claim on what they make: Blender's GPL covers Blender, not files made with it; three.js is MIT. Art made by an AI model may not be protectable by copyright in some countries (the United States among them), which limits what the project can stop others doing with these models but does not limit the project's own use.
 
@@ -140,8 +140,8 @@ Ideas, game mechanics, the format of a sheepdog trial and the traditional comman
 
 | What | Points at | Standing |
 |---|---|---|
-| The name "One Dude and His Dog" | The BBC programme "One Man and His Dog" | A play on a title. Titles are not protected by copyright; the risk is a trademark complaint if the game looked like the programme's own, which it does not. Use no BBC name, logo, theme music or footage |
-| The handler ("the Dude": robe-like coat, sunglasses, beard) | The lead character of the film "The Big Lebowski" | A nod, built from generic parts. Keep it generic: no film name, no quotes from it, no actor's likeness, none of its music. This is the one place a rights holder could object, so it should not go further than it has |
+| The name "A Flock to Talk About" (since 2026-11-27; before that "One Dude and His Dog", a play on the BBC programme "One Man and His Dog") | The saying "something to talk about", also the title of a 1991 song and a 1995 film | A play on a common phrase. Titles are not protected by copyright. Use no name, logo, music or footage of either work |
+| The handler (until 2026-11-27 "the Dude": robe-like coat, sunglasses, beard) | The lead character of the film "The Big Lebowski" | Gone from the game: the handler is a shepherd in a spacesuit, a generic suit with no agency's badge, flag or lettering. The last of the nod in text went the same day: the dog's card no longer opens "A nice varmint", and the hidden gate friend Mod's two lines about a rug are about a jumper |
 | "That'll do" | A shepherd's ordinary command (also a line in the film "Babe") | The command is traditional; fine |
 | Mary, Bo | The nursery rhymes "Mary Had a Little Lamb" and "Little Bo-Peep" | Public domain |
 | Red, Mod | A red-jacketed friend; a Reddit moderator figure | Original figures. They use no Reddit mark: no Snoo, no Reddit logo (`reddit/docs/contest.md` asks for the same) |

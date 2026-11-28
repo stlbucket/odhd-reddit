@@ -147,7 +147,7 @@ export function dogFacts(sim: FlockSim): SheepFacts {
   rows.push({ label: 'pressure reach', value: `${Math.round(p.R_flee / p.L)} lengths` });
   rows.push({ label: 'commands', value: fmt(Math.round((sim.run as { commands: number }).commands)) });
   if (d.takeLost > 0) rows.push({ label: 'ewes got away', value: String(d.takeLost), tone: 'bad' });
-  return { kind: 'dog', name: 'The dog', sub: 'border collie', rows };
+  return { kind: 'dog', name: 'Doug', sub: 'border collie', rows };
 }
 
 export function sheepCardHtml(sim: FlockSim, i: number | 'dog'): string {

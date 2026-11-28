@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { modeParams } from '../game/modes';
 import { LibraryUI, type CourseBests, type LibraryHost } from './library';
 
 /** A popup element and a document, as much of each as the library's popup touches. */
@@ -27,6 +28,26 @@ describe('the library popup’s easter eggs', () => {
     expect(paused).toBe(true); // the game is held while the popup is up
     return { click, paused: () => paused, begun };
   }
+
+  it('has two tabs, library and cast, and opens on the library each time', () => {
+    const { doc, click } = fakeDoc();
+    const pop = doc.createElement('div');
+    const host = { isPaused: () => true, togglePause: () => {}, params: () => modeParams('pasture', 1) } as unknown as LibraryHost;
+    const ui = new LibraryUI(doc, {} as CourseBests, host);
+    const tabButton = (tab: string): unknown => ({ id: '', closest: (sel: string) => (sel === 'button[data-tab]' ? { dataset: { tab } } : null) });
+    ui.open([]);
+    expect(pop.innerHTML).toContain('data-tab="library" aria-selected="true"');
+    expect(pop.innerHTML).toContain('<table>');
+    click(tabButton('cast'));
+    expect(pop.innerHTML).toContain('data-tab="cast" aria-selected="true"');
+    expect(pop.innerHTML).toContain('<h3>Doug</h3>');
+    expect(pop.innerHTML).not.toContain('<table>');
+    expect(pop.innerHTML).toContain('data-egg="corgi"'); // the foot of the popup is the same on both tabs
+    expect(ui.isOpen).toBe(true);
+    ui.close();
+    ui.open([]);
+    expect(pop.innerHTML).toContain('<table>');
+  });
 
   it.each(['corgi', 'pug'])('%s mode begins unpaused', (egg) => {
     const g = opened(false);

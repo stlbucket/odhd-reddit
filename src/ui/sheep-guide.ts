@@ -1,9 +1,10 @@
 import { KIND_HEX, kindSize, WOOL_HEX } from '../game/sheep-kinds';
 import { SPECIAL_KINDS } from '../game/sim';
+import { FRIENDS_SHOWN } from '../game/sim/friends';
 import { esc, fmt } from './format';
 
 /**
- * The sheep guide (owner 2026-11-20): the `?` button's popup. One Dude and his dog come first (CAST),
+ * The sheep guide (owner 2026-11-20): the `?` button's popup. The shepherd and his dog Doug come first (CAST),
  * the bulls last (beastGuide); between them one card for every kind of sheep, with a
  * drawing in the colour and at the size the field shows it, how often this course carries it, what
  * it is worth and how it behaves. The numbers are read from the live params, so the cards stay true
@@ -67,16 +68,18 @@ export function sheepGuide(p: P): GuideEntry[] {
   return out;
 }
 
-/** One Dude's and the dog's colours: Art/palette.toml (handler_robe, robe_trim, shirt, trousers, boot, cap_tweed, crook, skin, hair_brown, lens). */
-const DUDE = { coat: '#b9a27c', trim: '#8c7652', shirt: '#f1ede2', legs: '#6f7f8c', boot: '#5a4030', cap: '#7a5a3a', crook: '#c8a66a', skin: '#e0b090', hair: '#6b4a32', lens: '#3a3d44' };
+/** The shepherd's spacesuit, in his model's colours (Art/Generators/astronaut_shepherd/build.py); the crook is Art/palette.toml's. */
+const SUIT = { suit: '#eef1f3', joint: '#aab4bd', pack: '#d3dae0', visor: '#e2a93a', glove: '#7d8791', stripe: '#c4242b', panel: '#3d4650', crook: '#c8a66a' };
+/** The robe the gate friend Mod wears: Art/palette.toml's handler_robe, robe_trim and boot (the handler's own until 2026-11-27). */
+const ROBE = { coat: '#b9a27c', trim: '#8c7652', boot: '#5a4030' };
 const COLLIE = { black: '#1d1d22', white: '#f4f2ea' };
 /** `horn` and `straw` are Art/palette.toml's; the hide and fur are picked to read on the card's grass. */
 const BULL = { hide: '#1c1a1c', horn: '#d9c9a3', ring: '#e2b54a' };
 
-/** The two who work the flock, shown before it (owner 2026-11-20): One Dude, then his dog. */
+/** The two who work the flock, shown before it (owner 2026-11-20): the shepherd, then his dog. The shepherd is an astronaut and the dog is Doug (owner 2026-11-27). */
 export const CAST: GuideEntry[] = [
-  { id: 'dude', name: 'One Dude', color: DUDE.coat, size: 1, look: 'long coat, flat cap, shades and a crook', often: 'at his post by the gate', worth: '', text: 'That is you. He never touches a sheep: he stands at the gate and calls the commands, and every button on the pad is one of his calls to the dog.' },
-  { id: 'dog', name: 'His dog', color: COLLIE.black, size: 1, look: 'black and white border collie', often: 'wherever you send him', worth: '', text: 'A nice varmint. He runs round the flock, holds his eye on it and pushes it where you ask. He does what he is told and no more, so how calm the sheep stay is down to you.' },
+  { id: 'shepherd', name: 'The Shepherd', color: SUIT.suit, size: 1, look: 'a white spacesuit, a gold visor and a crook', often: 'at his post by the gate', worth: '', text: 'That is you. He never touches a sheep: he stands at the gate and calls the commands, and every button on the pad is one of his calls to Doug.' },
+  { id: 'dog', name: 'Doug', color: COLLIE.black, size: 1, look: 'black and white border collie', often: 'wherever you send him', worth: '', text: 'A good dog, and he knows it. He runs round the flock, holds his eye on it and pushes it where you ask. He does what he is told and no more, so how calm the sheep stay is down to you.' },
 ];
 
 /** The others on the field (owner 2026-11-20), shown after the flock: the bulls. The wolves' card went when Assault became `coming soon` (owner 2026-11-20). */
@@ -88,18 +91,18 @@ export function beastGuide(p: P): GuideEntry[] {
 }
 
 /** The gate friends' colours (Art/Generators/gate_friends/build.py). */
-const FR = { skin: '#e0b090', crook: '#c8a66a', white: '#f4f2ea', black: '#1d1d22', eye: '#2b2622', blue: '#4f86d9', blond: '#f0d264', sash: '#8fb8e8', eyeBlue: '#2f7fd6', redHair: '#c2401c', jacket: '#c4242b', pants: '#7a5234', gold: '#e2b54a', robe: DUDE.coat, trim: DUDE.trim, modHair: '#e0964a', boot: DUDE.boot };
+const FR = { skin: '#e0b090', crook: '#c8a66a', white: '#f4f2ea', black: '#1d1d22', eye: '#2b2622', blue: '#4f86d9', blond: '#f0d264', sash: '#8fb8e8', eyeBlue: '#2f7fd6', redHair: '#c2401c', jacket: '#c4242b', pants: '#7a5234', gold: '#e2b54a', robe: ROBE.coat, trim: ROBE.trim, modHair: '#e0964a', boot: ROBE.boot };
 const SK = 'stroke="rgba(0,0,0,0.35)" stroke-width="1" paint-order="stroke"';
 
-/** The gate friends (owner 2026-11-21), shown last, in a section of their own: who she is and whose sheep she comes for. */
+/** The gate friends (owner 2026-11-21), shown last, in a section of their own: who she is and whose sheep she comes for. Kept, and in no popup while `FRIENDS_SHOWN` is off (owner 2026-11-27). */
 export const FRIEND_CAST: GuideEntry[] = [
-  { id: 'mary', name: 'Mary', color: FR.blue, size: 1, look: 'a little girl in a blue dress and bonnet, with a small crook', often: 'at the gate when a lamb is taken', worth: '', text: 'The lambs are hers. Take one and she comes to the gate, across from One Dude, to see it in.' },
-  { id: 'bo', name: 'Bo', color: FR.white, size: 1, look: 'tall and slender, blond, a white dress and a crook', often: 'at the gate when a black sheep is taken', worth: '', text: 'She has lost her black sheep, and she pays One Dude to find them. Take one and she is at the gate for it.' },
+  { id: 'mary', name: 'Mary', color: FR.blue, size: 1, look: 'a little girl in a blue dress and bonnet, with a small crook', often: 'at the gate when a lamb is taken', worth: '', text: 'The lambs are hers. Take one and she comes to the gate, across from the shepherd, to see it in.' },
+  { id: 'bo', name: 'Bo', color: FR.white, size: 1, look: 'tall and slender, blond, a white dress and a crook', often: 'at the gate when a black sheep is taken', worth: '', text: 'She has lost her black sheep, and she pays the shepherd to find them. Take one and she is at the gate for it.' },
   { id: 'red', name: 'Red', color: FR.jacket, size: 1, look: 'tall and slender, red hair, a red riding jacket, brown breeches and black boots', often: 'at the gate when a yearling is taken', worth: '', text: 'The skittish yearlings are hers, and she thinks the world of them. Take one and she comes to cheer it home.' },
-  { id: 'mod', name: 'Mod', color: FR.robe, size: 1, look: 'reddish-yellow hair and a robe like One Dude\'s, but closed and the belt tied', often: 'at the gate when a golden ewe is taken', worth: '', text: 'She has plans for the golden fleece. Take a golden ewe and she is at the gate, measuring it up.' },
+  { id: 'mod', name: 'Mod', color: FR.robe, size: 1, look: 'reddish-yellow hair and a long robe, closed and the belt tied', often: 'at the gate when a golden ewe is taken', worth: '', text: 'She has plans for the golden fleece. Take a golden ewe and she is at the gate, measuring it up.' },
 ];
 
-/** A gate friend, side on, facing right, standing on the baseline at (cx, 70), at her height beside the Dude's. */
+/** A gate friend, side on, facing right, standing on the baseline at (cx, 70), at her height beside the shepherd's. */
 function friendShape(id: string, cx: number): string {
   const f = FR;
   const head = (y: number, eye = f.eye) => `<rect x="-4" y="${y}" width="10" height="11" rx="2" fill="${f.skin}"/><circle cx="4.200" cy="${y + 5}" r="0.900" fill="${eye}"/>`;
@@ -139,19 +142,21 @@ function friendShape(id: string, cx: number): string {
   return `<g transform="translate(${cx} 70)">${body[id] ?? ''}</g>`;
 }
 
-/** One Dude, side on, facing right, standing on the baseline at (cx, 70) with his crook planted in front of him. */
-function dudeShape(cx: number): string {
-  const d = DUDE;
+/** The shepherd, side on, facing right, standing on the baseline at (cx, 70) in his spacesuit, his crook planted in front of him. */
+function shepherdShape(cx: number): string {
+  const d = SUIT;
   return (
     `<g transform="translate(${cx} 70)"><ellipse cx="1" cy="0" rx="17" ry="3.500" fill="rgba(0,0,0,0.28)"/>` +
     `<path d="M13 0V-53q0-7 6-7t6 6" fill="none" stroke="${d.crook}" stroke-width="2.600" stroke-linecap="round"/>` +
-    `<g fill="${d.legs}"><rect x="-6" y="-24" width="5" height="21"/><rect x="1" y="-24" width="5" height="21"/></g>` +
-    `<g fill="${d.boot}"><rect x="-7" y="-5" width="8" height="5" rx="1"/><rect x="0" y="-5" width="8" height="5" rx="1"/></g>` +
-    `<rect x="-5" y="-46" width="12" height="25" fill="${d.shirt}"/>` +
-    `<path d="M-8-47H3L2-12H-13Z" fill="${d.coat}" stroke="rgba(0,0,0,0.35)" stroke-width="1" paint-order="stroke"/><path d="M-12.600-15H2.100L2-12H-13Z" fill="${d.trim}"/>` +
-    `<path d="M-1-43L11-29" fill="none" stroke="${d.coat}" stroke-width="6" stroke-linecap="round"/><path d="M8-32.500L11-29" fill="none" stroke="${d.trim}" stroke-width="6"/><circle cx="12.500" cy="-27.500" r="3" fill="${d.skin}"/>` +
-    `<rect x="-5" y="-59" width="11" height="12" rx="2" fill="${d.skin}"/><path d="M-5-58h4v9h-4z" fill="${d.hair}"/><rect x="0" y="-51" width="6" height="5" rx="1" fill="${d.hair}"/>` +
-    `<rect x="-6" y="-62" width="12" height="4.500" rx="1.500" fill="${d.cap}"/><rect x="4" y="-59.500" width="6" height="2" rx="1" fill="${d.cap}"/><rect x="1.500" y="-56.500" width="5.500" height="3.200" rx="0.800" fill="${d.lens}"/></g>`
+    `<path d="M-10-45V-57" stroke="${d.joint}" stroke-width="1"/><circle cx="-10" cy="-58" r="1.400" fill="${d.stripe}"/>` +
+    `<rect x="-13" y="-46" width="7" height="23" rx="1.500" fill="${d.pack}" ${SK}/>` +
+    `<g fill="${d.suit}" ${SK}><rect x="-6" y="-24" width="5.500" height="21"/><rect x="0.500" y="-24" width="5.500" height="21"/></g>` +
+    `<g fill="${d.joint}"><rect x="-6" y="-15" width="5.500" height="2"/><rect x="0.500" y="-15" width="5.500" height="2"/><rect x="-7" y="-5" width="8.500" height="5" rx="1.500"/><rect x="0" y="-5" width="8.500" height="5" rx="1.500"/></g>` +
+    `<rect x="-7" y="-46" width="13" height="23" rx="2" fill="${d.suit}" ${SK}/><rect x="-7" y="-26" width="13" height="2.500" fill="${d.joint}"/><rect x="3" y="-41" width="3.500" height="7" rx="0.800" fill="${d.panel}"/>` +
+    `<path d="M-1-43L11-29" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="7.600" stroke-linecap="round"/><path d="M-1-43L11-29" fill="none" stroke="${d.suit}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M2.500-39L5-36" fill="none" stroke="${d.stripe}" stroke-width="6"/><circle cx="12.500" cy="-27.500" r="3.200" fill="${d.glove}"/>` +
+    `<rect x="-5" y="-48.500" width="10" height="3" rx="1" fill="${d.joint}"/>` +
+    `<circle cx="0.500" cy="-55" r="7.500" fill="${d.suit}" ${SK}/><path d="M2-60.500q6 0.500 6 5.500t-6 5.500q-2.500-5.500 0-11z" fill="${d.visor}"/></g>`
   );
 }
 
@@ -197,10 +202,10 @@ function sheepShape(cx: number, color: string, size: number, faint = false): str
   );
 }
 
-/** The card's drawing: One Dude, the dog, a bull, or the sheep at its size on grass; a lamb stands beside a faint ewe so its size reads. */
+/** The card's drawing: the shepherd, the dog, a bull, or the sheep at its size on grass; a lamb stands beside a faint ewe so its size reads. */
 export function sheepSvg(e: GuideEntry): string {
   const pair = e.id === 'lamb';
-  const who = FRIEND_CAST.some((f) => f.id === e.id) ? friendShape(e.id, 54) : e.id === 'dude' ? dudeShape(56) : e.id === 'dog' ? dogShape(60) : e.id === 'bull' ? bullShape(58) : pair ? sheepShape(46, hex(WOOL_HEX), 1, true) + sheepShape(88, e.color, e.size) : sheepShape(60, e.color, e.size);
+  const who = FRIEND_CAST.some((f) => f.id === e.id) ? friendShape(e.id, 54) : e.id === 'shepherd' ? shepherdShape(56) : e.id === 'dog' ? dogShape(60) : e.id === 'bull' ? bullShape(58) : pair ? sheepShape(46, hex(WOOL_HEX), 1, true) + sheepShape(88, e.color, e.size) : sheepShape(60, e.color, e.size);
   return (
     `<svg viewBox="0 0 120 80" role="img" aria-label="${esc(`${e.name}: ${e.look}`)}"><rect width="120" height="80" rx="8" fill="#55803f"/><rect y="62" width="120" height="18" rx="8" fill="#4a7237"/>` +
     who +
@@ -256,8 +261,8 @@ export function guideHtml(p: P, game?: { title: string; count: number }): string
   const card = (e: GuideEntry): string =>
     `<article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
     `<p>${esc(e.text)}</p></div></article>`;
-  // the cast, then the gate friends in a section of their own at the end (owner 2026-11-21)
-  const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)].map(card).join('') + `<h3 class="sect">At the gate</h3>` + FRIEND_CAST.map(card).join('');
+  // the cast, then the gate friends in a section of their own at the end (owner 2026-11-21), when they are shown at all
+  const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)].map(card).join('') + (FRIENDS_SHOWN ? `<h3 class="sect">At the gate</h3>` + FRIEND_CAST.map(card).join('') : '');
   return (
     `<div class="box" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">Who is on the field</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
     `<div class="kinds">${cards}</div></div>`
