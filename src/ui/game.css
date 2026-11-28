@@ -609,7 +609,7 @@ html.upright #library-pop td.acts { grid-column: 1 / -1; display: flex; gap: 8px
 html.upright #library-pop td.acts button { flex: 1 1 0; margin: 0; padding: 4px 2px; }
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
-/* the `+` button's popup (new-game.ts): it asks before a new game */
+/* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop)[hidden] { display: none; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }

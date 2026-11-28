@@ -7,7 +7,7 @@ export interface NewGameHost {
 
 /**
  * The `+` button's popup (owner 2026-11-26): it asks before the game being played is thrown away. The game is held while it is up.
- * The two easter eggs it once offered have no button now (owner 2026-11-27, eggs.ts).
+ * The two easter eggs it once offered are at the foot of the library's popup (owner 2026-11-27, library.ts).
  */
 export class NewGameUI {
   private readonly pop: HTMLElement;
