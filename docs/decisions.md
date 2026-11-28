@@ -3,6 +3,19 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: The real splash (plan M8)
+- Decision (Kevin): M8 delivers the splash with the name, the one-line description, the post's day and date, one card for Pasture (the only game on Reddit since M10), the streak, the day's board and an attribution line. The card says Play while the day's run is unused; once it is spent it shows the run's title and score, and the button reads Practice. Both open the game as before, and the game decides what follows.
+- Decision (Kevin): the splash asks the three endpoints there are, `GET /api/day`, `/api/board` and `/api/streak`, in parallel. No new route, no `GET /api/init`, no server change.
+- Decision (Kevin): the board on the splash is the top three, three rows, and the player's own place. The place is in the heading, in the game's words (`today's board · you are 7 of 12`); there is no fourth row for the player.
+- Decision (Kevin): the attribution line is `by Function Bucket`.
+- Decision (Kevin): `pnpm reddit:preview` also serves the splash at `/splash.html`, the same markup, style and page code on the preview's answers, with Play opening the previewed game. The preview's root URL stays the game.
+- Decision (Claude): what the splash says is decided in `reddit/app/src/shared/splash-view.ts`, which imports nothing; `client/splash-page.ts` is the page, free of Devvit, and `client/splash.ts` (Reddit) and `client/splash-preview.ts` (the preview) are its two ends. The streak line and the board's heading repeat the words of the game's `streakSaid` and `boardSaid` (`src/ui/played.ts`), which the splash cannot import without loading the game's code; `tests/reddit-splash.test.ts` holds the two to the same words, as it does for the day's name. Places, titles and the streak itself are the server's: no rule is copied.
+- Decision (Claude): to fit the inline post (512 px high, from 288 px wide, no scrolling): the sheep is 34 px (was 56), the text 14 px (was 15), and at 420 px wide or less a board row drops its title and keeps place, name, points and tick; a long name is cut with an ellipsis. With all of it shown the splash is about 430 px high at 288 px wide. The inline height is set to `tall` in `devvit.json` (it was the default already).
+- Decision (Claude): a player who has never had a day in a streak (`current` 0 and `best` 0) is shown no streak line on the splash. A spent run with no score kept says `today's run is played`. The player's title on the card is the one on their board row; a run of no points has no row and shows `0 points` alone.
+- Decision (Claude): each request has 4 s; a part that fails or is late is left out and nothing is said of it. With no answer at all the splash is the name, the day and Play.
+- Decision (Claude): `reddit/app/tools/test-splash.mjs`, in `pnpm reddit:check`, reads the built splash and everything it loads: under 40 kB (it is 16 kB, most of it Devvit's client), and no three.js or game code.
+- Not seen on Reddit: it needs an upload. First asked there: `/api/*` from the inline view.
+
 ## 2026-11-27: Streaks (plan M11)
 - Decision (Kevin): M11 delivers the streak's server rule, `GET /api/streak` (`{ current, best, today }`), `Host.streak`, one line in the "you have played today's run" popup, and the same in `pnpm reddit:preview`. The result card (M7) and the splash (M8) are not M11's.
 - Decision (Kevin): a day counts toward the streak only when the player's run of that day is on the day's board, that is, a run with points. A bust, or a run that never scores, does not count and breaks the streak.
