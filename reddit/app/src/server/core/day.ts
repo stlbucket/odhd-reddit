@@ -15,10 +15,10 @@ export function postDataAt(now: Date): Daily {
 }
 
 /** The game's name, as a post's title begins. */
-export const GAME_NAME = 'One Dude and His Dog';
+export const GAME_NAME = 'A Flock to Talk About';
 
 /**
- * The title of a day's post (M2; owner 2026-11-27): `One Dude and His Dog · Day #4 · Mon 30 Nov`. The date is the
+ * The title of a day's post (M2; owner 2026-11-27): `A Flock to Talk About · Day #4 · Mon 30 Nov`. The date is the
  * day's UTC date (../../shared/day-label.ts: the splash says the same day in the same words).
  */
 export function postTitle(daily: Daily): string {

@@ -47,7 +47,7 @@ describe('the loading screen in the page', () => {
   it('is in the page as it arrives, with the name, the bar and both lines, and no inline script or style', () => {
     expect(page).toMatch(/<html lang="en" class="booting">/);
     const boot = bootOf(page);
-    expect(boot).toContain('One Dude and His Dog');
+    expect(boot).toContain('A Flock to Talk About');
     expect(boot).toContain('id="boot-creep"');
     expect(boot).toContain('id="boot-count"');
     expect(boot).toContain('>loading…<');

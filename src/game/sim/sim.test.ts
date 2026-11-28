@@ -349,8 +349,8 @@ test('VH-8', () => {
   const at = (f: any, bust?: any) => { const sim = mk(); sim.points = Math.round(sim.run.reference * f); sim.run.bust = !!bust; return sim.rank() }
   const names = [0.005, 0.10, 0.70, 1.0, 6.0].map((f) => at(f).name)
   const b = at(0.70, true), nx = at(0.10)
-  ok('VH-8', '0.5 % / 10 % / 70 % / 100 % / 600 % → ranks (One Dude and His Dog from 1,000 %); a bust at 70 % scores 0 → Lost Tourist; next rank and points given',
-    names.join('|') === 'Lost Tourist|Drover|Head Shepherd|Trial Champion|Trial Champion' && at(12).name === 'One Dude and His Dog' && b.name === 'Lost Tourist' && b.percent === 0 && b.next === null && nx.next.name === 'Shepherd' && nx.next.points > 0, names.join(' · ') + ` · bust → ${b.name} · next ${nx.next.name} in ${nx.next.points}`)
+  ok('VH-8', '0.5 % / 10 % / 70 % / 100 % / 600 % → ranks (A Flock to Talk About from 1,000 %); a bust at 70 % scores 0 → Lost Tourist; next rank and points given',
+    names.join('|') === 'Lost Tourist|Drover|Head Shepherd|Trial Champion|Trial Champion' && at(12).name === 'A Flock to Talk About' && b.name === 'Lost Tourist' && b.percent === 0 && b.next === null && nx.next.name === 'Shepherd' && nx.next.points > 0, names.join(' · ') + ` · bust → ${b.name} · next ${nx.next.name} in ${nx.next.points}`)
 }, TIMEOUT)
 // ---------------- VH-10: category grades move the right way
 test('VH-10', () => {

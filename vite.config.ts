@@ -163,7 +163,7 @@ function previewRuns(): NonNullable<typeof previewing> {
         while (titles(score) !== title && score < 1e12) score = Math.round(score * 1.3);
         return score;
       };
-      const made: [string, number, boolean][] = [['Bo_Peep', earning('One Dude and His Dog'), true], ['A_Very_Long_Reddit_Username_Here', earning('Trial Champion'), true], ['shep', earning('Head Shepherd'), false], ['OldRoy', earning('Shepherd'), true], ['drover99', earning('Drover'), false], ['fly', earning('Farmhand'), false], ['wool_gatherer', 800, false], ['lost_tourist', 0, false]];
+      const made: [string, number, boolean][] = [['Bo_Peep', earning('A Flock to Talk About'), true], ['A_Very_Long_Reddit_Username_Here', earning('Trial Champion'), true], ['shep', earning('Head Shepherd'), false], ['OldRoy', earning('Shepherd'), true], ['drover99', earning('Drover'), false], ['fly', earning('Farmhand'), false], ['wool_gatherer', 800, false], ['lost_tourist', 0, false]];
       for (const [username, score, verified] of made) {
         const userId = `t2_demo_${username}`;
         const summary = { score, penned: 0, ticks: 6_000, won: score > 0, bust: score === 0 };

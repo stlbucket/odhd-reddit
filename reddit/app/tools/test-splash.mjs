@@ -17,7 +17,7 @@ assert.deepEqual(config.post.entrypoints.default, { inline: true, height: 'tall'
 const html = readFileSync(resolve(app, 'dist/client/splash.html'), 'utf8');
 for (const id of ['day', 'result', 'play-button', 'login', 'streak', 'board', 'board-head', 'board-rows', 'by'])
   assert.ok(html.includes(`id="${id}"`), `splash.html has no #${id}`);
-assert.ok(html.includes('One Dude and His Dog') && html.includes('by Function Bucket'));
+assert.ok(html.includes('A Flock to Talk About') && html.includes('by Function Bucket'));
 
 const files = [...html.matchAll(/(?:src|href)="\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 assert.ok(files.some((f) => f.endsWith('.js')) && files.some((f) => f.endsWith('.css')), 'splash.html loads a script and a style');

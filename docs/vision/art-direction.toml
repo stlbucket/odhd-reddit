@@ -2,7 +2,7 @@
 
 version = 1
 project = "prj_01a1f568b09a77878ff64646b60ae091"
-summary = "A sunny, toy-like British pasture in flat-shaded low poly: faceted round trees, layered hills fading into haze, chunky box-built sheep, a black-and-white collie and One Dude in his long coat. It must read from high above on a phone: a white flock on green grass, warm earth at the pen, red flags on the gate. Cheerful, calm and a little comic."
+summary = "A sunny, toy-like British pasture in flat-shaded low poly: faceted round trees, layered hills fading into haze, chunky box-built sheep, a black-and-white collie and the shepherd in his spacesuit. It must read from high above on a phone: a white flock on green grass, warm earth at the pen, red flags on the gate. Cheerful, calm and a little comic."
 style_words = ["low-poly", "flat-shaded", "toy diorama", "sunny British pasture", "soft distance haze", "chunky silhouettes"]
 negative = ["photorealistic", "gritty", "night or dark scenes", "neon", "heavy outlines", "busy textures", "gore"]
 do = ["The flock reads as white shapes on green at phone size", "One sun, soft shadows", "Colour carries gameplay: gold ewe, blue bellwether, red alarm, amber and green gates", "Keep the field open; trees stand outside the fence"]
@@ -80,7 +80,7 @@ sha256 = "2033fd4f7c43525923efb8e4b447815c095c8c102dfdf8040e80932ea0586fe7"
 
 [[reference]]
 card = "v_bskne"
-title = "Key image: One Dude and his dog"
+title = "Key image: The shepherd and his dog Doug"
 
 [[reference.files]]
 name = "24-art-intro.png"

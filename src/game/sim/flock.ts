@@ -251,7 +251,7 @@ export class FlockSim {
     const p = this.p, run = this.run, g = this.gate
     s.penT = run.t
     if (run.finished) return
-    if (this.dog.take >= 0 && this.sheep[this.dog.take] === s) { // a taken sheep goes in: her friend at the gate has a word, and One Dude answers (the page times it)
+    if (this.dog.take >= 0 && this.sheep[this.dog.take] === s) { // a taken sheep goes in: her friend at the gate has a word, and the shepherd answers (the page times it; shown nowhere since 2026-11-27, friends.ts)
       const fr = friendFor(s.kind)
       if (fr) { this.talk.push({ who: fr.id, says: fr.says, reply: fr.reply }); if (this.talk.length > 8) this.talk.shift() }
     }
@@ -4045,7 +4045,7 @@ export class FlockSim {
   }
 
   // THE GATE FRIENDS (owner 2026-11-21, sim/friends.ts): while the dog has a sheep taken, the one whose kind it is
-  // stands at the gate across from One Dude. Her id, or '' when nobody is there. The view draws her.
+  // stands at the gate across from the shepherd. Her id, or '' when nobody is there. The view draws her.
   friend() {
     const d = this.dog, s = d.take >= 0 ? this.sheep[d.take] : null
     const fr = s ? friendFor(s.kind) : null

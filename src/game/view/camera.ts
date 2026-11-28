@@ -11,7 +11,7 @@ import { HANDLER_HEIGHT } from './models';
  *   top     straight down, north up — the 2D page's view
  *   handler from high up off the field, across the fence from the handler, always looking at the dog (owner 2026-11-27)
  *   dog     from above and well behind the dog, always looking down his eye, the way its cone points (owner 2026-11-27)
- * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
+ * and the run-start intro: play opens on the shepherd and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
  * The stand-off game (owner 2026-11-21) borrows whichever camera is live: it eases in to a close side
  * view of the dog and the ram, and when the game is over eases back out, to the default orbit view

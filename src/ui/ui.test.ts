@@ -4,7 +4,8 @@ import { Preview } from './preview';
 import { arcadeCommand, arcadeLevel, arcadePress, clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
 import { dogDoing, dogFacts, sheepCardHtml, sheepDoing, sheepFacts } from './sheep-card';
-import { FRIENDS } from '../game/sim/friends';
+import { FRIENDS, FRIENDS_SHOWN } from '../game/sim/friends';
+import { BIOS, castHtml, castList } from './cast';
 import { beastGuide, CAST, FRIEND_CAST, gameGuide, guideHtml, sheepGuide } from './sheep-guide';
 import { MODE_INFO, MODES, modeParams } from '../game/modes';
 import { Session } from '../game/session';
@@ -379,13 +380,30 @@ describe('sheep guide', () => {
     expect(by.golden!.worth).toBe('×5');
     expect(by.golden!.often).toBe('35% of courses, one at most');
     const html = guideHtml(modeParams('pasture', 1));
-    expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 1 + FRIEND_CAST.length);
-    expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 1 + FRIEND_CAST.length);
-    // the gate friends come last, in a section of their own, one for each kind that has a friend
-    const ids = [...html.matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
-    expect(ids.slice(-4)).toEqual(['mary', 'bo', 'red', 'mod']);
-    expect(html.indexOf('At the gate')).toBeGreaterThan(html.indexOf('kind bull'));
-    expect(FRIEND_CAST.map((f) => f.id)).toEqual(FRIENDS.map((f) => f.id));
+    expect(html.match(/<article/g)).toHaveLength(CAST.length + g.length + 1);
+    expect(html.match(/<svg/g)).toHaveLength(CAST.length + g.length + 1);
+    expect(FRIEND_CAST.map((f) => f.id)).toEqual(FRIENDS.map((f) => f.id)); // kept, one for each kind that has a friend
+  });
+  it('shows the gate friends nowhere (owner 2026-11-27): no card, no section, in the guide or the cast', () => {
+    expect(FRIENDS_SHOWN).toBe(false);
+    for (const html of [guideHtml(modeParams('pasture', 1)), guideHtml(modeParams('jerky', 1)), castHtml(modeParams('pasture', 1))]) {
+      expect(html).not.toContain('At the gate');
+      for (const f of FRIEND_CAST) expect(html).not.toContain(`kind ${f.id}"`);
+      for (const f of FRIENDS) expect(html).not.toContain(`>${f.name}<`);
+    }
+  });
+  it('the cast: the shepherd, Doug, every kind of sheep and the bull, each with a drawing and a bio', () => {
+    const p = modeParams('pasture', 1);
+    const list = castList(p);
+    expect(list.map((e) => e.id)).toEqual(['shepherd', 'dog', 'ewe', ...(SPECIAL_KINDS as { id: string }[]).map((k) => k.id), 'bull']);
+    expect(Object.keys(BIOS).sort()).toEqual(list.map((e) => e.id).sort());
+    const html = castHtml(p);
+    expect(html.match(/<article/g)).toHaveLength(list.length);
+    expect(html.match(/<svg/g)).toHaveLength(list.length);
+    expect(html).toContain('<h3>The Shepherd</h3>');
+    expect(html).toContain('<h3>Doug</h3>');
+    for (const bio of Object.values(BIOS)) expect(html).toContain(bio.replace(/&/g, '&amp;'));
+    expect(html).not.toMatch(/dude/i);
   });
   it('a target game\'s popup is how that game is played, not the cast', () => {
     for (const [mode, kind] of [['golden', 'golden'], ['lamb', 'lamb'], ['black', 'black'], ['yearling', 'yearling']] as const) {
@@ -399,21 +417,24 @@ describe('sheep guide', () => {
       const html = guideHtml(p, { title: 'The Game', count: 5 });
       expect(html).toContain('The Game: how to play');
       expect(html.match(/<article/g)).toHaveLength(1); // the sheep it is after, and nobody else
-      expect(html).not.toContain('One Dude');
+      expect(html).not.toContain('The Shepherd');
       expect(html.match(/<li>/g)!.length).toBe(g.rules.length);
     }
     expect(gameGuide(modeParams('pasture', 1), 5)).toBeNull();
     expect(guideHtml(modeParams('pasture', 1), { title: 'Pasture', count: 0 })).toContain('Who is on the field');
     expect(guideHtml(modeParams('bell', 1), { title: 'Bell Town', count: 20 })).toContain('Who is on the field');
   });
-  it('shows One Dude and his dog before any sheep', () => {
-    const ids = [...guideHtml(modeParams('competition', 1)).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
-    expect(ids.slice(0, 3)).toEqual(['dude', 'dog', 'ewe']);
-    expect(CAST[1]!.text).toContain('nice varmint');
+  it('shows the shepherd and his dog Doug before any sheep', () => {
+    const html = guideHtml(modeParams('competition', 1));
+    const ids = [...html.matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
+    expect(ids.slice(0, 3)).toEqual(['shepherd', 'dog', 'ewe']);
+    expect(CAST.map((c) => c.name)).toEqual(['The Shepherd', 'Doug']);
+    expect(html).not.toMatch(/dude/i);
+    expect(CAST[1]!.text).toContain('A good dog, and he knows it.');
   });
   it('ends on the bulls, with no card for the wolves, and says where the bulls turn up', () => {
     const ids = [...guideHtml(modeParams('assault', 1)).matchAll(/<article class="kind (\w+)"/g)].map((m) => m[1]);
-    expect(ids.at(-1 - FRIEND_CAST.length)).toBe('bull'); // (the gate friends' section comes after)
+    expect(ids.at(-1)).toBe('bull');
     expect(ids).not.toContain('wolf');
     expect(beastGuide(modeParams('pasture', 1))[0]!.often).toBe('up to 3 on a field');
     expect(beastGuide(modeParams('competition', 1))[0]!.often).toBe('not on this course');
@@ -468,7 +489,7 @@ describe('sheep card', () => {
   it('the dog has a card too: what he is on, his pace, what he is working', () => {
     const s = sim();
     const f = dogFacts(s);
-    expect(f.name).toBe('The dog');
+    expect(f.name).toBe('Doug');
     expect(row(f, 'doing')).toBe("that'll do");
     expect(row(f, 'pace')).toBe('still');
     expect(row(f, 'working')).toBe('the whole flock');
@@ -479,7 +500,7 @@ describe('sheep card', () => {
     expect(row(dogFacts(s), 'pace')).toBe('50% of flat out');
     expect(row(dogFacts(s), 'working')).toBe('one golden ewe');
     const html = sheepCardHtml(s, 'dog');
-    expect(html).toContain('The dog');
+    expect(html).toContain('Doug');
     expect(html).toContain('head plain');
     expect(html).not.toContain('<svg');
   });

@@ -114,7 +114,7 @@ const first = await ensureDayPost(w.deps, day4, 'scheduler');
 assert.equal(first.kind, 'made');
 assert.equal(first.replaced, null);
 assert.equal(w.posts.length, 1);
-assert.equal(w.posts[0].title, 'One Dude and His Dog · Day #4 · Mon 30 Nov');
+assert.equal(w.posts[0].title, 'A Flock to Talk About · Day #4 · Mon 30 Nov');
 assert.deepEqual(w.posts[0].data, { day: 4, pasture: { seed: 686477660, sheep: 80 } });
 assert.equal(w.posts[0].pinned, true);
 const meta = w.hashes.get('day:4:meta');
@@ -137,7 +137,7 @@ assert.equal(w.posts.length, 1);
 // 4. The next UTC day has its own post, and yesterday's is unpinned.
 const next = await ensureDayPost(w.deps, new Date('2026-12-01T00:00:00Z'), 'menu');
 assert.equal(next.kind, 'made');
-assert.equal(w.posts[1].title, 'One Dude and His Dog · Day #5 · Tue 1 Dec');
+assert.equal(w.posts[1].title, 'A Flock to Talk About · Day #5 · Tue 1 Dec');
 assert.equal(w.posts[1].data.day, 5);
 assert.notDeepEqual(w.posts[1].data.pasture, w.posts[0].data.pasture);
 assert.equal(w.posts[0].pinned, false);

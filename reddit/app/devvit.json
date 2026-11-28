@@ -25,7 +25,7 @@
     "items": [
       {
         "label": "Post today's now",
-        "description": "One Dude and His Dog: make today's post, or open it if it is there",
+        "description": "A Flock to Talk About: make today's post, or open it if it is there",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/new-day"

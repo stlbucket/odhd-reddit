@@ -475,7 +475,7 @@ export class Friends {
     this.shown = now || (this.stayT > 0 ? this.last : '');
     const at = friendPos(sim);
     const taken = sim.dog.take >= 0 ? (sim.sheep[sim.dog.take] as { pos: Pt } | undefined) : undefined;
-    const look = taken ? taken.pos : handlerPos(sim); // her eye is on her sheep; once it is in, on the Dude
+    const look = taken ? taken.pos : handlerPos(sim); // her eye is on her sheep; once it is in, on the shepherd
     for (const [id, f] of this.roots) {
       const on = id === this.shown;
       f.k += ((on ? 1 : 0) - f.k) * ease(9, dt);

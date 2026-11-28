@@ -36,7 +36,7 @@ import { PRACTICE_SAID, PracticeUI } from './practice';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
-import { FRIENDS } from '../game/sim/friends';
+import { FRIENDS, FRIENDS_SHOWN } from '../game/sim/friends';
 import { rankName } from '../game/rank';
 import { friendPos, handlerPos } from '../game/view/actors';
 import { HANDLER_HEIGHT } from '../game/view/models';
@@ -115,7 +115,7 @@ export class App {
   private soStompAt = -1;
   /** The picked sheep's attributes, while paused (sheep-card.ts). */
   private readonly sheepCard: SheepCard;
-  /** What the gate friends and One Dude say to each other (talk.ts). */
+  /** What the gate friends and the shepherd say to each other (talk.ts). */
   private readonly talk: TalkUI;
   /** The day's scored run (plan M5): tells the host when it begins, as it goes and when it ends. */
   private readonly dayRunSender: DayRunSender;
@@ -151,7 +151,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg) });
+    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg) });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -838,7 +838,7 @@ export class App {
     if (html !== this.faceOffHtml) { this.faceOffHtml = html; el.innerHTML = html; }
   }
 
-  /** A taken sheep has gone into the pen: her friend at the gate says her word and One Dude answers a second later (sim `talk`). */
+  /** A taken sheep has gone into the pen: her friend at the gate says her word and the shepherd answers a second later (sim `talk`). Nothing is said while the friends are shown nowhere (friends.ts): the words are only taken off the sim's list. */
   private talkFrame(): void {
     const sim = this.s.sim;
     const said = sim.talk as { who: string; says: string; reply: string }[];
@@ -850,10 +850,10 @@ export class App {
     while (said.length) {
       const t = said.shift()!;
       const fr = FRIENDS.find((f) => f.id === t.who);
-      if (!fr) continue;
+      if (!fr || !FRIENDS_SHOWN) continue;
       this.game.view.friends.stay(fr.id, 6); // she is no longer there for a taken sheep: she stays to say it and hear the answer
       this.talk.say(fr.name, t.says, over(() => friendPos(sim), fr.height + 2));
-      this.talk.say('One Dude', t.reply, over(() => handlerPos(sim), HANDLER_HEIGHT + 2), 1);
+      this.talk.say('The Shepherd', t.reply, over(() => handlerPos(sim), HANDLER_HEIGHT + 2), 1);
     }
     this.talk.frame();
   }
@@ -897,7 +897,7 @@ export class App {
     this.doc.body.dataset.mode = this.s.mode;
     $(this.doc, 'battle-btn').hidden = !assault;
     $(this.doc, 'side-assault').hidden = !assault;
-    document.title = `ODHD · ${MODE_INFO[this.s.mode].title}`;
+    document.title = `A Flock to Talk About · ${MODE_INFO[this.s.mode].title}`;
   }
 
   /**

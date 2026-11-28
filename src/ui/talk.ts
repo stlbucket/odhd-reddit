@@ -2,7 +2,7 @@ import { esc } from './format';
 
 /**
  * Speech bubbles over people on the field (owner 2026-11-21): a gate friend's word as her sheep is penned, and
- * One Dude's answer a second later. A bubble follows its speaker as the camera moves and fades by itself.
+ * the shepherd's answer a second later. A bubble follows its speaker as the camera moves and fades by itself.
  */
 interface Bubble {
   el: HTMLElement;

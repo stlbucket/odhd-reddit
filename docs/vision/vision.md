@@ -4,7 +4,7 @@ Codename: `Sheep`.
 
 ## Pitch
 
-- **One Dude and His Dog** (`v_qx6np`)
+- **A Flock to Talk About** (`v_qx6np`)
   A sheepdog-trial game: you're the handler at the gate, and you never touch a sheep. You call the dog with real trial commands (come by, away, walk on, lie down, that'll do). He flanks, holds his eye on the flock and pushes it, and a flock of 80 sheep that each think for themselves reacts. Gather them, drive them through the gate and pen them. Calm, quiet handling scores big. Rushing, scattering and over-commanding cost you. On top sits an arcade layer: chains, frenzies, jackpots, awards and shepherd ranks, plus daily courses. Built phone-first, played on a one-thumb command pad.
 
   Source: the working PoC at https://function-bucket.com/web/sheep/ (2D, 3D, Competition, Assault).
@@ -18,7 +18,7 @@ Codename: `Sheep`.
 3. **Calm is the skill** (`v_m6kne`)
    The best run is the quietest one. Sheep penned calm score more than rushed ones, and a long unbroken file is a chain. Few commands earns Quiet Hand, and never lying the dog down earns On Your Feet. Flock stress is always on screen. Panics, injuries and strikes cost you.
 4. **Arcade score-chasing on top** (`v_n85qd`)
-   Every run ends on a graded card: points, chain and frenzy bonuses, a run multiplier built from awards and side objectives, A–D grades for Calm, Flow, Control and Safety, and a shepherd rank from Lost Tourist up to One Dude and His Dog. Score is shown as a % of a textbook run, with daily seeds, waves and a collection to chase.
+   Every run ends on a graded card: points, chain and frenzy bonuses, a run multiplier built from awards and side objectives, A–D grades for Calm, Flow, Control and Safety, and a shepherd rank from Lost Tourist up to A Flock to Talk About. Score is shown as a % of a textbook run, with daily seeds, waves and a collection to chase.
 5. **Pick-up-and-play on a phone** (`v_63h29`)
    Built phone-first: a landscape command pad you can work with your thumbs, and it installs to the home screen for full screen. Seeded courses replay instantly, and a demo handler shows new players how a run is done.
 

@@ -1,4 +1,4 @@
-# Sheep ("One Dude and His Dog") palette for the Weld asset pipeline (contract §6).
+# Sheep ("A Flock to Talk About") palette for the Weld asset pipeline (contract §6).
 # Source: docs/vision/art-direction.md (the first eleven are the art-direction palette).
 # Append-only: never reorder or remove colours (their atlas cells must not move).
 # Sheep face is lifted from #2a2522 to #332c28 so it stays above value 0.18 (QA palette_value).
