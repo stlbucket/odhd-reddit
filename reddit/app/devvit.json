@@ -12,6 +12,9 @@
       "game": {
         "entry": "game.html"
       },
+      "leaderboard": {
+        "entry": "leaderboard.html"
+      },
       "probe": {
         "entry": "probe.html"
       }

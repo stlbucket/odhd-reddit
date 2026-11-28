@@ -25,4 +25,11 @@ grep -q '<script src="./host.js"></script>' "$here/public/game/index.html" || { 
 cp "$here/src/client/splash.css" "$here/public/game/splash.css"
 sed 's|<script type="module" src="splash.ts" defer></script>|<script src="./splash-preview.js" defer></script>|' "$here/src/client/splash.html" > "$here/public/game/splash.html"
 grep -q 'splash-preview.js' "$here/public/game/splash.html" || { echo "could not add the preview's script to splash.html" >&2; exit 1; }
+# the board page, for `pnpm reddit:preview` only (plan "the board page"): at /leaderboard.html, the same way. On Reddit
+# it is the `leaderboard` entry point, built by Devvit.
+(cd "$here" && npx vite build --config tools/vite.leaderboard.config.ts --logLevel warn)
+[ -s "$here/public/game/leaderboard-preview.js" ] || { echo "the board page's preview was not built: public/game/leaderboard-preview.js is missing" >&2; exit 1; }
+cp "$here/src/client/leaderboard.css" "$here/public/game/leaderboard.css"
+sed 's|<script type="module" src="leaderboard.ts" defer></script>|<script src="./leaderboard-preview.js" defer></script>|' "$here/src/client/leaderboard.html" > "$here/public/game/leaderboard.html"
+grep -q 'leaderboard-preview.js' "$here/public/game/leaderboard.html" || { echo "could not add the preview's script to leaderboard.html" >&2; exit 1; }
 echo "copied $(du -sh "$here/public/game" | cut -f1) from dist to reddit/app/public/game"

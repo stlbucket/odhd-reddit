@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check": "npm run test:types && npm run lint && npm run build && npm run test:replay && npm run test:daily-post && npm run test:splash",
+    "check": "npm run test:types && npm run lint && npm run build && npm run test:replay && npm run test:daily-post && npm run test:splash && npm run test:leaderboard",
     "deploy": "npm run test:types && npm run lint && devvit upload",
     "dev": "devvit playtest",
     "launch": "npm run deploy && devvit publish",
@@ -15,6 +15,7 @@
     "prettier": "prettier --write .",
     "test:daily-post": "node tools/test-daily-post.mjs",
     "test:splash": "node tools/test-splash.mjs",
+    "test:leaderboard": "node tools/test-leaderboard.mjs",
     "test:replay": "node tools/test-replay.mjs",
     "test:types": "tsc --build && tsc -p tools/tsconfig.server.json",
     "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""

@@ -3,6 +3,17 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-28: The board page is a page of its own, 25 rows (plan "the board page")
+- Context: the plan's board page (section 4) was written before the trophy button's popup showed the day's best ten in the game. What no page gave: a way to the board from the feed without loading the game, and rows past the tenth.
+- Decision (Kevin): a page of its own, the entry point `leaderboard`, light and with no game code, opened by a new button on the splash (`full board`); the trophy popup stays as it is. No Play button on it and no earlier days' boards.
+- Decision (Kevin): it lists the best 25 runs (`BOARD_PAGE`, `src/game/day-run.ts`), not 50. That is now the most `GET /api/board?top=` answers (`topAsked`; it was 10, `BOARD_FULL`, which is still what the trophy popup asks).
+- Decision (Kevin): a row has the popups' five columns (place, name, title, points, tick); the run's length is not shown.
+- Decision (Claude, shown to Kevin): the page is split as the splash is: `reddit/app/src/shared/board-view.ts` (its words and states; it imports only `splash-view.ts`, whose parsers and heading it reuses), `client/leaderboard-page.ts` (the DOM, free of Devvit), `leaderboard.ts` (Reddit's end) and `leaderboard-preview.ts` (the local preview's). It asks `/api/board?top=25` and `/api/day` (for the logged-out line) together, with the splash's 4 s patience. `tools/test-leaderboard.mjs` holds its size and that it carries no game code. No new `Host` entry: the page is not the game's.
+- Decision (Claude): `full board` sits in the line of the splash's board heading, so the splash, which may not scroll, is no taller. It shows whenever the splash's board does.
+- Decision (Claude, not asked: say if you disagree): `ODHD_BOARD=full pnpm reddit:preview` starts the day's board with 33 made-up runs, since `demo`'s seven cannot show the 25-row limit, the scrolling or the pinned row. `demo` is unchanged.
+- Consequences: a request for `?top=500` is now answered with 25 rows, each a read of its run. No sim change, no `SIM_VERSION` bump.
+- Not checked: on Reddit itself (a second expanded entry point opened from the inline splash has never run there); it needs an upload.
+
 ## 2026-11-28: The guided first run is the Nice and Easy tutorial (plan M12)
 - Context: the plan's M12 had three things left: a gentle tutorial recorded for each daily game, the "seen it" flag in Redis, and that a tutorial never spends the scored attempt. The flag came with M15; Pasture is the only daily game.
 - Decision (Kevin): "just use nice and easy for now". The first visit's tutorial stays the Nice and Easy recording (`FIRST_TUTORIAL`, `src/ui/welcome.ts`); no gentle course is recorded for it in this step.

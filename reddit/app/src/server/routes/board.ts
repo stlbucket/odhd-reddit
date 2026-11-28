@@ -7,7 +7,7 @@ import { parseDaily, type Board, type Daily } from '../core/sim';
  * GET /api/board (reddit/docs/plan.md, M6): the board of the post's own day, Pasture's: `{ board }`, the best five
  * runs and the asker's own row (../core/board.ts decides; the game's `Board`). `{ board: null }` for a post with no
  * day, or when it could not be read. A player who is not logged in gets the best rows and no row of their own.
- * One game, one day. `?top=10` asks for the best ten (the game's trophy button; `topAsked`). Never logs a handle or a user id.
+ * One game, one day. `?top=10` asks for the best ten (the game's trophy button) and `?top=25` the board page's, the most there is (`topAsked`). Never logs a handle or a user id.
  */
 export const board = new Hono();
 

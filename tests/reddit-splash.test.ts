@@ -118,7 +118,7 @@ describe('the real splash (plan M8)', () => {
     const { els, doc } = fakeDoc();
     const calls: string[] = [];
     let opened = 0;
-    const done = mountSplash(doc, { postData: dailyCourse(4), open: () => opened++, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: { state: 'spent', score: 900 } }, '/api/board': { board: five }, '/api/streak': { streak: { current: 3, best: 7, today: true } } }, calls) });
+    const done = mountSplash(doc, { postData: dailyCourse(4), open: () => opened++, openBoard: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: { state: 'spent', score: 900 } }, '/api/board': { board: five }, '/api/streak': { streak: { current: 3, best: 7, today: true } } }, calls) });
     // before any answer
     expect(els.get('day')).toMatchObject({ textContent: 'Day #4 · Mon 30 Nov', hidden: false });
     expect(els.get('play-button')!.textContent).toBe('Play');
@@ -143,7 +143,7 @@ describe('the real splash (plan M8)', () => {
       ((_url: string, init: { signal: AbortSignal }) => new Promise((_res, rej) => init.signal.addEventListener('abort', () => rej(new Error('aborted'))))) as unknown as typeof fetch,
     ]) {
       const { els, doc } = fakeDoc();
-      await mountSplash(doc, { postData: dailyCourse(1), open: () => {}, fetcher, patience: 20 });
+      await mountSplash(doc, { postData: dailyCourse(1), open: () => {}, openBoard: () => {}, fetcher, patience: 20 });
       expect(els.get('day')!.textContent).toBe('Day #1 · Fri 27 Nov');
       expect(els.get('play-button')!.textContent).toBe('Play');
       expect(els.get('board')!.hidden && els.get('streak')!.hidden && els.get('result')!.hidden).toBe(true);
@@ -152,7 +152,7 @@ describe('the real splash (plan M8)', () => {
 
   it('shows a logged-out visitor Practice, the login line and the board, with no streak and no place (plan M14)', async () => {
     const { els, doc } = fakeDoc();
-    await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: { state: 'logged-out' } }, '/api/board': { board: { ...five, you: null } }, '/api/streak': { streak: null } }) });
+    await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, openBoard: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: { state: 'logged-out' } }, '/api/board': { board: { ...five, you: null } }, '/api/streak': { streak: null } }) });
     expect(els.get('play-button')!.textContent).toBe('Practice');
     expect(els.get('login')).toMatchObject({ textContent: "log in to play for today's board", hidden: false });
     expect(els.get('result')!.hidden && els.get('streak')!.hidden).toBe(true);
@@ -162,7 +162,7 @@ describe('the real splash (plan M8)', () => {
   it('says nothing of a login to a player who is logged in, or when nobody said (plan M14)', async () => {
     for (const run of [{ state: 'unused' }, { state: 'spent', score: 900 }, null]) {
       const { els, doc } = fakeDoc();
-      await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run }, '/api/board': { board: five }, '/api/streak': { streak: null } }) });
+      await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, openBoard: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run }, '/api/board': { board: five }, '/api/streak': { streak: null } }) });
       expect(els.get('login')!.hidden).toBe(true);
     }
     expect(splashSaid({ run: { state: 'logged-out' } })).toMatchObject({ button: 'Practice', login: LOGIN_LINE, result: '' });
@@ -171,10 +171,10 @@ describe('the real splash (plan M8)', () => {
   });
 
   it('imports nothing of Devvit or the game in its page and its words', () => {
-    for (const file of ['reddit/app/src/shared/splash-view.ts', 'reddit/app/src/client/splash-page.ts']) {
+    for (const file of ['reddit/app/src/shared/splash-view.ts', 'reddit/app/src/client/splash-page.ts', 'reddit/app/src/shared/board-view.ts', 'reddit/app/src/client/leaderboard-page.ts']) {
       const code = readFileSync(file, 'utf8');
       const imports = [...code.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-      for (const from of imports) expect(from).toMatch(/^\.\.?\/(shared\/)?(day-label|splash-view)$/);
+      for (const from of imports) expect(from).toMatch(/^\.\.?\/(shared\/)?(day-label|splash-view|board-view)$/);
     }
   });
 });

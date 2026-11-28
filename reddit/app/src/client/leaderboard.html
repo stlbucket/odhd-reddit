@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" type="text/css" href="leaderboard.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>A Flock to Talk About · today's board</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>A Flock to Talk About</h1>
+        <div id="day" hidden></div>
+        <div class="game">Pasture</div>
+        <div id="board-head" aria-live="polite">today's board · asking…</div>
+      </header>
+      <ol id="board-rows" hidden></ol>
+      <div id="board-note" hidden></div>
+      <div id="board-you" class="you" hidden></div>
+    </main>
+    <script type="module" src="leaderboard.ts" defer></script>
+  </body>
+</html>

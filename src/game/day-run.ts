@@ -82,8 +82,11 @@ export interface Streak {
 /** How many of the day's best runs a board shows (owner 2026-11-27, plan M6), ahead of the asker's own row. */
 export const BOARD_TOP = 5;
 
-/** How many the day's board shows when it is asked for by itself (owner 2026-11-27: the trophy button's popup): the most a server answers. */
+/** How many the day's board shows when it is asked for by itself (owner 2026-11-27: the trophy button's popup). */
 export const BOARD_FULL = 10;
+
+/** How many the board page lists (owner 2026-11-28, plan "the board page"): the most a server answers, each row a read of its run. */
+export const BOARD_PAGE = 25;
 
 /** One run on a day's board. */
 export interface BoardRow {

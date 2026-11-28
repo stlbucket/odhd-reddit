@@ -116,8 +116,37 @@ h1 {
   font-size: 13px;
 }
 
+.board-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 #board-head {
+  min-width: 0;
+  overflow: hidden;
   color: #9fb0c0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* opens the board page (plan "the board page"); it sits in the heading's line, so the splash is no taller */
+#board-open {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #3a4652;
+  border-radius: 13px;
+  background: #232b33;
+  color: #8df0ad;
+  font: inherit;
+  font-weight: 700;
+}
+
+#board-open:active {
+  background: #2c3640;
 }
 
 #board-rows {

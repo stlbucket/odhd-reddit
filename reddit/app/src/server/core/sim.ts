@@ -21,6 +21,7 @@ export {
   MIN_WIN_TICKS,
   BOARD_TOP,
   BOARD_FULL,
+  BOARD_PAGE,
   type Board,
   type BoardRow,
   type DayRun,

@@ -2,6 +2,7 @@
 // expanded mode, splash-preview.ts the local preview's. The name, the day and Play are in the markup and need no
 // answer; the card's result, the streak and the board are filled in as the server answers each (the three requests
 // go out together, and one that fails or is late leaves its part as it was). What is said is ../shared/splash-view.ts's.
+import { BOARD_PAGE_SAID } from '../shared/board-view';
 import { splashDay } from '../shared/day-label';
 import {
   ATTRIBUTION,
@@ -18,6 +19,8 @@ export interface SplashDeps {
   postData: unknown;
   /** Play, and Practice: open the game. It is given the tap itself (Reddit opens expanded mode only on one). */
   open(event: MouseEvent): void;
+  /** `full board`: open the board page (plan "the board page"). Given the tap itself, as `open` is. */
+  openBoard(event: MouseEvent): void;
   fetcher?: typeof fetch;
   patience?: number;
 }
@@ -96,6 +99,9 @@ export function mountSplash(doc: Document, deps: SplashDeps): Promise<void> {
   doc
     .getElementById('play-button')
     ?.addEventListener('click', (event) => deps.open(event));
+  const more = doc.getElementById('board-open');
+  if (more) more.textContent = `${BOARD_PAGE_SAID.open} ›`;
+  more?.addEventListener('click', (event) => deps.openBoard(event));
 
   const state: SplashState = {};
   draw(doc, state);
