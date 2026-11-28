@@ -1,7 +1,7 @@
 {
   "slot": "Lamb",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: Lamb v1 (lib_01a1f6ce0eaf7229b38d4853d54e6828, lv_01a1f6d93a2c73a994daf3c3620ba60b), generator family `flock_sheep` (Art/Generators/flock_sheep)",
   "files": [
     "SM_Lamb.glb",

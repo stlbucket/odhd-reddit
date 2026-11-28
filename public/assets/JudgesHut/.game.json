@@ -1,7 +1,7 @@
 {
   "slot": "JudgesHut",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: JudgesHut v1 (lib_01a1f6ce2242746592c2b2643bce5d7c, lv_01a1f6dcece576d6b4b060379934b8d0), generator family `judges_hut` (Art/Generators/judges_hut)",
   "files": [
     "SM_JudgesHut.glb",

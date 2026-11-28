@@ -1,7 +1,7 @@
 {
   "slot": "DryStoneWall",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: DryStoneWall v2 (lib_01a1f6ce11707046afb0566cc9927bf5, lv_01a1f6e0f9ea72e29ed1a6967babc724), generator family `dry_stone_wall` (Art/Generators/dry_stone_wall)",
   "files": [
     "SM_DryStoneWall.glb",

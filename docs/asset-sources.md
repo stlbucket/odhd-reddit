@@ -6,15 +6,15 @@ How it was checked: each row was read from the repo's own records (`public/asset
 
 ## Verdict
 
-No copied art, code or sound was found, and nothing in the game is presented as hand-made when it is not. Four things are not cleared yet and are listed under "Open items": the dog's bark has no recorded source, the ElevenLabs plan the voice was made on is not recorded, the game shows no credits or licence notices yet, and the handler's look and the game's name lean on two existing works.
+No copied art, code or sound was found, and nothing in the game is presented as hand-made when it is not. Plan step M19 (2026-11-28) cleared two of the open items: the dog's bark, which had no recorded source, is out of the build, and the game now shows credits and ships its licence notices. Still open: the ElevenLabs plan the voice was made on is not known, and the game's name leans on a common phrase.
 
 ## Open items
 
 | # | Item | Why it matters | What clears it |
 |---|---|---|---|
-| 1 | `Dog.Bark` (4 files, `public/audio/Dog/Bark/`) has no recorded source | `Audio/Dog/Bark/v1/version.toml` says only "Bark command: first pass", approved 2026-11-20 by Kevin's Weld user; its two takes are not in the repo and `SOURCES.md` does not list it. The bark is not reachable by a player today (no button or key since 2026-11-20), but the files ship | Kevin says where the bark came from and it is added to `SOURCES.md`, or the four files are replaced or removed |
-| 2 | The shepherd's voice: which ElevenLabs plan Jason made it on | ElevenLabs' terms (read 2026-11-27, "Last Updated: 09 October 2026", section 1(c)): a free user "may only use the Services for non-commercial purposes"; a paid user "may use the Services for commercial purposes". A contest entry with prizes is safest treated as commercial | Jason confirms the recordings of 2026-11-19 were made on a paid plan; record the plan here. If it was the free plan, make them again on a paid one |
-| 3 | No credits or licence notices in the game | Apache-2.0 (Rapier, stdlib, Draco, Basis Universal) asks that its licence text and notices travel with the code; the build strips comments. AGENTS.md asks that AI-made assets be shown as such in credits. Already recorded in `docs/third-party.md` as plan step M19 | Build M19: a credits screen or a `THIRD-PARTY-NOTICES.txt` beside the bundle, naming the libraries, Pixabay's contributors (a courtesy, not required), ElevenLabs for the voice, and which art an AI model made |
+| 1 | `Dog.Bark` (4 files, `public/audio/Dog/Bark/`) has no recorded source | `Audio/Dog/Bark/v1/version.toml` says only "Bark command: first pass", approved 2026-11-20 by Kevin's Weld user; its two takes are not in the repo and `SOURCES.md` does not list it. The bark is not reachable by a player today (no button or key since 2026-11-20), but the files ship | **Cleared 2026-11-28 (Kevin):** the four files are removed from `public/audio/Dog/Bark/` and `game-audio.json` lists none, so the build ships no bark; the sim's bark verb stays and is silent. `Audio/Dog/Bark/v1/` (the source exports, not shipped) is still in the repo |
+| 2 | The shepherd's voice: which ElevenLabs plan Jason made it on | ElevenLabs' terms (read 2026-11-27, "Last Updated: 09 October 2026", section 1(c)): a free user "may only use the Services for non-commercial purposes"; a paid user "may use the Services for commercial purposes". A contest entry with prizes is safest treated as commercial | **Not known (Kevin, 2026-11-28).** Ask Jason. Jason confirms the recordings of 2026-11-19 were made on a paid plan; record the plan here. If it was the free plan, make them again on a paid one |
+| 3 | No credits or licence notices in the game | Apache-2.0 (Rapier, stdlib, Draco, Basis Universal) asks that its licence text and notices travel with the code; the build strips comments. AGENTS.md asks that AI-made assets be shown as such in credits. Already recorded in `docs/third-party.md` as plan step M19 | **Cleared 2026-11-28 (M19):** the library popup's `credits` tab (`src/ui/credits.ts`) names the libraries, Pixabay's contributors, ElevenLabs for the voice and that an AI model made the art; the build writes `THIRD-PARTY-NOTICES.txt` beside the bundle |
 | 4 | The handler's look and the game's name | See "Names and likenesses" below. `reddit/docs/plan.md` section 10 already rates it "Low while it stays a nod" | Keep to that row's rule: no film name, quotes, music or likeness anywhere |
 | 5 | The repo holds the Pixabay files unmodified in part | Pixabay forbids distributing its content "on a Standalone basis" and "bulk, large-scale or systematic copying". The repo is private today and the files in it are all cut, mixed and levelled, so this is fine as it stands | Before the repo is ever made public, take the sound files out of it or ask Pixabay |
 
@@ -35,7 +35,7 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 | Mortar, MortarShell, LaserGun, Star | one `.glb` each | The assault's weapons, and the star over a stunned animal |
 | GrassGround, StrawGround | one `.png` each | Ground textures, drawn by code on a canvas |
 
-**Route B: Blender generators (`Art/Generators/<family>/generator.py`).** Procedural Python run in Blender; the sidecars say `aiGenerated: false`, "Made in Blender by a weld_kit generator (procedural code, no AI model)". Each has a base-colour and an ORM texture baked by the same generator from `Art/palette.toml`. The briefs they were built to are in `assets.toml`.
+**Route B: Blender generators (`Art/Generators/<family>/generator.py`).** Procedural Python run in Blender. An AI model wrote the generator scripts (Kevin, 2026-11-28), so since M19 the sidecars say `aiGenerated: true`, "Built in Blender by procedural code that an AI model wrote; not hand-made"; which model is not recorded. No image or mesh model was used in the run. Each has a base-colour and an ORM texture baked by the same generator from `Art/palette.toml`. The briefs they were built to are in `assets.toml`.
 
 | Asset | Generator family |
 |---|---|
@@ -47,8 +47,6 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 | Stile | `stile` |
 | JudgesHut | `judges_hut` |
 | Rosette | `rosette` |
-
-Worth a second look: the sidecars say "no AI model", which is true of the run (no image or mesh model was used), but if the generator scripts themselves were written with an AI model's help, the credits should say so the way route C's sidecars do.
 
 **Route C: standalone Blender scripts** (`Art/Generators/gate_friends/build.py`, 2026-11-21, and `Art/Generators/astronaut_shepherd/build.py`, 2026-11-27, which uses the first one's `Figure`; Blender 5.1) that an AI model (Claude, Anthropic) wrote. Sidecars say `aiGenerated: true` and name the model.
 
@@ -88,9 +86,9 @@ Downloaded from Pixabay by Jason on 2026-11-19 (the pasture bed by Kevin on 2026
 - How the game stands: the sounds are edited and play inside a game, which is the allowed use. Credit is not required; the credits of M19 should give it anyway.
 - Not checked: the nine Pixabay pages themselves were not opened (the names and numbers above are as Jason and Kevin recorded them), so it has not been confirmed that each file is still offered there under these terms.
 
-### `Dog.Bark`: source not recorded
+### `Dog.Bark`: removed
 
-Four short barks. See open item 1.
+Four short barks with no recorded source. Out of the build since 2026-11-28 (open item 1): the key has no file and is silent.
 
 ### The shepherd's voice: ElevenLabs
 
@@ -130,9 +128,9 @@ There is none.
 | hono, @hono/node-server | 4.13.17, 2.1.6 | MIT | the Reddit server |
 | devvit, @devvit/web, @devvit/start | 0.15.4 | BSD-3-Clause | the Reddit app |
 
-Missing from `docs/third-party.md` today: the Draco, Basis and meshoptimizer decoders, and the Reddit app's packages. The random number generator (`src/core/rng.ts`) is mulberry32, a public-domain algorithm by Tommy Ettinger, written out in the project's own code.
+`docs/third-party.md` has the decoders and the Reddit app's packages since M19. The random number generator (`src/core/rng.ts`) is mulberry32, a public-domain algorithm by Tommy Ettinger, written out in the project's own code.
 
-What the licences ask and the game does not yet do is open item 3.
+What the licences ask is met since M19: open item 3.
 
 ## Names and likenesses
 
@@ -150,4 +148,4 @@ Ideas, game mechanics, the format of a sheepdog trial and the traditional comman
 
 ## The contest's rule
 
-`reddit/docs/contest.md` records it as "Original work; own or license every asset". Against that: the code and models are the project's own, the sound effects are licensed (Pixabay), the voice is licensed if open item 2 clears, and the bark is unknown until open item 1 clears.
+`reddit/docs/contest.md` records it as "Original work; own or license every asset". Against that: the code and models are the project's own, the sound effects are licensed (Pixabay), the voice is licensed if open item 2 clears, and the bark is out of the build.

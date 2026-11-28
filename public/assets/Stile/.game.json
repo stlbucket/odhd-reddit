@@ -1,7 +1,7 @@
 {
   "slot": "Stile",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: Stile v1 (lib_01a1f6ce1dca76e7ae6f7ad94f780e1b, lv_01a1f6dcee177169a9481b9d1f783bb7), generator family `stile` (Art/Generators/stile)",
   "files": [
     "SM_Stile.glb",

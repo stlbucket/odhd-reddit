@@ -1,7 +1,7 @@
 {
   "slot": "Ram",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: Ram v1 (lib_01a1f6ce09ab7002ae8a7fb18f572bda, lv_01a1f6d9688273dcbb1d7b2929c6f5fc), generator family `flock_sheep` (Art/Generators/flock_sheep)",
   "files": [
     "SM_Ram.glb",

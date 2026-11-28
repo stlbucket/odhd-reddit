@@ -1,7 +1,7 @@
 {
   "slot": "Neighbour",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: Neighbour v1 (lib_01a1f6ce06e372a4848c8e2ce79dfeb8, lv_01a1f6d96bfe756eaae2162b33dec55f), generator family `neighbour` (Art/Generators/neighbour)",
   "files": [
     "SM_Neighbour.glb",

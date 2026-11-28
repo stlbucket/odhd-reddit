@@ -1,7 +1,7 @@
 {
   "slot": "HayBale",
-  "aiGenerated": false,
-  "provenance": "Made in Blender by a weld_kit generator (procedural code, no AI model)",
+  "aiGenerated": true,
+  "provenance": "Built in Blender by procedural code that an AI model wrote; not hand-made",
   "source": "Weld asset library: HayBale v1 (lib_01a1f6ce157970c4b44a164797d227b4, lv_01a1f6d683dd727b8a8e7fd2af7c1244), generator family `hay_bale` (Art/Generators/hay_bale)",
   "files": [
     "SM_HayBale.glb",
