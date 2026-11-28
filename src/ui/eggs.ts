@@ -1,7 +1,7 @@
 import type { Rng } from '../core/rng';
 
 /**
- * THE EASTER EGGS (owner 2026-11-26): two games the `+` button's popup offers beside a plain new game. Each is a
+ * THE EASTER EGGS (owner 2026-11-26): two games no button begins now (owner 2026-11-27: the buttons are gone; the code stays). Each is a
  * normal game of the mode being played, on a new course, but for the dog, who is chaos. He runs where he likes: one
  * run after another, each in a direction of his own, along an arc of his own, for a time of his own (the sim's
  * `run_off`, which only the eggs give; app.ts `frame` draws the next as one ends). More often than not he sets off
