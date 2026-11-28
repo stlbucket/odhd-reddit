@@ -3,6 +3,7 @@ import { board } from './board';
 import { daily, dayRun } from './daily';
 import { mayDiagnose } from './diagnostics';
 import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
+import { save, saved } from './settings';
 import { streak } from './streak';
 
 /**
@@ -17,7 +18,8 @@ import { streak } from './streak';
  * player is on the subreddit's allow-list for the diagnostics menu, and `daily` (./daily.ts) which day the post is and
  * its course (M1), with `dayRun`, whether the player's one scored attempt at it is spent (M5, the same request). The day's
  * scored run goes through ./run.ts: `runStart`, `runCheckpoint`, `runEnd`, and `verifyRun` for the diagnostics popup.
- * The day's board (M6) is ./board.ts: `board`. The player's streak (M11) is ./streak.ts: `streak`.
+ * The day's board (M6) is ./board.ts: `board`. The player's streak (M11) is ./streak.ts: `streak`. The settings and
+ * "seen it" flags the server keeps for the player (M15) are ./settings.ts: `saved`, `save`.
  */
 export const REDDIT_HOST: HostOverride = {
   modes: ['pasture'],
@@ -36,4 +38,6 @@ export const REDDIT_HOST: HostOverride = {
   verifyRun: (day, username) => verifyRun(day, username),
   board: (day) => board(day),
   streak: () => streak(),
+  saved: () => saved(),
+  save: (entries) => save(entries),
 };

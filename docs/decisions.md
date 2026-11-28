@@ -3,6 +3,18 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Settings and "seen it" flags in Redis (plan M15)
+- Decision (Kevin): what goes to Redis is the settings and the "seen it" flags only: `sheep.welcomed.v1`, `odhd.settings.v1`, `sheep.pad.v1`, `sheep.controlsUsed.v1`, `sheep.demoUsed.v1` and `odhd.gameguide.{mode}`. Records, the last runs and the best game of each course stay on the device, and an upload still loses them.
+- Decision (Kevin): graphics quality stays on the device. It is not saved to Redis and the server's values do not overwrite it on load; the rest of the settings follows the player.
+- How quality is split: it lives inside the one JSON value of `odhd.settings.v1`, so `src/game/saved.ts` names it in `DEVICE_ONLY` and two functions do the work. `toServer` takes it out of the settings before they are sent, and the server applies the same function before it stores and again when it answers, so a quality can never be in Redis. `fromServer` takes the server's settings and puts the device's own quality back in, or none when the device has no settings (emptied by an upload: the page's default, high). The device's own copy in `localStorage` keeps its quality throughout. A change of quality alone sends nothing.
+- Decision (Kevin): the page reads them from `GET /api/settings`, a route of its own beside `POST /api/settings`, asked ahead of the game as the day is. No `GET /api/init`.
+- Format: Redis hash `settings:{userId}`, never expiring; a field is a key of the page's storage, its value the string the page wrote, to 2000 characters. `GET` answers `{ settings: { key: value } }` (`{}`: nothing yet; `null`: logged out). `POST` takes `{ settings: { key: value } }` and writes those fields over what is there; an unknown key or an over-long value is left out, not an error.
+- The host: two entries, `saved()` (once as the page loads; the website answers null) and `save(entries)` (the website does nothing). `src/main.ts` waits for `saved` before it makes the app (while the models load; Reddit's host gives up after 4 s) and `src/ui/saved.ts` wraps the device's storage: the server's value wins on load, an entry only the device has is sent up once, and a write of a kept key is sent 1 s later, several as one, and at once when the page is hidden.
+- With no answer (logged out, a failed request, too late) the page goes by the device alone, as before M15. A device that refuses storage is given one in memory when the server answered.
+- `odhd.daily.done` is not saved: the server says whether the day's run is spent (M5).
+- The plan's "guided run done" has no flag: M12 became the first visit's tutorial, whose only flag is `sheep.welcomed.v1`.
+- Not checked: on Reddit itself. Checked in `pnpm reddit:preview` with a headless browser: the welcome comes up once, and with `localStorage` emptied it does not come again and mute is back.
+
 ## 2026-11-27: The public subreddit's runbook (plan M16)
 - Decision (Kevin): M16's pull request is a runbook for the owner, `reddit/docs/public-subreddit.md`, and the plan's row. No code. The subreddit is not made yet; the runbook uses `<public-sub>` for its name.
 - Decision (Kevin, as read by the session that asked him; his words: "if it gives a different day installed early, isn't that ok?"): the app is installed on the public subreddit before 30 Nov, and the post the install trigger makes that day (Day #2 or #3) stays. The public subreddit's first post is therefore not Day #4; Day #4 on Mon 30 Nov is the first the scheduler makes there. The install trigger is unchanged.

@@ -14,7 +14,7 @@ import { DemoUI } from './demo';
 import { arcadeLevel, arcadePress, commandLabel, esc, flavorOf, fmt, hotkey, padCommand, stressBar } from './format';
 import { PadUI, type SpecialId } from './pad';
 import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
-import { browserStorage } from './records';
+import { browserStorage, type KV } from './records';
 import { ScoreUI } from './score';
 import { SettingsUI, type Quality } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
@@ -125,6 +125,8 @@ export class App {
     page: { setQuality(quality: Quality): void },
     /** What the game's surroundings decide (src/ui/host.ts): the website's values, or what Reddit changed. */
     host: Host,
+    /** The page's storage: the device's, with what the host kept for the player laid over it (src/ui/saved.ts, plan M15). */
+    private readonly kv: KV | null = browserStorage(),
   ) {
     const session = game.session;
     this.s = session;
@@ -141,7 +143,6 @@ export class App {
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
     const stage = $(doc, 'stage');
-    const kv = browserStorage();
     this.gate = new DayGate(kv, host.dayFirst);
 
     // the pad UI first: its command flash goes in the centre stack above the score banners
@@ -803,7 +804,7 @@ export class App {
   private gameGuideOnce(mode: Mode): boolean {
     if (!MODE_TARGET[mode] || this.guided.has(mode)) return false;
     this.guided.add(mode);
-    const kv = browserStorage();
+    const kv = this.kv;
     const key = `odhd.gameguide.${mode}`;
     try {
       if (kv?.getItem(key)) return false;
