@@ -5,6 +5,7 @@ import { Game } from './game/game';
 import { parseMode } from './game/modes';
 import { replayRun } from './game/runlog';
 import { loadSound } from './game/sound';
+import { insetShown, TopInset } from './game/view/inset';
 import { loadModels } from './game/view/models';
 import { App, freshSeed } from './ui/app';
 import './ui/game.css';
@@ -77,7 +78,12 @@ async function start(): Promise<void> {
   const [models, audio] = await Promise.all([loadModels(loaders, renderer, boot), loadSound().finally(() => boot.arrived())]);
   const [w, h] = size();
   const game = new Game({ mode, seed, models, dom: canvas, aspect: w / h, coarse, upright });
-  const render = () => renderer.render(game.view.scene, game.view.camera);
+  // the handler and dog views have a small top view of the pasture laid over them (view/inset.ts)
+  const inset = new TopInset(stage, canvas);
+  const render = () => {
+    renderer.render(game.view.scene, game.view.camera);
+    if (insetShown(game.view.rig.mode)) inset.render(renderer, game.view.scene, game.view.course.bounds, canvas);
+  };
   const resize = () => {
     const [sw, sh] = size();
     renderer.setSize(sw, sh, false);

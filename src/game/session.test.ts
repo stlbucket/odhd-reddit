@@ -5,6 +5,7 @@ import { MODES, modeParams, parseMode, SMALL_FIELD } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
 import { dogCamPose, dogEyeDir, handlerCamPose, homePose } from './view/camera';
+import { insetHeight, insetShown } from './view/inset';
 import { outlinePoints } from './view/overlays';
 
 /** FNV-1a hash of a string as 8 hex digits: a cheap fingerprint of the game state. */
@@ -270,8 +271,8 @@ describe('the handler and dog views (owner 2026-11-27)', () => {
   it('the handler view is from a few feet over his head and looks at the dog', () => {
     const p = handlerCamPose({ x: 100, y: 200 }, { x: 400, y: 50 });
     expect([p.pos[0], p.pos[2]]).toEqual([100, 200]);
-    expect(p.pos[1]).toBeGreaterThan(20.8 + 24); // over a 2.08 m handler by eight feet or more…
-    expect(p.pos[1]).toBeLessThan(20.8 + 40); // …and under thirteen
+    expect(p.pos[1]).toBeGreaterThan(90); // some 33 feet up
+    expect(p.pos[1]).toBeLessThan(115);
     expect([p.target[0], p.target[2]]).toEqual([400, 50]);
   });
 
@@ -279,10 +280,10 @@ describe('the handler and dog views (owner 2026-11-27)', () => {
     const dir = 0.7;
     const p = dogCamPose({ x: 300, y: 300 }, dir);
     const back = Math.hypot(p.pos[0] - 300, p.pos[2] - 300);
-    expect(back).toBeGreaterThan(35);
-    expect(back).toBeLessThan(60);
-    expect(p.pos[1]).toBeGreaterThan(28);
-    expect(p.pos[1]).toBeLessThan(45);
+    expect(back).toBeGreaterThan(120);
+    expect(back).toBeLessThan(150);
+    expect(p.pos[1]).toBeGreaterThan(60);
+    expect(p.pos[1]).toBeLessThan(85);
     expect(Math.atan2(p.target[2] - p.pos[2], p.target[0] - p.pos[0])).toBeCloseTo(dir, 6);
     expect(Math.atan2(300 - p.pos[2], 300 - p.pos[0])).toBeCloseTo(dir, 6); // behind him on that line
   });
@@ -294,5 +295,22 @@ describe('the handler and dog views (owner 2026-11-27)', () => {
     expect(dogEyeDir(s.sim)).toBeCloseTo(d.facing, 9);
     d.lieSide = 1;
     expect(dogEyeDir(s.sim) - d.facing).toBeCloseTo((s.sim.p.downConeOffsetDeg * Math.PI) / 180, 9);
+  });
+});
+
+describe('the small top view over the handler and dog views (owner 2026-11-27)', () => {
+  it('is shown in those two views only', () => {
+    expect((['orbit', 'top', 'handler', 'dog'] as const).filter(insetShown)).toEqual(['handler', 'dog']);
+  });
+
+  it('is high enough to see the whole pasture, whichever way the box is the tighter', () => {
+    const b = { x0: 0, y0: 0, x1: 1000, y1: 600 };
+    const tan = Math.tan((15 * Math.PI) / 180);
+    for (const aspect of [1000 / 600, 1, 3]) {
+      const h = insetHeight(b, 30, aspect);
+      expect(h * tan).toBeGreaterThanOrEqual(300);
+      expect(h * tan * aspect).toBeGreaterThanOrEqual(500);
+    }
+    expect(insetHeight(b, 30, 1000 / 600) * tan).toBeLessThan(300 * 1.05); // and no higher than it needs
   });
 });

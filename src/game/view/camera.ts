@@ -9,8 +9,8 @@ import { HANDLER_HEIGHT } from './models';
  * The four cameras of web/sheep/3d.html:
  *   orbit   free camera around the pasture (drag / right-drag / wheel; touch: drag / two fingers)
  *   top     straight down, north up — the 2D page's view
- *   handler from a few feet over the handler's head, always looking at the dog (owner 2026-11-27)
- *   dog     from a few feet above and behind the dog, always looking down his eye, the way its cone points (owner 2026-11-27)
+ *   handler from high over the handler's head, always looking at the dog (owner 2026-11-27)
+ *   dog     from above and well behind the dog, always looking down his eye, the way its cone points (owner 2026-11-27)
  * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
  * The stand-off game (owner 2026-11-21) borrows whichever camera is live: it eases in to a close side
@@ -76,15 +76,15 @@ export function duelPose(duel: Duel, side: number, fovDeg: number, aspect: numbe
   return { pos: [mx + nx * flat, 7 + d * Math.sin(DUEL.pitch), mz + nz * flat], target: [mx, 7, mz] };
 }
 type Pose = { pos: [number, number, number]; target: [number, number, number] };
-/** 1 unit is 0.1 m (models.ts): three feet, and the several more both views were raised by (owner 2026-11-27). */
+/** 1 unit is 0.1 m (models.ts): three feet, and the several more both views were raised by; then both twice as high and the dog's three times as far back (owner 2026-11-27). */
 const FEET_3 = 9;
 const FEET_7 = 21;
 /** The dog view: how far behind him and how high the camera is, and the point down his eye it looks at. */
-const DOG_CAM = { back: 24 + FEET_7, up: 6 + FEET_3 + FEET_7, ahead: 60, lookY: 5 };
+const DOG_CAM = { back: (24 + FEET_7) * 3, up: (6 + FEET_3 + FEET_7) * 2, ahead: 60, lookY: 5 };
 
-/** The handler view: from some ten feet over the handler's head, looking at the dog. Pure, so it is tested. */
+/** The handler view: from high over the handler's head (some 33 feet up), looking at the dog. Pure, so it is tested. */
 export function handlerCamPose(handler: { x: number; y: number }, dog: { x: number; y: number }): Pose {
-  return { pos: [handler.x, HANDLER_HEIGHT + FEET_3 + FEET_7, handler.y], target: [dog.x, 4, dog.y] };
+  return { pos: [handler.x, (HANDLER_HEIGHT + FEET_3 + FEET_7) * 2, handler.y], target: [dog.x, 4, dog.y] };
 }
 
 /**
