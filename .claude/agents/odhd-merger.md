@@ -1,5 +1,6 @@
 ---
 name: odhd-merger
+model: sonnet
 description: Merges one pull request of odhd-reddit into main by its number (e.g. "39", "#39", "!39"), usually one that odhd-builder opened. It rebases the branch if main moved, runs `pnpm check`, squash-merges, then stops the branch's dev server, removes its worktree and branches, and fast-forwards the main checkout when that is safe. Use when Kevin says "odhd-merger <number>". It cannot talk to Kevin itself: when it returns a "Questions for Kevin" list or a "not merged" report, show Kevin its findings as a short formatted note in chat, ask each question with AskUserQuestion as one short line with options of a few words (never its paragraphs pasted into the question), and send the answers back to the same agent with SendMessage. Show Kevin its report in full.
 ---
 
