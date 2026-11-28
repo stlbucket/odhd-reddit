@@ -82,8 +82,13 @@ The subreddit is `r/AFlockToTalkAbout`: it exists and the owner moderates it (ow
 
 - Play the day's run, with points, after 13:00 UTC, so the board is never empty when a judge arrives. A run of no points is on no board, and each account has one scored run a day.
 - Keep the subreddit under 200 members.
-- Every upload reaches this subreddit at once: an upload moves every install the owner has to the new version (seen 2026-11-28, version 0.0.73, with no install run here). So what is published is what a judge sees. Try a change on `pnpm reddit:preview` before publishing it.
-- After each upload, see which version each subreddit is on, from `reddit/app`. Expected: `AFlockToTalkAbout` and `one_dude_and_his__dev` both on the version just uploaded. If this one is behind, run `npx devvit install AFlockToTalkAbout` there.
+- An upload installs nowhere: each subreddit stays on its version until it is installed again (seen 2026-11-28: version 0.0.74 was uploaded and both subreddits stayed on 0.0.73). The `publish-everywhere` skill installs only on the dev subreddit, so this one moves by hand (owner, 2026-11-28): a judge never sees a build that was not first seen on dev. From `reddit/app`, once the dev subreddit looks right. Expected: `Successfully installed version …` with the version just uploaded.
+
+  ```
+  npx devvit install AFlockToTalkAbout
+  ```
+
+- To see which version each subreddit is on, from `reddit/app`. Expected: `AFlockToTalkAbout` and `one_dude_and_his__dev`, each with its version.
 
   ```
   npx devvit list installs
