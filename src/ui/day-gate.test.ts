@@ -40,6 +40,22 @@ describe("the day's run comes first", () => {
     expect(gateState(gate, course, false)).toBe('open');
   });
 
+  it('holds nothing back from a visitor who is not logged in, and remembers nothing for them (plan M14)', () => {
+    const kv = memory();
+    const gate = new DayGate(kv, true);
+    gate.setDaily(day, null, true);
+    expect(gate.pending).toBe(false);
+    expect(gateState(gate, course, false)).toBe('open');
+    expect(gate.isDay(course)).toBe(true); // the course is still the day's: its result says practice
+    expect(gate.label).toBe('Day #3 · Sun 29 Nov');
+    gate.finish();
+    expect(kv.map.has(DAY_DONE_KEY)).toBe(false);
+    // logged in on the next load, the server says unused: the day's run comes first, as for anyone
+    const after = new DayGate(kv, true);
+    after.setDaily(day, false);
+    expect(after.pending).toBe(true);
+  });
+
   it("names the day as the splash does, and nothing where there is no day", () => {
     const gate = new DayGate(null, true);
     expect(gate.label).toBeNull();

@@ -10,7 +10,8 @@ import { dayAnswer, type DayAnswer } from '../core/day';
  * own data, written when the post was made (../core/post.ts), so everyone who opens a post gets the same course and
  * no device's clock is asked. A post with no day answers `{ daily: null }`, and the game then plays as it did before.
  * Since M5 the answer also says whether the player's one scored attempt at that day is `unused` or `spent` (`run`;
- * ../core/runs.ts `dayRun`, which also counts a run that was closed mid-way as it stood).
+ * ../core/runs.ts `dayRun`, which also counts a run that was closed mid-way as it stood). A visitor who is not logged
+ * in is told so, `run: { state: 'logged-out' }` (M14).
  */
 export const day = new Hono();
 
@@ -29,7 +30,8 @@ day.get('/day', async (c) => {
       `[day] the post's data could not be read, so there is no daily: ${error instanceof Error ? error.message : String(error)}`
     );
   }
-  // the player's one scored attempt at the day (M5): unused or spent. null: not logged in, or it could not be read
+  // the player's one scored attempt at the day (M5): unused or spent; `logged-out` for a visitor who is not logged
+  // in (M14). null: it could not be read
   if (answer.daily) {
     try {
       run = await dayRun(

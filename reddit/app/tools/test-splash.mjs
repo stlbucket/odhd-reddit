@@ -15,7 +15,7 @@ const config = JSON.parse(readFileSync(resolve(app, 'devvit.json'), 'utf8'));
 assert.deepEqual(config.post.entrypoints.default, { inline: true, height: 'tall', entry: 'splash.html' });
 
 const html = readFileSync(resolve(app, 'dist/client/splash.html'), 'utf8');
-for (const id of ['day', 'result', 'play-button', 'streak', 'board', 'board-head', 'board-rows', 'by'])
+for (const id of ['day', 'result', 'play-button', 'login', 'streak', 'board', 'board-head', 'board-rows', 'by'])
   assert.ok(html.includes(`id="${id}"`), `splash.html has no #${id}`);
 assert.ok(html.includes('One Dude and His Dog') && html.includes('by Function Bucket'));
 

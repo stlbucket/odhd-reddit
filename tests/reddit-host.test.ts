@@ -18,7 +18,7 @@ describe("Reddit's host config", () => {
   });
 
   it("gives Pasture alone, the page always upright, the arcade pad, no full screen, no install, no start menu, and the day's run first", () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun, board: REDDIT_HOST.board, streak: REDDIT_HOST.streak, saved: REDDIT_HOST.saved, save: REDDIT_HOST.save });
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun, board: REDDIT_HOST.board, streak: REDDIT_HOST.streak, saved: REDDIT_HOST.saved, save: REDDIT_HOST.save, logIn: REDDIT_HOST.logIn });
     expect(typeof REDDIT_HOST.verifyRun).toBe('function');
   });
 
@@ -207,7 +207,7 @@ describe("Reddit's run functions", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('an answer with no attempt in it (logged out, an older server), or one of another shape, is nobody saying', async () => {
+  it('an answer with no attempt in it (an older server, an error), or one of another shape, is nobody saying', async () => {
     for (const run of [undefined, null, 'spent', { state: 'maybe' }]) {
       vi.resetModules();
       const m = await import('../reddit/app/src/host/daily');
@@ -219,6 +219,32 @@ describe("Reddit's run functions", () => {
     const m = await import('../reddit/app/src/host/daily');
     m.askAhead(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ daily: null, run: { state: 'unused' } } as unknown) }));
     expect(await m.dayRun()).toBeNull(); // no day: no attempt
+  });
+
+  it('a visitor who is not logged in is told so with the day, and has no score (plan M14)', async () => {
+    vi.resetModules();
+    const m = await import('../reddit/app/src/host/daily');
+    m.askAhead(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ...dayAnswer(dailyCourse(4)), run: { state: 'logged-out', score: 7 } } as unknown) }));
+    expect(await m.dayRun()).toEqual({ state: 'logged-out' });
+    expect(await m.daily()).toEqual(dailyCourse(4));
+  });
+
+  it("log in opens Reddit's prompt, never throws, and the website's does nothing (plan M14)", async () => {
+    const { logIn } = await import('../reddit/app/src/host/login');
+    const prompt = vi.fn();
+    logIn(prompt);
+    await Promise.resolve();
+    expect(prompt).toHaveBeenCalledTimes(1);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => logIn(() => Promise.reject(new Error('no Reddit here')))).not.toThrow();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no Reddit here'));
+    warn.mockRestore();
+    expect(typeof REDDIT_HOST.logIn).toBe('function');
+    expect(DEFAULT_HOST.logIn()).toBeUndefined();
+    // Devvit's client is in the host script only by a name the build points at the package: the game's own check needs no Devvit
+    const code = readFileSync(new URL('../reddit/app/src/host/login.ts', import.meta.url), 'utf8');
+    expect([...code.matchAll(/import\('([^']+)'\)/g)].map((x) => x[1])).toEqual(['virtual:devvit-client']);
   });
 
   it("runStart posts the day and is a yes only on the server's plain yes", async () => {

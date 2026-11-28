@@ -84,6 +84,11 @@ h1 {
   font-weight: 700;
 }
 
+#login {
+  color: #c9d4de;
+  font-size: 13px;
+}
+
 #streak {
   color: #f0c674;
   font-size: 13px;

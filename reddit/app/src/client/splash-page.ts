@@ -49,6 +49,7 @@ function draw(doc: Document, state: SplashState): void {
     el.hidden = text === '';
   };
   set('result', said.result);
+  set('login', said.login);
   set('streak', said.streak);
   const button = doc.getElementById('play-button');
   if (button) button.textContent = said.button;
