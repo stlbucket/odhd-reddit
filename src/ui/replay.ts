@@ -16,7 +16,7 @@ import { isWatch, type Watch, WATCHES } from './settings';
  * A switch in the diagnostics popup (the start menu's `diagnostics` button), off by default and kept with the other
  * settings. The page imports this module once it is up (app.ts `loadReplay`), so it is a chunk of its own with the
  * recordings in it, and the main script does not carry them. It has:
- *   the popup of recorded games  opened by the page's `?` button (`open`, owner 2026-11-25: it took the place of the
+ *   the popup of recorded games  opened by the page's game library button (`open`, owner 2026-11-25: it took the place of the
  *                    help popup, and the bar's own tutorial button is gone). How a recorded game is watched as
  *                    radios, a dropdown of the recordings this page can play (its field, upright or not, and the
  *                    host's games), `play`, which starts the chosen one on a new sim, at any time, and `commands summary`, the controls popup. Changing the
@@ -218,9 +218,9 @@ export class ReplayUI {
     this.pop.id = 'replay-choose';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="recorded games"><fieldset><legend>a recorded game</legend>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="game library"><h2>game library</h2><div class="watch" role="radiogroup" aria-labelledby="replay-watch-name"><div class="legend" id="replay-watch-name">a recorded game</div>` +
       WATCHES.map((w) => `<label><input type="radio" name="replay-watch" value="${w}" /><b>${WATCH_NAME[w]}</b><span>${esc(WATCH_SAYS[w])}</span></label>`).join('') +
-      `</fieldset><label class="game">game<select id="replay-pick" aria-label="recorded games"></select></label>` +
+      `</div><label class="game">game<select id="replay-pick" aria-label="recorded games"></select></label>` +
       `<div class="btns"><button type="button" id="replay-choose-close">close</button><button type="button" id="replay-choose-controls">commands summary</button><button type="button" id="replay-choose-play">play</button></div></div>`;
     doc.body.appendChild(this.pop);
     this.pick = this.pop.querySelector<HTMLSelectElement>('#replay-pick')!;
@@ -332,7 +332,7 @@ export class ReplayUI {
     this.fill();
   }
 
-  /** The popup of recorded games, by the page's `?` button (app.ts). */
+  /** The popup of recorded games, by the page's game library button (app.ts). */
   open(): void {
     if (this.pop.hidden) this.openPop(true);
   }
@@ -412,6 +412,13 @@ export class ReplayUI {
   /** The recorded games this page can play (its field, the host's games): the library's rows (library.ts). */
   library(): ListedRecording[] {
     return playable(this.list, this.host.upright(), this.host.modes);
+  }
+
+  /** The library's buttons on a recorded game (library.ts): it starts watched as `watch`, as if chosen in the popup here. */
+  playAs(r: ListedRecording, watch: Watch): void {
+    if (watch === 'play') return this.playOwn(r);
+    this.host.setWatch(watch);
+    this.begin(r, watch);
   }
 
   /** Not watched: a recorded game's course is the player's, a game of their own from the start (`play` here and in the library). */

@@ -67,7 +67,7 @@ export class App {
   readonly score: ScoreUI;
   readonly pad: PadUI;
   readonly demo: DemoUI;
-  /** The recorded games (replay.ts): the `?` button's popup, and replay mode's capture button. Null until it has loaded: its code and the recordings are a chunk of their own. */
+  /** The recorded games (replay.ts): the game library button's popup, and replay mode's capture button. Null until it has loaded: its code and the recordings are a chunk of their own. */
   private replay: ReplayUI | null = null;
   private replayLoad: Promise<ReplayUI | null> | null = null;
   /** The host lets this player see diagnostics (host.ts `mayDiagnose`): until it says so, replay mode counts as off, whatever was kept. */
@@ -150,7 +150,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), play: (game) => this.replay?.playOwn(game), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
+    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -696,7 +696,7 @@ export class App {
       b.title = off || (id === 'reseed-btn' && state === 'before') ? why : was;
     };
     set('reseed-btn', state === 'day', state === 'day' ? GATE_WHY.new : GATE_WHY.today, 'new game: draw a new course and start again');
-    set('sheep-btn', state !== 'open', GATE_WHY.games, 'recorded games: a tutorial, a demo, or watch one played');
+    set('sheep-btn', state !== 'open', GATE_WHY.games, 'game library: a tutorial, a demo, or watch a recorded game played');
     set('trophy-btn', state !== 'open', GATE_WHY.library, 'library: every recorded game, its standard time, your best time, and play');
     this.overNew.textContent = state === 'open' ? 'new run' : "today's game";
     this.overNew.title = state === 'open' ? 'a brand-new random course' : GATE_WHY.today;

@@ -3,13 +3,16 @@ import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recordin
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
 import { esc, fmt } from './format';
+import type { Watch } from './settings';
 import type { KV } from './records';
 
 /**
  * THE LIBRARY (owner 2026-11-26): the trophy button's popup, a table of every recorded game this page can play: its
  * name, what the recorded game came to and what the player's own best game on its course did (each the title earned
- * over the score, as the pad's game-over overlay writes them, with the time under), `play`, which starts a game of
- * the player's own there, and, once the player has scored there, `watch`, which plays their best game again. The best games are kept in the browser's storage and nowhere else,
+ * over the score, as the pad's game-over overlay writes them, with the time under; on the upright page each game is a
+ * card instead of a row, game.css), then `tutorial`, `demo` and `watch`, which play the recorded game each its own way
+ * as the game library's popup does (replay.ts), and `play`, which starts a game of the player's own there. Once the
+ * player has scored there, a `watch` under their best plays that game again. The best games are kept in the browser's storage and nowhere else,
  * one per course, the one with the most points (the faster of two with the same): a game counts when it scored, played
  * by the player (not the demo handler), on settings nobody changed.
  */
@@ -102,8 +105,8 @@ export function libraryRows(games: readonly ListedRecording[], bests: CourseBest
 export interface LibraryHost {
   isPaused(): boolean;
   togglePause(): void;
-  /** Start a game of the player's own on this recorded game's course. */
-  play(game: ListedRecording): void;
+  /** Start this recorded game watched as `as`, or, as `play`, a game of the player's own on its course. */
+  playAs(game: ListedRecording, as: Watch): void;
   /** The title a score earns on a log's course. */
   rank(log: RunLog, score: number): string;
   /** Watch the player's best game on a recorded game's course again, as it went. */
@@ -128,13 +131,13 @@ export class LibraryUI {
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'library-close') return this.close();
-      const btn = el.closest<HTMLElement>('button[data-play], button[data-watch]');
-      const game = btn && this.games.find((g) => g.id === (btn.dataset.play ?? btn.dataset.watch));
+      const btn = el.closest<HTMLElement>('button[data-as], button[data-watch]');
+      const game = btn && this.games.find((g) => g.id === (btn.dataset.id ?? btn.dataset.watch));
       if (!btn || !game) return;
       const run = btn.dataset.watch === undefined ? null : this.bests.bestRun(game.log);
       this.close(true);
       if (run) this.host.watch(run, `your best on ${game.title}`);
-      else this.host.play(game);
+      else this.host.playAs(game, btn.dataset.as as Watch);
     });
   }
 
@@ -151,12 +154,17 @@ export class LibraryUI {
     this.games = games;
     const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
     const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
+    const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'tutorial', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'play', 'play this course yourself']];
+    const row = (r: LibraryRow): string =>
+      `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
+      `<td class="res${r.beaten ? ' beaten' : ''}" data-label="your best">${r.best ? `${cell(r.best)}<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : '—'}</td>` +
+      `<td class="acts">${acts.map(([as, name, title]) => `<button type="button" data-as="${as}" data-id="${esc(r.id)}" title="${title}">${name}</button>`).join('')}</td></tr>`;
     const body = rows.length
-      ? rows.map((r) => `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td class="res">${cell(r.standard)}</td><td class="res${r.beaten ? ' beaten' : ''}">${r.best ? cell(r.best) : '—'}</td><td class="acts">${r.best ? `<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : ''}<button type="button" data-play="${esc(r.id)}" title="play this course yourself">play</button></td></tr>`).join('')
+      ? rows.map(row).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="library"><h2>library</h2>' +
-      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
+      `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
       '<div class="btns"><button type="button" id="library-close">close</button></div></div>';
     if (this.isOpen) return;
     this.held = !this.host.isPaused();

@@ -553,18 +553,20 @@ html.upright:not(#_) #stage:has(#demo-exit.on) #replay-bar { top: 48px; }
 /* 15 % smaller than they were (owner 2026-11-25: 30 px high, 12 px type) */
 html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 25.5px; padding: 0 8.5px; font: inherit; font-size: 10.2px; background: rgba(16, 20, 24, 0.72); border: 1px solid #4c8a5e; border-radius: 999px; white-space: nowrap; }
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
-/* the popup of recorded games (the `?` button): how a recorded game is watched (three radios), which game (a dropdown), and play */
+/* the popup of recorded games (the game library button, once `?`): how a recorded game is watched (three radios), which game (a dropdown), and play */
 #replay-choose[hidden] { display: none; }
 #replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
 #replay-choose .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; max-height: 100%; overflow: auto; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-#replay-choose fieldset { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
-#replay-choose legend { padding: 0 0 4px; color: #7b8894; font-size: 12px; }
-#replay-choose fieldset label { display: grid; grid-template-columns: 22px 1fr; align-items: center; column-gap: 6px; padding: 7px 8px; border: 1px solid #232b32; border-radius: 6px; cursor: pointer; }
-#replay-choose fieldset label:has(input:checked) { border-color: #4c8a5e; background: #14201a; }
-#replay-choose fieldset input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
-#replay-choose fieldset b { color: #eafaef; text-transform: capitalize; }
-#replay-choose fieldset span { color: #7b8894; font-size: 12px; }
-#replay-choose fieldset label:has(input:disabled) { opacity: 0.4; cursor: default; }
+#replay-choose h2 { margin: 0; color: #7b8894; font-size: 12px; font-weight: 400; }
+#replay-choose .watch { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+/* a div, not a fieldset: the phone's browser left the legend's height empty under a fieldset until a radio was pressed */
+#replay-choose .legend { padding: 0; color: #7b8894; font-size: 12px; }
+#replay-choose .watch label { display: grid; grid-template-columns: 22px 1fr; align-items: center; column-gap: 6px; padding: 7px 8px; border: 1px solid #232b32; border-radius: 6px; cursor: pointer; }
+#replay-choose .watch label:has(input:checked) { border-color: #4c8a5e; background: #14201a; }
+#replay-choose .watch input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
+#replay-choose .watch b { color: #eafaef; text-transform: capitalize; }
+#replay-choose .watch span { color: #7b8894; font-size: 12px; }
+#replay-choose .watch label:has(input:disabled) { opacity: 0.4; cursor: default; }
 #replay-choose .game { display: flex; flex-direction: column; gap: 4px; color: #7b8894; font-size: 12px; }
 #replay-choose select { width: 100%; height: 38px; padding: 0 8px; border: 1px solid #37424c; border-radius: 6px; background: #14181c; color: #cdd6df; font: 13px system-ui, sans-serif; text-overflow: ellipsis; }
 #replay-choose .btns { display: flex; justify-content: flex-end; gap: 8px; }
@@ -574,7 +576,7 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* the library (library.ts, the trophy button): a table of the recorded games, each with its standard time, the player's best and `play` */
 #library-pop[hidden] { display: none; }
 #library-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-#library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 460px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+#library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
 #library-pop h2 { margin: 0; color: #7b8894; font-size: 12px; font-weight: 400; }
 #library-pop .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #library-pop table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -592,6 +594,20 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop td.none { color: #7b8894; text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #library-pop .btns { display: flex; justify-content: flex-end; }
+/* the upright page (owner 2026-11-27): no room for four columns, so each game is a card: its name across the top, the
+   two results side by side under it, each under its column's name, and the buttons along the bottom */
+html.upright #library-pop :is(table, tbody, th, td) { display: block; }
+html.upright #library-pop thead { display: none; }
+html.upright #library-pop .box { max-width: 460px; }
+html.upright #library-pop tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 10px; border: 1px solid #232b32; border-radius: 8px; background: #151b21; }
+html.upright #library-pop tbody tr + tr { margin-top: 8px; }
+html.upright #library-pop tbody :is(th, td) { padding: 0; border: 0; text-align: left; }
+html.upright #library-pop tbody th { grid-column: 1 / -1; width: auto; font-size: 15px; overflow-wrap: normal; }
+html.upright #library-pop td.res::before { content: attr(data-label); display: block; color: #7b8894; font-size: 11px; }
+html.upright #library-pop td.acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+html.upright #library-pop td.acts button { flex: 1 1 0; margin: 0; padding: 4px 2px; }
+html.upright #library-pop td.res button { margin-left: 0; }
+html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop)[hidden] { display: none; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
@@ -633,8 +649,10 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 /* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
 #library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+#library-pop td.acts button { padding: 4px 10px; }
 #library-pop td.acts button + button { margin-left: 6px; }
-#library-pop button[data-play] { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+#library-pop td.res button { display: block; height: 26px; margin: 4px 0 0 auto; padding: 2px 10px; }
+#library-pop button[data-as="play"] { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 #cam-bar #trophy-btn svg { fill: currentColor; }
 /* a demo's or a tutorial's stop at a command (replay.ts `syncStop`): the popup over the foot of the pasture, clear of the pad and of the middle of the picture, and the button the tutorial waits for */
 #replay-coach { display: none; position: absolute; left: 0; top: 0; z-index: 12; box-sizing: border-box; width: min(340px, 86%); padding: 9px 11px 8px; border-radius: 12px; background: rgba(16, 21, 25, 0.95); border: 1px solid #4c8a5e; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #dfe7ee; font: 12.5px/1.35 system-ui, sans-serif; text-align: left; pointer-events: auto; }
@@ -886,8 +904,3 @@ html.no-install #start-menu #install-btn { display: none; }
    pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
    side) in settings */
 html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }
-
-/* THE SMALL TOP VIEW of the handler and dog views (owner 2026-11-27; view/inset.ts draws the pasture from above into
-   the canvas under this box): at the top middle of the stage, the pasture's own shape, under the buttons where they meet. */
-#top-inset { display: none; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: clamp(120px, 22%, 260px); max-height: 34%; border-radius: 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 2px 10px rgba(0, 0, 0, 0.45); pointer-events: none; }
-body:is([data-cam="handler"], [data-cam="dog"]) #top-inset { display: block; }

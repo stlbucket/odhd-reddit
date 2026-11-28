@@ -41,7 +41,7 @@ export interface Host {
   startMenu: boolean;
   /**
    * The day's run comes first (Reddit, plan M10; owner 2026-11-27; src/ui/day-gate.ts). Where there is a day and its
-   * run has not been finished on this device: `+` is off while that run is played, the recorded games' `?` and the
+   * run has not been finished on this device: `+` is off while that run is played, the game library button and the
    * library are off, and `+` and `new run` from any other course (a tutorial) lead to the day's. Once the day's run
    * is finished everything works as it does without this. (A first visit is asked whether to watch a
    * tutorial first, src/ui/welcome.ts, on every host, with this or without.) With it also: only the day's run is a scored
