@@ -104,7 +104,7 @@ describe('one scored run a day', () => {
   it('an attempt is unused until it is started, and can be started once', async () => {
     const { deps, stored } = server();
     expect(await dayRun(deps, DAY.day, COURSE, 't2_a')).toEqual({ state: 'unused' });
-    expect(await dayRun(deps, DAY.day, COURSE, undefined)).toBeNull(); // not logged in: nobody's attempt
+    expect(await dayRun(deps, DAY.day, COURSE, undefined)).toEqual({ state: 'logged-out' }); // not logged in: no attempt, and told so (plan M14)
     expect(await startRun(deps, DAY.day, 't2_a', 'Ann')).toEqual({ scored: true });
     expect(await startRun(deps, DAY.day, 't2_a', 'Ann')).toEqual({ scored: false, reason: 'spent' });
     expect(await stored('t2_a')).toMatchObject({ state: 'started', userId: 't2_a', username: 'Ann', verified: false });

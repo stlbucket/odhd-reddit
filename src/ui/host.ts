@@ -16,7 +16,7 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  * Every call the game makes to a server goes here too, as a function whose default does nothing: the step that
  * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and the day's scored run (M5): `dayRun`, `runStart`,
  * `runCheckpoint`, `runEnd` and `verifyRun`; the day's board (M6): `board`; the player's streak (M11): `streak`; and the settings and "seen it" flags kept for the
- * player (M15): `saved`, `save`.
+ * player (M15): `saved`, `save`; and the login offered to a visitor who is not logged in (M14): `logIn`.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -66,8 +66,9 @@ export interface Host {
   /**
    * The player's one scored attempt at the day (plan M5; Q4): `unused`, or `spent`. Asked once, as the page loads,
    * with `daily`. Reddit's server says, so it is the same on every device; a spent attempt means nothing is held back
-   * and every run is practice. null where nobody can say (the website; a player who is not logged in; no answer): the
-   * page then goes by what it remembers itself (src/ui/day-gate.ts).
+   * and every run is practice. `logged-out` (plan M14): the visitor is not logged in, has no attempt, and plays as
+   * practice with nothing held back; the page says so and offers `logIn`. null where nobody can say (the website; no
+   * answer): the page then goes by what it remembers itself (src/ui/day-gate.ts).
    */
   dayRun: () => Promise<DayRun | null>;
   /**
@@ -106,6 +107,11 @@ export interface Host {
   saved: () => Promise<Saved | null>;
   /** Entries of the page's storage that changed, for the host to keep (plan M15). The website keeps nothing. */
   save: (entries: Saved) => void;
+  /**
+   * `log in` (plan M14), offered to a visitor the host said is not logged in (`dayRun`): open the surroundings' own
+   * login. Reddit opens its login prompt. The website has nobody to log in, and does nothing.
+   */
+  logIn: () => void;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
@@ -118,7 +124,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {} };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {} };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -166,6 +172,7 @@ const HOST_CHECKS: Checks<Host> = {
   streak: (v) => typeof v === 'function',
   saved: (v) => typeof v === 'function',
   save: (v) => typeof v === 'function',
+  logIn: (v) => typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */

@@ -1,8 +1,11 @@
 import type { Board, BoardRow, Streak } from '../game/day-run';
+import { PRACTICE_SAID } from './practice';
 
 export interface PlayedHost {
   /** `free play`: the game behind the popup goes on. */
   play(): void;
+  /** `log in to play for today's board`, on a practice run's result (plan M14): the host's own login. */
+  logIn(): void;
 }
 
 /** One line of the board, as the popup writes it. */
@@ -48,12 +51,20 @@ export function playedResult(title: string, score: number | undefined, bust?: st
   return { title: bust ? 'BUST' : title, score: `${score.toLocaleString('en-US')} points`, cause: bust ?? '' };
 }
 
+const HEAD = "you have played today's run";
+const NOTE = "You are now entering free play: play as much as you like, it does not change today's score.";
+const OK = 'free play';
+
 /**
  * The day's run is played (owner 2026-11-27; host.ts `dayFirst` and `dayRun`): the player is told the title and the
  * score of that run, and that what follows is free play. Twice it is said: the moment the day's run finishes (app.ts
  * `frame`), and once per page load to a player who opens the day's game again (app.ts `startMode`), where the page
  * holds the game while it is up, as it does for `ready?` (ready.ts). Under the score it shows the day's board where
  * the host has one (plan M6; `boardSaid`).
+ *
+ * A visitor who is not logged in (plan M14; `openPractice`) gets the same popup of a run on the day's course, as a
+ * practice run: its title and score, the day's best runs with no row of their own, no streak, that it is not on the
+ * board, and `log in to play for today's board` (practice.ts has the words).
  */
 export class PlayedUI {
   private readonly pop: HTMLElement;
@@ -66,16 +77,31 @@ export class PlayedUI {
     this.pop.id = 'played-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      '<div class="box" role="dialog" aria-modal="true" aria-label="you have played today\'s run"><h2>you have played today\'s run</h2>' +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${HEAD}"><h2>${HEAD}</h2>` +
       '<p class="day"></p><p class="title"></p><p class="cause" hidden></p><p class="score"></p><p class="streak" hidden></p>' +
       '<div class="board" hidden><p class="head"></p><div class="rows"></div></div>' +
-      '<p>You are now entering free play: play as much as you like, it does not change today\'s score.</p>' +
-      '<div class="btns"><button type="button" id="played-ok" class="go">free play</button></div></div>';
+      `<p class="note">${NOTE}</p>` +
+      `<div class="btns"><button type="button" id="played-login" hidden>${PRACTICE_SAID.offer}</button><button type="button" id="played-ok" class="go">${OK}</button></div></div>`;
     doc.body.appendChild(this.pop);
     this.pop.querySelector('#played-ok')!.addEventListener('click', () => {
       this.close();
       this.host.play();
     });
+    this.pop.querySelector('#played-login')!.addEventListener('click', () => {
+      console.info('[ui] practice run: log in asked');
+      this.host.logIn(); // the popup stays: a login that is given up leaves the result where it was
+    });
+  }
+
+  /** The popup's words: the day's run's, or a practice run's (plan M14). */
+  private dress(practice: boolean): void {
+    const box = this.pop.querySelector<HTMLElement>('.box')!;
+    const head = practice ? PRACTICE_SAID.resultHead : HEAD;
+    box.setAttribute('aria-label', head);
+    box.querySelector('h2')!.textContent = head;
+    box.querySelector('.note')!.textContent = practice ? PRACTICE_SAID.resultWhy : NOTE;
+    box.querySelector('#played-ok')!.textContent = practice ? PRACTICE_SAID.resultOk : OK;
+    box.querySelector<HTMLElement>('#played-login')!.hidden = !practice;
   }
 
   private readonly key = (ev: KeyboardEvent): void => {
@@ -148,6 +174,23 @@ export class PlayedUI {
    */
   open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>, streak?: Promise<Streak | null>, bust?: string): void {
     if (this.isOpen) return;
+    this.dress(false);
+    this.show(day, title, score, board, streak, bust);
+    console.info("[ui] today's run is played: free play told");
+  }
+
+  /**
+   * A run on the day's course by a visitor who is not logged in (plan M14): what it came to, as practice, the day's
+   * best runs, and the login. No streak: they have none.
+   */
+  openPractice(day: string | null, title: string, score: number, board?: Promise<Board | null>, bust?: string): void {
+    if (this.isOpen) return;
+    this.dress(true);
+    this.show(day, title, score, board, undefined, bust);
+    console.info('[ui] practice run told: not on the board, log in offered');
+  }
+
+  private show(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>, streak?: Promise<Streak | null>, bust?: string): void {
     const said = playedResult(title, score, bust);
     const set = (cls: string, text: string): void => {
       const el = this.pop.querySelector<HTMLElement>(`.${cls}`)!;
@@ -163,7 +206,6 @@ export class PlayedUI {
     this.showStreak(streak);
     window.addEventListener('keydown', this.key, true);
     this.pop.querySelector<HTMLButtonElement>('#played-ok')?.focus();
-    console.info("[ui] today's run is played: free play told");
   }
 
   close(): void {

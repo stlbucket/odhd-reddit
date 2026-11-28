@@ -18,12 +18,14 @@ export type CourseOf = { mode: string; seed: number; sheep?: number | null };
  * (`finish`) the page is as it always was, for the rest of the day and across reloads.
  *
  * Whether the day's attempt is spent is the server's to say (plan M5; host.ts `dayRun`): one scored run a day, on every
- * device. Where no server says (the website's host, a player who is not logged in, no answer in time) the page goes
- * by what this device remembers, the day's number: a courtesy then, and no rule.
+ * device. Where no server says (the website's host, no answer in time) the page goes by what this device remembers,
+ * the day's number: a courtesy then, and no rule. A visitor the server says is not logged in (plan M14) has no
+ * attempt: nothing is held back from them (`setDaily`'s `practice`).
  */
 export class DayGate {
   private daily: Daily | null = null;
   private done = false;
+  private practice = false;
 
   constructor(
     private readonly kv: KV | null,
@@ -34,11 +36,14 @@ export class DayGate {
   /**
    * The day's course, as the host gave it (null: there is no day, and nothing is held back), and whether the day's
    * attempt is spent, as the host's server says it (null: nobody says, and the device's own memory is asked).
+   * `practice` (plan M14): the visitor is not logged in and has no attempt: nothing is ever held back, and nothing is
+   * remembered on the device, so the day's run is still to come once they log in.
    */
-  setDaily(daily: Daily | null, spent: boolean | null = null): void {
+  setDaily(daily: Daily | null, spent: boolean | null = null, practice = false): void {
     this.daily = daily;
     this.done = false;
-    if (!daily) return;
+    this.practice = practice && daily !== null;
+    if (!daily || practice) return;
     if (spent !== null) {
       this.done = spent; // the server's word, whatever this device remembers
       if (spent) this.remember(daily.day);
@@ -65,7 +70,7 @@ export class DayGate {
   }
 
   get pending(): boolean {
-    return this.on && this.daily !== null && !this.done;
+    return this.on && this.daily !== null && !this.done && !this.practice;
   }
 
   /** The day's name, as the splash has it (`Day #1 · Fri 27 Nov`); null where there is no day. */
@@ -81,7 +86,7 @@ export class DayGate {
 
   /** The day's run was finished. */
   finish(): void {
-    if (!this.daily || this.done) return;
+    if (!this.daily || this.done || this.practice) return;
     this.done = true;
     this.remember(this.daily.day);
   }

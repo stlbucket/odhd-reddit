@@ -3,6 +3,20 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Logged-out play is practice, with a login offered (plan M14)
+- Decision (Kevin): a practice run stays practice. Nothing of it is kept or handed in after a login, and the one scored attempt of the day is still to play then. The words are "log in to play for today's board", not the plan's "log in to put this on the board". No hand-in route.
+- Decision (Kevin): before the day's course a visitor who is not logged in gets a popup, `you are not logged in: this is practice`, with `log in` and `play as practice`; the game is held behind it.
+- Decision (Kevin): nothing is held back from them: `+`, the recorded games' `?` and the library work from the start.
+- Decision (Kevin): the splash's button reads `Practice` for them, with `log in to play for today's board` under it.
+- Format (Claude, shown to Kevin): `GET /api/day` answers `run: { state: 'logged-out' }` for a visitor who is not logged in; `run: null` now only means it could not be read. `DayRun.state` has that third value, and a page or splash that does not know it reads it as null, as before. The host has `logIn()`, which does nothing on the website.
+- Decision (Claude): with no answer in time, or a failed request, the page goes by the device's memory as before M14; it does not guess that nobody is logged in.
+- Decision (Claude): the device remembers no day as played for a logged-out visitor (`odhd.daily.done` is not written), so nothing stands in the way of the scored run after a login.
+- Decision (Claude): on the result, the popup (the played popup, dressed as `practice run`, with the day's best runs and no streak) comes once per page load, for the first run finished on the day's course; the end overlay's line `practice · not on today's board` and its login button come every time on that course. A game on any other course says nothing of it. A first visit is still asked about the tutorial, after `play as practice`.
+- Decision (Claude): `log in` leaves its popup open, so a login that is given up leaves the choice where it was.
+- How (Claude): Reddit's `logIn` is Devvit's `showLoginPrompt`. The host script names Devvit's client `virtual:devvit-client` and `reddit/app/tools/vite.host.config.ts` points that at the one file `@devvit/client/effects/login-prompt.js`: `pnpm check` type-checks and tests `reddit/app/src/host` without the Devvit app's packages, and the package's own entry would add 170 kB to a script that runs ahead of the game (it adds 2 kB this way).
+- The preview: `ODHD_LOGGED_OUT=yes pnpm reddit:preview` has nobody logged in; its `log in` writes a console line and opens nothing.
+- Not checked: on Reddit itself. Whether the prompt opens from the game's page in expanded mode, and whether the page comes back logged in by itself or needs a reload, is unknown until it is tried there. Checked in the preview with a headless browser, logged out and logged in.
+
 ## 2026-11-27: The capture button takes a game at any moment
 - Decision (Kevin): the capture button is never disabled. A game is captured as it stands, finished or not, so the state of a bug can be kept and replayed to.
 - How (Claude): `Session.runNow` gives the run on the page: the kept run once it has finished, else its log so far with the fingerprint of the bodies now; a replay of it stands exactly there. While a recorded game plays, capture takes the player's last finished game, as before. A game on changed settings is still refused, and the button says why.

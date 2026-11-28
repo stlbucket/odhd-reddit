@@ -100,7 +100,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M11 | Done 2026-11-27, not yet seen on Reddit | A streak for Pasture: a day counts when the player's run of it is on the day's board (a run with points), and only while its post is the newest day's. `GET /api/streak`, `Host.streak`, and one line in the "you have played today's run" popup (`streak · 3 days · best 7`). Left: an upload, and a look at it on Reddit (Redis's `bitfield` is first asked there). The streak on the result card came with M7 and on the splash with M8 |
 | M12 | Mostly done, by another road | The first visit's tutorial of a recorded game stands in for the fixed two-gate course. Left: a tutorial recorded on a gentle upright course for each game, the flag in Redis (M15), and that a tutorial never spends the scored attempt. On Reddit (M10, 2026-11-27) the first visit's popup is now a question, `yes, play tutorial` or `no, just play game`, and the tutorial is Nice and Easy; the recorded games' popup cannot be opened until the day's run is finished, so a returning player who has not played today has no tutorial to reach |
 | M13 | Not started | All of it |
-| M14 | Not started | All of it |
+| M14 | Done 2026-11-27, not yet seen on Reddit | `GET /api/day` tells a visitor who is not logged in so (`run: { state: 'logged-out' }`). The game then holds nothing back and plays as practice: a popup before the day's course (`you are not logged in: this is practice`, with `log in` and `play as practice`), and on the result of a run on that course that it is practice, the day's best runs, and `log in to play for today's board`. The splash's button reads `Practice`, with that line under it. The run stays practice after a login: the one scored attempt is still to play. `log in` is Devvit's `showLoginPrompt` (`Host.logIn`). Left: to try it on Reddit, logged out, where it has never run: does the prompt open from the game's page, and does the page come back logged in by itself or need a reload (M18) |
 | M15 | Done 2026-11-27, not yet seen on Reddit | The settings and the "seen it" flags are kept in Redis for each player, one hash `settings:{userId}`: the first visit's popup was shown, the settings popup's values (volumes, mute, pad side, vibrate and the rest), the pad, the two button hints. `GET /api/settings` is asked ahead of the game, with the day, and laid over the device's storage before anything reads it; a change is posted to `POST /api/settings` a second later, several as one. Graphics quality stays on the device: never sent, never stored, and the device's own is kept when the server's settings arrive. Records, the last runs and the best game of each course stay on the device and are still lost on an upload. A player who is not logged in is kept nothing (M14). Left: to see on Reddit that an upload no longer brings the welcome back |
 | M16 | Runbook written 2026-11-27; the subreddit is the owner's, not made yet | The owner's steps are in [public-subreddit.md](public-subreddit.md): create it public, install the uploaded app by Sun 29 Nov (the install makes that day's post, Day #2 or #3, which is accepted), see the scheduler's Day #4 post on Mon 30 Nov, play the day's run daily so the board is not empty. Left: all of it done by the owner, and the subreddit's name recorded there |
 | M17 | Not started | All of it |
@@ -130,7 +130,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M11 | **Streaks**, one per game (Q14), day taken from the post. **Done 2026-11-27**, for Pasture | Named in the brief |
 | M12 | **A guided first run** before a new player's first scored run | One scored run a day is unforgiving, and the judges arrive cold. The controls popup and the demo handler are the raw material |
 | M13 | **Comment my score** and **Join the community**, as separate buttons on the result card | Named in the brief; never merged with play |
-| M14 | **Logged-out play** as practice, with "log in to put this on the board" | Platform guide asks for it; judges may open the post logged out |
+| M14 | **Logged-out play** as practice, with "log in to put this on the board". **Done 2026-11-27**, as "log in to play for today's board": the practice run itself is never handed in (owner) | Platform guide asks for it; judges may open the post logged out |
 | M15 | **Settings and "seen it" flags in Redis** (welcome seen, guided run done, pad choice, volumes) | `localStorage` is wiped by every new app version, so each upload would show every player the welcome again |
 | M16 | **A public demo subreddit** under 200 members, the uploaded app installed by Sun 29 Nov (the install makes that day's post, Day #2 or #3), the scheduler's daily posts from Day #4 on 30 Nov. **Runbook written 2026-11-27** ([public-subreddit.md](public-subreddit.md)); the doing is the owner's | Required; and the boards must not be empty when a judge arrives |
 | M17 | **`README.md` in `reddit/app`** for non-developers, the Devpost text, the survey | Required by the rules |
@@ -142,7 +142,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 
 | # | Item |
 |---|---|
-| S1 | Devvit Journeys events (`App.Ready`, `Journey.Start`, `Progress` per gate or share penned, `End` with win and score). Instrumented even if events are dropped before review |
+| S1 | Devvit Journeys events (`App.Ready`, `Journey.Start`, `Progress` at each quarter of the flock penned, `End` with win and score): five events a full run, laid out under "S1: the Journeys events" below. Instrumented even if events are dropped before review |
 | S2 | Watch the best run, from the stored command log |
 | S3 | Rank flair in the subreddit (Farmhand to One Dude and His Dog) |
 | S4 | Solvability check: the demo handler runs each candidate seed; one it cannot finish in a time budget is skipped |
@@ -150,6 +150,24 @@ The two things named, daily games and the leaderboard, need more than themselves
 | S6 | Weekly and all-time boards |
 | S7 | Snoovatars on the board |
 | S8 | A one-minute video on a phone: feed, play, result, board |
+
+### S1: the Journeys events
+
+Journeys is Reddit's view of the funnel: who opened the game, who pressed play, how far they got, how it ended. It is not the record of the run. The events have small fixed fields ([platform-notes.md](platform-notes.md)) and no place for a run log, and Reddit sees only what the page emits. The whole run, every command in it, already goes to our server (`runEnd` → `/api/run` → Redis, M5) and is what a replay verifies.
+
+| Event | Our moment | Where the page already knows it |
+|---|---|---|
+| `App.Ready` | The pasture is drawn and the loading screen goes | the end of `src/ui/boot.ts` |
+| `Journey.Start` | "Yes" on "ready to play today's run?": an explicit press, as Reddit's rule asks, never a page view | `src/ui/ready.ts` |
+| `Journey.Progress` | The share of the flock penned crosses a quarter: `progress` 0.25, 0.5, 0.75 | beside `runCheckpoint` |
+| `Journey.End` | The run finishes: `complete: true`, `win`, `score`. A bust is `win: false` | `runEnd` |
+| `Journey.End`, `complete: false` | The page is hidden mid-run and does not come back | the hidden-page checkpoint |
+
+- **Progress is by milestone, not by sheep.** One event a sheep would be up to 80 a run. It is sent on the highest share reached so far, so a sheep that leaves the pen and comes back sends nothing twice; `Journey.End` stands for 1.0. A full run is five events whatever the flock's size. Quarters are our judgement: our notes record no rate limit and no guidance from Reddit on how fine `Progress` should be; tenths (nine events) would do if finer drop-off is wanted.
+- **`Journey.Interaction` is not sent per command.** A run has hundreds and they are in the log. It is for the result's buttons only (Practice, comment, join, log in), which is the re-engagement loop the judges name.
+- **Practice games** (after the day's run, and a logged-out visitor's, M14) are journeys too, with no score in `End`, so Reddit's numbers match the board. Their `Start` is the press that begins them (`play as practice`, `new run`).
+- **In the code:** one function on `Host` (say `journey(event, fields)`) whose default does nothing, so the website is untouched and `src/` imports nothing from Devvit. Reddit's host (`reddit/app/src/host/`) calls the SDK, `@devvit/analytics/client/reddit`, and `devvit.json` gains `permissions.journeys: true`. Nothing in the sim changes: no `SIM_VERSION` bump.
+- **Not checked against Reddit's live docs:** whether an event takes any free-form field. The risk that events are dropped until review stands (section 10).
 
 ### Later or cut
 
@@ -190,7 +208,7 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 
 | Endpoint | Caller | Does |
 |---|---|---|
-| `GET /api/day` | Reddit's host script, as the page loads and before the game's script runs (M1); the splash (M8) | The post's own day and course, read from its post data, and since M5 the player's attempt at it: `{ daily: { day, pasture: { seed, sheep } }, run: { state: 'unused' \| 'spent', score? } }`. `run` is null for a player who is not logged in; `{ daily: null }` for a post with no day. A run still open from a page that is gone is counted here as it stood (Q4a) |
+| `GET /api/day` | Reddit's host script, as the page loads and before the game's script runs (M1); the splash (M8) | The post's own day and course, read from its post data, and since M5 the player's attempt at it: `{ daily: { day, pasture: { seed, sheep } }, run: { state: 'unused' \| 'spent', score? } }`. `run` is `{ state: 'logged-out' }` for a visitor who is not logged in (M14), who has no attempt and plays as practice, and null only when it could not be read; `{ daily: null }` for a post with no day. A run still open from a page that is gone is counted here as it stood (Q4a) |
 | `GET /api/init` | splash, game | **Not built.** What the page needs at start-up comes with `GET /api/day` (the day, the course, the attempt). The streak has its own route (M11) and the splash asks `/api/day`, `/api/board` and `/api/streak` together (M8), so only the player's name still needs a home, with the step that needs it. Saved settings and flags have `GET /api/settings` (M15) |
 | `POST /api/start` | game, at the player's first input of the day's run (M5) | `{ day }`. Spends the player's one scored attempt at the post's day: `{ scored: true }`. Refused if already spent, if the day is not the post's, or logged out (`{ scored: false, reason }`); the client then runs as practice and sends nothing more |
 | `POST /api/checkpoint` | game, every 5 seconds of the run and on `visibilitychange` (M5) | `{ day, log }`. Stores the run log so far, if it passes the shape checks; an older one never replaces a newer |

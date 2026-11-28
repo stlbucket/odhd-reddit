@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mountSplash } from '../reddit/app/src/client/splash-page';
-import { boardHead, parseBoard, parseRun, parseStreak, SPLASH_TOP, splashSaid, streakLine } from '../reddit/app/src/shared/splash-view';
+import { boardHead, LOGIN_LINE, parseBoard, parseRun, parseStreak, SPLASH_TOP, splashSaid, streakLine } from '../reddit/app/src/shared/splash-view';
 import type { Board, BoardRow } from '../src/game/day-run';
 import { boardSaid, streakSaid } from '../src/ui/played';
+import { PRACTICE_SAID } from '../src/ui/practice';
 import { dateOfDay, DAY_ONE, dayLabel, splashDay } from '../reddit/app/src/shared/day-label';
 import { dailyCourse, DAY_ONE as GAME_DAY_ONE, dayDate, dayLabel as gameDayLabel } from '../src/game/daily';
 
@@ -45,8 +46,8 @@ function fakeDoc() {
     let text = '';
     return el;
   };
-  const els = new Map(['day', 'result', 'play-button', 'streak', 'board', 'board-head', 'board-rows', 'by'].map((id) => [id, make(id)]));
-  for (const id of ['day', 'result', 'streak', 'board']) els.get(id)!.hidden = true; // as splash.html has them
+  const els = new Map(['day', 'result', 'play-button', 'login', 'streak', 'board', 'board-head', 'board-rows', 'by'].map((id) => [id, make(id)]));
+  for (const id of ['day', 'result', 'login', 'streak', 'board']) els.get(id)!.hidden = true; // as splash.html has them
   els.get('play-button')!.textContent = 'Play';
   return { els, doc: { getElementById: (id: string) => els.get(id) ?? null, createElement: () => make() } as unknown as Document };
 }
@@ -69,8 +70,8 @@ describe('the real splash (plan M8)', () => {
   });
 
   it('is the plain splash with nothing answered: Play and nothing else', () => {
-    expect(splashSaid({})).toEqual({ button: 'Play', result: '', streak: '', board: null });
-    expect(splashSaid({ run: null, board: null, streak: null })).toEqual({ button: 'Play', result: '', streak: '', board: null });
+    expect(splashSaid({})).toEqual({ button: 'Play', login: '', result: '', streak: '', board: null });
+    expect(splashSaid({ run: null, board: null, streak: null })).toEqual({ button: 'Play', login: '', result: '', streak: '', board: null });
     expect(splashSaid({ run: { state: 'unused' } }).button).toBe('Play');
   });
 
@@ -149,12 +150,24 @@ describe('the real splash (plan M8)', () => {
     }
   });
 
-  it('shows a logged-out visitor Play and the board, with no streak and no place', async () => {
+  it('shows a logged-out visitor Practice, the login line and the board, with no streak and no place (plan M14)', async () => {
     const { els, doc } = fakeDoc();
-    await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: null }, '/api/board': { board: { ...five, you: null } }, '/api/streak': { streak: null } }) });
-    expect(els.get('play-button')!.textContent).toBe('Play');
-    expect(els.get('streak')!.hidden).toBe(true);
+    await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run: { state: 'logged-out' } }, '/api/board': { board: { ...five, you: null } }, '/api/streak': { streak: null } }) });
+    expect(els.get('play-button')!.textContent).toBe('Practice');
+    expect(els.get('login')).toMatchObject({ textContent: "log in to play for today's board", hidden: false });
+    expect(els.get('result')!.hidden && els.get('streak')!.hidden).toBe(true);
     expect(els.get('board-head')!.textContent).toBe("today's board · 12 runs");
+  });
+
+  it('says nothing of a login to a player who is logged in, or when nobody said (plan M14)', async () => {
+    for (const run of [{ state: 'unused' }, { state: 'spent', score: 900 }, null]) {
+      const { els, doc } = fakeDoc();
+      await mountSplash(doc, { postData: dailyCourse(4), open: () => {}, fetcher: answers({ '/api/day': { daily: dailyCourse(4), run }, '/api/board': { board: five }, '/api/streak': { streak: null } }) });
+      expect(els.get('login')!.hidden).toBe(true);
+    }
+    expect(splashSaid({ run: { state: 'logged-out' } })).toMatchObject({ button: 'Practice', login: LOGIN_LINE, result: '' });
+    expect(parseRun({ run: { state: 'logged-out', score: 5 } })).toEqual({ state: 'logged-out' });
+    expect(LOGIN_LINE).toBe(PRACTICE_SAID.offer); // the splash's words are the game's
   });
 
   it('imports nothing of Devvit or the game in its page and its words', () => {

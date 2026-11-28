@@ -215,15 +215,16 @@ async function settle(deps: RunDeps, day: number, course: Course, run: StoredRun
 
 /**
  * The player's attempt at the day, as a page that has just loaded is told it. A run still `started` belongs to a page
- * that is gone (this one has only just loaded), so it is settled here. A player who is not logged in has no attempt.
+ * that is gone (this one has only just loaded), so it is settled here. A player who is not logged in has no attempt,
+ * and is told so (`logged-out`, plan M14): the page then plays as practice and offers the login.
  */
 export async function dayRun(
   deps: RunDeps,
   day: number,
   course: Course,
   userId: string | undefined
-): Promise<DayRun | null> {
-  if (!userId) return null;
+): Promise<DayRun> {
+  if (!userId) return { state: 'logged-out' };
   let run = await read(deps, day, userId);
   if (!run) return { state: 'unused' };
   if (run.state === 'started') run = await settle(deps, day, course, run);

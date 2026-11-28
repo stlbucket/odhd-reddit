@@ -109,10 +109,17 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * player's streak (plan M11: `/api/streak`), which begins at nothing each time the preview starts. And the settings and
  * "seen it" flags kept for that player (plan M15: `/api/settings`), in memory too: empty the browser's `localStorage`
  * and they come back; stop the preview and they are gone.
+ * `ODHD_LOGGED_OUT=yes pnpm reddit:preview` (plan M14) has nobody logged in: every answer is the one Reddit's server
+ * gives a visitor with no account (`run: { state: 'logged-out' }`, a board with no row of theirs, no streak, no
+ * settings, every run refused), to see the page as practice. Its `log in` opens nothing: there is no Reddit to ask.
  * Only `vite preview` has it: never the dev server, never a build.
  */
 /** The local preview's one player. */
 const PREVIEW_USER = { userId: 't2_preview', username: 'preview' };
+/** `ODHD_LOGGED_OUT=yes`: the preview's visitor is not logged in (plan M14). */
+const LOGGED_OUT = process.env.ODHD_LOGGED_OUT === 'yes';
+/** Who asks, as Reddit's `context.userId` says it: nobody when not logged in. */
+const ASKER = LOGGED_OUT ? undefined : PREVIEW_USER.userId;
 type Runs = typeof import('./reddit/app/src/server/core/local');
 type RunDeps = import('./reddit/app/src/server/core/runs').RunDeps;
 let previewing: Promise<{ runs: Runs; deps: RunDeps }> | null = null;
@@ -174,6 +181,7 @@ export function previewApi(): Plugin {
   return {
     name: 'sheep-preview-api',
     configurePreviewServer(server) {
+      if (LOGGED_OUT) console.info('[preview] ODHD_LOGGED_OUT=yes: nobody is logged in, every run is practice');
       server.middlewares.use('/api/diagnostics/allowed', (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
@@ -187,7 +195,7 @@ export function previewApi(): Plugin {
         void (async () => {
           const daily = dailyAt(new Date());
           const { runs, deps } = await previewRuns();
-          res.end(JSON.stringify({ daily, run: await runs.dayRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId) }));
+          res.end(JSON.stringify({ daily, run: await runs.dayRun(deps, daily.day, daily.pasture, ASKER) }));
         })();
       });
       // the day's board (plan M6), by the server's own rules (reddit/app/src/server/core/board.ts) over the same store
@@ -197,7 +205,7 @@ export function previewApi(): Plugin {
         void (async () => {
           const daily = dailyAt(new Date());
           const { runs, deps } = await previewRuns();
-          res.end(JSON.stringify({ board: await runs.boardOf(deps.store, daily.day, PREVIEW_USER.userId, runs.titlesOf(daily.day, daily.pasture)) }));
+          res.end(JSON.stringify({ board: await runs.boardOf(deps.store, daily.day, ASKER, runs.titlesOf(daily.day, daily.pasture)) }));
         })().catch((error: unknown) => {
           res.statusCode = 500;
           res.end(JSON.stringify({ board: null, message: String(error) }));
@@ -208,6 +216,7 @@ export function previewApi(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         void (async () => {
+          if (LOGGED_OUT) return res.end(JSON.stringify({ streak: null }));
           const { runs, deps } = await previewRuns();
           const newest = await runs.newestDay(deps.store, dailyAt(new Date()).day);
           res.end(JSON.stringify({ streak: await runs.streakOf(deps.store, PREVIEW_USER.userId, newest) }));
@@ -223,6 +232,7 @@ export function previewApi(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         void (async () => {
+          if (LOGGED_OUT) return res.end(JSON.stringify(req.method === 'POST' ? { ok: false, reason: 'logged-out' } : { settings: null }));
           const { runs } = await previewRuns();
           kept ??= runs.memorySettings();
           if (req.method !== 'POST') return res.end(JSON.stringify({ settings: await runs.savedOf(kept, PREVIEW_USER.userId) }));
@@ -266,6 +276,8 @@ export function previewApi(): Plugin {
         server.middlewares.use(path, (req, res) => {
           void (async () => {
             const body = await posted(req);
+            // nobody is logged in (`ODHD_LOGGED_OUT=yes`): every one of them is refused, as on Reddit (routes/run.ts)
+            if (LOGGED_OUT) return json(res, { ok: false, scored: false, reason: 'logged-out', message: 'not logged in' });
             const daily = dailyAt(new Date());
             json(res, await answer(body, daily, await previewRuns()));
           })().catch((error: unknown) => {

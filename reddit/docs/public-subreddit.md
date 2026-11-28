@@ -74,7 +74,7 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 - Press Play and finish the day's run with points.
   Expected: the "you have played today's run" popup, with your row on the day's board and `streak · 1 day`.
 - Open the same post in a private browser window, logged out.
-  Expected: the post and its splash are shown. (What Play does for a logged-out visitor is plan M14, not built yet.)
+  Expected: the post and its splash are shown. (A logged-out visitor's button reads Practice, with "log in to play for today's board" under it: plan M14.)
 - Set who may see diagnostics on this subreddit, if anyone should: open the app's settings for this install and fill "Players who may see diagnostics" with your handle.
 
   ```

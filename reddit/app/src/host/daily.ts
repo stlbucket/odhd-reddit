@@ -16,6 +16,7 @@ const fetchIt: Fetcher = (url, init) => fetch(url, init);
 function parseRun(run: unknown): DayRun | null {
   if (run === null || typeof run !== 'object') return null;
   const { state, score } = run as { state?: unknown; score?: unknown };
+  if (state === 'logged-out') return { state }; // not logged in (M14): no attempt, and no score
   if (state !== 'unused' && state !== 'spent') return null;
   return typeof score === 'number' ? { state, score } : { state };
 }
@@ -64,8 +65,9 @@ export async function daily(fetcher: Fetcher = fetchIt, patience = DAY_PATIENCE)
 
 /**
  * The host's `dayRun` on Reddit (M5): is the player's one scored attempt at the post's day `unused` or `spent`? It is
- * part of the same answer as `daily`: on Reddit, where the day is asked ahead, it sends no request of its own. null: no day, no answer in time, or a player
- * who is not logged in; the page then goes by what the device remembers. Never throws.
+ * part of the same answer as `daily`: on Reddit, where the day is asked ahead, it sends no request of its own. `logged-out` (M14): the visitor is
+ * not logged in, has no attempt and plays as practice. null: no day, or no answer in time; the page then goes by what
+ * the device remembers. Never throws.
  */
 export async function dayRun(fetcher: Fetcher = fetchIt, patience = DAY_PATIENCE): Promise<DayRun | null> {
   return (await day(fetcher, patience, false))?.run ?? null;

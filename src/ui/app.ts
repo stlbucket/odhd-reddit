@@ -31,6 +31,7 @@ import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
 import { PlayedUI, streakSaid } from './played';
 import { placeSaid } from './result';
+import { PRACTICE_SAID, PracticeUI } from './practice';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
@@ -135,6 +136,7 @@ export class App {
     this.startMenu = host.startMenu;
     this.askBoard = host.board;
     this.askStreak = host.streak;
+    this.logIn = host.logIn;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
     this.dayRunSender = new DayRunSender(session, host, () => (!this.dayHeld && session.playbackRun !== session.sim.run && this.dayUp() ? this.gate.day : null));
     doc.addEventListener('visibilitychange', () => {
@@ -222,7 +224,7 @@ export class App {
     overPad.id = 'over-pad';
     overPad.innerHTML =
       '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
-      '<div class="over-result"><div id="over-title"></div><div id="over-cause" hidden></div><div id="over-total"></div><div id="over-day" hidden><span class="place" hidden></span><span class="streak" hidden></span></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+      '<div class="over-result"><div id="over-title"></div><div id="over-cause" hidden></div><div id="over-total"></div><div id="over-day" hidden><span class="place" hidden></span><span class="streak" hidden></span><span class="practice" hidden></span><button type="button" id="over-login" hidden></button></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;
@@ -235,6 +237,11 @@ export class App {
       this.restartRun(); // the same course again, from the home camera (as the card's replay button did)
       game.view.rig.set(this.homeCam);
       game.view.startIntro();
+    });
+    // a practice run of a visitor who is not logged in (plan M14): the login, under the score
+    overPad.querySelector('#over-login')!.addEventListener('click', () => {
+      console.info('[ui] end overlay: log in asked');
+      this.logIn();
     });
     // the scoring card, which opens only from here (owner 2026-11-25)
     overPad.querySelector('#over-score')!.addEventListener('click', () => this.score.reopen());
@@ -380,7 +387,8 @@ export class App {
     }
     this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial(), play: () => this.releaseDay() });
     this.ready = new ReadyUI(doc, { play: () => this.releaseDay() });
-    this.playedPop = new PlayedUI(doc, { play: () => this.releasePlayed() });
+    this.playedPop = new PlayedUI(doc, { play: () => this.releasePlayed(), logIn: () => this.logIn() });
+    this.practicePop = new PracticeUI(doc, { logIn: () => this.logIn(), play: () => this.releasePractice() });
     const herd = $<HTMLInputElement>(doc, 'herd-size');
     const herdOut = $(doc, 'herd-size-out');
     const hs = setting('sheepCount');
@@ -455,9 +463,12 @@ export class App {
 
   setDaily(daily: Daily | null, dayRun: DayRun | null = null): void {
     this.daily = daily;
-    this.gate.setDaily(daily, dayRun ? dayRun.state === 'spent' : null);
+    // a visitor who is not logged in (plan M14) has no attempt: all of it is practice, and nothing is held back
+    this.loggedOut = this.dayFirst && !!daily && dayRun?.state === 'logged-out';
+    this.gate.setDaily(daily, dayRun && !this.loggedOut ? dayRun.state === 'spent' : null, this.loggedOut);
     this.played = this.dayFirst && daily && dayRun?.state === 'spent' ? dayRun : null;
-    if (daily && dayRun) console.info(`[daily] day ${daily.day}: the server says the scored run is ${dayRun.state}${dayRun.score === undefined ? '' : `, score ${dayRun.score}`}`);
+    if (this.loggedOut) console.info(`[daily] day ${daily?.day}: not logged in, so every run is practice and nothing is held back`);
+    else if (daily && dayRun) console.info(`[daily] day ${daily.day}: the server says the scored run is ${dayRun.state}${dayRun.score === undefined ? '' : `, score ${dayRun.score}`}`);
     if (this.gate.pending) console.info(`[daily] day ${daily?.day}: the day's run comes first`);
     if (daily) console.info(`[daily] day ${daily.day}: pasture seed ${daily.pasture.seed}, ${daily.pasture.sheep} sheep`);
   }
@@ -497,6 +508,8 @@ export class App {
     if (this.gameGuideOnce(mode)) return;
     // the day's run is already played, the server says: said once, on the day's course, with what it came to (owner 2026-11-27)
     if (days && this.played) return this.tellPlayed(this.played);
+    // a visitor who is not logged in is told so before the day's course begins, and offered the login (plan M14)
+    if (days && this.loggedOut) return this.tellPractice(mode);
     // the day's run does not begin until the player says so (owner 2026-11-27): held from here, before its first tick
     const days1 = this.dayUp();
     if (days1) this.holdDay();
@@ -574,6 +587,39 @@ export class App {
     this.playedPop.open(this.gate.label, title, run.score, this.dayBoard(Promise.resolve()), this.dayStreak(Promise.resolve()));
   }
 
+  // ---- a visitor who is not logged in plays as practice (plan M14; host.ts `dayRun` `logged-out`, `logIn`) ----------
+  private readonly logIn: Host['logIn'];
+  private readonly practicePop: PracticeUI;
+  /** The host's server says the visitor is not logged in: no attempt, nothing held back, the login offered. */
+  private loggedOut = false;
+  /** The game is paused behind the practice popup: the pause is that popup's to lift. */
+  private practiceHeld = false;
+  /** The game the practice popup was opened on, while a first visit's question is still to follow it. */
+  private practiceThen: Mode | null = null;
+  /** A practice run's result has been told in the popup on this page load: after that the end overlay says it alone. */
+  private practiceTold = false;
+
+  /** The day's course is laid for a visitor who is not logged in: held, and they are told it is practice (practice.ts). */
+  private tellPractice(mode: Mode): void {
+    if (!this.s.paused) {
+      this.togglePause();
+      this.practiceHeld = true;
+    }
+    this.practiceThen = this.welcomed ? null : mode;
+    this.welcomed = true;
+    this.practicePop.open(this.gate.label);
+  }
+
+  /** `play as practice`: the held game begins; a first visit is then asked about the tutorial, as on any host. */
+  private releasePractice(): void {
+    if (this.practiceHeld && this.s.paused) this.togglePause();
+    this.practiceHeld = false;
+    console.info('[daily] practice begins');
+    const mode = this.practiceThen;
+    this.practiceThen = null;
+    if (mode) this.askTutorial(mode);
+  }
+
   private readonly askBoard: Host['board'];
 
   /** The day's board for the played popup (plan M6), asked once `after` settles: the run just finished is on it by then. */
@@ -599,16 +645,27 @@ export class App {
    * the player's place on today's board (`today · 3 of 41`) and the streak (`streak · 3 days · best 7`). They are the
    * answers the "you have played today's run" popup was given (`dayBoard`, `dayStreak`), in its words (played.ts
    * `streakSaid`; result.ts `placeSaid`). Each line shows when its answer comes, and not at all where there is none:
-   * the website, a run with no place. `run` null takes them away, as any other game does.
+   * the website, a run with no place. `run` null takes them away, as any other game does. `practice` (plan M14): the
+   * run is a logged-out visitor's on the day's course, and the lines are that it is practice and the login's button.
    */
-  private showOverDay(run: unknown, board?: Promise<Board | null>, streak?: Promise<Streak | null>): void {
+  private showOverDay(run: unknown, board?: Promise<Board | null>, streak?: Promise<Streak | null>, practice = false): void {
     this.overDayOf = run;
     const box = this.doc.getElementById('over-day');
     if (!box) return;
     const place = box.querySelector<HTMLElement>('.place')!;
     const days = box.querySelector<HTMLElement>('.streak')!;
-    box.hidden = place.hidden = days.hidden = true;
+    const said = box.querySelector<HTMLElement>('.practice')!;
+    const login = box.querySelector<HTMLElement>('#over-login')!;
+    box.hidden = place.hidden = days.hidden = said.hidden = login.hidden = true;
     if (!run) return;
+    if (practice) {
+      // a visitor who is not logged in (plan M14): that the run is practice, and the login. No place, no streak
+      said.textContent = PRACTICE_SAID.over;
+      login.textContent = PRACTICE_SAID.offer;
+      said.hidden = login.hidden = box.hidden = false;
+      console.info(`[ui] end overlay: ${PRACTICE_SAID.over}`);
+      return;
+    }
     const say = (el: HTMLElement, text: string): void => {
       if (this.overDayOf !== run || !text) return;
       el.textContent = text;
@@ -693,6 +750,9 @@ export class App {
     this.ready.close();
     this.playedHeld = false;
     this.playedPop.close();
+    this.practiceHeld = false;
+    this.practiceThen = null;
+    this.practicePop.close();
     this.setEgg(null);
     this.startOpen = false;
     $(this.doc, 'start-menu').hidden = true;
@@ -1396,6 +1456,15 @@ export class App {
           const streak = this.dayStreak(this.dayRunSender.sent);
           this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, board, streak, this.score.bustCause(sim) || undefined);
           this.showOverDay(sim.run, board, streak); // and on the end overlay, seen once the popup is closed (plan M7)
+        } else if (this.loggedOut && this.gate.isDay(s.lastRun.log)) {
+          // a visitor who is not logged in finished a run on the day's course (plan M14): practice, said with the login.
+          // The popup once per page load, with the day's best runs; the end overlay's line every time
+          const score = s.lastRun.log.claimed.score;
+          if (!this.practiceTold) {
+            this.practiceTold = true;
+            this.playedPop.openPractice(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(Promise.resolve()), this.score.bustCause(sim) || undefined);
+          }
+          this.showOverDay(sim.run, undefined, undefined, true);
         }
       }
     }

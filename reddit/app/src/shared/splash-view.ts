@@ -13,10 +13,13 @@ export const SPLASH_TOP = 3;
 export const ATTRIBUTION = 'by Function Bucket';
 /** How long the splash waits for each answer, in ms. After that the part it would have filled stays as it was. */
 export const SPLASH_PATIENCE = 4000;
+/** Under the button, to a visitor who is not logged in (plan M14; owner 2026-11-27; the game's practice.ts `PRACTICE_SAID.offer`). */
+export const LOGIN_LINE = "log in to play for today's board";
 
 /** The player's attempt at the day (the game's `DayRun`). */
 export interface SplashRun {
-  state: 'unused' | 'spent';
+  /** `logged-out` (plan M14): the visitor is not logged in and has no attempt. */
+  state: 'unused' | 'spent' | 'logged-out';
   score?: number;
 }
 /** One run on the day's board (the game's `BoardRow`, without its length). */
@@ -59,8 +62,13 @@ export interface SplashLine {
 }
 
 export interface SplashSaid {
-  /** The game's card: `Play` while the day's run is to be played, `Practice` once it is spent. */
+  /**
+   * The game's card: `Play` while the day's run is to be played, `Practice` once it is spent, and to a visitor who is
+   * not logged in (plan M14), whose every run is practice.
+   */
   button: 'Play' | 'Practice';
+  /** `log in to play for today's board`, under the button, to a visitor who is not logged in; else empty. */
+  login: string;
   /** Once spent: what the run came to, `Trial Champion · 12,345 points`. Empty until then. */
   result: string;
   /** `streak · 3 days · best 7`, or empty: no streak to speak of (not logged in, not answered, or never a day yet). */
@@ -87,6 +95,7 @@ export const boardHead = (b: SplashBoard): string =>
 export function splashSaid(state: SplashState): SplashSaid {
   const { run, board, streak } = state;
   const spent = run?.state === 'spent';
+  const loggedOut = run?.state === 'logged-out';
   let result = '';
   if (spent) {
     if (typeof run.score === 'number') {
@@ -95,7 +104,8 @@ export function splashSaid(state: SplashState): SplashSaid {
     } else result = "today's run is played";
   }
   return {
-    button: spent ? 'Practice' : 'Play',
+    button: spent || loggedOut ? 'Practice' : 'Play',
+    login: loggedOut ? LOGIN_LINE : '',
     result,
     streak: streak && (streak.current > 0 || streak.best > 0) ? streakLine(streak) : '',
     board: board
@@ -122,7 +132,9 @@ const count = (v: unknown): v is number =>
 /** The attempt out of what `GET /api/day` answered, or null for anything that is not one. */
 export function parseRun(body: unknown): SplashRun | null {
   const run = record(record(body)?.run);
-  if (!run || (run.state !== 'unused' && run.state !== 'spent')) return null;
+  if (!run) return null;
+  if (run.state === 'logged-out') return { state: run.state };
+  if (run.state !== 'unused' && run.state !== 'spent') return null;
   return typeof run.score === 'number'
     ? { state: run.state, score: run.score }
     : { state: run.state };

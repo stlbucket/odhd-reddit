@@ -16,9 +16,12 @@ export const MIN_WIN_TICKS = 600;
 /** The page stores the run so far about this often, in ticks of the run: every 5 seconds. */
 export const CHECKPOINT_TICKS = 300;
 
-/** The player's one scored attempt at a day: still to be played, or spent (played, abandoned, or under way elsewhere). */
+/**
+ * The player's one scored attempt at a day: still to be played, or spent (played, abandoned, or under way elsewhere).
+ * `logged-out` (plan M14): the visitor is not logged in and has no attempt; every run of theirs is practice.
+ */
 export interface DayRun {
-  state: 'unused' | 'spent';
+  state: 'unused' | 'spent' | 'logged-out';
   /** The points it is listed with, once spent and listed. */
   score?: number;
 }
