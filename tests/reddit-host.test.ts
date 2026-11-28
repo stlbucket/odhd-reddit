@@ -18,7 +18,7 @@ describe("Reddit's host config", () => {
   });
 
   it("gives Pasture alone, the page always upright, the arcade pad, no full screen, no install, no start menu, and the day's run first", () => {
-    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun, board: REDDIT_HOST.board, streak: REDDIT_HOST.streak });
+    expect(resolveHost(REDDIT_HOST, () => {})).toEqual({ modes: ['pasture'], upright: 'always', pad: 'arcade', fullscreen: false, install: false, startMenu: false, dayFirst: true, mayDiagnose: REDDIT_HOST.mayDiagnose, daily: REDDIT_HOST.daily, dayRun: REDDIT_HOST.dayRun, runStart: REDDIT_HOST.runStart, runCheckpoint: REDDIT_HOST.runCheckpoint, runEnd: REDDIT_HOST.runEnd, verifyRun: REDDIT_HOST.verifyRun, board: REDDIT_HOST.board, streak: REDDIT_HOST.streak, saved: REDDIT_HOST.saved, save: REDDIT_HOST.save });
     expect(typeof REDDIT_HOST.verifyRun).toBe('function');
   });
 
@@ -149,7 +149,7 @@ describe("Reddit's daily, asked ahead of the game", () => {
     warn.mockRestore();
   });
 
-  it("Reddit's host script asks for the day as it is evaluated, before it hands the game its config", async () => {
+  it("Reddit's host script asks for the day and the saved settings as it is evaluated, before it hands the game its config", async () => {
     vi.resetModules();
     const asked: string[] = [];
     const page: { __sheepHost?: unknown } = {};
@@ -160,10 +160,12 @@ describe("Reddit's daily, asked ahead of the game", () => {
     });
     try {
       await import('../reddit/app/src/host/host');
-      expect(asked).toEqual(['/api/day before the config']);
+      // and for the player's saved settings and flags with it (plan M15)
+      expect(asked).toEqual(['/api/day before the config', '/api/settings before the config']);
       const host = resolveHost(page.__sheepHost as typeof REDDIT_HOST, () => {});
       expect(await host.daily()).toEqual(dailyCourse(4)); // what main.ts calls: the answer already asked for
-      expect(asked).toHaveLength(1);
+      await host.saved();
+      expect(asked).toHaveLength(2);
     } finally {
       vi.unstubAllGlobals();
     }

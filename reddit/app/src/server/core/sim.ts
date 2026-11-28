@@ -31,3 +31,5 @@ export {
 export { courseTitles } from '../../../../../src/game/rank';
 // The commands a pad can send (the easter eggs' `run_off` is among them: the run check leaves it out).
 export { COMMANDS } from '../../../../../src/game/sim/flock';
+// The settings and "seen it" flags kept for a player (M15): which entries, and what of them a server keeps.
+export { isSavedKey, parseSaved, SAVED_KEYS, type Saved } from '../../../../../src/game/saved';

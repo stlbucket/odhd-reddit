@@ -106,7 +106,9 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * It also keeps the day's scored run (plan M5: `/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`), by the
  * server's own rules, in memory: one attempt a day until the preview is stopped and started again. And the day's
  * board (plan M6: `/api/board`), of that one player; `ODHD_BOARD=demo pnpm reddit:preview` starts it with made-up runs. And that
- * player's streak (plan M11: `/api/streak`), which begins at nothing each time the preview starts.
+ * player's streak (plan M11: `/api/streak`), which begins at nothing each time the preview starts. And the settings and
+ * "seen it" flags kept for that player (plan M15: `/api/settings`), in memory too: empty the browser's `localStorage`
+ * and they come back; stop the preview and they are gone.
  * Only `vite preview` has it: never the dev server, never a build.
  */
 /** The local preview's one player. */
@@ -212,6 +214,33 @@ export function previewApi(): Plugin {
         })().catch((error: unknown) => {
           res.statusCode = 500;
           res.end(JSON.stringify({ streak: null, message: String(error) }));
+        });
+      });
+      // the settings and "seen it" flags kept for the player (plan M15), by the server's own rules
+      // (reddit/app/src/server/core/settings.ts) over a store in memory: GET answers them, POST keeps them
+      let kept: ReturnType<Runs['memorySettings']> | null = null;
+      server.middlewares.use('/api/settings', (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        void (async () => {
+          const { runs } = await previewRuns();
+          kept ??= runs.memorySettings();
+          if (req.method !== 'POST') return res.end(JSON.stringify({ settings: await runs.savedOf(kept, PREVIEW_USER.userId) }));
+          let text = '';
+          for await (const chunk of req) text += (chunk as Buffer).toString('utf8');
+          let body: unknown = null;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            /* not JSON: the rules say so */
+          }
+          const answer = await runs.saveSettings(kept, PREVIEW_USER.userId, body);
+          console.info(`[preview] settings: ${answer.ok ? `${answer.saved} kept, of ${Object.keys((body as { settings: object }).settings).join(', ')}` : `not kept: ${answer.reason}`}`);
+          res.statusCode = answer.ok ? 200 : 400;
+          res.end(JSON.stringify(answer));
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ settings: null, ok: false, reason: 'error', message: String(error) }));
         });
       });
       // the day's scored run (plan M5): the server's own rules (reddit/app/src/server/core/runs.ts) over a store in
