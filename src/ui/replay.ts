@@ -21,7 +21,8 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *                    radios, a dropdown of the recordings this page can play (its field, upright or not, and the
  *                    host's games), `play`, which starts the chosen one on a new sim, at any time, and `commands summary`, the controls popup. Changing the
  *                    radio changes how a game already playing is watched
- *   Capture          copies the last finished run as one block of JSON (src/game/recording.ts), logs it under
+ *   Capture          copies the game on the page as it stands, finished or not (owner 2026-11-27: at any moment, to keep the
+ *                    state of a bug; while a recorded game plays, the player's last finished one), as one block of JSON (src/game/recording.ts), logs it under
  *                    `[replay]` and shows it in a text box to copy by hand; a run that will not replay (one played on settings changed by hand) is not copied,
  *                    and the button and the line say why
  * How a recorded game is watched (settings.ts `Watch`) is kept on the device. Replay plays it
@@ -43,7 +44,7 @@ import { isWatch, type Watch, WATCHES } from './settings';
  *
  * The capture button is on a bar, beside the demo button on the landscape page and on the upright page in the top
  * right corner of the field (owner 2026-11-25; it was a row of its own under the pasture), where the sound button is
- * on it too. The capture button is shown only while there is a finished run to capture, and only with the switch on;
+ * on it too. The capture button is shown only with the switch on, and is never disabled;
  * the popup is every player's (owner 2026-11-25). Chosen as `replay`, the dropdown lists
  * the player's own last ten games before the recorded ones (run-history.ts). On a first visit the popup comes up
  * by itself, with `replay` disabled (`offer`). It is a setting of the page, the same wherever the game runs,
@@ -145,7 +146,7 @@ export const firstGame = (shown: readonly ListedRecording[], mode: Mode): Listed
 /** The name the capture popup offers for a game (owner 2026-11-25): the title it earned, and how long it ran. */
 export const captureName = (earned: string, mode: Mode, ticks: number): string => `${earned.trim() || MODE_INFO[mode].title}-${lengthOf(ticks)}`;
 
-/** What the capture button says, always (owner 2026-11-25): its colour and its title say when the last game cannot be captured. */
+/** What the capture button says, always (owner 2026-11-25): its colour and its title say when the game cannot be captured. */
 export const CAPTURE_LABEL = 'Capture';
 
 /** What the page calls each way: a replay is `watch` (owner 2026-11-25). */
@@ -666,10 +667,19 @@ export class ReplayUI {
     this.noteUntil = performance.now() + 6000;
   }
 
-  /** The last finished run as a block: copied, logged and shown; or why not. */
+  /** Why the game the capture button would take cannot be captured (null: it can), and when that is asked again (performance.now() ms). */
+  private why: string | null = null;
+  private whyAt = 0;
+
+  /** The game the capture button takes: the one on the page as it stands, or the player's last finished one while a recorded game plays. */
+  private toCapture(): KeptRun | null {
+    return this.host.session.runNow() ?? this.host.session.lastRun;
+  }
+
+  /** The game as it stands, finished or not, as a block: copied, logged and shown; or why not. */
   capture(): void {
-    const run = this.host.session.lastRun;
-    if (!run) return this.say('no game has finished yet');
+    const run = this.toCapture();
+    if (!run) return this.say('not captured: a recorded game is playing, and no game of yours has finished yet');
     const why = whyNotRecorded(run.log);
     if (why) {
       console.info(`[replay] not captured: ${why}`);
@@ -677,7 +687,7 @@ export class ReplayUI {
     }
     const name = captureName(this.host.earned(), run.log.mode, run.log.ticks);
     console.info(`[replay] ${JSON.stringify(recordingOf(run, '', name))}`);
-    this.showBlock((title) => JSON.stringify(recordingOf(run, '', title)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}`);
+    this.showBlock((title) => JSON.stringify(recordingOf(run, '', title)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}${run.log.claimed.finished ? '' : ', not finished'}`);
   }
 
   /**
@@ -724,14 +734,19 @@ export class ReplayUI {
   /** Once per rendered frame: the button's state and the line. */
   frame(): void {
     const sound = this.bar.contains(this.doc.getElementById('mute-btn')); // the upright page: the bar stays, for the sound button
-    const empty = !sound && !this.host.on() && this.takeBtn.hidden; // no capture button either (it shows, disabled, until a game has finished: owner 2026-11-25)
+    const empty = !sound && !this.host.on() && this.takeBtn.hidden; // no capture button either
     if (this.bar.hidden !== empty) this.bar.hidden = empty;
     if (!this.host.on() && !this.playback && !this.stopAt && !this.sayHtml) return; // (a first visit's tutorial plays with replay mode off)
     const s = this.host.session;
-    const why = s.lastRun ? whyNotRecorded(s.lastRun.log) : null;
-    if (this.captureBtn.disabled !== !s.lastRun) this.captureBtn.disabled = !s.lastRun;
+    const now = performance.now();
+    if (now >= this.whyAt) { // twice a second: asking compares every param
+      this.whyAt = now + 500;
+      const marks = s.runMarks() ?? s.lastRun?.log; // the game `capture` would take; the button is never disabled (owner 2026-11-27)
+      this.why = marks ? whyNotRecorded(marks) : null;
+    }
+    const why = this.why;
     this.captureBtn.classList.toggle('no', !!why);
-    const title = !s.lastRun ? 'capture last game: nothing to capture until a game has finished' : why ? `the last game cannot be captured: it ${why}` : 'capture last game: copy the game that just finished, to paste to Claude Code';
+    const title = why ? `this game cannot be captured: it ${why}` : 'capture: copy the game as it stands, finished or not, to paste to Claude Code';
     if (this.captureBtn.title !== title) this.captureBtn.title = title;
 
     const p = this.playback;

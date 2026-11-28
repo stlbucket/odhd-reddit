@@ -155,6 +155,7 @@ describe('the recorded-game player', () => {
     expect(s.demoRun).toBe(s.sim.run); // still never a best
     s.finishRun();
     expect(s.lastRun).toBeNull(); // a game a recording was played into is not captured
+    expect(s.runNow()).toBeNull(); // nor is it the game on the page to capture
   });
 
   it('is ended by the demo, a new course, or another recording', () => {
