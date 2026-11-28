@@ -4,12 +4,16 @@ import { boardSaid, playedResult } from './played';
 
 describe("the day's run is already played", () => {
   it('says the title and the score of the run', () => {
-    expect(playedResult('Trial Champion', 12480)).toEqual({ title: 'Trial Champion', score: '12,480 points' });
-    expect(playedResult('Lost Tourist', 0)).toEqual({ title: 'Lost Tourist', score: '0 points' });
+    expect(playedResult('Trial Champion', 12480)).toEqual({ title: 'Trial Champion', score: '12,480 points', cause: '' });
+    expect(playedResult('Lost Tourist', 0)).toEqual({ title: 'Lost Tourist', score: '0 points', cause: '' });
+  });
+
+  it('says BUST and its cause for a bust, not the title of no points (plan M7)', () => {
+    expect(playedResult('Lost Tourist', 0, 'third strike: a sheep hit the fence')).toEqual({ title: 'BUST', score: '0 points', cause: 'third strike: a sheep hit the fence' });
   });
 
   it('says so when nothing of the run was kept, and names no title', () => {
-    expect(playedResult('', undefined)).toEqual({ title: '', score: 'no score was kept for it' });
+    expect(playedResult('', undefined)).toEqual({ title: '', score: 'no score was kept for it', cause: '' });
   });
 });
 

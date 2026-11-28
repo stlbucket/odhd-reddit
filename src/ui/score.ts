@@ -1,3 +1,4 @@
+import { STRIKE_WHY, bustCause, bustReasonIn } from './result';
 import type { FlockSim } from '../game/sim';
 import { AWARDS, JACKPOTS, makePRNG, SIDE_OBJECTIVES, SPECIAL_KINDS } from '../game/sim';
 import { clock, dailySeed, esc, fmt, pct } from './format';
@@ -118,6 +119,17 @@ export class ScoreUI {
     return this.earned;
   }
   private saved: Record<string, unknown> | null = null;
+  /** The reason of the strike that bust the run on show; null while it has not bust. */
+  private bustReason: string | null = null;
+  /**
+   * A bust's cause in one line (plan M7; result.ts `bustCause`), '' for a run that is no bust. It is read from the
+   * strike this has shown, or from one the sim has noted and this has yet to (`sim.scoreEvents`).
+   */
+  bustCause(sim: FlockSim): string {
+    if (!(sim.run as { bust?: boolean }).bust) return '';
+    const seen = sim.run === this.run ? this.bustReason : null;
+    return bustCause(seen ?? bustReasonIn(sim.scoreEvents as { kind?: string; bust?: boolean; reason?: string }[]));
+  }
   private lastMult = 1;
   private readonly banners: Banner[] = [];
   private banner: { t0: number; life: number; urgent: boolean } | null = null;
@@ -361,7 +373,8 @@ export class ScoreUI {
       return;
     }
     if (ev.kind === 'strike') {
-      const why = ({ panic: 'the flock is panicking', slam: 'a sheep hit the fence', injury: 'a sheep is down', mortar: 'a sheep lost to a shell' } as Record<string, string>)[ev.reason ?? ''] ?? '';
+      const why = STRIKE_WHY[ev.reason ?? ''] ?? '';
+      if (ev.bust) this.bustReason = ev.reason ?? '';
       this.queueBanner(ev.bust ? 'strike bust' : 'strike', (ev.bust ? 'BUST' : esc(ev.label)) + (why ? `<small>${ev.bust ? 'third strike — ' : ''}${why}</small>` : ''), ev.bust ? 2.6 : 1.7, true);
       return;
     }
@@ -623,6 +636,7 @@ export class ScoreUI {
       this.shown = false;
       this.finishedAt = 0;
       this.closed(false);
+      this.bustReason = null;
       this.bonusAt = 0;
       this.slot = 0;
       this.lastMult = 1;
