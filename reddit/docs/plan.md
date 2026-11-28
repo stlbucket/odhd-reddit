@@ -395,9 +395,9 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 
 ## 13. Next things
 
-- Done 2026-11-27: `src/game/daily.ts` and M1 (section 2). Left of M1: a playtest on Reddit, to see a post carry its day and two devices get the same Pasture. Fixed the same day: the day is asked for ahead of the game's assets, so a slow connection no longer gets a course of its own (`docs/decisions.md`); on the playtest, also note how long `/api/day` takes on the phone.
-- Built 2026-11-27: M2 (section 2). Left of M2: upload it, then watch on the dev subreddit that the scheduler makes the post at 13:00 UTC, that it is pinned, and that two devices open the same Pasture course with the same flock (B1's exit test, with M1's playtest).
-- Built 2026-11-27: M10 (section 2), as the owner changed it that day. Left of M10: upload it and see on the dev subreddit that Play goes straight into the day's Pasture, that the splash names the day, and that the buttons come back when the day's run is finished.
+- Done 2026-11-27: `src/game/daily.ts` and M1 (section 2), playtested on the dev subreddit (owner, 2026-11-27): a post carries its day and two devices get the same Pasture. Fixed the same day: the day is asked for ahead of the game's assets, so a slow connection no longer gets a course of its own (`docs/decisions.md`). Not recorded: how long `/api/day` takes on the phone.
+- Done 2026-11-27: M2 (section 2), uploaded and seen on the dev subreddit (owner, 2026-11-27): the scheduler makes the post at 13:00 UTC, it is pinned, and two devices open the same Pasture course with the same flock. B1's exit test is met.
+- Done 2026-11-27: M10 (section 2), as the owner changed it that day, uploaded and seen on the dev subreddit (owner, 2026-11-27): Play goes straight into the day's Pasture, the splash names the day, and the buttons come back when the day's run is finished.
 - Owner: register on Devpost, create the public demo subreddit (M16), and close issues #44 and #46.
 
 ## 14. The steps and what each depends on
