@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { board as askBoard, BOARD_URL } from '../reddit/app/src/host/board';
-import { boardOf, titlesOf } from '../reddit/app/src/server/core/board';
+import { boardOf, titlesOf, topAsked } from '../reddit/app/src/server/core/board';
 import { boardKey, boardScore, memoryStore, runKey, type RunStore, type StoredRun } from '../reddit/app/src/server/core/runs';
 import { dailyCourse } from '../src/game/daily';
-import { BOARD_TOP, type Board } from '../src/game/day-run';
+import { BOARD_FULL, BOARD_TOP, type Board } from '../src/game/day-run';
 import { courseTitles, rankName } from '../src/game/rank';
 import { Session } from '../src/game/session';
 import { RANKS } from '../src/game/sim/settings';
@@ -113,6 +113,20 @@ describe("a row's title", () => {
 describe("Reddit's host asks for the board", () => {
   const board: Board = { day: 4, of: 2, top: [{ rank: 1, username: 'a', title: 'Drover', score: 9, ticks: 1, verified: true, you: false }, { rank: 2, username: 'b', title: 'Farmhand', score: 3, ticks: 1, verified: false, you: true }], you: { rank: 2, username: 'b', title: 'Farmhand', score: 3, ticks: 1, verified: false, you: true } };
   const answering = (body: unknown, ok = true) => vi.fn(() => Promise.resolve({ ok, json: () => Promise.resolve(body) }));
+
+  it('asks for the best ten for the trophy button, and the server gives no more than ten', async () => {
+    const fetcher = answering({ board });
+    expect(await askBoard(4, fetcher, BOARD_FULL)).toEqual(board);
+    expect(fetcher).toHaveBeenCalledWith(`${BOARD_URL}?top=10`, { cache: 'no-store' });
+    expect(BOARD_FULL).toBe(10);
+    expect([topAsked('10'), topAsked('3'), topAsked('500'), topAsked(undefined), topAsked(''), topAsked('0'), topAsked('2.5'), topAsked('ten')]).toEqual([10, 3, 10, 5, 5, 5, 5, 5]);
+    const runs: [string, number][] = [];
+    for (let i = 0; i < 14; i++) runs.push([`p${i}`, 10 + i]);
+    const b = await boardOf(await listed(runs), DAY.day, 't2_p0', title, topAsked('10'));
+    expect(b.top.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(b.top[0]!.score).toBe(23);
+    expect(b.you).toMatchObject({ rank: 14 });
+  });
 
   it('gets the board of its day from /api/board', async () => {
     const fetcher = answering({ board });

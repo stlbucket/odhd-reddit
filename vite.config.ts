@@ -199,13 +199,13 @@ export function previewApi(): Plugin {
         })();
       });
       // the day's board (plan M6), by the server's own rules (reddit/app/src/server/core/board.ts) over the same store
-      server.middlewares.use('/api/board', (_req, res) => {
+      server.middlewares.use('/api/board', (req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         void (async () => {
           const daily = dailyAt(new Date());
           const { runs, deps } = await previewRuns();
-          res.end(JSON.stringify({ board: await runs.boardOf(deps.store, daily.day, ASKER, runs.titlesOf(daily.day, daily.pasture)) }));
+          res.end(JSON.stringify({ board: await runs.boardOf(deps.store, daily.day, ASKER, runs.titlesOf(daily.day, daily.pasture), runs.topAsked(new URL(req.url ?? '/', 'http://x').searchParams.get('top'))) }));
         })().catch((error: unknown) => {
           res.statusCode = 500;
           res.end(JSON.stringify({ board: null, message: String(error) }));

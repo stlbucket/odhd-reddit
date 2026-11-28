@@ -7,7 +7,8 @@ import type { Watch } from './settings';
 import type { KV } from './records';
 
 /**
- * THE LIBRARY (owner 2026-11-26): the trophy button's popup, a table of every recorded game this page can play: its
+ * THE LIBRARY (owner 2026-11-26; 2026-11-27: the library button's popup, the trophy button's until then, which now
+ * shows the day's board, board.ts): a table of every recorded game this page can play: its
  * name, what the recorded game came to and what the player's own best game on its course did (each the title earned
  * over the score, as the pad's game-over overlay writes them, with the time under; on the upright page each game is a
  * card instead of a row, game.css), then `tutorial`, `demo` and `watch`, which play the recorded game each its own way

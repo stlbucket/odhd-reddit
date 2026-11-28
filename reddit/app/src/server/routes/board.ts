@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import { context, redis } from '@devvit/web/server';
-import { boardOf, titlesOf } from '../core/board';
+import { boardOf, titlesOf, topAsked } from '../core/board';
 import { parseDaily, type Board, type Daily } from '../core/sim';
 
 /**
  * GET /api/board (reddit/docs/plan.md, M6): the board of the post's own day, Pasture's: `{ board }`, the best five
  * runs and the asker's own row (../core/board.ts decides; the game's `Board`). `{ board: null }` for a post with no
  * day, or when it could not be read. A player who is not logged in gets the best rows and no row of their own.
- * It takes no parameters: one game, one day. Never logs a handle or a user id.
+ * One game, one day. `?top=10` asks for the best ten (the game's trophy button; `topAsked`). Never logs a handle or a user id.
  */
 export const board = new Hono();
 
@@ -25,7 +25,8 @@ board.get('/board', async (c) => {
       redis,
       daily.day,
       context.userId,
-      titlesOf(daily.day, daily.pasture)
+      titlesOf(daily.day, daily.pasture),
+      topAsked(c.req.query('top'))
     );
     console.info(
       `[board] day ${daily.day}: ${answer.of} on the board, the asker ${answer.you ? `is place ${answer.you.rank}` : 'has no place'}`

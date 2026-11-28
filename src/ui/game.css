@@ -609,17 +609,17 @@ html.upright #library-pop td.acts button { flex: 1 1 0; margin: 0; padding: 4px 
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop)[hidden] { display: none; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) p { margin: 0; color: #7b8894; font-size: 12px; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop)[hidden] { display: none; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) p { margin: 0; color: #7b8894; font-size: 12px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #new-pop .btns .go { grid-column: 1 / -1; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
 #welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button { grid-column: 1 / -1; }
 #played-pop .btns button[hidden] { display: none; }
-:is(#ready-pop, #played-pop, #practice-pop) p.day { color: #6fb2ff; font-weight: 600; }
+:is(#ready-pop, #played-pop, #practice-pop, #board-pop) p.day { color: #6fb2ff; font-weight: 600; }
 #played-pop p.title { color: #ffd66b; font-size: 17px; font-weight: 700; }
 #played-pop p.cause { color: #ffb4a8; font-weight: 600; }
 #played-pop p.cause[hidden] { display: none; }
@@ -629,24 +629,29 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 #played-pop p.streak[hidden] { display: none; }
 /* the day's board under the score (plan M6; played.ts `boardSaid`): place, name, title, points, tick. A row never wraps: a long name is what gives way */
 #played-pop .box { max-width: 380px; }
-#played-pop .board[hidden], #played-pop .board .rows[hidden] { display: none; }
-#played-pop .board { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #232b32; }
-#played-pop .board p.head { color: #6fb2ff; font-weight: 600; }
-#played-pop .board .rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 10px; column-gap: 6px; row-gap: 3px; align-items: baseline; font-size: 11.5px; }
-#played-pop .board .row { display: contents; }
-#played-pop .board .row span { white-space: nowrap; }
-#played-pop .board .place { color: #7b8894; text-align: right; font-variant-numeric: tabular-nums; }
-#played-pop .board .name { overflow: hidden; text-overflow: ellipsis; color: #cdd6df; }
-#played-pop .board .rank { color: #ffd66b; }
-#played-pop .board .points { color: #eafaef; text-align: right; font-variant-numeric: tabular-nums; }
-#played-pop .board .tick { color: #7fd79a; }
-#played-pop .board .row.you span { font-weight: 700; }
-#played-pop .board .row.you .name { color: #fff; }
-#played-pop .board .row.below span { margin-top: 4px; padding-top: 5px; border-top: 1px dashed #37424c; }
+/* the day's board by itself (board.ts, the trophy button): the same rows, ten of them */
+#board-pop .box { max-width: 380px; }
+#board-pop .board { padding-top: 0; border-top: 0; }
+#board-pop p.day[hidden] { display: none; }
+#board-pop .btns button { grid-column: 1 / -1; }
+:is(#played-pop, #board-pop) .board[hidden], :is(#played-pop, #board-pop) .board .rows[hidden] { display: none; }
+:is(#played-pop, #board-pop) .board { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #232b32; }
+:is(#played-pop, #board-pop) .board p.head { color: #6fb2ff; font-weight: 600; }
+:is(#played-pop, #board-pop) .board .rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 10px; column-gap: 6px; row-gap: 3px; align-items: baseline; font-size: 11.5px; }
+:is(#played-pop, #board-pop) .board .row { display: contents; }
+:is(#played-pop, #board-pop) .board .row span { white-space: nowrap; }
+:is(#played-pop, #board-pop) .board .place { color: #7b8894; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop) .board .name { overflow: hidden; text-overflow: ellipsis; color: #cdd6df; }
+:is(#played-pop, #board-pop) .board .rank { color: #ffd66b; }
+:is(#played-pop, #board-pop) .board .points { color: #eafaef; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop) .board .tick { color: #7fd79a; }
+:is(#played-pop, #board-pop) .board .row.you span { font-weight: 700; }
+:is(#played-pop, #board-pop) .board .row.you .name { color: #fff; }
+:is(#played-pop, #board-pop) .board .row.below span { margin-top: 4px; padding-top: 5px; border-top: 1px dashed #37424c; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
 /* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
 #library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
 #library-pop td.acts button { padding: 4px 10px; }

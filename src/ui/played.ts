@@ -34,6 +34,23 @@ export function boardSaid(board: Board): { head: string; lines: BoardLine[] } {
   return { head, lines };
 }
 
+/** The board's lines as the rows of a popup (game.css `.board .rows`): this popup's, and the trophy button's (board.ts). */
+export function boardRows(doc: Document, lines: readonly BoardLine[]): HTMLElement[] {
+  return lines.map((l) => {
+    const row = doc.createElement('div');
+    row.className = `row${l.you ? ' you' : ''}${l.below ? ' below' : ''}`;
+    for (const [cls, text] of [['place', l.place], ['name', l.name], ['rank', l.title], ['points', l.points], ['tick', l.tick]] as const) {
+      const cell = doc.createElement('span');
+      cell.className = cls;
+      cell.textContent = text;
+      if (cls === 'name') cell.title = text;
+      if (cls === 'tick' && text) cell.title = 'replayed by the server';
+      row.appendChild(cell);
+    }
+    return row;
+  });
+}
+
 /**
  * What the popup says of the player's streak (plan M11; owner 2026-11-27): `streak · 3 days · best 7`. The days in a
  * row whose run was on the day's board, and the longest there has been.
@@ -128,19 +145,7 @@ export class PlayedUI {
         box.querySelector('.head')!.textContent = said.head;
         const rows = box.querySelector<HTMLElement>('.rows')!;
         rows.textContent = '';
-        for (const l of said.lines) {
-          const row = this.pop.ownerDocument.createElement('div');
-          row.className = `row${l.you ? ' you' : ''}${l.below ? ' below' : ''}`;
-          for (const [cls, text] of [['place', l.place], ['name', l.name], ['rank', l.title], ['points', l.points], ['tick', l.tick]] as const) {
-            const cell = this.pop.ownerDocument.createElement('span');
-            cell.className = cls;
-            cell.textContent = text;
-            if (cls === 'name') cell.title = text;
-            if (cls === 'tick' && text) cell.title = 'replayed by the server';
-            row.appendChild(cell);
-          }
-          rows.appendChild(row);
-        }
+        rows.append(...boardRows(this.pop.ownerDocument, said.lines));
         rows.hidden = said.lines.length === 0;
         box.hidden = false;
         console.info(`[ui] today's board shown: ${b.of} on it`);

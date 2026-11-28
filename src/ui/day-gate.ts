@@ -102,7 +102,6 @@ export function gateState(gate: DayGate, now: CourseOf, playing: boolean): GateS
 
 export const GATE_WHY = {
   new: "new game: once today's run is finished",
-  games: "tutorial and recorded games: once today's run is finished",
   library: "library: once today's run is finished",
   today: "play today's game",
 };
