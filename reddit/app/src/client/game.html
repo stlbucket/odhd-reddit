@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="booting">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -7,7 +7,16 @@
     <link rel="stylesheet" type="text/css" href="game.css" />
   </head>
   <body>
-    <p id="status">Loading…</p>
+    <!-- the game's own loading screen (plan M9): the same markup as the game's index.html and the same stylesheet,
+         src/ui/boot.css, brought in by game.ts; tests/reddit-host.test.ts holds the two alike -->
+    <div id="boot" role="status" aria-live="polite">
+      <div class="sheep" aria-hidden="true">🐑</div>
+      <h1>One Dude and His Dog</h1>
+      <div id="boot-bar" role="progressbar" aria-label="loading" aria-valuemin="0" aria-valuemax="100"><div id="boot-creep"></div><div id="boot-count"></div></div>
+      <div id="boot-text">loading…</div>
+      <div id="boot-slow">still loading… a slow connection</div>
+    </div>
+    <p id="status" hidden></p>
     <script type="module" src="game.ts" defer></script>
   </body>
 </html>

@@ -480,9 +480,9 @@ html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; tran
 #start-menu { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: max(24px, env(safe-area-inset-top)) max(16px, var(--ir)) max(24px, env(safe-area-inset-bottom)) max(16px, var(--il)); box-sizing: border-box; background: rgba(20, 24, 28, 0.88); font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 #start-menu[hidden] { display: none; }
 /* until the pasture has been drawn (index.html's class, taken off by main.ts): the page is laid out but not shown, so
-   the pad, the bars and a half-made picture do not flash before the start menu or the game is up */
+   the pad, the bars and a half-made picture do not flash before the start menu or the game is up. What shows meanwhile
+   is the loading screen, boot.css */
 html.booting #app { visibility: hidden; }
-html.booting body::after { content: 'loading…'; position: fixed; inset: 0; display: grid; place-items: center; color: #7b8894; font: 14px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; pointer-events: none; }
 html.booting #start-menu { background: rgb(20, 24, 28); }
 #start-menu header { text-align: center; margin-bottom: 28px; }
 #start-menu h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; color: #e6edf3; }
