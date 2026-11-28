@@ -11,8 +11,18 @@
       <div class="sheep" aria-hidden="true">🐑</div>
       <h1>One Dude and His Dog</h1>
       <div id="day" hidden></div>
-      <p>Work the dog, gather the flock, take it out of the pasture through the gate.</p>
-      <button type="button" id="play-button">Play</button>
+      <p class="about">Work the dog, gather the flock, take it out of the pasture through the gate.</p>
+      <section class="card">
+        <div class="game">Pasture</div>
+        <div id="result" hidden></div>
+        <button type="button" id="play-button">Play</button>
+        <div id="streak" hidden></div>
+      </section>
+      <section id="board" hidden>
+        <div id="board-head"></div>
+        <ol id="board-rows"></ol>
+      </section>
+      <footer id="by">by Function Bucket</footer>
     </main>
     <script type="module" src="splash.ts" defer></script>
   </body>

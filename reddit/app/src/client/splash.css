@@ -1,3 +1,5 @@
+/* The splash (plan M8). It sits in an inline post, 512 px high (`tall`) and 288 px wide or more, and may not scroll:
+   everything here is sized to fit that, and the narrow page gives way first (the rows' titles). */
 * {
   box-sizing: border-box;
 }
@@ -6,9 +8,14 @@ html,
 body {
   height: 100%;
   margin: 0;
+  overflow: hidden;
   background: #14181c;
   color: #cdd6df;
-  font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 14px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 main {
@@ -16,35 +23,78 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
   height: 100%;
-  padding: 16px;
+  padding: 10px 12px;
   text-align: center;
 }
 
 .sheep {
-  font-size: 56px;
+  font-size: 34px;
   line-height: 1;
 }
 
 h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
+  line-height: 1.2;
   color: #fff;
 }
 
-p {
+#day {
+  color: #8df0ad;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.about {
   margin: 0;
+  max-width: 420px;
   color: #9fb0c0;
+  font-size: 13px;
+}
+
+.card,
+#board {
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid #2c3640;
+  border-radius: 10px;
+  background: #1a2026;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 8px 12px 10px;
+}
+
+.game {
+  color: #9fb0c0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+#result {
+  color: #fff;
+  font-weight: 700;
+}
+
+#streak {
+  color: #f0c674;
+  font-size: 13px;
 }
 
 #play-button {
-  margin-top: 8px;
   min-width: 160px;
-  height: 46px;
+  height: 44px;
   padding: 0 28px;
   border: 1px solid #8df0ad;
-  border-radius: 23px;
+  border-radius: 22px;
   background: #1fa64a;
   color: #fff;
   font: inherit;
@@ -56,13 +106,91 @@ p {
   background: #178a3c;
 }
 
+#board {
+  padding: 6px 12px 8px;
+  font-size: 13px;
+}
 
-#day {
+#board-head {
+  color: #9fb0c0;
+}
+
+#board-rows {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+#board-rows:empty {
+  display: none;
+}
+
+#board-rows li {
+  display: flex;
+  gap: 8px;
+  height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+#board-rows li.you {
   color: #8df0ad;
-  font-size: 16px;
   font-weight: 700;
 }
 
-#day[hidden] {
-  display: none;
+#board-rows .place {
+  flex: none;
+  width: 1.2em;
+  text-align: right;
+}
+
+#board-rows .name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#board-rows .title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #9fb0c0;
+}
+
+#board-rows li.you .title {
+  color: inherit;
+}
+
+#board-rows .points {
+  flex: none;
+  text-align: right;
+}
+
+#board-rows .tick {
+  flex: none;
+  width: 0.8em;
+  color: #8df0ad;
+}
+
+footer {
+  color: #6f7f8f;
+  font-size: 12px;
+}
+
+/* a phone's feed: no room in a row for the title beside the name and the points */
+@media (max-width: 420px) {
+  #board-rows .title {
+    display: none;
+  }
+}
+
+/* a shorter post than `tall`: the sheep and the description go, so nothing is cut off */
+@media (max-height: 440px) {
+  .sheep,
+  .about {
+    display: none;
+  }
 }

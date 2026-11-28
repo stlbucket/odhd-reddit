@@ -18,4 +18,11 @@ rm -f "$here/public/game/index.html.bak"
 grep -q 'error-box.js' "$here/public/game/index.html" || { echo "could not add the error box to index.html" >&2; exit 1; }
 # without it the game would run as the website does: ten games, the landscape page
 grep -q '<script src="./host.js"></script>' "$here/public/game/index.html" || { echo "could not add the host config to index.html" >&2; exit 1; }
+# the splash, for `pnpm reddit:preview` only (plan M8): the same markup and style as Reddit's, at /splash.html, with
+# the preview's script in place of Devvit's. On Reddit the splash is the `default` entry point, built by Devvit.
+(cd "$here" && npx vite build --config tools/vite.splash.config.ts --logLevel warn)
+[ -s "$here/public/game/splash-preview.js" ] || { echo "the splash's preview was not built: public/game/splash-preview.js is missing" >&2; exit 1; }
+cp "$here/src/client/splash.css" "$here/public/game/splash.css"
+sed 's|<script type="module" src="splash.ts" defer></script>|<script src="./splash-preview.js" defer></script>|' "$here/src/client/splash.html" > "$here/public/game/splash.html"
+grep -q 'splash-preview.js' "$here/public/game/splash.html" || { echo "could not add the preview's script to splash.html" >&2; exit 1; }
 echo "copied $(du -sh "$here/public/game" | cut -f1) from dist to reddit/app/public/game"
