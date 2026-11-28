@@ -1,4 +1,4 @@
-import type { Board, BoardRow, Streak } from '../game/day-run';
+import type { Board, BoardRow, LibraryBoard, Streak } from '../game/day-run';
 import { PRACTICE_SAID } from './practice';
 
 export interface PlayedHost {
@@ -25,12 +25,13 @@ export interface BoardLine {
  * What the popup says of the day's board (plan M6): a heading with the player's place, and the best runs, each with
  * its place, name, title, points and a tick where the server replayed it; the player's own row is added below when it
  * is not among them. A player with no place (a run of no points, or not on the board) is told nothing of one.
+ * `name`: the board's own, where it is not the day's (a library game's, plan M21: library.ts).
  */
-export function boardSaid(board: Board): { head: string; lines: BoardLine[] } {
+export function boardSaid(board: Board | LibraryBoard, name = "today's board"): { head: string; lines: BoardLine[] } {
   const line = (r: BoardRow, below: boolean): BoardLine => ({ place: String(r.rank), name: r.username, title: r.title, points: r.score.toLocaleString('en-US'), tick: r.verified ? '✓' : '', you: r.you, below });
   const lines = board.top.map((r) => line(r, false));
   if (board.you && !board.top.some((r) => r.you)) lines.push(line(board.you, true));
-  const head = board.you ? `today's board · you are ${board.you.rank} of ${board.of}` : board.of > 0 ? `today's board · ${board.of} ${board.of === 1 ? 'run' : 'runs'}` : "today's board · no runs on it yet";
+  const head = board.you ? `${name} · you are ${board.you.rank} of ${board.of}` : board.of > 0 ? `${name} · ${board.of} ${board.of === 1 ? 'run' : 'runs'}` : `${name} · no runs on it yet`;
   return { head, lines };
 }
 

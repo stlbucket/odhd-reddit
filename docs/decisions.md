@@ -893,3 +893,10 @@ Template:
 - Consequences: rapier3d-compat inlines its wasm as base64, so its chunk is about 1.6 MB
   gzipped; the bundle budget allows for it. Game logic belongs in `src/game/` sims that run in
   Node tests; rendering only mirrors them.
+
+## 2026-11-28: The library's games each have an all-time board (plan M21)
+- Context: the owner asked for an all-time leaderboard for the games in the library, a player to score at most once a day on each, and only their last score kept, so that trying to climb can cost a place.
+- Decision: one board a recorded game, on Reddit only (the website has no server). One scored run a day on each, spent at the first input of a run begun by the library's `play`; the last run stands, a bust included. The server's rules are `reddit/app/src/server/core/library.ts`, on the day's run check, board reading and replay. The page's run sender (`src/ui/day-run.ts`) carries it, keyed by the recorded game's id.
+- Alternatives: one overall ladder of summed scores (not chosen: scores on different courses do not compare); keeping the best score (not what was asked); a popup of its own for a game's board (the library's own box shows it, so no popup lies over a popup).
+- Consequences: the Redis keys carry `SIM_VERSION` and never expire, so a bump empties every board with the recorded games and leaves the old keys behind. The server bundle now holds the recorded games' files. The run that stood is off the board from the new run's first input.
+

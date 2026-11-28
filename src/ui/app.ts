@@ -22,7 +22,7 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
-import { BOARD_FULL, type Board, type DayRun, type Streak } from '../game/day-run';
+import { BOARD_FULL, type Board, type DayRun, type LibraryStandings, type RunPlaced, type Streak } from '../game/day-run';
 import { BoardUI, TROPHY_TITLE } from './board';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
@@ -32,7 +32,7 @@ import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
 import { JoinUI } from './join';
 import { PlayedUI, streakSaid } from './played';
-import { placeSaid } from './result';
+import { libraryPlaceSaid, placeSaid } from './result';
 import { PRACTICE_SAID, PracticeUI } from './practice';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
@@ -120,6 +120,14 @@ export class App {
   private readonly talk: TalkUI;
   /** The day's scored run (plan M5): tells the host when it begins, as it goes and when it ends. */
   private readonly dayRunSender: DayRunSender;
+  /** A library game's scored run (plan M21): one a day on each game, begun by the library's `play`. */
+  private readonly libRunSender: DayRunSender<string>;
+  /** The player's standings on the library's boards, as the host last answered; null: it has none (the website). */
+  private libStandings: LibraryStandings | null = null;
+  /** The standings have been asked for on this page load: only the first ask may settle a run closed mid-way. */
+  private libAsked = false;
+  /** The run that is a library game's scored one, from its first input. */
+  private libRun: unknown = null;
 
   constructor(
     private readonly doc: Document,
@@ -141,8 +149,30 @@ export class App {
     this.logIn = host.logIn;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
     this.dayRunSender = new DayRunSender(session, host, () => scoredDay(this.gate, { mode: session.mode, seed: session.seed, sheep: session.flock, playing: session.playing, playbackRun: session.playbackRun, run: session.sim.run }, this.dayHeld));
+    // a library game's scored run (plan M21): a game of the player's own on a recorded game's course, begun by its
+    // `play`, on a game whose board the host has, while today's run on it is unspent. The server has the last word
+    this.libRunSender = new DayRunSender<string>(
+      session,
+      { runStart: host.libraryStart, runCheckpoint: host.libraryCheckpoint, runEnd: host.libraryEnd },
+      () => {
+        const b = this.bench;
+        const all = this.libStandings;
+        if (!b?.game || !all || all.loggedOut || this.gate.pending || session.playing || session.playbackRun === session.sim.run) return null;
+        const st = all.games[b.game];
+        if (!st || st.today) return null;
+        return b.mode === session.mode && b.seed === session.seed && b.upright === session.upright && b.flock === session.flock ? b.game : null;
+      },
+      (game) => `library ${game}`,
+    );
+    this.libRunSender.onStart = (game) => {
+      this.libRun = session.sim.run;
+      const st = this.libStandings?.games[game];
+      if (st) Object.assign(st, { today: true, score: null, rank: null }); // the run before it stands no longer
+    };
     doc.addEventListener('visibilitychange', () => {
-      if (doc.visibilityState === 'hidden') this.dayRunSender.hidden();
+      if (doc.visibilityState !== 'hidden') return;
+      this.dayRunSender.hidden();
+      this.libRunSender.hidden();
     });
     this.upright = session.upright;
     this.camButtons = Array.from(doc.querySelectorAll<HTMLButtonElement>('#cam-group button[data-cam]'));
@@ -152,7 +182,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg) });
+    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top) });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -697,6 +727,38 @@ export class App {
     void streak?.then((s) => say(days, s ? streakSaid(s) : ''), () => {});
   }
 
+  /**
+   * The player's standings on the library's boards (plan M21), asked for the library's popup each time it opens and
+   * kept here: they say which `play` begins a scored run. An ask with no answer leaves what was known.
+   */
+  private askStandings(host: Pick<Host, 'libraryStandings'>): Promise<LibraryStandings | null> {
+    const fresh = !this.libAsked; // the first of a page load: no run of this page's can be under way
+    this.libAsked = true;
+    return host.libraryStandings(fresh).then(
+      (all) => (this.libStandings = all ?? this.libStandings),
+      () => this.libStandings,
+    );
+  }
+
+  /**
+   * A library game's scored run finished (plan M21): its place on that game's board under the score, in the day's own
+   * line of the end overlay (`all time · 3 of 41`), when the server has answered. It goes as the day's lines go.
+   */
+  private showOverLibrary(run: unknown, placed: Promise<RunPlaced | null>, game: string | undefined, score: number): void {
+    this.showOverDay(run);
+    const box = this.doc.getElementById('over-day');
+    const place = box?.querySelector<HTMLElement>('.place');
+    void placed.then((p) => {
+      const st = game === undefined ? undefined : this.libStandings?.games[game];
+      if (st && p?.scored) Object.assign(st, { score: p.rank ? score : null, rank: p.rank ?? null, of: p.of ?? st.of });
+      const text = libraryPlaceSaid(p);
+      if (this.overDayOf !== run || !text || !box || !place) return;
+      place.textContent = text;
+      place.hidden = box.hidden = false;
+      console.info(`[ui] end overlay: ${text}`);
+    });
+  }
+
   private releasePlayed(): void {
     if (!this.playedHeld) return;
     this.playedHeld = false;
@@ -769,7 +831,7 @@ export class App {
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
   /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
-  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number }, sheep?: number): void {
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number; game?: string }, sheep?: number): void {
     this.bench = { mode, seed, upright: this.upright, flock: sheep ?? null, ...bench };
     this.demo.set(false);
     if (this.s.paused) this.togglePause();
@@ -1208,7 +1270,8 @@ export class App {
 
   /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
   /** The recorded game whose course is being played (`playCourse`): its score is the benchmark on the end overlay. */
-  private bench: { mode: Mode; seed: number; upright: boolean; flock: number | null; score: number; bust: boolean; ticks: number } | null = null;
+  /** `game`: the recorded game's id, where it is one of the library's: its board is what a scored run there is for (plan M21). */
+  private bench: { mode: Mode; seed: number; upright: boolean; flock: number | null; score: number; bust: boolean; ticks: number; game?: string } | null = null;
 
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
@@ -1477,6 +1540,7 @@ export class App {
   /** Once per rendered frame: pad highlight, nip button, HUD, stress bar, score, demo line. */
   frame(delta: number): void {
     this.dayRunSender.frame(); // before the day's gate below is told the run finished
+    this.libRunSender.frame();
     const s = this.s;
     const sim = s.sim;
     if (s.lastRun !== this.runKept) {
@@ -1503,6 +1567,8 @@ export class App {
             this.playedPop.openPractice(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(Promise.resolve()), this.score.bustCause(sim) || undefined);
           }
           this.showOverDay(sim.run, undefined, undefined, true);
+        } else if (this.libRun === sim.run) {
+          this.showOverLibrary(sim.run, this.libRunSender.placed, this.bench?.game, s.lastRun.log.claimed.score);
         }
       }
     }

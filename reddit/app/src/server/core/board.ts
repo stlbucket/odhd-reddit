@@ -37,14 +37,56 @@ async function zeros(store: RunStore, key: string, n: number): Promise<number> {
   return lo;
 }
 
-async function stored(store: RunStore, day: number, userId: string): Promise<StoredRun | null> {
-  const text = await store.get(runKey(day, userId));
+async function stored(store: RunStore, key: string): Promise<StoredRun | null> {
+  const text = await store.get(key);
   if (!text) return null;
   try {
     return JSON.parse(text) as StoredRun;
   } catch {
     return null;
   }
+}
+
+/**
+ * A board as it is read from a sorted set `key` whose members are user ids, each with its run at `runKeyOf`: the best
+ * `top` runs (0: none of them, only the count and the asker's row) and the row of `userId` (undefined: not logged in).
+ * The day's board and a library game's (./library.ts, plan M21) are read alike.
+ */
+export async function boardRead(
+  store: RunStore,
+  key: string,
+  runKeyOf: (userId: string) => string,
+  userId: string | undefined,
+  title: (score: number) => string,
+  top = BOARD_TOP
+): Promise<Omit<Board, 'day'>> {
+  const n = await store.zCard(key);
+  const none = n > 0 ? await zeros(store, key, n) : 0;
+  const of = n - none;
+  const row = async (member: string, zscore: number, rank: number): Promise<BoardRow> => {
+    const run = await stored(store, runKeyOf(member));
+    const score = run?.summary?.score ?? Math.floor(zscore);
+    return {
+      rank,
+      username: run?.username ?? '',
+      title: title(score),
+      score,
+      ticks: run?.summary?.ticks ?? 0,
+      verified: run?.verified === true,
+      you: member === userId,
+    };
+  };
+  const best = of > 0 && top > 0 ? (await at(store, key, Math.max(none, n - top), n - 1)).reverse() : [];
+  const rows = await Promise.all(best.map((m, i) => row(m.member, m.score, i + 1)));
+  let you = rows.find((r) => r.you) ?? null;
+  if (!you && userId && of > 0) {
+    const fromLowest = await store.zRank(key, userId);
+    if (typeof fromLowest === 'number' && fromLowest >= none) {
+      const mine = (await at(store, key, fromLowest, fromLowest))[0];
+      if (mine?.member === userId) you = await row(userId, mine.score, n - fromLowest);
+    }
+  }
+  return { of, top: rows, you };
 }
 
 /**
@@ -58,34 +100,7 @@ export async function boardOf(
   title: (score: number) => string,
   top = BOARD_TOP
 ): Promise<Board> {
-  const key = boardKey(day);
-  const n = await store.zCard(key);
-  const none = n > 0 ? await zeros(store, key, n) : 0;
-  const of = n - none;
-  const row = async (member: string, zscore: number, rank: number): Promise<BoardRow> => {
-    const run = await stored(store, day, member);
-    const score = run?.summary?.score ?? Math.floor(zscore);
-    return {
-      rank,
-      username: run?.username ?? '',
-      title: title(score),
-      score,
-      ticks: run?.summary?.ticks ?? 0,
-      verified: run?.verified === true,
-      you: member === userId,
-    };
-  };
-  const best = of > 0 ? (await at(store, key, Math.max(none, n - top), n - 1)).reverse() : [];
-  const rows = await Promise.all(best.map((m, i) => row(m.member, m.score, i + 1)));
-  let you = rows.find((r) => r.you) ?? null;
-  if (!you && userId && of > 0) {
-    const fromLowest = await store.zRank(key, userId);
-    if (typeof fromLowest === 'number' && fromLowest >= none) {
-      const mine = (await at(store, key, fromLowest, fromLowest))[0];
-      if (mine?.member === userId) you = await row(userId, mine.score, n - fromLowest);
-    }
-  }
-  return { day, of, top: rows, you };
+  return { day, ...(await boardRead(store, boardKey(day), (member) => runKey(day, member), userId, title, top)) };
 }
 
 /**

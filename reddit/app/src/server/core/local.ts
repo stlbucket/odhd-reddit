@@ -9,3 +9,6 @@ export { newestDay, streakOf } from './streak';
 export { dayMetaKey } from './day';
 export { memorySettings, savedOf, saveSettings } from './settings';
 export { join, mayJoin, memoryJoin } from './join';
+// the library's boards (M21), over the runs' store
+export { libBoard, libBoardKey, libCheckpoint, libFinish, libRunKey, libStandings, libStart, verifyLibRun } from './library';
+export { LIB_GAMES } from './library-games';

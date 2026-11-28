@@ -7,9 +7,10 @@ import {
 } from './sim';
 
 /**
- * Is this a run log the day's board can take (reddit/docs/plan.md, M5; section 7, layers 1 and 3)? Pure.
+ * Is this a run log a board can take: the day's (reddit/docs/plan.md, M5; section 7, layers 1 and 3), or a library
+ * game's (M21)? Pure.
  *
- * Shape (layer 1): it is a run log of this sim version, of the day's Pasture course on the upright field, begun on a
+ * Shape (layer 1): it is a run log of this sim version, of the Pasture course asked for on the upright field, begun on a
  * new sim, on the game's own params, played by the player; its tick count is whole and under the cap; its inputs are
  * in order, each at a tick of the run and each one the pad can send; its claimed result is a result.
  * Bounds (layer 3; owner 2026-11-27): a won run is at least `MIN_WIN_TICKS` long. There is no ceiling on the score:
@@ -31,8 +32,11 @@ export type RunRefusal =
   | 'not-finished'
   | 'too-fast';
 
-/** The day's Pasture course (the game's `Daily['pasture']`). */
-export type Course = { seed: number; sheep: number };
+/**
+ * A Pasture course: the day's (the game's `Daily['pasture']`), or a library game's (plan M21), which has the game's
+ * own flock and so names none, as its run logs name none.
+ */
+export type Course = { seed: number; sheep?: number };
 
 const BARE = new Set([
   'nip',
@@ -105,7 +109,7 @@ export function checkRun(posted: unknown, course: Course, final: boolean): RunCh
     log.sheep !== course.sheep ||
     log.upright !== true
   )
-    return no('course', "not the day's course");
+    return no('course', 'not the course');
   if (log.fresh !== true) return no('not-fresh', 'the run did not begin on a new sim');
   if (log.tuned !== false) return no('tuned', 'the run was played on params changed by hand');
   if (log.demo !== false) return no('demo', 'the demo handler played some of it');
@@ -125,7 +129,7 @@ export function checkRun(posted: unknown, course: Course, final: boolean): RunCh
     c.score < 0 ||
     !whole(c.penned) ||
     c.penned < 0 ||
-    c.penned > course.sheep ||
+    (course.sheep !== undefined && c.penned > course.sheep) ||
     typeof c.finished !== 'boolean' ||
     typeof c.won !== 'boolean' ||
     typeof c.bust !== 'boolean' ||

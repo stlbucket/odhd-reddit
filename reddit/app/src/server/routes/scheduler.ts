@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { ensureTodaysPost } from '../core/post';
+import { verifyLibRun } from '../core/library';
 import { verifyRun } from '../core/runs';
+import { libDeps } from './library';
 import { runDeps } from './run';
 import { said } from './triggers';
 
@@ -22,13 +24,18 @@ scheduler.post('/daily', async (c) => {
 
 /**
  * POST /internal/scheduler/verify (M5): the task `verify` of devvit.json, a one-off job asked for when a run lands
- * among the day's leaders (../core/runs.ts). It replays that run from its stored log, inside the replay's time limit.
+ * among the day's leaders (../core/runs.ts) or a library game's (../core/library.ts, M21). It replays that run from its stored log, inside the replay's time limit.
  */
 scheduler.post('/verify', async (c) => {
   try {
     const { data } = (await c.req.json()) as {
-      data?: { day?: unknown; userId?: unknown };
+      data?: { day?: unknown; game?: unknown; userId?: unknown };
     };
+    // a library game's run (M21) is named by its game, the day's by its day
+    if (typeof data?.game === 'string' && typeof data.userId === 'string') {
+      const v = await verifyLibRun(libDeps, data.game, data.userId);
+      return c.json({ status: 'success', message: v.ok ? v.outcome : v.reason }, 200);
+    }
     if (typeof data?.day !== 'number' || typeof data.userId !== 'string') {
       return c.json({ status: 'error', message: 'no run was named' }, 400);
     }

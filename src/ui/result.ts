@@ -1,4 +1,4 @@
-import type { Board } from '../game/day-run';
+import type { Board, RunPlaced } from '../game/day-run';
 
 /**
  * What a strike was for, by the sim's `reason` (flock.ts `strike`): the one copy, for the banner during play
@@ -35,4 +35,13 @@ export function bustReasonIn(events: readonly { kind?: string; bust?: boolean; r
  */
 export function placeSaid(board: Board): string {
   return board.you ? `today · ${board.you.rank} of ${board.of}` : '';
+}
+
+/**
+ * A scored run's place on its library game's board as the end overlay says it (plan M21): `all time · 3 of 41`, or
+ * that a run of no points has none. Nothing for a run that was not scored (practice, or refused).
+ */
+export function libraryPlaceSaid(placed: RunPlaced | null): string {
+  if (!placed?.scored) return '';
+  return placed.rank ? `all time · ${placed.rank} of ${placed.of ?? placed.rank}` : 'all time · no points, so no place';
 }

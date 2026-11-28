@@ -5,6 +5,7 @@ import { board } from './routes/board';
 import { day } from './routes/day';
 import { diagnostics } from './routes/diagnostics';
 import { join } from './routes/join';
+import { library } from './routes/library';
 import { menu } from './routes/menu';
 import { run } from './routes/run';
 import { scheduler } from './routes/scheduler';
@@ -26,6 +27,7 @@ app.route('/api', board);
 app.route('/api', streak);
 app.route('/api', settings);
 app.route('/api', join);
+app.route('/api', library);
 app.route('/internal', internal);
 
 serve({

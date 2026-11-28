@@ -1,6 +1,6 @@
-import { CHECKPOINT_TICKS } from '../game/day-run';
+import { CHECKPOINT_TICKS, type RunPlaced } from '../game/day-run';
+import type { RunLog } from '../game/runlog';
 import type { Session } from '../game/session';
-import type { Host } from './host';
 
 /**
  * The day's scored run, from the page's side (reddit/docs/plan.md, M5): watches the live game and tells the host
@@ -14,14 +14,23 @@ import type { Host } from './host';
  *
  * `frame` is called once a rendered frame, after the sim was advanced. The game never waits for a server: a start
  * that is refused, or never answered, only means nothing more is sent, and the run plays on as practice.
+ *
+ * A library game's scored run (plan M21) is watched and sent the same way, by a sender of its own: its key is the
+ * recorded game's id where the day's is the day's number, and `name` says it in the console's lines.
  */
-export class DayRunSender {
+export interface RunHost<K> {
+  runStart(key: K): Promise<boolean>;
+  runCheckpoint(key: K, log: RunLog): void;
+  runEnd(key: K, log: RunLog): Promise<RunPlaced | null>;
+}
+
+export class DayRunSender<K extends number | string = number> {
   private run: unknown = null;
   private lastTick = -1;
   /** Inputs the run had before the player could give one (the page's own that'll do as the course is laid). */
   private baseline = 0;
   /** The day of the scored run under way, and the server's word on it (false: practice). */
-  private scoring: { day: number; scored: Promise<boolean> } | null = null;
+  private scoring: { day: K; scored: Promise<boolean> } | null = null;
   private nextCheckpoint = CHECKPOINT_TICKS;
   private ended = false;
   /**
@@ -29,11 +38,16 @@ export class DayRunSender {
    * board is asked for after it, so the run is on it (played.ts). Never rejects.
    */
   sent: Promise<void> = Promise.resolve();
+  /** What the server answered of the last finished scored run: its place. null: practice, not sent, or no answer. Never rejects. */
+  placed: Promise<RunPlaced | null> = Promise.resolve(null);
+  /** Called when a run's first input makes it the scored one, before the server has answered. */
+  onStart: ((key: K) => void) | null = null;
 
   constructor(
     private readonly session: Session,
-    private readonly host: Pick<Host, 'runStart' | 'runCheckpoint' | 'runEnd'>,
-    private readonly day: () => number | null,
+    private readonly host: RunHost<K>,
+    private readonly day: () => K | null,
+    private readonly name: (key: K) => string = (key) => `day ${key}`,
   ) {}
 
   /** The scored run is under way (begun, not finished). */
@@ -90,29 +104,34 @@ export class DayRunSender {
       }
       if (s.inputCount <= this.baseline) return;
       // the player's first input: the attempt is spent here
-      console.info(`[run] day ${day}: the scored run begins`);
+      console.info(`[run] ${this.name(day)}: the scored run begins`);
+      this.onStart?.(day);
       const scored = this.host.runStart(day).then(
         (yes) => yes === true,
         () => false,
       );
       this.scoring = { day, scored };
       void scored.then((yes) => {
-        if (!yes) console.info(`[run] day ${day}: not a scored run (the attempt is spent, or there is no server to ask): practice`);
+        if (!yes) console.info(`[run] ${this.name(day)}: not a scored run (the attempt is spent, or there is no server to ask): practice`);
       });
     }
     if (finished) {
       this.ended = true;
       const { day, scored } = this.scoring;
       const log = s.runLog();
-      this.sent = scored
+      this.placed = scored
         .then((yes) => (yes ? this.host.runEnd(day, log) : null))
         .then(
           (placed) => {
-            if (!placed) return;
-            console.info(placed.scored ? `[run] day ${day}: on the board, place ${placed.rank ?? '?'} of ${placed.of ?? '?'}, score ${log.claimed.score} (unverified)` : `[run] day ${day}: not on the board (${placed.reason ?? 'no reason given'})`);
+            if (placed) console.info(placed.scored ? `[run] ${this.name(day)}: on the board, place ${placed.rank ?? '?'} of ${placed.of ?? '?'}, score ${log.claimed.score} (unverified)` : `[run] ${this.name(day)}: not on the board (${placed.reason ?? 'no reason given'})`);
+            return placed;
           },
-          (error: unknown) => console.warn('[run] the finished run was not sent:', error),
+          (error: unknown) => {
+            console.warn('[run] the finished run was not sent:', error);
+            return null;
+          },
         );
+      this.sent = this.placed.then(() => {});
       return;
     }
     if (tick >= this.nextCheckpoint) {

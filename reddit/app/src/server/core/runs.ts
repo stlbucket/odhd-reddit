@@ -345,21 +345,17 @@ export function replayWithin(
 }
 
 /**
- * Replay a player's stored run of a day and say what came of it. A replay that runs to its end verifies the run: its
- * own reading becomes the run's score on the board, whether or not it is the one claimed. One that runs out of time,
- * or cannot run, changes nothing but the note of having tried. Then the next leader no replay was tried on is asked for.
+ * Replay a stored run's log and write what came of it into `run` (not into the store): a replay that ran to its end
+ * verifies it, and its own reading is then the run's `summary`. `where` names the run in the log lines: `day 4`.
+ * The day's runs and the library's (./library.ts) are replayed alike.
  */
-export async function verifyRun(
-  deps: RunDeps,
-  day: number,
-  userId: string,
+export function replayStored(
+  run: StoredRun & { log: RunLog },
+  where: string,
+  at: number,
   budgetMs = REPLAY_BUDGET_MS,
   now?: () => number
-): Promise<RunVerdict> {
-  const run = await read(deps, day, userId);
-  if (!run?.log || !run.summary || (run.state !== 'finished' && run.state !== 'abandoned')) {
-    return { ok: false, reason: 'no-run', message: `no listed run of that player on day ${day}` };
-  }
+): Pick<NonNullable<StoredRun['verify']>, 'outcome' | 'claimed' | 'replayed' | 'ticksReplayed' | 'ms'> & { message?: string } {
   const log = run.log;
   const claimed = log.claimed.score;
   let r: ReturnType<typeof replayWithin>;
@@ -369,7 +365,7 @@ export async function verifyRun(
     r = { replay: { ok: false, reason: 'mode', message: `the replay threw: ${error instanceof Error ? error.message : String(error)}` }, ticksReplayed: 0, ms: 0 };
   }
   const rate = `${r.ms} ms, ${(r.ms / Math.max(1, r.ticksReplayed)).toFixed(3)} ms a tick`;
-  const what = `day ${day}: ${log.sheep ?? '?'} sheep, ${log.ticks} ticks, ${log.inputs.length} inputs`;
+  const what = `${where}: ${log.sheep ?? '?'} sheep, ${log.ticks} ticks, ${log.inputs.length} inputs`;
   let outcome: NonNullable<StoredRun['verify']>['outcome'];
   let replayed: number | null = null;
   let message: string | undefined;
@@ -397,7 +393,28 @@ export async function verifyRun(
       );
     }
   }
-  run.verify = { at: deps.now(), outcome, claimed, replayed, ticksReplayed: r.ticksReplayed, ms: r.ms };
+  run.verify = { at, outcome, claimed, replayed, ticksReplayed: r.ticksReplayed, ms: r.ms };
+  return { ...run.verify, ...(message ? { message } : {}) };
+}
+
+/**
+ * Replay a player's stored run of a day and say what came of it. A replay that runs to its end verifies the run: its
+ * own reading becomes the run's score on the board, whether or not it is the one claimed. One that runs out of time,
+ * or cannot run, changes nothing but the note of having tried. Then the next leader no replay was tried on is asked for.
+ */
+export async function verifyRun(
+  deps: RunDeps,
+  day: number,
+  userId: string,
+  budgetMs = REPLAY_BUDGET_MS,
+  now?: () => number
+): Promise<RunVerdict> {
+  const run = await read(deps, day, userId);
+  if (!run?.log || !run.summary || (run.state !== 'finished' && run.state !== 'abandoned')) {
+    return { ok: false, reason: 'no-run', message: `no listed run of that player on day ${day}` };
+  }
+  const log = run.log;
+  const v = replayStored(run as StoredRun & { log: RunLog }, `day ${day}`, deps.now(), budgetMs, now);
   await write(deps, day, run);
   if (run.verified) {
     await list(deps, day, run);
@@ -409,14 +426,14 @@ export async function verifyRun(
     day,
     username: run.username,
     state: run.state,
-    outcome,
+    outcome: v.outcome,
     verified: run.verified,
-    claimed,
-    replayed,
+    claimed: v.claimed,
+    replayed: v.replayed,
     ticks: log.ticks,
-    ticksReplayed: r.ticksReplayed,
-    ms: r.ms,
-    ...(message ? { message } : {}),
+    ticksReplayed: v.ticksReplayed,
+    ms: v.ms,
+    ...(v.message ? { message: v.message } : {}),
   };
 }
 
