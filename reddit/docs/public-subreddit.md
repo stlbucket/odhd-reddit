@@ -2,7 +2,7 @@
 
 The owner's runbook for [plan.md](plan.md) step M16: a public subreddit under 200 members with the uploaded app installed, so that the scheduler makes Mon 30 Nov's post (Day #4) there at 13:00 UTC and the contest's "demo post" link ([contest.md](contest.md)) has somewhere to point. Every step here is done by hand, by the owner: none of it is code, and no agent runs a `devvit` command.
 
-`<public-sub>` stands for the subreddit's name, without `r/`. It is not chosen yet: put the real name in section 6 once it exists.
+The subreddit is `r/AFlockToTalkAbout`: it exists, the owner moderates it, and the app is installed there (owner, 2026-11-28). [m16-instructions.md](m16-instructions.md) has the steps as they stand since.
 
 These steps were written from the repository and from what is known of Devvit; none was run when this was written. Where Reddit's screens or the `devvit` command differ from what is said here, go by what they say and correct this file.
 
@@ -23,8 +23,8 @@ These steps were written from the repository and from what is known of Devvit; n
   ```
 
   Expected: Reddit's form for a new community.
-- Give it its name (this is `<public-sub>`), and set its type to **Public**. Not restricted, not private: the judges must be able to open it logged out.
-  Expected: `https://www.reddit.com/r/<public-sub>/` opens in a private browser window, logged out.
+- Give it its name (this is `AFlockToTalkAbout`), and set its type to **Public**. Not restricted, not private: the judges must be able to open it logged out.
+  Expected: `https://www.reddit.com/r/AFlockToTalkAbout/` opens in a private browser window, logged out.
 - Leave it not marked as 18+ (mature): a mature community is hidden behind a prompt for logged-out visitors.
 - Do not promote it: it has to stay under 200 members until judging is over.
   Expected: the member count on the community's page is 1.
@@ -55,14 +55,14 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 - Install it, from `reddit/app`.
 
   ```
-  cd reddit/app && npx devvit install <public-sub>
+  cd reddit/app && npx devvit install AFlockToTalkAbout
   ```
 
-  Expected: a line saying `one-dude-and-his-dog` is installed on `r/<public-sub>`, with its version. If the command is refused, install from the app's page instead: open `https://developers.reddit.com/apps/one-dude-and-his-dog`, choose Install and pick `r/<public-sub>`.
+  Expected: a line saying `one-dude-and-his-dog` is installed on `r/AFlockToTalkAbout`, with its version. If the command is refused, install from the app's page instead: open `https://developers.reddit.com/apps/one-dude-and-his-dog`, choose Install and pick `r/AFlockToTalkAbout`.
 - Open the subreddit.
 
   ```
-  open https://www.reddit.com/r/<public-sub>/
+  open https://www.reddit.com/r/AFlockToTalkAbout/
   ```
 
   Expected: one post, pinned, titled `One Dude and His Dog · Day #N · <day> <date>` for the UTC day of the install (Day #2 on Sat 28 Nov, Day #3 on Sun 29 Nov). If there is no post after a minute, use the subreddit's menu item "Post today's now" (moderators only): it makes the post, or opens the one there is.
@@ -78,7 +78,7 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 - Set who may see diagnostics on this subreddit, if anyone should: open the app's settings for this install and fill "Players who may see diagnostics" with your handle.
 
   ```
-  open https://developers.reddit.com/r/<public-sub>/apps/one-dude-and-his-dog
+  open https://developers.reddit.com/r/AFlockToTalkAbout/apps/one-dude-and-his-dog
   ```
 
   Expected: the settings page of the install, with that one field. Empty means nobody sees the diagnostics button there, which is right for a judge.
@@ -88,14 +88,14 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 - Open the subreddit.
 
   ```
-  open https://www.reddit.com/r/<public-sub>/
+  open https://www.reddit.com/r/AFlockToTalkAbout/
   ```
 
   Expected: a new post, `One Dude and His Dog · Day #4 · Mon 30 Nov`, pinned, and the day before's no longer pinned. Nobody made it by hand: it is the scheduler's.
 - If it is not there by 13:10 UTC, use "Post today's now" from the subreddit's menu, so the day has its post, and look at the app's logs for the `[day]` lines.
 
   ```
-  cd reddit/app && npx devvit logs <public-sub> --since 1h
+  cd reddit/app && npx devvit logs AFlockToTalkAbout --since 1h
   ```
 
   Expected: a `[day] scheduler: …` line saying what was made, or an error that says why not.
@@ -105,7 +105,7 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 
 - **The board must not be empty when a judge arrives.** A run of no points is on no board, and each account has one scored run a day. So: play the day's run, with points, every day after 13:00 UTC, and ask anyone you invite to do the same. No made-up scores are put on a public board.
 - Keep the subreddit under 200 members.
-- After each upload of a new version, see that this install took it: open the day's post and look at the build's name in diagnostics, or update the install from the app's page (the same address as in section 4).
+- An upload moves every install the owner has to the new version, this one too (seen 2026-11-28, version 0.0.73): what is published is what a judge sees, so try a change on `pnpm reddit:preview` first. After each upload of a new version, see that this install took it (`npx devvit list installs` in `reddit/app`): open the day's post and look at the build's name in diagnostics, or update the install from the app's page (the same address as in section 4).
 
 ## 7. The links Devpost needs
 
@@ -114,5 +114,5 @@ Fill these in once they exist ([contest.md](contest.md), "What to submit"):
 | What | Link |
 |---|---|
 | App listing | `https://developers.reddit.com/apps/one-dude-and-his-dog` |
-| The public subreddit | `https://www.reddit.com/r/<public-sub>/` |
+| The public subreddit | `https://www.reddit.com/r/AFlockToTalkAbout/` |
 | A post running the game | to fill in: a day's post from that subreddit |
