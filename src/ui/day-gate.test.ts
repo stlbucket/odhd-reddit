@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dailyCourse } from '../game/daily';
-import { DAY_DONE_KEY, DayGate, gateState } from './day-gate';
+import { DAY_DONE_KEY, DayGate, gateState, scoredDay } from './day-gate';
 import type { KV } from './records';
 
 const memory = (): KV & { map: Map<string, string> } => {
@@ -110,5 +110,21 @@ describe("the day's run comes first", () => {
     expect(alone.pending).toBe(false);
     alone.setDaily(null, true);
     expect(alone.day).toBeNull();
+  });
+
+  it("says which run may begin the day's scored one: the day's course, not held, and never a recorded game's (plan M12)", () => {
+    const gate = new DayGate(memory(), true);
+    gate.setDaily(day);
+    const run = {};
+    const up = { ...course, playing: false, playbackRun: null, run };
+    expect(scoredDay(gate, up, false)).toBe(day.day);
+    expect(scoredDay(gate, up, true)).toBeNull(); // held behind "ready?"
+    expect(scoredDay(gate, { ...up, seed: course.seed + 1 }, false)).toBeNull(); // another course
+    // a tutorial is a recorded game: nobody's run while it plays, and after `take the dog`, even were its course the day's
+    expect(scoredDay(gate, { ...up, playing: true, playbackRun: run }, false)).toBeNull();
+    expect(scoredDay(gate, { ...up, playbackRun: run }, false)).toBeNull();
+    expect(scoredDay(gate, { ...up, playbackRun: {} }, false)).toBe(day.day); // an earlier recorded game's run, long gone
+    gate.finish();
+    expect(scoredDay(gate, up, false)).toBeNull(); // the day's run is played: what follows is free play
   });
 });

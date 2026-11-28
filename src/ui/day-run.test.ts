@@ -3,7 +3,13 @@ import { CHECKPOINT_TICKS, type RunPlaced } from '../game/day-run';
 import { dailyCourse } from '../game/daily';
 import { replayRun, type RunLog } from '../game/runlog';
 import { Session } from '../game/session';
+import { Playback } from '../game/playback';
+import { RECORDINGS } from '../game/recordings';
+import { DEFAULT_HOST } from './host';
+import { DayGate, scoredDay } from './day-gate';
 import { DayRunSender } from './day-run';
+import { MOMENTS, playable } from './replay';
+import { FIRST_TUTORIAL } from './welcome';
 
 /** The day's scored run, from the page's side (reddit/docs/plan.md, M5): when the host is told what. */
 const DAY = dailyCourse(4);
@@ -182,5 +188,129 @@ describe("the day's scored run", () => {
     expect(t.host.runStart).toHaveBeenCalledTimes(1);
     expect(t.host.runCheckpoint).not.toHaveBeenCalled();
     expect(t.host.runEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * The first visit's tutorial (reddit/docs/plan.md, M12): the recorded game itself, played as the page plays it, with
+ * the page's own rule for whose run is up (day-gate.ts `scoredDay`). It must never spend the day's scored attempt.
+ */
+describe("the first visit's tutorial never spends the day's attempt", () => {
+  const upright = playable(RECORDINGS, true, ['pasture']); // Reddit's page, and the website's on a phone held upright
+
+  function page() {
+    const s = new Session('pasture', DAY.pasture.seed, true, DAY.pasture.sheep);
+    s.issue('that_ll_do');
+    const gate = new DayGate(null, true);
+    gate.setDaily(DAY, false);
+    const host = {
+      runStart: vi.fn((_day: number) => Promise.resolve(true)),
+      runCheckpoint: vi.fn((_day: number, _log: RunLog) => {}),
+      runEnd: vi.fn((_day: number, _log: RunLog) => Promise.resolve<RunPlaced | null>({ scored: true, rank: 1, of: 1 })),
+    };
+    const t = { s, host, held: true, presses: 0 }; // the day's course is laid and held, as the page opens (app.ts `holdDay`)
+    const sender = new DayRunSender(s, host, () => scoredDay(gate, { mode: s.mode, seed: s.seed, sheep: s.flock, playing: s.playing, playbackRun: s.playbackRun, run: s.sim.run }, t.held));
+    sender.frame();
+    /** `yes, play tutorial` (app.ts `firstTutorial`): the recorded game, stopping at each command. */
+    const tutorial = (): Playback => {
+      const game = upright.find((r) => r.id === FIRST_TUTORIAL)!;
+      const p = new Playback(s, game, () => {}, true);
+      p.moments = MOMENTS.tutorial;
+      expect(p.start()).toBeNull();
+      t.held = false; // nothing but the rule itself stands between the tutorial and the attempt
+      sender.frame();
+      return p;
+    };
+    /** Frames of the tutorial, the watcher answering each stop (`ok`, or the lit button), for `ticks` or to its end. */
+    const watch = (p: Playback, ticks = Infinity): void => {
+      const until = s.runTick + ticks;
+      for (let i = 0; i < 100_000 && p.state === 'playing' && s.runTick < until; i++) {
+        if (p.opening) p.open();
+        else if (p.waiting) {
+          if (p.pending) t.presses++;
+          p.ack();
+        } else s.runTicks(1);
+        sender.frame();
+      }
+    };
+    const frames = (n: number): void => {
+      for (let i = 0; i < n; i++) {
+        s.runTicks(1);
+        sender.frame();
+      }
+    };
+    const nothingSent = (): void => {
+      expect(host.runStart).not.toHaveBeenCalled();
+      expect(host.runCheckpoint).not.toHaveBeenCalled();
+      expect(host.runEnd).not.toHaveBeenCalled();
+    };
+    return Object.assign(t, { gate, sender, tutorial, watch, frames, nothingSent });
+  }
+
+  it('is Nice and Easy, on the upright page of Reddit and of the website', () => {
+    expect(FIRST_TUTORIAL).toBe('nice-and-easy');
+    const game = upright.find((r) => r.id === FIRST_TUTORIAL);
+    expect(game?.title).toBe('Nice and Easy');
+    expect(game?.log.mode).toBe('pasture');
+    expect(playable(RECORDINGS, true, DEFAULT_HOST.modes).some((r) => r.id === FIRST_TUTORIAL)).toBe(true); // the website's own games
+  });
+
+  it('watched to its end, every lit button pressed: nothing is told to the host, and the day is still to play', async () => {
+    const t = page();
+    const p = t.tutorial();
+    t.watch(p);
+    await settle();
+    expect(p.state).toBe('exact'); // the recorded game, played whole
+    expect(t.presses).toBeGreaterThan(0);
+    expect(t.s.runTick).toBeGreaterThan(CHECKPOINT_TICKS); // long enough that a scored run would have been stored
+    t.sender.hidden(); // and the page hidden on its result
+    await settle();
+    t.nothingSent();
+    expect(t.gate.pending).toBe(true);
+  });
+
+  it('`take the dog` mid-way, and the game played on to its end by the player: still nothing', async () => {
+    const t = page();
+    const p = t.tutorial();
+    t.watch(p, 200);
+    expect(p.state).toBe('playing');
+    t.s.stopPlayback(); // `take the dog`, answered yes (replay.ts `take`)
+    expect(p.state).toBe('taken');
+    t.s.issue('away'); // the player's own commands, on the recorded course
+    t.frames(CHECKPOINT_TICKS + 10);
+    t.s.issue('lie_down');
+    t.frames(30);
+    t.sender.hidden();
+    t.s.finishRun();
+    t.sender.frame();
+    await settle();
+    t.nothingSent();
+    expect(t.gate.pending).toBe(true);
+  });
+
+  it("after it, `today's game` and `yes, play today's run`: the scored run begins at the player's first input and is handed in", async () => {
+    const t = page();
+    const p = t.tutorial();
+    t.watch(p);
+    t.s.setMode('pasture', DAY.pasture.seed, DAY.pasture.sheep); // `today's game` (app.ts `startDay`)
+    t.s.issue('that_ll_do');
+    t.held = true; // "ready to play today's run?"
+    t.sender.frame();
+    t.held = false; // yes
+    t.frames(60);
+    await settle();
+    t.nothingSent();
+    t.s.issue('away');
+    t.frames(1);
+    expect(t.host.runStart).toHaveBeenCalledTimes(1);
+    expect(t.host.runStart).toHaveBeenCalledWith(DAY.day);
+    t.frames(30);
+    t.s.finishRun();
+    t.sender.frame();
+    await t.sender.sent;
+    expect(t.host.runEnd).toHaveBeenCalledTimes(1);
+    const log = t.host.runEnd.mock.calls[0]![1];
+    expect(log.seed).toBe(DAY.pasture.seed); // the day's course, not the tutorial's
+    expect(replayRun(log).ok).toBe(true);
   });
 });

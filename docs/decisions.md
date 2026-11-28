@@ -3,6 +3,15 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-28: The guided first run is the Nice and Easy tutorial (plan M12)
+- Context: the plan's M12 had three things left: a gentle tutorial recorded for each daily game, the "seen it" flag in Redis, and that a tutorial never spends the scored attempt. The flag came with M15; Pasture is the only daily game.
+- Decision (Kevin): "just use nice and easy for now". The first visit's tutorial stays the Nice and Easy recording (`FIRST_TUTORIAL`, `src/ui/welcome.ts`); no gentle course is recorded for it in this step.
+- Decision (Kevin): a returning player who answered `no, just play game` has no tutorial to reach before the day's run, the library being greyed until it is finished. Left as it is: no button on the "ready?" popup, and the library stays greyed.
+- Decision (Claude, shown to Kevin): the page's rule for which run may begin the day's scored one is `scoredDay` in `src/ui/day-gate.ts`, moved out of `src/ui/app.ts` unchanged, so a test can ask it: the day's course, its run still to be finished, not held behind a popup, and not a run a recorded game was played into (while it plays and after `take the dog`).
+- Proof: `src/ui/day-run.test.ts` plays the real Nice and Easy tutorial with that rule, every stop answered, to its end, and again with the dog taken mid-way and the game played on: no `runStart`, no checkpoint, no `runEnd`, and the day still to play. Then `today's game` and "ready?": the scored run begins at the player's first input and its log is handed in.
+- Consequences: changing `FIRST_TUTORIAL` to a recording that is not an upright Pasture game fails that test. No `SIM_VERSION` bump: nothing a replay runs changed.
+- Not checked: on Reddit itself; it needs an upload.
+
 ## 2026-11-28: Credits and licences (plan M19)
 - Context: `docs/asset-sources.md` recorded where everything came from; the game showed no credits and shipped no licence notices, the dog's bark had no recorded source, and nine models' sidecars said "no AI model".
 - Decision (Kevin): the credits are a third tab of the library popup, `credits`, beside `cast`. Not in settings. On Reddit the library button is greyed until the day's run is finished, so the credits are too.

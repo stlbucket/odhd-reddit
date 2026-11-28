@@ -100,6 +100,25 @@ export function gateState(gate: DayGate, now: CourseOf, playing: boolean): GateS
   return !playing && gate.isDay(now) ? 'day' : 'before';
 }
 
+/** The live game, as much of it as says whose run it is (session.ts). */
+export interface RunOf extends CourseOf {
+  /** A recorded game is giving the inputs. */
+  playing: boolean;
+  /** The run a recorded game was played into, and the run that is up: the same while a tutorial plays and after its dog is taken. */
+  playbackRun: unknown;
+  run: unknown;
+}
+
+/**
+ * The day whose scored run the run that is up may begin (day-run.ts `DayRunSender`), or null: the day's course, its
+ * run still to be finished, not held behind a popup (`held`), and not a recorded game's. A tutorial is a recorded game
+ * (plan M12): it is nobody's run while it plays and after `take the dog`, so nothing pressed in it spends the attempt.
+ */
+export function scoredDay(gate: DayGate, now: RunOf, held: boolean): number | null {
+  if (held || now.playbackRun === now.run) return null;
+  return gateState(gate, now, now.playing) === 'day' ? gate.day : null;
+}
+
 export const GATE_WHY = {
   new: "new game: once today's run is finished",
   library: "library: once today's run is finished",

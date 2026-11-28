@@ -27,7 +27,7 @@ import { BoardUI, TROPHY_TITLE } from './board';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
-import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
+import { DayGate, GATE_WHY, gateState, scoredDay, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
 import { JoinUI } from './join';
@@ -140,7 +140,7 @@ export class App {
     this.askStreak = host.streak;
     this.logIn = host.logIn;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
-    this.dayRunSender = new DayRunSender(session, host, () => (!this.dayHeld && session.playbackRun !== session.sim.run && this.dayUp() ? this.gate.day : null));
+    this.dayRunSender = new DayRunSender(session, host, () => scoredDay(this.gate, { mode: session.mode, seed: session.seed, sheep: session.flock, playing: session.playing, playbackRun: session.playbackRun, run: session.sim.run }, this.dayHeld));
     doc.addEventListener('visibilitychange', () => {
       if (doc.visibilityState === 'hidden') this.dayRunSender.hidden();
     });
