@@ -28,7 +28,7 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #center-stack .top, #center-stack .aux, #cam-group, #center-stack .sys { padding: var(--cs-p); border-radius: 999px; background: rgba(10, 13, 16, 0.3); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 #center-stack .aux:empty { display: none; }
 /* ONE ROW OF ICON BUTTONS, the same on the landscape page as on the upright page (owner 2026-11-25): home, the
-   switch between the top and orbit cameras, pause, overlays, recorded games, sound, settings, and new. On the
+   camera button (each press the next view: orbit, top, handler, dog), pause, overlays, recorded games, sound, settings, and new. On the
    landscape page it is at the left of the stage's top; on the upright page it is the foot bar (below). The orbit / top
    pair, demo, commands and the pad's name are on neither page: the commands summary opens from the recorded games' popup.
    The two rows' own boxes (.sys, .aux; app.ts moves them into #cam-bar) are taken out of the layout so their buttons
@@ -42,7 +42,9 @@ body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; u
 #pause-btn { order: -1; }
 #reseed-btn { order: 9; }
 #reseed-btn .t { display: none; }
-#cam-toggle[data-mode="top"] .i-orbit, #cam-toggle:not([data-mode="top"]) .i-top { display: none; }
+/* the camera button shows the view that is on: orbit, top, the handler (a figure) or the dog (a paw) */
+#cam-toggle svg { display: none; }
+#cam-toggle:is([data-mode="orbit"], :not([data-mode])) .i-orbit, #cam-toggle[data-mode="top"] .i-top, #cam-toggle[data-mode="handler"] .i-handler, #cam-toggle[data-mode="dog"] .i-dog { display: block; }
 @media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) { #stage { --cs-left: 3px; } }
 /* top view on the landscape page (owner 2026-11-23): the buttons two to a row in a column down the left edge, so
    nothing lies over the field, which the camera moves right to clear it (app.ts `topColumn`, camera.ts `topLeft`).

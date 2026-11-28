@@ -4,7 +4,7 @@ import { commandKey } from './audio/rules';
 import { MODES, modeParams, parseMode, SMALL_FIELD } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
-import { homePose } from './view/camera';
+import { dogCamPose, dogEyeDir, handlerCamPose, homePose } from './view/camera';
 import { outlinePoints } from './view/overlays';
 
 /** FNV-1a hash of a string as 8 hex digits: a cheap fingerprint of the game state. */
@@ -263,5 +263,36 @@ describe('the upright field (Reddit)', () => {
   it('leaves the landscape game exactly as it was', () => {
     const s = new Session('pasture', 42);
     expect([s.params.canvasW, s.params.canvasH]).toEqual([1120, 720]);
+  });
+});
+
+describe('the handler and dog views (owner 2026-11-27)', () => {
+  it('the handler view is from a few feet over his head and looks at the dog', () => {
+    const p = handlerCamPose({ x: 100, y: 200 }, { x: 400, y: 50 });
+    expect([p.pos[0], p.pos[2]]).toEqual([100, 200]);
+    expect(p.pos[1]).toBeGreaterThan(20.8 + 6); // over a 2.08 m handler by two feet or more…
+    expect(p.pos[1]).toBeLessThan(20.8 + 15); // …and under five
+    expect([p.target[0], p.target[2]]).toEqual([400, 50]);
+  });
+
+  it('the dog view is a little above and behind him and looks the way his eye points', () => {
+    const dir = 0.7;
+    const p = dogCamPose({ x: 300, y: 300 }, dir);
+    const back = Math.hypot(p.pos[0] - 300, p.pos[2] - 300);
+    expect(back).toBeGreaterThan(10);
+    expect(back).toBeLessThan(40);
+    expect(p.pos[1]).toBeGreaterThan(8);
+    expect(p.pos[1]).toBeLessThan(25);
+    expect(Math.atan2(p.target[2] - p.pos[2], p.target[0] - p.pos[0])).toBeCloseTo(dir, 6);
+    expect(Math.atan2(300 - p.pos[2], 300 - p.pos[0])).toBeCloseTo(dir, 6); // behind him on that line
+  });
+
+  it('his eye points where he faces, and to the side of a left or right down', () => {
+    const s = new Session('pasture', 42);
+    const d = s.sim.dog;
+    d.lieSide = 0;
+    expect(dogEyeDir(s.sim)).toBeCloseTo(d.facing, 9);
+    d.lieSide = 1;
+    expect(dogEyeDir(s.sim) - d.facing).toBeCloseTo((s.sim.p.downConeOffsetDeg * Math.PI) / 180, 9);
   });
 });

@@ -3,13 +3,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { FlockSim } from '../sim';
 import { ease, handlerPos, type Handler } from './actors';
 import type { Rect } from './course';
+import { HANDLER_HEIGHT } from './models';
 
 /**
  * The four cameras of web/sheep/3d.html:
  *   orbit   free camera around the pasture (drag / right-drag / wheel; touch: drag / two fingers)
  *   top     straight down, north up — the 2D page's view
- *   handler over the handler's shoulder: the view a trial is actually run from
- *   dog     behind the dog, down his eye
+ *   handler from a few feet over the handler's head, always looking at the dog (owner 2026-11-27)
+ *   dog     from a few feet above and behind the dog, always looking down his eye, the way its cone points (owner 2026-11-27)
  * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
  * The stand-off game (owner 2026-11-21) borrows whichever camera is live: it eases in to a close side
@@ -24,8 +25,8 @@ export type CamMode = (typeof CAMS)[number];
 export const CAM_HINTS: Record<CamMode, string> = {
   orbit: 'drag to orbit · right-drag to pan · wheel to zoom · 1 again to re-centre',
   top: 'straight down — north up, same as the 2D page',
-  handler: 'from the handler’s post by the gate',
-  dog: 'behind the dog, down his eye',
+  handler: 'from over the handler’s head, watching the dog',
+  dog: 'from behind the dog, down his eye',
 };
 export const isCam = (v: unknown): v is CamMode => typeof v === 'string' && (CAMS as readonly string[]).includes(v);
 
@@ -73,6 +74,32 @@ export function duelPose(duel: Duel, side: number, fovDeg: number, aspect: numbe
   const nz = (dx / sep) * side;
   const flat = d * Math.cos(DUEL.pitch);
   return { pos: [mx + nx * flat, 7 + d * Math.sin(DUEL.pitch), mz + nz * flat], target: [mx, 7, mz] };
+}
+type Pose = { pos: [number, number, number]; target: [number, number, number] };
+/** 1 unit is 0.1 m (models.ts): three feet. */
+const FEET_3 = 9;
+/** The dog view: how far behind him and how high the camera is, and the point down his eye it looks at. */
+const DOG_CAM = { back: 24, up: 6 + FEET_3, ahead: 60, lookY: 5 };
+
+/** The handler view: from three feet over the handler's head, looking at the dog. Pure, so it is tested. */
+export function handlerCamPose(handler: { x: number; y: number }, dog: { x: number; y: number }): Pose {
+  return { pos: [handler.x, HANDLER_HEIGHT + FEET_3, handler.y], target: [dog.x, 4, dog.y] };
+}
+
+/**
+ * The dog view: from a few feet above and behind the dog, looking the way his eye's cone points: `eyeDir`, which is
+ * his facing but for a left or right down, whose cone is swung to that side (`dogEyeDir`). Pure, so it is tested.
+ */
+export function dogCamPose(dog: { x: number; y: number }, eyeDir: number): Pose {
+  const fx = Math.cos(eyeDir);
+  const fy = Math.sin(eyeDir);
+  return { pos: [dog.x - fx * DOG_CAM.back, DOG_CAM.up, dog.y - fy * DOG_CAM.back], target: [dog.x + fx * DOG_CAM.ahead, DOG_CAM.lookY, dog.y + fy * DOG_CAM.ahead] };
+}
+
+/** The way the dog's eye cone points, as the sim has it (flock.ts `eyeDir`) and the overlay draws it. */
+export function dogEyeDir(sim: FlockSim): number {
+  const d = sim.dog;
+  return d.facing + ((d.lieSide || 0) * sim.p.downConeOffsetDeg * Math.PI) / 180;
 }
 const V3 = THREE.Vector3;
 
@@ -325,21 +352,15 @@ export class CameraRig {
       this.look.set(cx, 0, cz);
     } else {
       if (this.mode === 'handler') {
-        const h = handlerPos(sim);
-        const g = sim.gcm;
-        const dx = g.x - h.x;
-        const dy = g.y - h.y;
-        const d = Math.hypot(dx, dy) || 1;
-        pos.set(h.x - (dx / d) * 66, 40, h.y - (dy / d) * 66);
-        look.set(h.x + dx * 0.6, 2, h.y + dy * 0.6);
+        const p = handlerCamPose(handlerPos(sim), sim.dog.pos);
+        pos.set(...p.pos);
+        look.set(...p.target);
       } else {
-        const d = sim.dog;
-        const fx = Math.cos(d.facing);
-        const fy = Math.sin(d.facing);
-        pos.set(d.pos.x - fx * 78, 38, d.pos.y - fy * 78);
-        look.set(d.pos.x + fx * 55, 4, d.pos.y + fy * 55);
+        const p = dogCamPose(sim.dog.pos, dogEyeDir(sim));
+        pos.set(...p.pos);
+        look.set(...p.target);
       }
-      const k = this.snap ? 1 : ease(this.mode === 'dog' ? 3.5 : 2.5, dt);
+      const k = this.snap ? 1 : ease(this.mode === 'dog' ? 3.5 : 6, dt); // the handler view keeps close on the dog
       this.at.lerp(pos, k);
       this.look.lerp(look, k);
       this.snap = false;
