@@ -658,6 +658,18 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 :is(#played-pop, #board-pop) .board .row.you span { font-weight: 700; }
 :is(#played-pop, #board-pop) .board .row.you .name { color: #fff; }
 :is(#played-pop, #board-pop) .board .row.below span { margin-top: 4px; padding-top: 5px; border-top: 1px dashed #37424c; }
+/* the trophy button's board on the upright page (owner 2026-11-28): a list of cards, not a table. A card is two lines
+   and never more: the place, the name and the points, and under the name the title, with the tick at its end */
+html.upright #board-pop .board .rows { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-height: 64vh; overflow-y: auto; font-size: 12px; }
+html.upright #board-pop .board .row { display: grid; flex: none; grid-template-columns: 2.2em minmax(0, 1fr) auto; grid-template-areas: 'place name points' 'place rank tick'; column-gap: 8px; align-items: baseline; padding: 4px 9px; border: 1px solid #232b32; border-radius: 8px; background: #151b20; }
+html.upright #board-pop .board .place { grid-area: place; align-self: center; font-size: 14px; }
+html.upright #board-pop .board .name { grid-area: name; font-weight: 600; }
+html.upright #board-pop .board .points { grid-area: points; font-weight: 600; }
+html.upright #board-pop .board .rank { grid-area: rank; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+html.upright #board-pop .board .tick { grid-area: tick; font-size: 11px; text-align: right; }
+html.upright #board-pop .board .row.you { border-color: #8df0ad; }
+html.upright #board-pop .board .row.below { margin-top: 4px; border-style: dashed; border-color: #8df0ad; }
+html.upright #board-pop .board .row.below span { margin-top: 0; padding-top: 0; border-top: 0; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
