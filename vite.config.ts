@@ -168,6 +168,7 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * and they come back; stop the preview and they are gone. And the join (plan M13: `/api/subscribe`): the player is
  * offered `join the community` until they press it, which the preview remembers until it is stopped;
  * `ODHD_JOIN=fail pnpm reddit:preview` has every join refused, to see what a failed one says.
+ * And the library's boards (plan M21: `/api/library` and the paths under it), of that one player, over the runs' store.
  * `ODHD_LOGGED_OUT=yes pnpm reddit:preview` (plan M14) has nobody logged in: every answer is the one Reddit's server
  * gives a visitor with no account (`run: { state: 'logged-out' }`, a board with no row of theirs, no streak, no
  * settings, every run refused), to see the page as practice. Its `log in` opens nothing: there is no Reddit to ask.
@@ -181,7 +182,8 @@ const LOGGED_OUT = process.env.ODHD_LOGGED_OUT === 'yes';
 const ASKER = LOGGED_OUT ? undefined : PREVIEW_USER.userId;
 type Runs = typeof import('./reddit/app/src/server/core/local');
 type RunDeps = import('./reddit/app/src/server/core/runs').RunDeps;
-let previewing: Promise<{ runs: Runs; deps: RunDeps }> | null = null;
+type LibDeps = import('./reddit/app/src/server/core/library').LibDeps;
+let previewing: Promise<{ runs: Runs; deps: RunDeps; lib: LibDeps }> | null = null;
 /**
  * The server's run rules and a store in memory, the first time the preview is asked (never in a build or the dev
  * server). The rules are bundled to one file as the server's are (reddit/app/tools/test-replay.mjs does the same) and
@@ -233,7 +235,29 @@ function previewRuns(): NonNullable<typeof previewing> {
       }
       console.info(`[preview] ODHD_BOARD=${process.env.ODHD_BOARD}: day ${day}'s board begins with ${made.length - 1} made-up runs`);
     }
-    return { runs, deps };
+    // the library's boards (plan M21), over the same store: the leaders' replay a moment later, as the day's
+    const lib: LibDeps = {
+      store: deps.store,
+      games: runs.LIB_GAMES,
+      schedule: (game, userId) => {
+        setTimeout(() => void runs.verifyLibRun(lib, game, userId).catch((error: unknown) => console.warn('[preview] the replay failed:', error)), 50);
+        return Promise.resolve();
+      },
+      now: () => Date.now(),
+    };
+    // `ODHD_BOARD=demo` or `full`: every library game's board begins with made-up runs too, a dozen, more than it lists
+    if (process.env.ODHD_BOARD === 'demo' || process.env.ODHD_BOARD === 'full') {
+      for (const g of lib.games) {
+        for (let i = 0; i < 12; i++) {
+          const userId = `t2_demo_lib_${i}`;
+          const summary = { score: 9_000_000 - i * 700_000, penned: 80, ticks: 3_000 + i * 200, won: true, bust: false };
+          await lib.store.set(runs.libRunKey(g, userId), JSON.stringify({ state: 'finished', day: 0, userId, username: `herder_${String(i + 1).padStart(2, '0')}`, startedAt: 0, endedAt: 0, summary, verified: i % 3 === 0 }));
+          await lib.store.zAdd(runs.libBoardKey(g), { member: userId, score: runs.boardScore(summary.score, summary.ticks) });
+        }
+      }
+      console.info(`[preview] ODHD_BOARD=${process.env.ODHD_BOARD}: each of the library's ${lib.games.length} boards begins with 12 made-up runs`);
+    }
+    return { runs, deps, lib };
   })();
   return previewing;
 }
@@ -339,7 +363,7 @@ export function previewApi(): Plugin {
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify(body));
       };
-      const posted = (req: IncomingMessage): Promise<{ day?: unknown; log?: unknown; username?: unknown }> =>
+      const posted = (req: IncomingMessage): Promise<{ day?: unknown; game?: unknown; log?: unknown; username?: unknown }> =>
         new Promise((done) => {
           let text = '';
           req.on('data', (chunk: Buffer) => (text += chunk.toString('utf8')));
@@ -369,6 +393,31 @@ export function previewApi(): Plugin {
       route('/api/checkpoint', (body, daily, { runs, deps }) => (body.day === daily.day ? runs.checkpointRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId, body.log) : Promise.resolve({ ok: false, reason: 'day' })));
       route('/api/run', (body, daily, { runs, deps }) => (body.day === daily.day ? runs.finishRun(deps, daily.day, daily.pasture, PREVIEW_USER.userId, body.log) : Promise.resolve({ scored: false, reason: 'day' })));
       route('/api/verify', (body, _daily, { runs, deps }) => runs.verifyOnRequest(deps, PREVIEW_USER.username, PREVIEW_USER, body.day, body.username));
+      // the library's boards (plan M21), by the server's own rules (reddit/app/src/server/core/library.ts) over the
+      // same store: one scored run a day on each recorded game, the last one kept. The longer paths first: a path
+      // here also answers every path under it
+      route('/api/library/start', (body, _daily, { runs, lib }) => runs.libStart(lib, body.game, PREVIEW_USER.userId, PREVIEW_USER.username));
+      route('/api/library/checkpoint', (body, _daily, { runs, lib }) => runs.libCheckpoint(lib, body.game, PREVIEW_USER.userId, body.log));
+      route('/api/library/run', (body, _daily, { runs, lib }) => runs.libFinish(lib, body.game, PREVIEW_USER.userId, body.log));
+      server.middlewares.use('/api/library/board', (req, res) => {
+        void (async () => {
+          const { runs, lib } = await previewRuns();
+          const asked = new URL(req.url ?? '/', 'http://x').searchParams;
+          json(res, { board: await runs.libBoard(lib, asked.get('game'), ASKER, asked.get('top') ? runs.topAsked(asked.get('top')) : undefined) });
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          json(res, { board: null, message: String(error) });
+        });
+      });
+      server.middlewares.use('/api/library', (req, res) => {
+        void (async () => {
+          const { runs, lib } = await previewRuns();
+          json(res, { standings: await runs.libStandings(lib, ASKER, new URL(req.url ?? '/', 'http://x').searchParams.get('fresh') === '1') });
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          json(res, { standings: null, message: String(error) });
+        });
+      });
     },
   };
 }

@@ -620,8 +620,23 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop td.none { color: var(--faint); text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* the easter eggs, at the foot of the popup on every tab */
-#library-pop .eggs { display: flex; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
-#library-pop .eggs span { margin-right: auto; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* the library's boards (plan M21): the rule over the table, a game's place in its row, and a game's board in the table's place */
+#library-pop p.rule { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
+#library-pop td.stand b { color: var(--grass-ink); }
+#library-pop td.stand.off :is(b, i) { color: var(--faint); font: 400 12.5px/1.45 var(--sans); }
+#library-pop .gameboard { display: flex; flex-direction: column; gap: 10px; max-width: 380px; width: 100%; margin: 0 auto; }
+#library-pop .gameboard .sub { display: flex; align-items: center; gap: 10px; }
+#library-pop .gameboard .sub button { height: 32px; padding: 0 12px; font-size: 13px; }
+#library-pop .gameboard h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+#library-pop .gameboard p { margin: 0; color: var(--dim); font-size: 13px; }
+#library-pop .gameboard p.open { color: var(--faint); }
+#library-pop .gameboard p.open:empty { display: none; }
+html.upright #library-pop td.stand { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
+html.upright #library-pop td.stand::before { flex: none; }
+html.upright #library-pop td.stand :is(b, i) { display: inline; }
+html.upright #library-pop td.stand:not(.off) i { font-size: 15px; }
+html.upright #library-pop td.stand button { margin: 0 0 0 auto; align-self: center; }
+#library-pop .eggs { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
 /* the tour after the first visit's tutorial (library.ts `TOUR_SAID`): a note over the foot of the popup, the `tutorial`
    buttons pulsing above it (`.coach-press`), and nothing but `got it` takes a press */
 #library-pop .box { position: relative; }
@@ -677,25 +692,25 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 #board-pop p.day[hidden] { display: none; }
 #board-pop p.open { color: var(--faint); }
 #board-pop p.open:empty { display: none; }
-:is(#played-pop, #board-pop) .board[hidden], :is(#played-pop, #board-pop) .board .rows[hidden] { display: none; }
-:is(#played-pop, #board-pop) .board { display: flex; flex-direction: column; gap: 8px; }
+:is(#played-pop, #board-pop, #library-pop) .board[hidden], :is(#played-pop, #board-pop, #library-pop) .board .rows[hidden] { display: none; }
+:is(#played-pop, #board-pop, #library-pop) .board { display: flex; flex-direction: column; gap: 8px; }
 #played-pop .board { padding-top: 12px; border-top: 1px solid var(--hair); }
 /* its heading: `today's board` as the settings popup's labels are, and the player's place at the end of the line */
 #played-pop .board p.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 #played-pop .board p.head .label { color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-:is(#played-pop, #board-pop) .board .rows { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+:is(#played-pop, #board-pop, #library-pop) .board .rows { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 #board-pop .board .rows { max-height: 64vh; overflow-y: auto; }
-:is(#played-pop, #board-pop) .board .row { display: grid; flex: none; grid-template-columns: 22px minmax(0, 1fr) auto 12px; grid-template-areas: 'place name points tick' 'place rank points tick'; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; }
-:is(#played-pop, #board-pop) .board .row span { white-space: nowrap; }
-:is(#played-pop, #board-pop) .board .place { grid-area: place; color: var(--faint); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-:is(#played-pop, #board-pop) .board .name { grid-area: name; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
-:is(#played-pop, #board-pop) .board .rank { grid-area: rank; overflow: hidden; text-overflow: ellipsis; color: var(--gold); font-size: 12.5px; font-weight: 600; }
-:is(#played-pop, #board-pop) .board .points { grid-area: points; color: var(--ink); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-:is(#played-pop, #board-pop) .board .tick { grid-area: tick; color: var(--grass-line); font-size: 12px; }
-:is(#played-pop, #board-pop) .board .row.you { background: rgba(47, 93, 58, 0.55); }
-:is(#played-pop, #board-pop) .board .row.you :is(.name, .place) { color: var(--grass-ink); }
+:is(#played-pop, #board-pop, #library-pop) .board .row { display: grid; flex: none; grid-template-columns: 22px minmax(0, 1fr) auto 12px; grid-template-areas: 'place name points tick' 'place rank points tick'; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; }
+:is(#played-pop, #board-pop, #library-pop) .board .row span { white-space: nowrap; }
+:is(#played-pop, #board-pop, #library-pop) .board .place { grid-area: place; color: var(--faint); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop, #library-pop) .board .name { grid-area: name; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
+:is(#played-pop, #board-pop, #library-pop) .board .rank { grid-area: rank; overflow: hidden; text-overflow: ellipsis; color: var(--gold); font-size: 12.5px; font-weight: 600; }
+:is(#played-pop, #board-pop, #library-pop) .board .points { grid-area: points; color: var(--ink); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop, #library-pop) .board .tick { grid-area: tick; color: var(--grass-line); font-size: 12px; }
+:is(#played-pop, #board-pop, #library-pop) .board .row.you { background: rgba(47, 93, 58, 0.55); }
+:is(#played-pop, #board-pop, #library-pop) .board .row.you :is(.name, .place) { color: var(--grass-ink); }
 /* the player's own row, set under the best ones because it is not among them */
-:is(#played-pop, #board-pop) .board .row.below { margin-top: 6px; }
+:is(#played-pop, #board-pop, #library-pop) .board .row.below { margin-top: 6px; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
 /* the buttons of every popup: plain; `.go`, the one next thing, filled green and across the foot; `.x`, close, small and top right */

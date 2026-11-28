@@ -117,3 +117,45 @@ export interface Board {
   /** The asker's own row, in `top` or below it; null: not logged in, not played, or a run of no points. */
   you: BoardRow | null;
 }
+
+/**
+ * The library's boards (plan M21, owner 2026-11-28): every recorded game of the library has a board of its own, kept
+ * for as long as the sim's version stands. A player has one scored run a day on each, and only their last one is
+ * kept: its score stands on the board, whether or not it is the better.
+ */
+
+/** How many of a library game's best runs its board shows in the library's popup. */
+export const LIBRARY_TOP = 10;
+
+/** A player's standing on one library game's board. */
+export interface LibraryStanding {
+  /** Today's scored run on it is spent (played, closed mid-way, or under way): any other today is practice. */
+  today: boolean;
+  /** The points of the run that stands; null: none, or a run of no points, which is on no board. */
+  score: number | null;
+  /** Its place, 1 the best; null with no points. */
+  rank: number | null;
+  /** How many runs are on the board. */
+  of: number;
+}
+
+/** A player's standing on every library game that has a board, by the recorded game's id. */
+export interface LibraryStandings {
+  /** The visitor is not logged in: no scored run, every game is practice. */
+  loggedOut: boolean;
+  games: Record<string, LibraryStanding>;
+}
+
+/** One library game's board: a `Board` with the recorded game's id for its day. */
+export interface LibraryBoard {
+  game: string;
+  of: number;
+  top: BoardRow[];
+  you: BoardRow | null;
+}
+
+/** A run log, as it is posted with its library game. */
+export interface LibraryBody {
+  game: string;
+  log: RunLog;
+}

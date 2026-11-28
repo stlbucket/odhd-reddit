@@ -107,6 +107,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M18 | Not started | iPhone app only so far |
 | M19 | Done 2026-11-28 | The diagnostics button is hidden from players, the probe button is off the splash. The template counter, the example form and the template's menu items went with M2. The spike's sender, box and endpoint went with M5. Credits: a third tab, `credits`, in the library popup (`src/ui/credits.ts`) names the art (all of it built by code an AI model wrote, read from the manifest's `provenance`), the shepherd's voice (AI-generated speech, ElevenLabs), the Pixabay sound effects and their contributors, and the code libraries; the build writes their licences to `THIRD-PARTY-NOTICES.txt` beside the page. The credits name only what a player can see: the gate friends and the Assault-only models are left out (`NOT_SHOWN`). The dog's bark, which had no recorded source, and nine models the game never loaded are out of the build. Left for the owner: ask Jason which ElevenLabs plan the voice was made on (`docs/asset-sources.md`, open item 2) |
 | M20 | Done | — |
+| M21 | Built 2026-11-28; not yet seen on Reddit | The library's boards (owner 2026-11-28, section 12): every recorded game of the library has an all-time board of its own. One scored run a day on each, begun by the library's `play`; only the last one is kept, so its score stands even when it is lower, and a bust takes the place away. Each row of the library shows the player's place and points with a `board` button for the game's best ten; `play` reads `practice` once today's run on that game is spent; the end overlay says `all time · 3 of 41`. Checked on bounds and the leaders replayed, as M5. Left: seen on Reddit; what `zAdd` over a member already there answers on Reddit's Redis (the tests' store replaces the score) |
 | Spike B | Done | Nothing; issue #44 is closed |
 | Spike D | Half done | The server is measured. The phone's frame rate by flock size is not |
 | S2 | Half done | The player exists (`playback.ts`, the replay bar). Left: fetch a stored log from the server (M5 stores them; `/api/replay` is still to write) and a button for it |
@@ -221,6 +222,11 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 | `POST /api/settings` | game, a second after a setting or flag changes and when the page is hidden (M15) | `{ settings: { key: value } }`: keeps those entries over what is there, `{ ok: true, saved: n }`. Only the keys of `src/game/saved.ts`, values to 2000 characters, never graphics quality; anything else is left out. `{ ok: false, reason }`: `logged-out`, `body`, `error` |
 | `GET /api/subscribe` | Reddit's host script, as the page loads (M13) | `{ offer: boolean }`: whether `join the community` is offered to the asker. Not to a visitor who is not logged in, nor to a player who pressed it before |
 | `POST /api/subscribe` | the end overlay's `join the community` (M13) | Subscribes the player to the subreddit, as themselves, and remembers the press (`joined:{userId}`). `{ ok: true }`, or `{ ok: false, reason }` (`logged-out`, `reddit`, `error`) |
+| `GET /api/library` | game, each time the library opens (M21) | The asker's standing on every library game's board: `{ standings: { loggedOut, games: { id: { today, score, rank, of } } } }`. `?fresh=1` on a page load's first ask, which counts a run closed mid-way as it stood |
+| `GET /api/library/board?game=id` | the library's `board` button (M21) | That game's board: `{ board: { game, of, top, you } }`, its best ten (`?top=` to 25) and the asker's own row |
+| `POST /api/library/start` | game, at the first input of a run begun by the library's `play` (M21) | `{ game }`. Spends the player's one scored run of the server's UTC day on that game, and takes the run that stood off the board: `{ scored: true }`. Refused if spent today, no such game, or logged out |
+| `POST /api/library/checkpoint` | game, every 5 seconds of that run and on `visibilitychange` (M21) | `{ game, log }`. Stores the run so far, as `/api/checkpoint` |
+| `POST /api/library/run` | game, when that run finishes (M21) | `{ game, log }`. Checked as `/api/run` against the game's course, stored and listed: `{ scored, rank, of }`; a run of no points is scored with no place |
 | `POST /internal/scheduler/daily` | cron, 13:00 UTC (M2) | Makes the day's post unless the day has one, pins it and unpins yesterday's. Later steps add: closing yesterday's board, flair. No stickied scores comment: cut with Comment my score (owner 2026-11-27) |
 | `POST /internal/scheduler/verify` | a one-off job, asked for when a run lands among the day's first 10 (M5) | Replays that run from its stored log, within 26 s. A replay that ends makes the run verified with the replay's own score; one that runs out of time leaves it listed and unverified, and the log says so. Then the next leader no replay was tried on is asked for |
 | `POST /internal/triggers/on-app-install` | install (M2) | Makes the day's post unless the day has one |
@@ -237,8 +243,11 @@ The server replays through `Session`, not the bare sim, with the upright field: 
 | `week:{isoWeek}:board`, `all:board` | sorted sets | Sums, when S6 lands |
 | `user:{userId}` | hash | username, rank title, totals, settings and flags |
 | `streak:pasture:{userId}` | bitfield | The streak (M11): bit N is set when Day #N counts for the player. One key a player, with no year in it (days are numbered from launch) and no expiry |
+| `lib:v{sim}:pasture:{seed}:board` | sorted set | A library game's board (M21): member userId, score as the day's. A player whose run is under way, or was a bust, is listed with no points, which no board shows |
+| `lib:v{sim}:pasture:{seed}:run:{userId}` | string (JSON) | The player's last scored run on that game (M21): the day's stored run with the UTC `day` it was begun on |
+| `lib:v{sim}:pasture:{seed}:day:{N}:players` | hash | user id to username: who has spent day N's run on that game (M21). Kept two days |
 
-Run, board and players keys expire 30 days after they were last written; a command log is a few hundred bytes.
+Run, board and players keys expire 30 days after they were last written; a command log is a few hundred bytes. The library's boards and runs (M21) never expire: the sim's version is in their keys, so a bump of `SIM_VERSION` starts every one of them empty and leaves the old keys behind.
 
 ## 6. The daily course
 
@@ -417,6 +426,19 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | On which results | Every finished run, the day's and free play's alike, until the player has joined |
 | After joining | Never shown again. The server remembers the press; a member who joined elsewhere sees it once, presses, and it goes. On the result where it was pressed it reads `joined` and is off |
 
+### Owner, 2026-11-28: the library's boards (M21)
+
+| Question | Decision |
+|---|---|
+| An all-time board for the library's games? | **Yes, built now, before the freeze.** The time comes out of phase D |
+| Which boards? | **One a game.** Scores on different courses are never compared; no overall ladder |
+| How often may a player score? | **Once a day on each game**, the server's UTC day |
+| Which score stands? | **The last one**, even when it is lower: a player who tries to climb can drop |
+| A bust on the day's run? | **It replaces the score:** the player is off that board until another day's run |
+| Where is it shown? | **In the library:** the place in each game's row, and a `board` button for that game's best ten |
+
+Decided in the building, to be said if wrong: the run that stood is off the board from the new run's first input, not from its finish; a run closed mid-way counts as it stood at its last checkpoint; a `SIM_VERSION` bump empties every board with the recorded games.
+
 ### Settled by measurement, 2026-11-23
 
 | Question | Answer |
@@ -502,6 +524,7 @@ flowchart TD
     M14["M14 · Logged-out play"]
     M9["M9 · A loading state"]
     M19["M19 · Clean-up"]
+    M21["M21 · The library's boards (built 28 Nov)"]
     BOARD["The board page"]
     S2["S2 · Watch the best run (the player exists)"]
     S1["S1 · Devvit Journeys events"]

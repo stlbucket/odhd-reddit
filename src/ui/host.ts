@@ -1,6 +1,6 @@
 import type { Daily } from '../game/daily';
 import { isMode, MODES, type Mode } from '../game/modes';
-import type { Board, DayRun, RunPlaced, RunVerdict, Streak } from '../game/day-run';
+import type { Board, DayRun, LibraryBoard, LibraryStandings, RunPlaced, RunVerdict, Streak } from '../game/day-run';
 import type { RunLog } from '../game/runlog';
 import type { Saved } from '../game/saved';
 import { isPad, SHOWN_PADS, type PadId } from './controls';
@@ -17,7 +17,8 @@ import { isPad, SHOWN_PADS, type PadId } from './controls';
  * first needs one adds it (M1 onward): `mayDiagnose`, `daily`, and the day's scored run (M5): `dayRun`, `runStart`,
  * `runCheckpoint`, `runEnd` and `verifyRun`; the day's board (M6): `board`; the player's streak (M11): `streak`; and the settings and "seen it" flags kept for the
  * player (M15): `saved`, `save`; and the login offered to a visitor who is not logged in (M14): `logIn`; and
- * joining the community from a result (M13): `mayJoin`, `join`.
+ * joining the community from a result (M13): `mayJoin`, `join`; and the library's boards (M21): `libraryStandings`,
+ * `libraryBoard`, `libraryStart`, `libraryCheckpoint`, `libraryEnd`.
  */
 export interface Host {
   /** The games offered, in the start menu and by `?mode=`. */
@@ -125,6 +126,27 @@ export interface Host {
    * True once the player has joined; false where there is none to join (the website) or it did not go through.
    */
   join: () => Promise<boolean>;
+  /**
+   * The library's boards (plan M21, owner 2026-11-28; src/ui/library.ts): every recorded game of the library has a
+   * board of its own, and a player has one scored run a day on each, of which only the last is kept. This is the
+   * player's standing on each: whether today's run is spent, and the place and points that stand. Asked each time the
+   * library opens; `fresh` on the first ask of a page load, when no run of this page's can be under way, so the host
+   * may count a run closed mid-way as it stood. null where there are no such boards (the website; no answer): the
+   * library then shows none, and `play` is a game of the player's own as it always was.
+   */
+  libraryStandings: (fresh: boolean) => Promise<LibraryStandings | null>;
+  /** One library game's board, by the recorded game's id: its best runs and the player's own row. null: none. */
+  libraryBoard: (game: string, top?: number) => Promise<LibraryBoard | null>;
+  /**
+   * A run on a library game's course, begun by its `play`, has had its first input: spend today's scored run on it.
+   * True: it is the scored run, the one before it stands no longer, and `libraryCheckpoint` and `libraryEnd` follow.
+   * False (the website; spent today; logged out; no answer): the run is practice and nothing more is sent.
+   */
+  libraryStart: (game: string) => Promise<boolean>;
+  /** The scored library run so far, every few seconds and when the page is hidden: closed mid-way, it counts as it stands. */
+  libraryCheckpoint: (game: string, log: RunLog) => void;
+  /** The scored library run has finished: its log, for the game's board. Answers its place, or null with no answer. */
+  libraryEnd: (game: string, log: RunLog) => Promise<RunPlaced | null>;
 }
 
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
@@ -137,7 +159,7 @@ export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false) };
+export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -188,6 +210,11 @@ const HOST_CHECKS: Checks<Host> = {
   logIn: (v) => typeof v === 'function',
   mayJoin: (v) => typeof v === 'function',
   join: (v) => typeof v === 'function',
+  libraryStandings: (v) => typeof v === 'function',
+  libraryBoard: (v) => typeof v === 'function',
+  libraryStart: (v) => typeof v === 'function',
+  libraryCheckpoint: (v) => typeof v === 'function',
+  libraryEnd: (v) => typeof v === 'function',
 };
 
 /** The host the game runs with: the website's, with `override` (the page's `window.__sheepHost`, if any) laid over it. */

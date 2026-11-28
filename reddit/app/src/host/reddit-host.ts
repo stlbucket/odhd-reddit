@@ -2,6 +2,7 @@ import type { HostOverride } from '../../../../src/ui/host';
 import { board } from './board';
 import { daily, dayRun } from './daily';
 import { join, mayJoin } from './join';
+import { libraryBoard, libraryCheckpoint, libraryEnd, libraryStandings, libraryStart } from './library';
 import { logIn } from './login';
 import { mayDiagnose } from './diagnostics';
 import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
@@ -23,7 +24,8 @@ import { streak } from './streak';
  * The day's board (M6) is ./board.ts: `board`. The player's streak (M11) is ./streak.ts: `streak`. The settings and
  * "seen it" flags the server keeps for the player (M15) are ./settings.ts: `saved`, `save`. A visitor who is not logged
  * in (M14: `dayRun` says `logged-out`) is offered Reddit's login prompt, ./login.ts: `logIn`.
- * `join the community` on a result (M13) is ./join.ts: `mayJoin`, `join`.
+ * `join the community` on a result (M13) is ./join.ts: `mayJoin`, `join`. The library's boards (M21), one a recorded
+ * game, are ./library.ts: `libraryStandings`, `libraryBoard`, `libraryStart`, `libraryCheckpoint`, `libraryEnd`.
  */
 export const REDDIT_HOST: HostOverride = {
   modes: ['pasture'],
@@ -47,4 +49,9 @@ export const REDDIT_HOST: HostOverride = {
   logIn: () => logIn(),
   mayJoin: () => mayJoin(),
   join: () => join(),
+  libraryStandings: (fresh) => libraryStandings(fresh),
+  libraryBoard: (game, top) => libraryBoard(game, top),
+  libraryStart: (game) => libraryStart(game),
+  libraryCheckpoint: (game, log) => libraryCheckpoint(game, log),
+  libraryEnd: (game, log) => libraryEnd(game, log),
 };

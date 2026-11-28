@@ -14,13 +14,15 @@ export const TROPHY_TITLE = { on: `today's board: the day's best ${BOARD_FULL} r
 
 /**
  * The places of the board's `n` that nobody has yet, in one line under the rows (owner 2026-11-28; until then each was
- * a row of dashes): `Places 3 to 10 are still open today.` Nothing when the board is full.
+ * a row of dashes): `Places 3 to 10 are still open today.` Nothing when the board is full. `today` false: a board
+ * that is not a day's (a library game's, plan M21) leaves the day out.
  */
-export function boardOpen(lines: readonly BoardLine[], n = BOARD_FULL): string {
+export function boardOpen(lines: readonly BoardLine[], n = BOARD_FULL, today = true): string {
   const taken = lines.filter((l) => !l.below).length;
+  const when = today ? ' today' : '';
   if (taken >= n) return '';
-  if (taken === 0) return `All ${n} places are open today.`;
-  return taken === n - 1 ? `Place ${n} is still open today.` : `Places ${taken + 1} to ${n} are still open today.`;
+  if (taken === 0) return `All ${n} places are open${when}.`;
+  return taken === n - 1 ? `Place ${n} is still open${when}.` : `Places ${taken + 1} to ${n} are still open${when}.`;
 }
 
 /** The board's heading without the popup's own name, which its title already says: `you are 2 of 2`. */
