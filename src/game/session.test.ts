@@ -270,8 +270,8 @@ describe('the handler and dog views (owner 2026-11-27)', () => {
   it('the handler view is from a few feet over his head and looks at the dog', () => {
     const p = handlerCamPose({ x: 100, y: 200 }, { x: 400, y: 50 });
     expect([p.pos[0], p.pos[2]]).toEqual([100, 200]);
-    expect(p.pos[1]).toBeGreaterThan(20.8 + 6); // over a 2.08 m handler by two feet or more…
-    expect(p.pos[1]).toBeLessThan(20.8 + 15); // …and under five
+    expect(p.pos[1]).toBeGreaterThan(20.8 + 24); // over a 2.08 m handler by eight feet or more…
+    expect(p.pos[1]).toBeLessThan(20.8 + 40); // …and under thirteen
     expect([p.target[0], p.target[2]]).toEqual([400, 50]);
   });
 
@@ -279,10 +279,10 @@ describe('the handler and dog views (owner 2026-11-27)', () => {
     const dir = 0.7;
     const p = dogCamPose({ x: 300, y: 300 }, dir);
     const back = Math.hypot(p.pos[0] - 300, p.pos[2] - 300);
-    expect(back).toBeGreaterThan(10);
-    expect(back).toBeLessThan(40);
-    expect(p.pos[1]).toBeGreaterThan(8);
-    expect(p.pos[1]).toBeLessThan(25);
+    expect(back).toBeGreaterThan(35);
+    expect(back).toBeLessThan(60);
+    expect(p.pos[1]).toBeGreaterThan(28);
+    expect(p.pos[1]).toBeLessThan(45);
     expect(Math.atan2(p.target[2] - p.pos[2], p.target[0] - p.pos[0])).toBeCloseTo(dir, 6);
     expect(Math.atan2(300 - p.pos[2], 300 - p.pos[0])).toBeCloseTo(dir, 6); // behind him on that line
   });

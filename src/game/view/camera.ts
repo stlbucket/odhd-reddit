@@ -76,14 +76,15 @@ export function duelPose(duel: Duel, side: number, fovDeg: number, aspect: numbe
   return { pos: [mx + nx * flat, 7 + d * Math.sin(DUEL.pitch), mz + nz * flat], target: [mx, 7, mz] };
 }
 type Pose = { pos: [number, number, number]; target: [number, number, number] };
-/** 1 unit is 0.1 m (models.ts): three feet. */
+/** 1 unit is 0.1 m (models.ts): three feet, and the several more both views were raised by (owner 2026-11-27). */
 const FEET_3 = 9;
+const FEET_7 = 21;
 /** The dog view: how far behind him and how high the camera is, and the point down his eye it looks at. */
-const DOG_CAM = { back: 24, up: 6 + FEET_3, ahead: 60, lookY: 5 };
+const DOG_CAM = { back: 24 + FEET_7, up: 6 + FEET_3 + FEET_7, ahead: 60, lookY: 5 };
 
-/** The handler view: from three feet over the handler's head, looking at the dog. Pure, so it is tested. */
+/** The handler view: from some ten feet over the handler's head, looking at the dog. Pure, so it is tested. */
 export function handlerCamPose(handler: { x: number; y: number }, dog: { x: number; y: number }): Pose {
-  return { pos: [handler.x, HANDLER_HEIGHT + FEET_3, handler.y], target: [dog.x, 4, dog.y] };
+  return { pos: [handler.x, HANDLER_HEIGHT + FEET_3 + FEET_7, handler.y], target: [dog.x, 4, dog.y] };
 }
 
 /**
