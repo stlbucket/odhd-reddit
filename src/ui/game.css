@@ -116,6 +116,12 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 /* a practice run of a visitor who is not logged in (plan M14): that it is practice, and the login */
 #over-day .practice { color: #cdd6df; }
 #over-login { margin-top: 2px; padding: 3px 10px; border: 1px solid #8df0ad; border-radius: 12px; background: #1fa64a; color: #fff; font: 600 11px/1.3 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+/* `join the community` (plan M13; join.ts): a button of its own under the result, and a line when a join failed */
+#over-join[hidden], #over-join .note[hidden] { display: none; }
+#over-join { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#over-join button { padding: 3px 10px; border: 1px solid #ffb98a; border-radius: 12px; background: #d9531e; color: #fff; font: 600 11px/1.3 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+#over-join button:disabled { background: #3a444e; border-color: #5d6a77; color: #cdd6df; cursor: default; }
+#over-join .note { color: #ffb4a8; font: 600 11px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 /* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
    `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
 #over-bench[hidden] { display: none; }

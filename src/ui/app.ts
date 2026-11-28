@@ -30,6 +30,7 @@ import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
+import { JoinUI } from './join';
 import { PlayedUI, streakSaid } from './played';
 import { placeSaid } from './result';
 import { PRACTICE_SAID, PracticeUI } from './practice';
@@ -225,7 +226,7 @@ export class App {
     overPad.id = 'over-pad';
     overPad.innerHTML =
       '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
-      '<div class="over-result"><div id="over-title"></div><div id="over-cause" hidden></div><div id="over-total"></div><div id="over-day" hidden><span class="place" hidden></span><span class="streak" hidden></span><span class="practice" hidden></span><button type="button" id="over-login" hidden></button></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+      '<div class="over-result"><div id="over-title"></div><div id="over-cause" hidden></div><div id="over-total"></div><div id="over-day" hidden><span class="place" hidden></span><span class="streak" hidden></span><span class="practice" hidden></span><button type="button" id="over-login" hidden></button></div><div id="over-join" hidden><button type="button"></button><span class="note" hidden></span></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;
@@ -239,6 +240,8 @@ export class App {
       game.view.rig.set(this.homeCam);
       game.view.startIntro();
     });
+    // `join the community` (plan M13): a button of its own under the result, where the host offers it
+    this.joinUI = new JoinUI(overPad.querySelector<HTMLElement>('#over-join')!, host);
     // a practice run of a visitor who is not logged in (plan M14): the login, under the score
     overPad.querySelector('#over-login')!.addEventListener('click', () => {
       console.info('[ui] end overlay: log in asked');
@@ -655,6 +658,8 @@ export class App {
 
   /** The run whose end overlay carries the day's lines (`showOverDay`); null: none does. */
   private overDayOf: unknown = null;
+  /** `join the community` on the end overlay (plan M13; join.ts). */
+  private joinUI: JoinUI | null = null;
 
   /**
    * The Reddit half of the result (plan M7; owner 2026-11-27): under the score of the day's run, on the end overlay,
@@ -1180,6 +1185,7 @@ export class App {
     this.doc.body.classList.toggle('run-over', over);
     if (!over) return;
     this.s.callOff();
+    this.joinUI?.result();
     console.info('[ui] game over: pad off');
   }
 

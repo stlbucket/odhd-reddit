@@ -21,6 +21,11 @@
     "dir": "dist/server",
     "entry": "index.cjs"
   },
+  "permissions": {
+    "reddit": {
+      "asUser": ["SUBSCRIBE_TO_SUBREDDIT"]
+    }
+  },
   "menu": {
     "items": [
       {

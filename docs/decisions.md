@@ -3,6 +3,20 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Join the community, and no Comment my score (plan M13)
+- Decision (Kevin): Comment my score is cut, and the stickied "Scores for Day #N" comment with it. No comment button, no `/api/comment`. M13 is Join the community only.
+- Decision (Kevin): the button is on the end overlay only, a button of its own under the result. Not in the "you have played today's run" popup.
+- Decision (Kevin): it is on every finished run, the day's and free play's alike, until the player has joined.
+- Decision (Kevin): once joined it is never shown again. The server remembers the press; a member who joined elsewhere sees it once, presses, and it goes. On the result where it was pressed it reads `joined` and is off.
+- Why the press and not the membership (Claude): Devvit has no call that says whether this player is a member (`getSubscribedSubredditsForCurrentUser` runs as the app account). `subscribeToCurrentSubreddit` does nothing for a member, so pressing harms nothing.
+- Decision (Claude, shown to Kevin): a visitor who is not logged in sees no Join button: a join needs an account, and they are offered `log in`. The splash has no Join button.
+- Words (Claude, shown to Kevin): `join the community`, `joining…` while it is asked, `joined`; a join that failed says `could not join: try again` under the button, which can be pressed again; the line goes with the next result.
+- Format (Claude, shown to Kevin): the host has `mayJoin()` (asked once as the page loads; the website says no and shows no button) and `join()`. `GET /api/subscribe` answers `{ offer: boolean }`, `POST /api/subscribe` answers `{ ok: true }` or `{ ok: false, reason: 'logged-out' | 'reddit' | 'error' }`. Redis: `joined:{userId}`, the time of the press in ms, never expiring. Nothing is remembered when Reddit refuses.
+- Permission (Claude, shown to Kevin): `devvit.json` now has `permissions.reddit.asUser: ["SUBSCRIBE_TO_SUBREDDIT"]`; the upload that carries it shows the new permission.
+- Decision (Claude): the button also shows on the result a recorded game's playback ends on, since that is the same end overlay; and where the asking fails or has not answered, there is no button.
+- The preview: `pnpm reddit:preview` answers the join itself and remembers it until it is stopped; `ODHD_JOIN=fail pnpm reddit:preview` has every join refused.
+- Not checked: on Reddit itself. Whether the press subscribes the player, as themselves, on an unapproved version is unknown until it is tried there.
+
 ## 2026-11-27: The game is A Flock to Talk About; the shepherd is an astronaut, the dog is Doug, the gate friends are shown nowhere
 - Decision (Kevin): the game's name is `A Flock to Talk About` (it was One Dude and His Dog). The Dude goes: the handler is a shepherd with the crook who wears a spacesuit. The dog's name is Doug. The gate friends (Mary, Bo, Red, Mod) keep their assets and are shown nowhere. The cast is a second tab of the library's popup.
 - How (Claude): the name is changed where a player reads it: both pages' titles and loading screens, the start menu, the splash, the browser tab and the home-screen app (`ODHD` there becomes the name, and `Flock` under the icon), the daily post's title (`GAME_NAME`, so posts made from now on are `A Flock to Talk About · Day #N · …`; posts already made keep theirs) and the moderator's menu item.
