@@ -13,7 +13,7 @@ export {
   type RunResult,
 } from '../../../../../src/game/runlog';
 // The daily course (M1): which day it is and the course every player gets on it.
-export { dailyAt, dailyCourse, dayDate, parseDaily, type Daily } from '../../../../../src/game/daily';
+export { dailyAt, dailyCourse, dayDate, dayNumber, parseDaily, type Daily } from '../../../../../src/game/daily';
 // The day's scored run (M5): the limits and the answers the game and the server share.
 export {
   MAX_LOG_BYTES,
@@ -25,6 +25,7 @@ export {
   type DayRun,
   type RunPlaced,
   type RunVerdict,
+  type Streak,
 } from '../../../../../src/game/day-run';
 // The title a score earns on a course (M6): the game's own rule, for the board's rows.
 export { courseTitles } from '../../../../../src/game/rank';

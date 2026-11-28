@@ -105,7 +105,8 @@ export function gameAudioFiles(dir = join(root, 'public', 'audio')): string[] {
  * `ODHD_DIAGNOSTICS=no pnpm reddit:preview` says no, to see the page as a player who is not on the list does.
  * It also keeps the day's scored run (plan M5: `/api/start`, `/api/checkpoint`, `/api/run`, `/api/verify`), by the
  * server's own rules, in memory: one attempt a day until the preview is stopped and started again. And the day's
- * board (plan M6: `/api/board`), of that one player; `ODHD_BOARD=demo pnpm reddit:preview` starts it with made-up runs.
+ * board (plan M6: `/api/board`), of that one player; `ODHD_BOARD=demo pnpm reddit:preview` starts it with made-up runs. And that
+ * player's streak (plan M11: `/api/streak`), which begins at nothing each time the preview starts.
  * Only `vite preview` has it: never the dev server, never a build.
  */
 /** The local preview's one player. */
@@ -140,6 +141,8 @@ function previewRuns(): NonNullable<typeof previewing> {
       },
       now: () => Date.now(),
     };
+    // today has its post, as on Reddit once the day's is made: the streak counts up to today (plan M11)
+    await deps.store.hSetNX(runs.dayMetaKey(dailyAt(new Date()).day), 'postId', 'preview');
     // `ODHD_BOARD=demo`: today's board begins with seven made-up runs (and one of no points, which is on no board),
     // to see the board's rows, a long name, and the player's own row below the best five
     if (process.env.ODHD_BOARD === 'demo') {
@@ -196,6 +199,19 @@ export function previewApi(): Plugin {
         })().catch((error: unknown) => {
           res.statusCode = 500;
           res.end(JSON.stringify({ board: null, message: String(error) }));
+        });
+      });
+      // the player's streak (plan M11), by the server's own rules (reddit/app/src/server/core/streak.ts) over the same store
+      server.middlewares.use('/api/streak', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        void (async () => {
+          const { runs, deps } = await previewRuns();
+          const newest = await runs.newestDay(deps.store, dailyAt(new Date()).day);
+          res.end(JSON.stringify({ streak: await runs.streakOf(deps.store, PREVIEW_USER.userId, newest) }));
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ streak: null, message: String(error) }));
         });
       });
       // the day's scored run (plan M5): the server's own rules (reddit/app/src/server/core/runs.ts) over a store in

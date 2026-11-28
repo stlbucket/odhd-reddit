@@ -3,6 +3,19 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: Streaks (plan M11)
+- Decision (Kevin): M11 delivers the streak's server rule, `GET /api/streak` (`{ current, best, today }`), `Host.streak`, one line in the "you have played today's run" popup, and the same in `pnpm reddit:preview`. The result card (M7) and the splash (M8) are not M11's.
+- Decision (Kevin): a day counts toward the streak only when the player's run of that day is on the day's board, that is, a run with points. A bust, or a run that never scores, does not count and breaks the streak.
+- Decision (Kevin): Day N counts while it is the newest day's post: until the post of Day N+1 is made. An old post's run scores on its own board and never counts.
+- Decision (Kevin): the popup's line gives the current streak and the best: `streak · 3 days · best 7`.
+- Decision (Claude): the day is marked each time the run is listed (`reddit/app/src/server/core/runs.ts` `streak`): when it finishes, when a run closed mid-way is settled, and when a replay verifies it. So a run closed mid-way counts if its last checkpoint had points, but only once it is settled, which happens when that player next opens that day's post (M5's rule; a run never settled never counts). And a replay's score is the run's: a replay that leaves no points takes the day away again, one that finds points gives it.
+- Decision (Claude): whether the post is the newest is asked when the run begins (`startRun`) and kept on the stored run (`streak: true`), so a run begun in time counts though the next post is made before it ends, and settling an old run later cannot fill in a missed day. "Newest" is read from `day:{N+1}:meta` having a `postId` (M2 writes it); no new key.
+- Decision (Claude): one Redis key a player, `streak:pasture:{userId}`, a bitfield with bit N for Day #N, no expiry. The plan had `streak:{game}:{userId}:{year}`; days are numbered from launch, not by calendar year, and ten years is under 500 bytes. `best` is counted from the bits when asked, not stored.
+- Decision (Claude): the streak is counted up to the newest day that has a post, whichever post asks. While that day is still to be played the streak that ended the day before is alive (`current` is not 0 until a day is missed).
+- Decision (Claude): the streak has a request of its own and is not part of `/api/day`, which stays small and early. The page asks it with the board, after the finished run has been answered.
+- Decision (Claude): the line is shown whenever the server answers, also at `streak · 0 days · best 4`; a player who is not logged in sees none.
+- Consequences: Redis's `bitfield` (`set u1`, `get u32`) is first asked on Reddit after the next upload; a failure there is logged as `[streak]` and never fails a run. No `SIM_VERSION` bump: nothing a replay runs changed.
+
 ## 2026-11-27: Today's board (plan M6)
 - Decision (Kevin): M6 delivers the board's server rule, `GET /api/board`, `Host.board`, and the board shown in the "you have played today's run" popup, under the title and the score. The splash (M8), the end overlay (M7) and the board page are not M6's.
 - Decision (Kevin): the board shows the best 5 (`BOARD_TOP`), and the player's own row below them when it is not among them.

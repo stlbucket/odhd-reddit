@@ -1,5 +1,6 @@
 import { isAllowed } from '../../shared/allow-list';
 import { checkRun, type Course } from './run-check';
+import { isNewest, markDay, STREAK_POINTS, type StreakStore } from './streak';
 import {
   MAX_RUN_TICKS,
   replayRun,
@@ -71,10 +72,15 @@ export interface StoredRun {
   };
   /** Why it was refused. */
   refused?: string;
+  /**
+   * The day was the newest day's post when the run began (M11, ./streak.ts): if it comes to be listed with points,
+   * the day counts for the player's streak. Absent or false: an old post's run, which never counts.
+   */
+  streak?: boolean;
 }
 
 /** The part of Redis this needs (Devvit's client has these, with these answers). */
-export interface RunStore {
+export interface RunStore extends StreakStore {
   get(key: string): Promise<string | undefined | null>;
   set(key: string, value: string): Promise<unknown>;
   expire(key: string, seconds: number): Promise<unknown>;
@@ -135,6 +141,23 @@ async function list(
   return { rank: of - fromLowest, of };
 }
 
+/**
+ * The streak (M11, ./streak.ts): a run of the newest day's post that is listed with points makes its day count. Asked
+ * each time the run is listed, so a replay that takes the points away takes the day away too. It never fails the run.
+ */
+async function streak(deps: RunDeps, day: number, run: StoredRun): Promise<void> {
+  if (!run.streak || !run.summary) return;
+  const counts = run.summary.score >= STREAK_POINTS;
+  try {
+    await markDay(deps.store, run.userId, day, counts);
+    console.info(`[streak] day ${day}: ${counts ? 'counts' : 'does not count: a run of no points'}`);
+  } catch (error) {
+    console.warn(
+      `[streak] day ${day}: could not be marked: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}
+
 const summaryOf = (log: RunLog): NonNullable<StoredRun['summary']> => ({
   score: log.claimed.score,
   penned: log.claimed.penned,
@@ -173,6 +196,7 @@ async function settle(deps: RunDeps, day: number, course: Course, run: StoredRun
     run.summary = summaryOf(checked.log);
     await write(deps, day, run);
     const { rank, of } = await list(deps, day, run);
+    await streak(deps, day, run);
     console.info(
       `[run] day ${day}: a run closed mid-way counts as it stood: ${run.summary.ticks} ticks, score ${run.summary.score}, place ${rank} of ${of}`
     );
@@ -225,6 +249,7 @@ export async function startRun(
     username,
     startedAt: deps.now(),
     verified: false,
+    streak: await isNewest(deps.store, day),
   });
   console.info(`[run] day ${day}: a scored run begins`);
   return { scored: true };
@@ -280,6 +305,7 @@ export async function finishRun(
   run.summary = summaryOf(checked.log);
   await write(deps, day, run);
   const { rank, of } = await list(deps, day, run);
+  await streak(deps, day, run);
   console.info(
     `[run] day ${day}: listed on bounds, unverified: ${run.summary.ticks} ticks, ${checked.log.inputs.length} inputs, score ${run.summary.score}, out ${run.summary.penned}, place ${rank} of ${of}`
   );
@@ -372,7 +398,10 @@ export async function verifyRun(
   }
   run.verify = { at: deps.now(), outcome, claimed, replayed, ticksReplayed: r.ticksReplayed, ms: r.ms };
   await write(deps, day, run);
-  if (run.verified) await list(deps, day, run);
+  if (run.verified) {
+    await list(deps, day, run);
+    await streak(deps, day, run);
+  }
   await replayNextLeader(deps, day);
   return {
     ok: true,
@@ -434,12 +463,13 @@ export function memoryStore(): RunStore & { keys(): string[] } {
   const strings = new Map<string, string>();
   const hashes = new Map<string, Record<string, string>>();
   const sets = new Map<string, Map<string, number>>();
+  const bits = new Map<string, Set<number>>();
   const sorted = (key: string) =>
     [...(sets.get(key) ?? new Map<string, number>())]
       .map(([member, score]) => ({ member, score }))
       .sort((a, b) => a.score - b.score || (a.member < b.member ? -1 : 1));
   return {
-    keys: () => [...strings.keys(), ...hashes.keys(), ...sets.keys()],
+    keys: () => [...strings.keys(), ...hashes.keys(), ...sets.keys(), ...bits.keys()],
     get: (key) => Promise.resolve(strings.get(key)),
     set: (key, value) => Promise.resolve(void strings.set(key, value)),
     expire: () => Promise.resolve(),
@@ -449,6 +479,28 @@ export function memoryStore(): RunStore & { keys(): string[] } {
       if (Object.hasOwn(h, field)) return Promise.resolve(0);
       h[field] = value;
       return Promise.resolve(1);
+    },
+    hGet: (key, field) => Promise.resolve(hashes.get(key)?.[field]),
+    // BITFIELD, as far as ./streak.ts asks: `set u1 <bit> <0|1>` and `get u32 <bit>`, the first bit the highest
+    bitfield: (key, ...cmds) => {
+      const b = bits.get(key) ?? new Set<number>();
+      bits.set(key, b);
+      const out: number[] = [];
+      for (let i = 0; i < cmds.length; ) {
+        const at = Number(cmds[i + 2]);
+        if (cmds[i] === 'set' && cmds[i + 1] === 'u1') {
+          out.push(b.has(at) ? 1 : 0);
+          if (Number(cmds[i + 3]) === 1) b.add(at);
+          else b.delete(at);
+          i += 4;
+        } else if (cmds[i] === 'get' && cmds[i + 1] === 'u32') {
+          let word = 0;
+          for (let k = 0; k < 32; k++) word = word * 2 + (b.has(at + k) ? 1 : 0);
+          out.push(word);
+          i += 3;
+        } else throw new Error(`memoryStore: bitfield ${String(cmds[i])} ${String(cmds[i + 1])} is not known`);
+      }
+      return Promise.resolve(out);
     },
     hGetAll: (key) => Promise.resolve({ ...(hashes.get(key) ?? {}) }),
     zAdd: (key, { member, score }) => {

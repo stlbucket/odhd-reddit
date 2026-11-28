@@ -63,6 +63,19 @@ export interface RunBody {
   log: RunLog;
 }
 
+/**
+ * A player's streak, as a server answers it (plan M11): days in a row whose run was on the day's board. Only a run of
+ * the newest day's post counts, and only one with points.
+ */
+export interface Streak {
+  /** Days in a row up to the newest day; while that day is still to be played, up to the day before it. */
+  current: number;
+  /** The longest there has been. */
+  best: number;
+  /** The newest day counts already. */
+  today: boolean;
+}
+
 /** How many of the day's best runs a board shows (owner 2026-11-27, plan M6), ahead of the asker's own row. */
 export const BOARD_TOP = 5;
 

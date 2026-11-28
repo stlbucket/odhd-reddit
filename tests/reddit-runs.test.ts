@@ -126,7 +126,7 @@ describe('one scored run a day', () => {
     expect(kept).toMatchObject({ state: 'finished', verified: false, summary: { score: run.claimed.score, ticks: run.ticks } });
     expect(kept!.log).toEqual(run);
     expect(await board()).toEqual([{ member: 't2_a', score: boardScore(run.claimed.score, run.ticks) }]);
-    expect(store.keys().sort()).toEqual([boardKey(DAY.day), playersKey(DAY.day), runKey(DAY.day, 't2_a')].sort());
+    expect(store.keys().sort()).toEqual([boardKey(DAY.day), playersKey(DAY.day), runKey(DAY.day, 't2_a'), 'streak:pasture:t2_a'].sort()); // the last is M11's: the day, for the streak
     expect(runKey(4, 't2_a')).toBe('day:4:pasture:run:t2_a'); // the plan's keys (section 5)
     expect(boardKey(4)).toBe('day:4:pasture:board');
     expect(await dayRun(deps, DAY.day, COURSE, 't2_a')).toEqual({ state: 'spent', score: run.claimed.score });
