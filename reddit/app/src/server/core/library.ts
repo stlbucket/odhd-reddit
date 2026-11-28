@@ -107,6 +107,10 @@ function titlesOf(g: LibGame): (score: number) => string {
 const placeOf = (deps: LibDeps, g: LibGame, userId: string | undefined) =>
   boardRead(deps.store, libBoardKey(g), (member) => libRunKey(g, member), userId, titlesOf(g), 0);
 
+/** The same, with the board's best run: what a game's card in the library shows. */
+const leaderOf = (deps: LibDeps, g: LibGame, userId: string | undefined) =>
+  boardRead(deps.store, libBoardKey(g), (member) => libRunKey(g, member), userId, titlesOf(g), 1);
+
 const summaryOf = (log: RunLog): NonNullable<StoredRun['summary']> => ({
   score: log.claimed.score,
   penned: log.claimed.penned,
@@ -173,13 +177,14 @@ export async function libStandings(deps: LibDeps, userId: string | undefined, fr
   await Promise.all(
     deps.games.map(async (g) => {
       if (!userId) {
-        games[g.id] = { today: false, score: null, rank: null, of: (await placeOf(deps, g, undefined)).of };
+        const b = await leaderOf(deps, g, undefined);
+        games[g.id] = { today: false, score: null, rank: null, of: b.of, leader: b.top[0] ?? null, you: null };
         return;
       }
       let run = await read(deps, g, userId);
       if (run?.state === 'started' && fresh) run = await settle(deps, g, run);
-      const b = await placeOf(deps, g, userId);
-      games[g.id] = { today: run?.day === day, score: b.you ? b.you.score : null, rank: b.you ? b.you.rank : null, of: b.of };
+      const b = await leaderOf(deps, g, userId);
+      games[g.id] = { today: run?.day === day, score: b.you ? b.you.score : null, rank: b.you ? b.you.rank : null, of: b.of, leader: b.top[0] ?? null, you: b.you };
     })
   );
   return { loggedOut: !userId, games };

@@ -137,6 +137,10 @@ export interface LibraryStanding {
   rank: number | null;
   /** How many runs are on the board. */
   of: number;
+  /** The board's best run, as the game's card in the library shows it; null: no runs on it. */
+  leader: BoardRow | null;
+  /** The asker's own row, which may be the leader's; null: not logged in, or no run of theirs with points. */
+  you: BoardRow | null;
 }
 
 /** A player's standing on every library game that has a board, by the recorded game's id. */

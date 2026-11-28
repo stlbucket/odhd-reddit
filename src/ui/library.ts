@@ -8,7 +8,7 @@ import { creditsHtml } from './credits';
 import type { Egg } from './eggs';
 import { esc, fmt } from './format';
 import { boardOpen } from './board';
-import { boardRows, boardSaid } from './played';
+import { type BoardLine, boardRows, boardSaid } from './played';
 import type { Watch } from './settings';
 import type { KV } from './records';
 
@@ -31,11 +31,14 @@ import type { KV } from './records';
  * The library's boards (plan M21, owner 2026-11-28), where the host has them (Reddit: host.ts `libraryStandings`):
  * every recorded game has a board of its own, kept for as long as the sim's version stands. A player has one scored
  * run a day on each, begun by `play`, and only the last one is kept: its score stands, whether or not it is the
- * better. Each game's row then has a `board` cell, the player's place and the points that stand (`standingSaid`), with
- * a `board` button that shows the game's best ten in the popup's own box, `back` returning to the table; a line over
- * the table says the rule; and `play` reads `practice` once today's run on that game is spent, or to a visitor who is
+ * better. Each game is then a card, not a row of the table (owner 2026-11-28, `cardSaid`): its name with how many are
+ * on its board, and `play` beside it; two rows of that board, drawn as every board's are, the leader's and the
+ * player's own (one row where they are the same, and a line where the player has none); then `board`, which shows
+ * the game's best ten in the popup's own box, `back` returning to the cards, and `tutorial`, `demo` and `watch`. The
+ * recorded game's own result and the player's best on the device are not on a card: the board says both. A line over
+ * the cards says the rule, and `play` reads `practice` once today's run on that game is spent, or to a visitor who is
  * not logged in. The standings are asked for each time the popup opens. Where the host has none (the website) the
- * popup is as it was.
+ * popup is the table it was.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -64,13 +67,22 @@ export const LIBRARY_SAID = {
   when: 'all time',
   asking: 'asking…',
   none: 'the board could not be read: try again in a moment',
+  empty: 'no runs yet',
+  notOn: 'You are not on this board yet.',
 };
 
-/** A player's standing on a game's board as its row says it: the place over the points that stand, or that there is none. */
-export function standingSaid(st: LibraryStanding): { place: string; points: string } {
-  if (st.rank !== null && st.score !== null) return { place: `${st.rank} of ${st.of}`, points: fmt(st.score) };
-  return { place: st.of === 0 ? 'no runs yet' : `${st.of} ${st.of === 1 ? 'run' : 'runs'}`, points: st.of === 0 ? '' : 'none of yours' };
+/**
+ * What a game's card says of its board: how many are on it, the rows shown (the leader's, then the player's own where
+ * it is another), and a line for a player who is logged in and has no row there.
+ */
+export function cardSaid(st: LibraryStanding, loggedOut: boolean): { count: string; lines: BoardLine[]; note: string } {
+  const lines = boardSaid({ game: '', of: st.of, top: st.leader ? [st.leader] : [], you: st.you }).lines.map((l) => ({ ...l, below: false }));
+  return { count: st.of === 0 ? LIBRARY_SAID.empty : `${st.of} on the board`, lines, note: !loggedOut && st.of > 0 && !st.you ? LIBRARY_SAID.notOn : '' };
 }
+
+/** A board's line as a row's markup: what `boardRows` (played.ts) builds, as a string. */
+const rowHtml = (l: BoardLine): string =>
+  `<div class="row${l.you ? ' you' : ''}"><span class="place">${esc(l.place)}</span><span class="name" title="${esc(l.name)}">${esc(l.name)}</span><span class="rank">${esc(l.title)}</span><span class="points">${esc(l.points)}</span><span class="tick"${l.tick ? ' title="replayed by the server"' : ''}>${esc(l.tick)}</span></div>`;
 
 /** `play` is practice on this game: the visitor is not logged in, or today's scored run on it is spent. */
 export const isPractice = (all: LibraryStandings | null, id: string): boolean => !!all && (all.loggedOut || all.games[id]?.today === true);
@@ -297,14 +309,6 @@ export class LibraryUI {
     const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
     const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
     const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'tutorial', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'play', 'play this course yourself']];
-    // the board's cell (plan M21): the place and the points that stand, and the way to the game's board
-    const standing = (r: LibraryRow): string => {
-      if (!all) return '';
-      const st = all.games[r.id];
-      if (!st) return '<td class="res stand" data-label="board">—</td>';
-      const said = standingSaid(st);
-      return `<td class="res stand${st.rank === null ? ' off' : ''}" data-label="board"><b>${esc(said.place)}</b><i>${esc(said.points)}</i><button type="button" data-board="${esc(r.id)}" title="${LIBRARY_SAID.board}">board</button></td>`;
-    };
     // `play` is the day's scored run on a game with a board, and practice once that is spent
     const act = (r: LibraryRow, as: Watch, name: string, title: string): [string, string] => {
       if (as !== 'play' || !all?.games[r.id]) return [name, title];
@@ -313,19 +317,25 @@ export class LibraryUI {
     const row = (r: LibraryRow): string =>
       `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
       `<td class="res${r.beaten ? ' beaten' : ''}" data-label="your best">${r.best ? `${cell(r.best)}<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : '—'}</td>` +
-      standing(r) +
-      `<td class="acts">${acts
-        .map(([as, name, title]) => {
-          const [said, why] = act(r, as, name, title);
-          return `<button type="button" data-as="${as}" data-id="${esc(r.id)}" title="${why}"${this.tour && as === 'tutorial' ? ' class="coach-press"' : ''}>${said}</button>`;
-        })
-        .join('')}</td></tr>`;
-    const body = rows.length
-      ? rows.map(row).join('')
-      : `<tr><td colspan="${all ? 5 : 4}" class="none">no recorded games for this page</td></tr>`;
-    const table =
-      (all ? `<p class="rule">${all.loggedOut ? LIBRARY_SAID.loggedOut : LIBRARY_SAID.rule}</p>` : '') +
-      `<table${all ? ' class="boards"' : ''}><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th>${all ? '<th scope="col">board</th>' : ''}<th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table>`;
+      `<td class="acts">${acts.map((a) => button(r, a)).join('')}</td></tr>`;
+    const button = (r: LibraryRow, [as, name, title]: (typeof acts)[number]): string => {
+      const [said, why] = act(r, as, name, title);
+      return `<button type="button" data-as="${as}" data-id="${esc(r.id)}" title="${why}"${this.tour && as === 'tutorial' ? ' class="coach-press"' : ''}>${said}</button>`;
+    };
+    // a game with a board (plan M21) is a card: its name and `play`, the leader's row and the player's own, then the rest
+    const card = (r: LibraryRow): string => {
+      const st = all?.games[r.id];
+      const said = st ? cardSaid(st, !!all?.loggedOut) : null;
+      return (
+        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc(r.game)}${said ? ` · ${said.count}` : ''}</small></h3>${button(r, acts[3]!)}</div>` +
+        (said?.lines.length ? `<div class="board"><div class="rows">${said.lines.map(rowHtml).join('')}</div></div>` : '') +
+        (said?.note ? `<p class="note">${said.note}</p>` : '') +
+        `<div class="acts">${st ? `<button type="button" data-board="${esc(r.id)}" title="${LIBRARY_SAID.board}">board</button>` : ''}${acts.slice(0, 3).map((a) => button(r, a)).join('')}</div></div>`
+      );
+    };
+    const table = all
+      ? `<p class="rule">${all.loggedOut ? LIBRARY_SAID.loggedOut : LIBRARY_SAID.rule}</p><div class="games">${rows.length ? rows.map(card).join('') : '<p class="none">no recorded games for this page</p>'}</div>`
+      : `<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
     // a game's board in the table's place: its heading, the player's place, the rows (filled below) and the places still open
     const shown = this.tab === 'library' ? this.boardOf : null;
     const said = shown?.board ? boardSaid(shown.board, 'board') : null;

@@ -27,9 +27,9 @@ const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 
 function parseStanding(s: unknown): LibraryStanding | null {
   if (s === null || typeof s !== 'object') return null;
-  const { today, score, rank, of } = s as Record<string, unknown>;
+  const { today, score, rank, of, leader, you } = s as Record<string, unknown>;
   if (typeof today !== 'boolean' || !whole(of)) return null;
-  return { today, score: whole(score) ? score : null, rank: whole(rank) ? rank : null, of };
+  return { today, score: whole(score) ? score : null, rank: whole(rank) ? rank : null, of, leader: parseRow(leader), you: parseRow(you) };
 }
 
 /** The player's standing on every game. `fresh`: this page has only just loaded and no run of its own is under way. */
