@@ -2121,6 +2121,58 @@ export class FlockSim {
     return cover
   }
 
+  // How far a sheep at `pos` can go along `dir` (unit) before a stand / rock /
+  // bull stops it, up to `cap`. One it is already pressed against stops it at
+  // once if `dir` points into it and not at all if `dir` points off it. A
+  // drive-gate panel does not count: a row of them is a line, never a pocket.
+  clearAlong(pos: any, dir: any, cap: any) {
+    let clear = cap
+    for (const o of this.solids()) {
+      if (o.kind === 'hurdle') continue
+      const rx = o.x - pos.x, ry = o.y - pos.y, R = o.r + 4
+      const along = rx * dir.x + ry * dir.y
+      if (along <= 0) continue
+      const cross = dir.x * ry - dir.y * rx
+      if (Math.abs(cross) >= R) continue
+      const hit = Math.max(0, along - Math.sqrt(R * R - cross * cross))
+      if (hit < clear) clear = hit
+    }
+    return clear
+  }
+
+  // In a pocket (owner 2026-11-27): the way off the dog (`away`, unit) is shut
+  // close ahead AND to both sides of it, at 45° and square on, so there is no
+  // sliding round. A sheep pressed against one tree, one rock or a bull has a
+  // side open and is not in one.
+  pocketed(pos: any, away: any) {
+    const p = this.p
+    if (this.clearAlong(pos, away, p.pocketLook) >= p.r_obstacle + p.L) return false
+    const a0 = DMath.atan2(away.y, away.x), side = p.pocketLook / 2
+    for (const q of [-2, -1, 1, 2]) {
+      const ang = a0 + q * Math.PI / 4
+      if (this.clearAlong(pos, { x: DMath.cos(ang), y: DMath.sin(ang) }, p.pocketLook) >= side) return false
+    }
+    return true
+  }
+
+  // The way out of a pocket: of 24 headings round the sheep,
+  // the one with the most open ground ahead; between two as open, the one more
+  // nearly away from the dog (`away`, unit), then the one nearer the heading it
+  // is already on (`prev`), so it does not dither. In a pocket the open ground
+  // is the mouth, where the dog is: it goes out past him, to the side that
+  // gives him more room.
+  wayOut(pos: any, away: any, prev: any) {
+    const cap = this.p.pocketLook
+    let best = away, bestS = -Infinity
+    for (let k = 0; k < 24; k++) {
+      const ang = k * Math.PI / 12
+      const dir = { x: DMath.cos(ang), y: DMath.sin(ang) }
+      const sc = 2 * this.clearAlong(pos, dir, cap) / cap + 0.5 * (dir.x * away.x + dir.y * away.y) + (prev ? 0.3 * (dir.x * prev.x + dir.y * prev.y) : 0)
+      if (sc > bestS) { bestS = sc; best = dir }
+    }
+    return best
+  }
+
   // The dog's way round obstacles: bend the heading `dir` (unit) to the
   // tangent of the nearest obstacle blocking the next `reach` px, re-testing
   // so a clump of overlapping discs is skirted as one shape. The side he
@@ -2421,6 +2473,8 @@ export class FlockSim {
         offV: 0, offKind: '',              // sent off by a stand-off (driveOff): the pace of the burst now (px/s, 0: none) and which it was ('bolt' | 'fast' | 'slow')
         boltT: 0, boltDur: 0, turnDir: null, // the golden ewe's turn, on the red (updateStandoff): seconds left of her bolt through her herdlet, and which way
         nipT: 0,                           // heel nip: seconds left of the flat-out run from the dog (any sheep)
+        pocketT: 0, pocketAt: null,        // pocketed: seconds a walk-on has pressed it against the trees with no way off, and where it stood when that began
+        flushT: 0, flushDir: null,         // flushed out of a pocket: seconds left of the scramble out past the dog, and its heading (unit)
         holdT: 0,                          // standing him off: seconds it has held its ground under a working dog's pressure
         met: false,                        // a special sheep that has had its interaction with the dog and not left his interactionRadius since (updateStandoff)
         defy: false,                       //   …for standOffWait: it can be heel-nipped (the view turns it to face him)
@@ -3127,6 +3181,17 @@ export class FlockSim {
       a.stress = Math.max(a.stress, p.trotPressMin)
       return dist > 1e-6 ? { x: 3 * to.x / dist, y: 3 * to.y / dist } : { x: 0, y: 0 }
     }
+    if (a.flushT > 0) {                       // flushed out of a pocket: it scrambles out past the dog, by the most open way, until its way off him is clear
+      a.flushT -= dt
+      if (a.protest > 0) a.protest -= dt
+      a.stress = Math.max(a.stress, p.trotPressMin)
+      const away = dist > 1e-6 ? { x: to.x / dist, y: to.y / dist } : { x: 0, y: 0 }
+      if (dist >= p.R_flee && this.clearAlong(a.pos, away, p.pocketLook) >= 0.75 * p.pocketLook) a.flushT = 0 // out: from here it moves off him as any sheep does
+      else {
+        a.flushDir = this.wayOut(a.pos, away, a.flushDir)
+        return { x: 3 * a.flushDir.x, y: 3 * a.flushDir.y }
+      }
+    }
     const sp = this.blackPanic ? this.spookOn(a) : null // FO8: spooked by a panicking black sheep
     if ((dist >= reach && !(bk > 0)) || dist < 1e-6) {
       if (a.protest > 0) a.protest -= dt
@@ -3203,6 +3268,20 @@ export class FlockSim {
       if (T > 0.6 * hold && this.rng() < p.protestProb * dt) a.protest = p.protestDur
       return { x: 0, y: 0 }
     }
+    // POCKETED (owner 2026-11-27): a walk-on (or a shove) is moving this sheep,
+    // but it is in a pocket of the trees (pocketed) and has got nowhere for
+    // pocketWait: more pressure only packs it in deeper, so it breaks out
+    // instead, past the dog and into the field (the flush, above). No draw.
+    if (p.pocketWait > 0 && (d.command === 'walk_on' || shoving) && this.solids().length && this.pocketed(a.pos, dir)) {
+      if (!a.pocketAt || vec2.dist(a.pos, a.pocketAt) > p.L) { a.pocketAt = { x: a.pos.x, y: a.pos.y }; a.pocketT = 0 }
+      a.pocketT += dt
+      if (a.pocketT >= p.pocketWait) {
+        a.pocketAt = null; a.pocketT = 0
+        a.flushT = p.pocketFlushDur
+        a.flushDir = this.wayOut(a.pos, dir, null)
+        return { x: 3 * a.flushDir.x, y: 3 * a.flushDir.y }
+      }
+    } else { a.pocketAt = null; a.pocketT = 0 }
     if (T > p.panicThreshold && !d.getIn) a.panic = true // panic sprint → can bolt through a gap (not from his run across the wall on a get in: they give way, they do not panic)
     const f = vec2.scale(dir, T)
     // goal-ward component feeds crush (P6: projected on the live goal
@@ -3336,7 +3415,7 @@ export class FlockSim {
       if (dm > gap + 1e-4) fLamb = vec2.scale(vec2.norm(to), smoothstep(gap, gap + p.idleCohRadius, dm))
     }
     const lambFar = vec2.len(fLamb) > 0.5
-    if (s.stress > 0 || s.gatePullNext > 0 || s.trot || s.trotEase > 0 || lambFar || s.stand || s.yieldT > 0 || s.nipT > 0 || s.boltT > 0 || s.offV > 0) { // threat, the gate's draw (G2), a trot (T2), a lamb after its mother or a standing ram keeps a sheep alert
+    if (s.stress > 0 || s.gatePullNext > 0 || s.trot || s.trotEase > 0 || lambFar || s.stand || s.yieldT > 0 || s.nipT > 0 || s.boltT > 0 || s.offV > 0 || s.flushT > 0) { // threat, the gate's draw (G2), a trot (T2), a lamb after its mother or a standing ram keeps a sheep alert
       s.idle = false
       s.calmT = 0
     } else if (!s.idle) {
@@ -3452,6 +3531,7 @@ export class FlockSim {
     if (idle) vmax = Math.min(vmax, p.idleSpeedCap)
     if (s.kind === 'ram') vmax *= p.ramSpeedScale // FO6
     if (s.yieldT > 0) vmax = Math.max(vmax, p.trotSlowSpeed) // …but a yielding ram leaves at the slow trot
+    if (s.flushT > 0) vmax = Math.max(vmax, p.trotSlowSpeed) // flushed out of a pocket: it scrambles out at the slow trot
     if (s.offV > 0) vmax = s.offV // sent off by a stand-off: exactly the pace of the burst as it dies away (driveOff)
     if (s.nipT > 0 || (s.boltT > 0 && !(s.boltDur > 0))) vmax = Math.max(vmax, p.vMax) // a nipped sheep runs flat out (ram included), and so does a golden ewe that bolts
     else if (s.boltT > 0) vmax = Math.max(vmax, vmax + (p.vMax - vmax) * Math.min(1, s.boltT / s.boltDur)) // a quick bolt: flat out at first, back to her own pace as it dies away
