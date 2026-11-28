@@ -9,7 +9,7 @@ import { HANDLER_HEIGHT } from './models';
  * The four cameras of web/sheep/3d.html:
  *   orbit   free camera around the pasture (drag / right-drag / wheel; touch: drag / two fingers)
  *   top     straight down, north up — the 2D page's view
- *   handler from high over the handler's head, always looking at the dog (owner 2026-11-27)
+ *   handler from high up off the field, across the fence from the handler, always looking at the dog (owner 2026-11-27)
  *   dog     from above and well behind the dog, always looking down his eye, the way its cone points (owner 2026-11-27)
  * and the run-start intro: play opens on one dude and his dog seen from the front, holds a second,
  * then eases out to the default orbit view over a second and a half (orbit camera only).
@@ -25,7 +25,7 @@ export type CamMode = (typeof CAMS)[number];
 export const CAM_HINTS: Record<CamMode, string> = {
   orbit: 'drag to orbit · right-drag to pan · wheel to zoom · 1 again to re-centre',
   top: 'straight down — north up, same as the 2D page',
-  handler: 'from over the handler’s head, watching the dog',
+  handler: 'from behind the handler, over the fence, watching the dog',
   dog: 'from behind the dog, down his eye',
 };
 export const isCam = (v: unknown): v is CamMode => typeof v === 'string' && (CAMS as readonly string[]).includes(v);
@@ -80,11 +80,28 @@ type Pose = { pos: [number, number, number]; target: [number, number, number] };
 const FEET_3 = 9;
 const FEET_7 = 21;
 /** The dog view: how far behind him and how high the camera is, and the point down his eye it looks at. */
-const DOG_CAM = { back: (24 + FEET_7) * 3, up: (6 + FEET_3 + FEET_7) * 2, ahead: 60, lookY: 5 };
+const DOG_CAM = { back: (24 + FEET_7) * 3 * 2, up: (6 + FEET_3 + FEET_7) * 2 * 1.5, ahead: 60, lookY: 5 };
 
-/** The handler view: from high over the handler's head (some 33 feet up), looking at the dog. Pure, so it is tested. */
-export function handlerCamPose(handler: { x: number; y: number }, dog: { x: number; y: number }): Pose {
-  return { pos: [handler.x, (HANDLER_HEIGHT + FEET_3 + FEET_7) * 2, handler.y], target: [dog.x, 4, dog.y] };
+/** The handler view's height (half as high again as it was, owner 2026-11-27), and the least it takes the handler to be from the fence. */
+const HANDLER_CAM = { up: (HANDLER_HEIGHT + FEET_3 + FEET_7) * 2 * 1.5, minOff: 10 };
+
+/**
+ * The handler view (owner 2026-11-27): from off the field, across the fence from the handler and twice as far from
+ * it as he is, high up, looking at the dog. `fence` is the fenced pasture; the fence he is across is its nearest
+ * side to him. Pure, so it is tested.
+ */
+export function handlerCamPose(handler: { x: number; y: number }, dog: { x: number; y: number }, fence: Rect): Pose {
+  // each side: how far inside it he is, and the way out through it
+  const sides: [number, number, number][] = [
+    [handler.x - fence.x0, -1, 0],
+    [fence.x1 - handler.x, 1, 0],
+    [handler.y - fence.y0, 0, -1],
+    [fence.y1 - handler.y, 0, 1],
+  ];
+  const [d, nx, nz] = sides.reduce((a, b) => (Math.abs(b[0]) < Math.abs(a[0]) ? b : a));
+  const off = Math.max(Math.abs(d), HANDLER_CAM.minOff) * (d < 0 ? -1 : 1); // (a handler outside the fence is looked at from inside it)
+  const out = d + off * 2; // from him to the fence, and twice that again beyond it
+  return { pos: [handler.x + nx * out, HANDLER_CAM.up, handler.y + nz * out], target: [dog.x, 4, dog.y] };
 }
 
 /**
@@ -353,7 +370,8 @@ export class CameraRig {
       this.look.set(cx, 0, cz);
     } else {
       if (this.mode === 'handler') {
-        const p = handlerCamPose(handlerPos(sim), sim.dog.pos);
+        const f = sim.p.fenceInset;
+        const p = handlerCamPose(handlerPos(sim), sim.dog.pos, { x0: f, y0: f, x1: sim.p.canvasW - f, y1: sim.p.canvasH - f });
         pos.set(...p.pos);
         look.set(...p.target);
       } else {

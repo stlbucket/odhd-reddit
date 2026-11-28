@@ -268,22 +268,22 @@ describe('the upright field (Reddit)', () => {
 });
 
 describe('the handler and dog views (owner 2026-11-27)', () => {
-  it('the handler view is from a few feet over his head and looks at the dog', () => {
-    const p = handlerCamPose({ x: 100, y: 200 }, { x: 400, y: 50 });
-    expect([p.pos[0], p.pos[2]]).toEqual([100, 200]);
-    expect(p.pos[1]).toBeGreaterThan(90); // some 33 feet up
-    expect(p.pos[1]).toBeLessThan(115);
+  it('the handler view is from across the nearest fence, twice as far from it as he is, and looks at the dog', () => {
+    const fence = { x0: 56, y0: 56, x1: 1064, y1: 664 };
+    const p = handlerCamPose({ x: 500, y: 634 }, { x: 400, y: 50 }, fence); // 30 inside the south fence
+    expect([p.pos[0], p.pos[2]]).toEqual([500, 664 + 60]);
+    expect(p.pos[1]).toBeCloseTo(152.4, 6);
     expect([p.target[0], p.target[2]]).toEqual([400, 50]);
+    const w = handlerCamPose({ x: 76, y: 300 }, { x: 400, y: 50 }, fence); // 20 inside the west fence
+    expect([w.pos[0], w.pos[2]]).toEqual([56 - 40, 300]);
   });
 
   it('the dog view is a little above and behind him and looks the way his eye points', () => {
     const dir = 0.7;
     const p = dogCamPose({ x: 300, y: 300 }, dir);
     const back = Math.hypot(p.pos[0] - 300, p.pos[2] - 300);
-    expect(back).toBeGreaterThan(120);
-    expect(back).toBeLessThan(150);
-    expect(p.pos[1]).toBeGreaterThan(60);
-    expect(p.pos[1]).toBeLessThan(85);
+    expect(back).toBeCloseTo(270, 6);
+    expect(p.pos[1]).toBeCloseTo(108, 6);
     expect(Math.atan2(p.target[2] - p.pos[2], p.target[0] - p.pos[0])).toBeCloseTo(dir, 6);
     expect(Math.atan2(300 - p.pos[2], 300 - p.pos[0])).toBeCloseTo(dir, 6); // behind him on that line
   });
