@@ -15,5 +15,6 @@ void (async () => {
   await mountSplash(document, {
     postData,
     open: () => window.location.assign('./index.html'),
+    openBoard: () => window.location.assign('./leaderboard.html'),
   });
 })();

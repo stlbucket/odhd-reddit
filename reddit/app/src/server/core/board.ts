@@ -1,6 +1,6 @@
 import type { Course } from './run-check';
 import { boardKey, runKey, type RunStore, type StoredRun } from './runs';
-import { BOARD_FULL, BOARD_TOP, courseTitles, type Board, type BoardRow } from './sim';
+import { BOARD_PAGE, BOARD_TOP, courseTitles, type Board, type BoardRow } from './sim';
 
 /**
  * The day's board (reddit/docs/plan.md, M6): the best runs of a day and the asker's own place, read from what M5
@@ -88,10 +88,13 @@ export async function boardOf(
   return { day, of, top: rows, you };
 }
 
-/** How many of the best runs a board is asked for (`?top=`): a whole number from 1 to `BOARD_FULL`, else the usual. */
+/**
+ * How many of the best runs a board is asked for (`?top=`): a whole number from 1 to `BOARD_PAGE` (the board page's
+ * 25; the trophy button's popup asks 10, `BOARD_FULL`), else the usual five.
+ */
 export function topAsked(asked: string | null | undefined): number {
   const n = Number(asked);
-  return asked && Number.isInteger(n) && n >= 1 ? Math.min(n, BOARD_FULL) : BOARD_TOP;
+  return asked && Number.isInteger(n) && n >= 1 ? Math.min(n, BOARD_PAGE) : BOARD_TOP;
 }
 
 const titles = new Map<number, (score: number) => string>();

@@ -213,7 +213,8 @@ function previewRuns(): NonNullable<typeof previewing> {
     await deps.store.hSetNX(runs.dayMetaKey(dailyAt(new Date()).day), 'postId', 'preview');
     // `ODHD_BOARD=demo`: today's board begins with seven made-up runs (and one of no points, which is on no board),
     // to see the board's rows, a long name, and the player's own row below the best five
-    if (process.env.ODHD_BOARD === 'demo') {
+    // `ODHD_BOARD=full` (plan "the board page"): those and 26 more, 33 with points, more than the board page's 25 rows
+    if (process.env.ODHD_BOARD === 'demo' || process.env.ODHD_BOARD === 'full') {
       const { day, pasture } = dailyAt(new Date());
       const titles = runs.titlesOf(day, pasture);
       // the least score (to within a third) that earns a title on today's course, so the board shows every title
@@ -223,13 +224,14 @@ function previewRuns(): NonNullable<typeof previewing> {
         return score;
       };
       const made: [string, number, boolean][] = [['Bo_Peep', earning('A Flock to Talk About'), true], ['A_Very_Long_Reddit_Username_Here', earning('Trial Champion'), true], ['shep', earning('Head Shepherd'), false], ['OldRoy', earning('Shepherd'), true], ['drover99', earning('Drover'), false], ['fly', earning('Farmhand'), false], ['wool_gatherer', 800, false], ['lost_tourist', 0, false]];
+      if (process.env.ODHD_BOARD === 'full') for (let i = 1; i <= 26; i++) made.push([`herder_${String(i).padStart(2, '0')}`, 780 - i * 25, false]);
       for (const [username, score, verified] of made) {
         const userId = `t2_demo_${username}`;
         const summary = { score, penned: 0, ticks: 6_000, won: score > 0, bust: score === 0 };
         await deps.store.set(runs.runKey(day, userId), JSON.stringify({ state: 'finished', userId, username, startedAt: 0, endedAt: 0, summary, verified }));
         await deps.store.zAdd(runs.boardKey(day), { member: userId, score: runs.boardScore(score, summary.ticks) });
       }
-      console.info(`[preview] ODHD_BOARD=demo: day ${day}'s board begins with ${made.length - 1} made-up runs`);
+      console.info(`[preview] ODHD_BOARD=${process.env.ODHD_BOARD}: day ${day}'s board begins with ${made.length - 1} made-up runs`);
     }
     return { runs, deps };
   })();

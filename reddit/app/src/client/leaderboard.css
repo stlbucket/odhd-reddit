@@ -1,0 +1,149 @@
+/* The board page (plan "the board page"): expanded mode, upright on a phone. The heading stays, the rows scroll under
+   it, and the player's own row, when it is not among them, stays at the foot. The splash's colours and type. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #14181c;
+  color: #cdd6df;
+  font: 15px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 14px 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+header {
+  flex: none;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #2c3640;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  color: #fff;
+}
+
+#day {
+  color: #8df0ad;
+  font-weight: 700;
+}
+
+.game {
+  color: #9fb0c0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+#board-head {
+  margin-top: 4px;
+  color: #fff;
+  font-weight: 700;
+}
+
+#board-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  list-style: none;
+}
+
+/* Every row is a grid on the same fixed tracks, so the columns line up down the page whatever a row holds: place,
+   name, title, points, tick. No track is sized by its content. */
+#board-rows li,
+#board-you {
+  display: grid;
+  grid-template-columns: 3ch minmax(7ch, 1fr) minmax(0, 21ch) 11ch 1ch;
+  column-gap: 1ch;
+  height: 32px;
+  padding: 0 4px;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+#board-rows li + li {
+  border-top: 1px solid #1f262d;
+}
+
+#board-rows li.you,
+#board-you {
+  color: #8df0ad;
+  font-weight: 700;
+}
+
+#board-you {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid #2c3640;
+  border-radius: 8px;
+  background: #1a2026;
+}
+
+#board-note {
+  flex: none;
+  padding: 14px 4px;
+  color: #9fb0c0;
+  text-align: center;
+}
+
+.place {
+  text-align: right;
+}
+
+.name,
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  color: #9fb0c0;
+}
+
+.you .title {
+  color: inherit;
+}
+
+.points {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  color: #8df0ad;
+}
+
+/* a narrow phone: the title gives way to the name and the points */
+@media (max-width: 360px) {
+  .title {
+    display: none;
+  }
+
+  #board-rows li,
+  #board-you {
+    grid-template-columns: 3ch minmax(7ch, 1fr) 11ch 1ch;
+  }
+}

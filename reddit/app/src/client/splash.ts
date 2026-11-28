@@ -16,4 +16,5 @@ try {
 void mountSplash(document, {
   postData,
   open: (event) => requestExpandedMode(event, 'game'),
+  openBoard: (event) => requestExpandedMode(event, 'leaderboard'),
 });
