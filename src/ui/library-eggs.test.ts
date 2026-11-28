@@ -29,7 +29,7 @@ describe('the library popup’s easter eggs', () => {
     return { click, paused: () => paused, begun };
   }
 
-  it('has two tabs, library and cast, and opens on the library each time', () => {
+  it('has three tabs, library, cast and credits, and opens on the library each time', () => {
     const { doc, click } = fakeDoc();
     const pop = doc.createElement('div');
     const host = { isPaused: () => true, togglePause: () => {}, params: () => modeParams('pasture', 1) } as unknown as LibraryHost;
@@ -43,6 +43,11 @@ describe('the library popup’s easter eggs', () => {
     expect(pop.innerHTML).toContain('<h3>Doug</h3>');
     expect(pop.innerHTML).not.toContain('<table>');
     expect(pop.innerHTML).toContain('data-egg="corgi"'); // the foot of the popup is the same on both tabs
+    click(tabButton('credits'));
+    expect(pop.innerHTML).toContain('data-tab="credits" aria-selected="true"');
+    expect(pop.innerHTML).toContain('by Function Bucket');
+    expect(pop.innerHTML).not.toContain('<h3>Doug</h3>');
+    expect(pop.innerHTML).toContain('data-egg="corgi"');
     expect(ui.isOpen).toBe(true);
     ui.close();
     ui.open([]);

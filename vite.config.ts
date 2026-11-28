@@ -1,11 +1,12 @@
 /// <reference types="vitest/config" />
-import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { dailyAt } from './src/game/daily';
+import { LIBRARIES, NOTICES_FILE } from './src/ui/credits';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -73,6 +74,62 @@ export function protoAudio(): Plugin {
       const dest = join(resolve(root, outDir), 'audio-proto');
       cpSync(PROTO_AUDIO, dest, { recursive: true, filter: protoFileIsInGame });
       writeFileSync(join(dest, 'CREDITS.txt'), PROTO_CREDITS);
+    },
+  };
+}
+
+/**
+ * The licences of the code that is not ours and ships in the game (plan M19; docs/third-party.md), as one text file
+ * beside the page: the build strips comments, and Apache-2.0 asks that its text and notices travel with the code.
+ * The texts are read from the pinned packages themselves, never typed out here. The credits tab links to it
+ * (src/ui/credits.ts, whose `LIBRARIES` is the list); the dev server serves it, the build writes it, and Reddit's
+ * copy of the build has it with everything else.
+ */
+export function noticesText(modules = join(root, 'node_modules')): string {
+  const read = (...path: string[]): string => {
+    const file = join(modules, ...path);
+    if (!existsSync(file)) throw new Error(`licence file ${file} is missing: run pnpm install`);
+    return readFileSync(file, 'utf8').trim();
+  };
+  const rule = '='.repeat(78);
+  const part = (title: string, body: string): string => `${rule}\n${title}\n${rule}\n\n${body}\n`;
+  const meshopt = read('three', 'examples', 'jsm', 'libs', 'meshopt_decoder.module.js')
+    .split('\n')
+    .slice(0, 2)
+    .map((l) => l.replace(/^\/\/\s*/, ''))
+    .join('\n');
+  return [
+    'A Flock to Talk About: third-party notices',
+    '',
+    'Code that is not ours and ships inside the game, with the licence each comes under.',
+    '',
+    ...LIBRARIES.map((l) => `- ${l.name} (${l.version}): ${l.licence}. ${l.by.replace(/\.$/, '')}.`),
+    '',
+    part('three.js: MIT', read('three', 'LICENSE')),
+    part('Spark: MIT', read('@sparkjsdev', 'spark', 'LICENSE')),
+    part('meshoptimizer decoder: MIT', `${meshopt}\n\nThe MIT License's text is the one printed above for three.js.`),
+    part('Rapier: Apache-2.0', read('@dimforge', 'rapier3d-compat', 'LICENSE')),
+    part('stdlib (@stdlib/math-base-special-sin, cos, asin, atan2, pow, ln and the @stdlib packages they depend on): Apache-2.0', `${read('@stdlib', 'math-base-special-sin', 'NOTICE')}\n\n${read('@stdlib', 'math-base-special-sin', 'LICENSE')}`),
+    part('Draco decoder: Apache-2.0', "Google's Draco, the decoder three.js ships (https://github.com/google/draco). The Apache License 2.0's text is the one printed above for Rapier."),
+    part('Basis Universal transcoder: Apache-2.0', "Binomial LLC's Basis Universal, the transcoder three.js ships (https://github.com/BinomialLLC/basis_universal). The Apache License 2.0's text is the one printed above for Rapier."),
+  ].join('\n');
+}
+
+export function notices(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'sheep-notices',
+    configResolved: (c) => {
+      outDir = c.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${NOTICES_FILE}`, (_req, res) => {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end(noticesText());
+      });
+    },
+    writeBundle() {
+      writeFileSync(join(resolve(root, outDir), NOTICES_FILE), noticesText());
     },
   };
 }
@@ -321,7 +378,7 @@ export default defineConfig(() => {
     base: './',
     define: { __GAME_AUDIO_FILES__: JSON.stringify(gameAudioFiles()) },
     // protoAudio(): the prototype's sound files at audio-proto/ (dev: served; build: copied).
-    plugins: [decoders(), protoAudio(), previewApi()],
+    plugins: [decoders(), protoAudio(), notices(), previewApi()],
     build: {
       target: 'es2022',
       // Bundled JS/CSS go to dist/bundle/, so they never mix with public/assets/ (dist/assets/).

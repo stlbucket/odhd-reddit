@@ -3,6 +3,18 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-28: Credits and licences (plan M19)
+- Context: `docs/asset-sources.md` recorded where everything came from; the game showed no credits and shipped no licence notices, the dog's bark had no recorded source, and nine models' sidecars said "no AI model".
+- Decision (Kevin): the credits are a third tab of the library popup, `credits`, beside `cast`. Not in settings. On Reddit the library button is greyed until the day's run is finished, so the credits are too.
+- Decision (Kevin): the four bark files (`public/audio/Dog/Bark/`) are out of the build and `game-audio.json` lists none for `Dog.Bark`. The sim's bark verb stays and is silent. `Audio/Dog/Bark/v1/` (source exports, not shipped) is left.
+- Decision (Kevin): which ElevenLabs plan the shepherd's voice was made on is not known. The credits name ElevenLabs and say it is AI-generated speech; the plan is an open item in `docs/asset-sources.md` (ask Jason).
+- Decision (Kevin): an AI model wrote the Blender generator scripts (Neighbour, Ram, Lamb, DryStoneWall, HayBale, WaterTrough, Stile, JudgesHut, Rosette); which model is not recorded. Those nine folders are removed from `public/assets/` (592 KB of 1,288 KB): the game never loaded one, its rams and lambs are drawn from `Sheep/Sheep.glb`. Their generators stay under `Art/` and their briefs in `assets.toml`. One that comes back says `aiGenerated: true`, "Built in Blender by procedural code that an AI model wrote; not hand-made".
+- Decision (Kevin): the credits name only what a player can see. The Assault-only models (Wolf, Mortar, MortarShell, LaserGun, Star) keep their files, since the view loads them, and are in no credits while Assault is offered to no player.
+- Decision (Claude, shown to Kevin): art is credited by group, one line per way of making with the asset names, read from the manifest's `provenance`, not a row per file. What is not shown is an explicit set with a reason each (`NOT_SHOWN`: the gate friends, the Assault-only models); the test fails for an asset that is neither credited nor in it. Pixabay's contributors are named though the licence does not ask it.
+- Decision (Claude, shown to Kevin): the build writes `THIRD-PARTY-NOTICES.txt` beside the page (`vite.config.ts` `notices`), from the pinned packages' own licence files; the dev server serves it and Reddit's copy has it with the rest of `dist/`. The credits link to it.
+- Format (Claude): `src/ui/credits.ts` is the one copy: `SOUNDS` (a source, a maker and a licence per key of the sound list), `LIBRARIES`, and `creditsHtml`. `credits.test.ts` fails when an asset has no provenance, when the sound list or a file in `public/audio/` has a key with no source, or when `package.json` ships a library that is not listed.
+- Consequences: a new sound needs a row in `SOUNDS` and a new dependency a row in `LIBRARIES`, or the test fails. No `SIM_VERSION` bump: nothing a replay runs changed.
+
 ## 2026-11-27: Join the community, and no Comment my score (plan M13)
 - Decision (Kevin): Comment my score is cut, and the stickied "Scores for Day #N" comment with it. No comment button, no `/api/comment`. M13 is Join the community only.
 - Decision (Kevin): the button is on the end overlay only, a button of its own under the result. Not in the "you have played today's run" popup.

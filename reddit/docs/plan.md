@@ -75,7 +75,7 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Settings and flags | Since M15 the settings and the "seen it" flags come back from Redis after an upload (seen on Reddit 2026-11-27, version 0.0.60). Records, run history and bests are still in `localStorage` only, wiped by every upload |
 | Pasture cost on the phone (Spike D's other half) | The server is measured: 80 sheep, 1.17 to 1.34 ms a tick, a run past par (17,885 ticks) verified whole in 21 s inside the 26 s stop. The phone's frame rate at 30, 50 and 80 sheep was never written down |
 | Other devices | Android app, mobile web and desktop Reddit are untested. Sound inside the Reddit app is not recorded as confirmed |
-| Submission pieces | No `README.md` in `reddit/app`, no public demo subreddit (the dev one is private), no Journeys events, no credits shown in the game, Devpost registration not recorded here |
+| Submission pieces | No `README.md` in `reddit/app`, no public demo subreddit (the dev one is private), no Journeys events, Devpost registration not recorded here |
 | Housekeeping | Nothing open: issues #44 (Spike B) and #46 (recorded games) are closed |
 
 ## 3. What is left, by answer to "what else?"
@@ -105,7 +105,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M16 | Runbook written 2026-11-27; the subreddit is the owner's, not made yet | The owner's steps are in [public-subreddit.md](public-subreddit.md): create it public, install the uploaded app by Sun 29 Nov (the install makes that day's post, Day #2 or #3, which is accepted), see the scheduler's Day #4 post on Mon 30 Nov, play the day's run daily so the board is not empty. Left: all of it done by the owner, and the subreddit's name recorded there |
 | M17 | Not started | All of it |
 | M18 | Not started | iPhone app only so far |
-| M19 | Half done | Done: the diagnostics button is hidden from players, the probe button is off the splash. The template counter, the example form and the template's menu items went with M2. The spike's sender, box and endpoint went with M5. Left: credits for sounds and AI-made assets |
+| M19 | Done 2026-11-28 | The diagnostics button is hidden from players, the probe button is off the splash. The template counter, the example form and the template's menu items went with M2. The spike's sender, box and endpoint went with M5. Credits: a third tab, `credits`, in the library popup (`src/ui/credits.ts`) names the art (all of it built by code an AI model wrote, read from the manifest's `provenance`), the shepherd's voice (AI-generated speech, ElevenLabs), the Pixabay sound effects and their contributors, and the code libraries; the build writes their licences to `THIRD-PARTY-NOTICES.txt` beside the page. The credits name only what a player can see: the gate friends and the Assault-only models are left out (`NOT_SHOWN`). The dog's bark, which had no recorded source, and nine models the game never loaded are out of the build. Left for the owner: ask Jason which ElevenLabs plan the voice was made on (`docs/asset-sources.md`, open item 2) |
 | M20 | Done | — |
 | Spike B | Done | Nothing; issue #44 is closed |
 | Spike D | Half done | The server is measured. The phone's frame rate by flock size is not |
@@ -331,7 +331,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | Desktop Reddit and Android behave differently from the iPhone | Medium | M18 early in phase C, not at the end |
 | Journeys events are dropped for an unpublished app | High | Instrument anyway; say so in the Devpost text; ask on Discord |
 | A closed app never sends its run | Medium | Checkpoints every few seconds and on `visibilitychange`; an attempt with no checkpoint scores zero |
-| The sound's source and licence | Unknown | Record who made each file and under what terms before 30 Nov; replace anything that cannot be cleared |
+| The sound's source and licence | Low, one item open | Recorded 2026-11-28 (M19): every sound the game can play has its source and licence in `src/ui/credits.ts`, held by a test, and the bark that had none is out of the build. Open: which ElevenLabs plan the shepherd's voice was made on (commercial use needs a paid one); ask Jason, and make the voice again if it was the free plan |
 | The handler's look and the name's nod to a BBC programme | Low while it stays a nod | Generic bathrobe, shades, beard; no film name, quotes, music or likeness anywhere |
 | Fifteen days, one person, two games, and the special-sheep games still in motion | High | The minimum cut lands on day 7 of 15; the cut order is agreed above; the special-sheep games are not on Reddit (Q19), so work on them cannot hold the entry up |
 
@@ -499,7 +499,7 @@ flowchart TD
     M13["M13 · Join the community"]
     M14["M14 · Logged-out play"]
     M9["M9 · A loading state"]
-    M19["M19 · Clean-up (half done)"]
+    M19["M19 · Clean-up"]
     BOARD["The board page"]
     S2["S2 · Watch the best run (the player exists)"]
     S1["S1 · Devvit Journeys events"]
@@ -591,7 +591,7 @@ flowchart TD
   BUF --> RUN
 
   classDef done fill:#cfe8cf,stroke:#3a7a3a,color:#123;
-  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8,M9 done;
+  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8,M9,M19 done;
 ```
 
 Green is done, which for M5, M6, M11, M7, M8 and M9 means built and merged: seeing them on Reddit is the step `Upload`. M16 is not green: its runbook is written, the subreddit is not made. M2 no longer waits on M16 (it runs on the dev subreddit); the minimum cut does. M17 and M19 depend on nothing and can be done at any point in their phase.

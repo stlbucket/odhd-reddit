@@ -3,6 +3,7 @@ import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recordin
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
 import { castHtml } from './cast';
+import { creditsHtml } from './credits';
 import type { Egg } from './eggs';
 import { esc, fmt } from './format';
 import type { Watch } from './settings';
@@ -20,7 +21,8 @@ import type { KV } from './records';
  * by the player (not the demo handler), on settings nobody changed. At the foot of the popup, beside `close`, are the
  * two easter eggs (owner 2026-11-27: they were the `+` button's popup's), each a new game on a new course (eggs.ts).
  * The popup has two tabs (owner 2026-11-27): `library`, the table, and `cast`, everybody on the field with a drawing
- * and a short bio (cast.ts). It opens on the library each time.
+ * and a short bio (cast.ts). It opens on the library each time. A third tab (plan M19, owner 2026-11-28), `credits`:
+ * who made the art, the voice, the sounds and the code, and that an AI model made the art and the voice (credits.ts).
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -123,13 +125,15 @@ export interface LibraryHost {
   params(): Record<string, unknown>;
 }
 
+type Tab = 'library' | 'cast' | 'credits';
+
 export class LibraryUI {
   private readonly pop: HTMLElement;
   private games: readonly ListedRecording[] = [];
   /** The popup paused the game, so closing it lets the game go on. */
   private held = false;
   /** Which tab is up. */
-  private tab: 'library' | 'cast' = 'library';
+  private tab: Tab = 'library';
 
   constructor(
     doc: Document,
@@ -144,7 +148,7 @@ export class LibraryUI {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'library-close') return this.close();
       const tab = el.closest<HTMLElement>('button[data-tab]')?.dataset.tab;
-      if (tab === 'library' || tab === 'cast') {
+      if (tab === 'library' || tab === 'cast' || tab === 'credits') {
         this.tab = tab;
         return this.draw();
       }
@@ -184,7 +188,7 @@ export class LibraryUI {
     window.addEventListener('keydown', this.key, true);
   }
 
-  /** The popup's markup for the tab that is up: the table of recorded games, or the cast. */
+  /** The popup's markup for the tab that is up: the table of recorded games, the cast, or the credits. */
   private draw(): void {
     const games = this.games;
     const cast = this.tab === 'cast';
@@ -198,10 +202,10 @@ export class LibraryUI {
     const body = rows.length
       ? rows.map(row).join('')
       : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>';
-    const tab = (id: 'library' | 'cast'): string => `<button type="button" role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${id}</button>`;
+    const tab = (id: Tab): string => `<button type="button" role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${id}</button>`;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}</div>` +
-      (cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>`) +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}${tab('credits')}</div>` +
+      (this.tab === 'credits' ? `<div class="scroll credits">${creditsHtml()}</div>` : cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>`) +
       '<div class="btns"><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
       '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
       '<button type="button" id="library-close">close</button></div></div>';
