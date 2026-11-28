@@ -139,6 +139,7 @@ export class LibraryUI {
       const egg = el.closest<HTMLElement>('button[data-egg]')?.dataset.egg;
       if (egg === 'corgi' || egg === 'pug') {
         this.close(true);
+        if (this.host.isPaused()) this.host.togglePause(); // a new game begins: it is not left held (as the `+` popup's, new-game.ts)
         return this.host.begin(egg);
       }
       const btn = el.closest<HTMLElement>('button[data-as], button[data-watch]');
