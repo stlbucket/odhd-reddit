@@ -22,7 +22,8 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
-import type { Board, DayRun, Streak } from '../game/day-run';
+import { BOARD_FULL, type Board, type DayRun, type Streak } from '../game/day-run';
+import { BoardUI, TROPHY_TITLE } from './board';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
@@ -338,13 +339,16 @@ export class App {
     });
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      // the popup of recorded games (owner 2026-11-25: it took the help popup's place, and the tutorial button is gone)
-      void this.loadReplay().then((replay) => replay?.open());
+      // the library (owner 2026-11-27: it was the trophy button's): every recorded game with its own result, the player's best, and tutorial, demo, watch and play
+      void this.loadReplay().then((replay) => replay && this.library.open(replay.library()));
     });
-    // the library (owner 2026-11-26): every recorded game with its standard time, the player's best and `play`
+    // the day's board (owner 2026-11-27): the best ten runs of the day, where the host has a day; off where it has none (`setDaily`)
+    this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause() });
+    this.syncTrophy();
     $(doc, 'trophy-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      void this.loadReplay().then((replay) => replay && this.library.open(replay.library()));
+      const day = this.daily?.day;
+      if (day !== undefined) this.boardPop.open(this.gate.label, this.askBoard(day, BOARD_FULL));
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -461,8 +465,20 @@ export class App {
   /** The daily games whose day's course has been laid on this page load: each is laid once, the first time its game is picked. */
   private readonly dailyLaid = new Set<DailyGame>();
 
+  /** The trophy button's popup: the day's best ten runs (board.ts). */
+  private readonly boardPop: BoardUI;
+
+  /** The trophy button shows the day's board, so it is off where there is no day (the website; owner 2026-11-27). */
+  private syncTrophy(): void {
+    const b = $(this.doc, 'trophy-btn') as HTMLButtonElement;
+    b.disabled = !this.daily;
+    b.title = this.daily ? TROPHY_TITLE.on : TROPHY_TITLE.off;
+    b.setAttribute('aria-label', "today's board");
+  }
+
   setDaily(daily: Daily | null, dayRun: DayRun | null = null): void {
     this.daily = daily;
+    this.syncTrophy();
     // a visitor who is not logged in (plan M14) has no attempt: all of it is practice, and nothing is held back
     this.loggedOut = this.dayFirst && !!daily && dayRun?.state === 'logged-out';
     this.gate.setDaily(daily, dayRun && !this.loggedOut ? dayRun.state === 'spent' : null, this.loggedOut);
@@ -696,11 +712,10 @@ export class App {
       b.title = off || (id === 'reseed-btn' && state === 'before') ? why : was;
     };
     set('reseed-btn', state === 'day', state === 'day' ? GATE_WHY.new : GATE_WHY.today, 'new game: draw a new course and start again');
-    set('sheep-btn', state !== 'open', GATE_WHY.games, 'game library: a tutorial, a demo, or watch a recorded game played');
-    set('trophy-btn', state !== 'open', GATE_WHY.library, 'library: every recorded game, its standard time, your best time, and play');
+    set('sheep-btn', state !== 'open', GATE_WHY.library, 'library: every recorded game, its result, your best, and tutorial, demo, watch and play');
     this.overNew.textContent = state === 'open' ? 'new run' : "today's game";
     this.overNew.title = state === 'open' ? 'a brand-new random course' : GATE_WHY.today;
-    console.info(`[daily] ${state === 'open' ? "today's run is finished: nothing is held back" : state === 'day' ? "today's run: new game, recorded games and library are off until it is finished" : "today's run is still to come"}`);
+    console.info(`[daily] ${state === 'open' ? "today's run is finished: nothing is held back" : state === 'day' ? "today's run: new game and the library are off until it is finished" : "today's run is still to come"}`);
   }
 
   /**

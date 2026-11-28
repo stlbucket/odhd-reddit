@@ -89,8 +89,9 @@ export interface Host {
   /**
    * The day's board (plan M6): its best runs and the player's own place, shown in the "you have played today's run"
    * popup (src/ui/played.ts). null where there is none (the website; no answer): the popup then shows no board.
+   * `top`: how many of the best runs, where not the usual five (the trophy button's popup asks for ten, src/ui/board.ts).
    */
-  board: (day: number) => Promise<Board | null>;
+  board: (day: number, top?: number) => Promise<Board | null>;
   /**
    * The player's streak (plan M11): days in a row whose run was on the day's board, and the longest there has been,
    * shown as one line in the "you have played today's run" popup (src/ui/played.ts). null where there is none (the

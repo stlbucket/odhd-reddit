@@ -4,7 +4,7 @@
  * settings kept for a player (M15), over one of their own.
  */
 export * from './runs';
-export { boardOf, titlesOf } from './board';
+export { boardOf, titlesOf, topAsked } from './board';
 export { newestDay, streakOf } from './streak';
 export { dayMetaKey } from './day';
 export { memorySettings, savedOf, saveSettings } from './settings';

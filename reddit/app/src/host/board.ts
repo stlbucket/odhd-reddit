@@ -25,9 +25,10 @@ function parseRow(row: unknown): BoardRow | null {
   };
 }
 
-export async function board(day: number, fetcher: Fetcher = fetchIt): Promise<Board | null> {
+/** `best`: how many of the best runs are asked for, where not the server's usual five (`?top=10`: the trophy button's popup). */
+export async function board(day: number, fetcher: Fetcher = fetchIt, best?: number): Promise<Board | null> {
   try {
-    const res = await fetcher(BOARD_URL, { cache: 'no-store' });
+    const res = await fetcher(best === undefined ? BOARD_URL : `${BOARD_URL}?top=${best}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const body = (await res.json()) as { board?: unknown } | null;
     const b = body !== null && typeof body === 'object' ? body.board : null;
