@@ -622,8 +622,17 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* the easter eggs, at the foot of the popup on every tab */
 /* the library's boards (plan M21): the rule over the table, a game's place in its row, and a game's board in the table's place */
 #library-pop p.rule { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
-#library-pop td.stand b { color: var(--grass-ink); }
-#library-pop td.stand.off :is(b, i) { color: var(--faint); font: 400 12.5px/1.45 var(--sans); }
+/* a game with a board is a card (owner 2026-11-28): its name and `play`, two rows of its board, then the rest */
+#library-pop .games { display: flex; flex-direction: column; max-width: 460px; margin: 0 auto; }
+#library-pop .game { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--hair); }
+#library-pop .game:first-child { padding-top: 2px; border-top: 0; }
+#library-pop .game .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#library-pop .game h3 { min-width: 0; margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.25; }
+#library-pop .game h3 small { display: block; color: var(--faint); font-size: 12.5px; font-weight: 400; }
+#library-pop .game p.note { margin: 0; padding: 0 10px; color: var(--faint); font-size: 12.5px; }
+#library-pop .game .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+#library-pop .game .acts button { height: 32px; padding: 0 12px; font-size: 13px; }
+#library-pop .games p.none { margin: 0; color: var(--faint); text-align: center; }
 #library-pop .gameboard { display: flex; flex-direction: column; gap: 10px; max-width: 380px; width: 100%; margin: 0 auto; }
 #library-pop .gameboard .sub { display: flex; align-items: center; gap: 10px; }
 #library-pop .gameboard .sub button { height: 32px; padding: 0 12px; font-size: 13px; }
@@ -631,11 +640,6 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .gameboard p { margin: 0; color: var(--dim); font-size: 13px; }
 #library-pop .gameboard p.open { color: var(--faint); }
 #library-pop .gameboard p.open:empty { display: none; }
-html.upright #library-pop td.stand { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
-html.upright #library-pop td.stand::before { flex: none; }
-html.upright #library-pop td.stand :is(b, i) { display: inline; }
-html.upright #library-pop td.stand:not(.off) i { font-size: 15px; }
-html.upright #library-pop td.stand button { margin: 0 0 0 auto; align-self: center; }
 #library-pop .eggs { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
 /* the tour after the first visit's tutorial (library.ts `TOUR_SAID`): a note over the foot of the popup, the `tutorial`
    buttons pulsing above it (`.coach-press`), and nothing but `got it` takes a press */

@@ -8,7 +8,7 @@ import { RECORDINGS } from '../src/game/recordings';
 import { SIM_VERSION, type RunLog } from '../src/game/runlog';
 import { Session } from '../src/game/session';
 import { boardOpen } from '../src/ui/board';
-import { isPractice, standingSaid } from '../src/ui/library';
+import { cardSaid, isPractice, LIBRARY_SAID } from '../src/ui/library';
 import { libraryPlaceSaid } from '../src/ui/result';
 
 /**
@@ -139,7 +139,7 @@ describe('the last run stands', () => {
     const b = await libBoard(deps, GAME.id, 't2_a');
     expect(b?.of).toBe(1);
     expect(b?.you).toBeNull();
-    expect((await libStandings(deps, 't2_a', false)).games[GAME.id]).toEqual({ today: true, score: null, rank: null, of: 1 });
+    expect((await libStandings(deps, 't2_a', false)).games[GAME.id]).toMatchObject({ today: true, score: null, rank: null, of: 1 });
   });
 
   it('a bust takes the place away (owner 2026-11-28): it is scored, with no place', async () => {
@@ -158,9 +158,9 @@ describe('the last run stands', () => {
     await libStart(deps, GAME.id, 't2_a', 'a');
     expect(await libCheckpoint(deps, GAME.id, 't2_a', claiming(part, 120))).toEqual({ ok: true });
     // a page with the run under way may ask (the library's popup, opened mid-run): nothing is settled
-    expect((await libStandings(deps, 't2_a', false)).games[GAME.id]).toEqual({ today: true, score: null, rank: null, of: 0 });
+    expect((await libStandings(deps, 't2_a', false)).games[GAME.id]).toMatchObject({ today: true, score: null, rank: null, of: 0 });
     expect((await stored('t2_a'))?.state).toBe('started');
-    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toEqual({ today: true, score: 120, rank: 1, of: 1 });
+    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toMatchObject({ today: true, score: 120, rank: 1, of: 1 });
     expect((await stored('t2_a'))?.state).toBe('abandoned');
     expect(await libFinish(deps, GAME.id, 't2_a', run)).toEqual({ scored: false, reason: 'practice' }); // it is closed
   });
@@ -170,7 +170,7 @@ describe('the last run stands', () => {
     await scores('t2_a', 900);
     tomorrow();
     await libStart(deps, GAME.id, 't2_a', 'a');
-    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toEqual({ today: true, score: null, rank: null, of: 0 });
+    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toMatchObject({ today: true, score: null, rank: null, of: 0 });
     expect((await stored('t2_a'))?.refused).toBe('no-checkpoint');
   });
 });
@@ -180,15 +180,30 @@ describe('the standings', () => {
     const { scores, deps, tomorrow } = server();
     await scores('t2_a', 500);
     await scores('t2_b', 900);
-    expect(await libStandings(deps, 't2_a', true)).toEqual({ loggedOut: false, games: { [GAME.id]: { today: true, score: 500, rank: 2, of: 2 }, [OTHER.id]: { today: false, score: null, rank: null, of: 0 } } });
+    expect(await libStandings(deps, 't2_a', true)).toMatchObject({ loggedOut: false, games: { [GAME.id]: { today: true, score: 500, rank: 2, of: 2 }, [OTHER.id]: { today: false, score: null, rank: null, of: 0 } } });
     tomorrow();
-    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toEqual({ today: false, score: 500, rank: 2, of: 2 }); // it stands, and today is free
+    expect((await libStandings(deps, 't2_a', true)).games[GAME.id]).toMatchObject({ today: false, score: 500, rank: 2, of: 2 }); // it stands, and today is free
+  });
+
+  it("carry the board's best row and the asker's own, for the game's card", async () => {
+    const { scores, deps } = server();
+    await scores('t2_a', 500);
+    await scores('t2_b', 900);
+    const mine = (await libStandings(deps, 't2_a', false)).games;
+    expect(mine[GAME.id]?.leader).toMatchObject({ rank: 1, score: 900, you: false });
+    expect(mine[GAME.id]?.you).toMatchObject({ rank: 2, score: 500, you: true });
+    expect(mine[OTHER.id]).toMatchObject({ leader: null, you: null });
+    const leaders = (await libStandings(deps, 't2_b', false)).games[GAME.id];
+    expect(leaders?.leader).toEqual(leaders?.you); // the leader is the asker: one row
+    const out = (await libStandings(deps, undefined, false)).games[GAME.id];
+    expect(out?.leader).toMatchObject({ rank: 1, score: 900, you: false });
+    expect(out?.you).toBeNull();
   });
 
   it('a visitor who is not logged in has none, only how many are on each board', async () => {
     const { scores, deps } = server();
     await scores('t2_a', 500);
-    expect(await libStandings(deps, undefined, true)).toEqual({ loggedOut: true, games: { [GAME.id]: { today: false, score: null, rank: null, of: 1 }, [OTHER.id]: { today: false, score: null, rank: null, of: 0 } } });
+    expect(await libStandings(deps, undefined, true)).toMatchObject({ loggedOut: true, games: { [GAME.id]: { today: false, score: null, rank: null, of: 1 }, [OTHER.id]: { today: false, score: null, rank: null, of: 0 } } });
     expect((await libBoard(deps, GAME.id, undefined))?.you).toBeNull();
   });
 });
@@ -219,9 +234,10 @@ describe("Reddit's host functions for the library", () => {
   const answers = (body: unknown, ok = true) => vi.fn((_url: string) => Promise.resolve({ ok, json: () => Promise.resolve(body) }));
 
   it('the standings: asked fresh once, and anything but well-formed standings is none', async () => {
-    const good = { standings: { loggedOut: false, games: { a: { today: true, score: 5, rank: 1, of: 3 }, b: { today: 'yes' } } } };
+    const top = { rank: 1, username: 'a', title: 'Shepherd', score: 5, ticks: 3, verified: false, you: true };
+    const good = { standings: { loggedOut: false, games: { a: { today: true, score: 5, rank: 1, of: 3, leader: top, you: 'nobody' }, b: { today: 'yes' } } } };
     const f = answers(good);
-    expect(await libraryStandings(true, f)).toEqual({ loggedOut: false, games: { a: { today: true, score: 5, rank: 1, of: 3 } } });
+    expect(await libraryStandings(true, f)).toEqual({ loggedOut: false, games: { a: { today: true, score: 5, rank: 1, of: 3, leader: top, you: null } } });
     expect(f.mock.calls[0]?.[0]).toBe(`${LIBRARY_URL}?fresh=1`);
     await libraryStandings(false, f);
     expect(f.mock.calls[1]?.[0]).toBe(LIBRARY_URL);
@@ -248,15 +264,26 @@ describe("Reddit's host functions for the library", () => {
 });
 
 describe('what the page says of the boards', () => {
-  it("a row's standing: the place over the points, or how many runs there are", () => {
-    expect(standingSaid({ today: true, score: 1_234_567, rank: 3, of: 41 })).toEqual({ place: '3 of 41', points: '1,234,567' });
-    expect(standingSaid({ today: false, score: null, rank: null, of: 41 })).toEqual({ place: '41 runs', points: 'none of yours' });
-    expect(standingSaid({ today: false, score: null, rank: null, of: 1 }).place).toBe('1 run');
-    expect(standingSaid({ today: false, score: null, rank: null, of: 0 })).toEqual({ place: 'no runs yet', points: '' });
+  it("a game's card: how many are on its board, the leader's row and the player's own", () => {
+    const row = { rank: 1, username: 'shep', title: 'Trial Champion', score: 1_234_567, ticks: 900, verified: true, you: false };
+    const me = { ...row, rank: 3, username: 'me', title: 'Drover', score: 500, verified: false, you: true };
+    const said = cardSaid({ today: true, score: 500, rank: 3, of: 41, leader: row, you: me }, false);
+    expect(said.count).toBe('41 on the board');
+    expect(said.lines).toEqual([
+      { place: '1', name: 'shep', title: 'Trial Champion', points: '1,234,567', tick: '✓', you: false, below: false },
+      { place: '3', name: 'me', title: 'Drover', points: '500', tick: '', you: true, below: false },
+    ]);
+    expect(said.note).toBe('');
+    // the leader is the player: one row
+    expect(cardSaid({ today: true, score: 500, rank: 1, of: 1, leader: { ...me, rank: 1 }, you: { ...me, rank: 1 } }, false).lines).toHaveLength(1);
+    // no row of the player's: a line says so, but not to a visitor who is not logged in, nor on an empty board
+    expect(cardSaid({ today: false, score: null, rank: null, of: 41, leader: row, you: null }, false).note).toBe(LIBRARY_SAID.notOn);
+    expect(cardSaid({ today: false, score: null, rank: null, of: 41, leader: row, you: null }, true).note).toBe('');
+    expect(cardSaid({ today: false, score: null, rank: null, of: 0, leader: null, you: null }, false)).toEqual({ count: 'no runs yet', lines: [], note: '' });
   });
 
   it('`play` is practice once today is spent on that game, and for a visitor who is not logged in', () => {
-    const games = { a: { today: true, score: null, rank: null, of: 0 }, b: { today: false, score: null, rank: null, of: 0 } };
+    const games = { a: { today: true, score: null, rank: null, of: 0, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } };
     expect(isPractice({ loggedOut: false, games }, 'a')).toBe(true);
     expect(isPractice({ loggedOut: false, games }, 'b')).toBe(false);
     expect(isPractice({ loggedOut: true, games }, 'b')).toBe(true);
