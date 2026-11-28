@@ -16,7 +16,7 @@ What the 2026-11-27 check found, in short:
 - **The daily loop is built, all of it, in one day.** M1, M2, M10, M5, M6, M11, M7's Reddit half and M8 are merged into `main` (pull requests #85 to #97). That is phase B1 and every building step of phase B2, two days before B2 was due to start.
 - **B1 is over and its exit test is met.** The owner saw M1, M2 and M10 on the dev subreddit on 27 Nov: the scheduler's post at 13:00 UTC, the pin, and the same Pasture course and flock on two devices.
 - **The second half has not been seen on Reddit.** M5, M6, M11, M7 and M8 are proven by tests and in the local preview only. They need an upload and a look on a phone; each row of section 3 says what is first tried there.
-- **What stands between here and the minimum cut is not code**: that upload, and the public subreddit (M16, the owner's) before Mon 30 Nov's post at 13:00 UTC.
+- **What stands between here and the minimum cut is not code**: that upload, and the public subreddit (M16, the owner's, by its runbook [public-subreddit.md](public-subreddit.md)) with the app installed by Sun 29 Nov, ahead of Mon 30 Nov's post at 13:00 UTC.
 - The plan's two dailies are one: only Pasture (owner 2026-11-27). "Pasture as the second daily" is no longer a step.
 
 **Owner, 2026-11-27: for now only Pasture is the daily game; Competition may join later.** It stays on Reddit's start menu and lays a course of its own each time. Pasture's flock on a day is 50 to 80 (was 30 to 80), and Day 1 is Fri 27 Nov 2026. M1 is built on that, and sections 6, 9 (B1's exit test) and 12 are corrected. The rest of this plan still speaks of two dailies (the pitch, a board and a streak per game, the splash's card per game, "Pasture as the second daily", M10): those steps need a second look when each is started, they are not rewritten here.
@@ -76,7 +76,7 @@ Players see the game's own names, **Competition** and **Pasture** (Q18); the fir
 | Pasture cost on the phone (Spike D's other half) | The server is measured: 80 sheep, 1.17 to 1.34 ms a tick, a run past par (17,885 ticks) verified whole in 21 s inside the 26 s stop. The phone's frame rate at 30, 50 and 80 sheep was never written down |
 | Other devices | Android app, mobile web and desktop Reddit are untested. Sound inside the Reddit app is not recorded as confirmed |
 | Submission pieces | No `README.md` in `reddit/app`, no public demo subreddit (the dev one is private), no Journeys events, no credits shown in the game, Devpost registration not recorded here |
-| Housekeeping | Issues #44 (Spike B) and #46 (recorded games) are still open though both are merged |
+| Housekeeping | Nothing open: issues #44 (Spike B) and #46 (recorded games) are closed |
 
 ## 3. What is left, by answer to "what else?"
 
@@ -107,7 +107,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M18 | Not started | iPhone app only so far |
 | M19 | Half done | Done: the diagnostics button is hidden from players, the probe button is off the splash. The template counter, the example form and the template's menu items went with M2. The spike's sender, box and endpoint went with M5. Left: credits for sounds and AI-made assets |
 | M20 | Done | — |
-| Spike B | Done | Close issue #44 |
+| Spike B | Done | Nothing; issue #44 is closed |
 | Spike D | Half done | The server is measured. The phone's frame rate by flock size is not |
 | S2 | Half done | The player exists (`playback.ts`, the replay bar). Left: fetch a stored log from the server (M5 stores them; `/api/replay` is still to write) and a button for it |
 | S1, S3 to S8 | Not started | All of each |
@@ -132,7 +132,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M13 | **Comment my score** and **Join the community**, as separate buttons on the result card | Named in the brief; never merged with play |
 | M14 | **Logged-out play** as practice, with "log in to put this on the board" | Platform guide asks for it; judges may open the post logged out |
 | M15 | **Settings and "seen it" flags in Redis** (welcome seen, guided run done, pad choice, volumes) | `localStorage` is wiped by every new app version, so each upload would show every player the welcome again |
-| M16 | **A public demo subreddit** under 200 members, the uploaded app installed, daily posts from 30 Nov | Required; and the boards must not be empty when a judge arrives |
+| M16 | **A public demo subreddit** under 200 members, the uploaded app installed by Sun 29 Nov (the install makes that day's post, Day #2 or #3), the scheduler's daily posts from Day #4 on 30 Nov. **Runbook written 2026-11-27** ([public-subreddit.md](public-subreddit.md)); the doing is the owner's | Required; and the boards must not be empty when a judge arrives |
 | M17 | **`README.md` in `reddit/app`** for non-developers, the Devpost text, the survey | Required by the rules |
 | M18 | **Device matrix**: iPhone app, Android app, mobile web, desktop Reddit, logged out, a non-moderator account | Desktop Reddit opens a modal, not a phone-shaped view; whether it gets the upright or the landscape page is undecided and untested |
 | M19 | **Clean-up**: remove the example form and the template counter, hide the diagnostics link from players, licence and credits for every sound and AI-made asset shown in the game | Polish criterion; contest requires owned or licensed assets |
@@ -225,7 +225,7 @@ Run, board and players keys expire 30 days after they were last written; a comma
 
 | Decision | Plan |
 |---|---|
-| One course for everyone | Day number N = whole UTC days since launch day, counted from 1: Day 1 is Fri 27 Nov 2026 (owner 2026-11-27), so the first public post, on 30 Nov, is Day #4. Each game's seed = a fixed hash of N and the game. Only Pasture is a daily for now (owner 2026-11-27), so the server writes `{ day, pasture: { seed, sheep } }` into the post's data and the client needs no clock; a `competition: { seed }` entry joins it if Competition becomes a daily |
+| One course for everyone | Day number N = whole UTC days since launch day, counted from 1: Day 1 is Fri 27 Nov 2026 (owner 2026-11-27), so Mon 30 Nov is Day #4, the first post the scheduler makes on the public subreddit (the install's own post there is an earlier day, Day #2 or #3, and stays: M16). Each game's seed = a fixed hash of N and the game. Only Pasture is a daily for now (owner 2026-11-27), so the server writes `{ day, pasture: { seed, sheep } }` into the post's data and the client needs no clock; a `competition: { seed }` entry joins it if Competition becomes a daily |
 | The post | One post a day carrying both games (Q1a), created at about 13:00 UTC (Q8), with a stickied "Scores for Day #N" comment. Old posts stay playable but score only on their own day's board and never count toward a streak |
 | Attempts | One scored run per game per day, then practice (Q4). The attempt is spent at the first command; a run closed mid-way counts as it stands (Q4a) |
 | Pasture flock size | Varies by day, any whole number in **50–80** (owner 2026-11-27; it was 30–80, Q13). The upright field is smaller than the prototype's (790 × 850 against 1120 × 720) and 420 px wide on a phone, so Spike D measures the top of the range for frame rate and replay time; a flock the server cannot replay in time is scored by bounds (section 7), it is not made smaller |
@@ -277,8 +277,8 @@ Two spikes decide how much of layer 2 survives, and they come first this week:
 |---|---|---|---|
 | A. Foundations and spikes | Mon 23 – Wed 25 Nov | **Over.** Done: M0, M3, M4, Spike B, M20, the server half of Spike D, most of M7, and (unplanned) recorded games with demo and tutorial. Carried into B1: `src/game/daily.ts`, M10's second half. Owner, not recorded: Devpost registration, the public subreddit (M16) | Met: a phone's run replays on the server to the same score |
 | B1. The day | Thu 26 – Sat 28 Nov | **Over, a day early (27 Nov).** `src/game/daily.ts`; M1 the day's two courses from the server, in the post's data; M2 the scheduler, the install trigger and "post today's now"; M10 the splash's button opens the day's game with no start menu. Q21 was answered on Fri 27. Carried on: M16, the owner's | **Met (owner, 2026-11-27):** a post made by the scheduler on the dev subreddit opens the same Pasture course, with the same flock, on two devices |
-| B2. The board | Sun 29 Nov – Tue 1 Dec | **Built and merged on 27 Nov, ahead of its dates; none of it seen on Reddit yet.** M5 run submission (start, checkpoint, run, every run on bounds; a replay of the leaders only, and of one run on request from the allow-list, Q21; delete the spike); M6 today's boards; M11 streaks; M7's Reddit half; M8 the real splash. "Pasture as the second daily" is no longer a step: Pasture is the only daily (owner 2026-11-27). Left: an upload and a look at all five on a phone; M16 before Mon 30 Nov, 13:00 UTC | **Minimum cut reached, 1 Dec.** Mon 30 Nov's post is made by the scheduler on the public subreddit; scores are on the board from 1 Dec, eight days before the deadline |
-| C. Onboarding and Reddit features | Wed 2 – Fri 4 Dec | M15 settings and flags in Redis; M12's remainder (a gentle tutorial per game, never spending the attempt); M13; M14; M9; M19; the board page; then S2 (cheap now: the player exists) and S1 | A first-time tester gets the flock out on the first daily without being told anything |
+| B2. The board | Sun 29 Nov – Tue 1 Dec | **Built and merged on 27 Nov, ahead of its dates; none of it seen on Reddit yet.** M5 run submission (start, checkpoint, run, every run on bounds; a replay of the leaders only, and of one run on request from the allow-list, Q21; delete the spike); M6 today's boards; M11 streaks; M7's Reddit half; M8 the real splash. "Pasture as the second daily" is no longer a step: Pasture is the only daily (owner 2026-11-27). Left: an upload and a look at all five on a phone; M16, the app installed on the public subreddit by Sun 29 Nov ([public-subreddit.md](public-subreddit.md)) | **Minimum cut reached, 1 Dec.** Mon 30 Nov's post is made by the scheduler on the public subreddit; scores are on the board from 1 Dec, eight days before the deadline |
+| C. Onboarding and Reddit features | Wed 2 – Fri 4 Dec | M15 settings and flags in Redis; M12's remainder (a gentle tutorial per game, never spending the attempt); M13; M14; M19; the board page; then S2 (cheap now: the player exists) and S1 | A first-time tester gets the flock out on the first daily without being told anything |
 | D. Polish | Sat 5 – Sun 6 Dec | M18 device matrix with the phone's frame rate by flock size (Spike D's other half); visual pass on splash and cards; M17 README and Devpost text; S8 video. S3 to S7 only if C finished early | Section 11 checklist is green |
 | E. Freeze and submit | Mon 7 Dec | `pnpm reddit:upload` the final version; submit on Devpost a day early | Submitted |
 | Buffer | Tue 8 Dec until 6:00 pm Pacific | Fixes only | — |
@@ -308,7 +308,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | Game work keeps changing the sim under recorded runs (Q12: no freeze) | Certain, and faster than planned: `SIM_VERSION` went 2 → 3 → 4 → 5 on 25 and 26 Nov | Each day's meta pins its `simVersion`; a new sim version only starts with a new day; old days replay on their own version or are marked unreplayable. Watch-the-best-run only offers runs of the current version. From the first scored day (1 Dec) a version bump is uploaded only at the day's rollover, and each bump also costs the shipped tutorials, which must be recorded again |
 | The daily loop keeps waiting behind the day's fixes | **Happened** (24 to 26 Nov); over on 27 Nov, when the loop was built | The same ceiling on fixes through phase C (section 9) |
 | Every upload wipes `localStorage` | Certain | M15 |
-| 14 MB first load on mobile data | Medium | M9 loading state; measure on a phone off wifi; trim assets if over about ten seconds |
+| 14 MB first load on mobile data | Medium | M9's loading screen is built (2026-11-27); left: measure on a phone off wifi; trim assets if over about ten seconds |
 | Desktop Reddit and Android behave differently from the iPhone | Medium | M18 early in phase C, not at the end |
 | `runAs: 'USER'` comments post as the app account for everyone but the owner on an unapproved version | Certain | Word the app-authored score line so it still reads well ("u/name: Shepherd · ★★ · 1:12"); say so in the README |
 | Journeys events are dropped for an unpublished app | High | Instrument anyway; say so in the Devpost text; ask on Discord |
@@ -371,7 +371,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 |---|---|---|
 | Q1 | Which mode is the daily? | **For now only Pasture.** Competition may be opened as a second daily later; it stays on Reddit's start menu as a game with a course of its own each time. This sets Q1 and Q1a of 2026-11-18 aside until then |
 | Q13 | Pasture flock range | **50–80**, any whole number (was 30–80) |
-| Q23 | Which date is Day 1? | **Fri 27 Nov 2026 (UTC).** Posts on the dev subreddit count from 1; the public subreddit starts at Day #4 on Mon 30 Nov |
+| Q23 | Which date is Day 1? | **Fri 27 Nov 2026 (UTC).** Posts on the dev subreddit count from 1; the public subreddit's first post is the install's, Day #2 or #3 (owner 2026-11-27, M16), and the scheduler's first there is Day #4 on Mon 30 Nov |
 | Q24 | How far the game uses the day's course before M10 | The start menu stays. The first Pasture game of a page load is the day's seed and flock; "play new" after it is a course of its own, as before |
 | Q1 (again) | What Reddit opens into | **"reddit version should always go straight into pasture in all cases."** No start menu and no game selection on Reddit, on a first visit or a later one, before or after the day's run. Competition is not on Reddit for now (this changes the Q1 row above, which kept it on the start menu) |
 | M10 | The day's run comes first | Until the day's Pasture run is finished: `+` is disabled, `?` (the recorded games and tutorial popup) is disabled and not available, greyed in place with the reason as title. Once it is finished: `+` is enabled, `new run` and `repeat last run` are never disabled, "so basically, after they play the daily, it works like it does today, until further changes". Only the first run of the daily game is recorded to the server |
@@ -425,15 +425,15 @@ Next, in this order:
    - M11: Redis's `bitfield`; the streak line in the same popup.
    - M8: the splash in the feed: that it fits without scrolling, that the inline view may ask `/api/*`, that it is up in under a second, that Play opens the game.
    - M7: the place and the streak under the score on the end overlay, with a real scoring run; BUST and its cause in the popup at the finish.
-2. **Owner: the public demo subreddit (M16)**, with the uploaded app installed, before Mon 30 Nov at 13:00 UTC, so that Day #4's post is the scheduler's own. The app is uploaded, never published ([contest.md](contest.md)).
-3. **Phase C** (section 9): M15 settings and flags in Redis; M12's remainder; M13 comment and join; M14 logged-out play; M9 a loading state; M19 credits; the board page; then S2 and S1.
+2. **Owner: the public demo subreddit (M16)**, by its runbook ([public-subreddit.md](public-subreddit.md)): the uploaded app installed by Sun 29 Nov 23:59 UTC, so that Day #4's post on Mon 30 Nov is the scheduler's own (the install's post, Day #2 or #3, stays). The app is uploaded, never published ([contest.md](contest.md)).
+3. **Phase C** (section 9): M15 settings and flags in Redis; M12's remainder; M13 comment and join; M14 logged-out play; M19 credits; the board page; then S2 and S1.
 
 Known and left:
 
 - The day's game opened again after a bust says `Lost Tourist · 0 points`, not BUST: `/api/day` answers the score and not that it was a bust. It needs a server change (`docs/decisions.md`, M7).
 - In a headless run of the preview the page showed a DEMO line and `exit demo` after A then F on the day's run (M7's builder, 2026-11-27). Not looked into.
 
-Owner: register on Devpost, and close issues #44 (Spike B) and #46 (recorded games), both merged and still open.
+Owner: register on Devpost. Issues #44 (Spike B) and #46 (recorded games) are closed.
 
 ## 14. The steps and what each depends on
 
@@ -564,7 +564,7 @@ flowchart TD
   BUF --> RUN
 
   classDef done fill:#cfe8cf,stroke:#3a7a3a,color:#123;
-  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8 done;
+  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8,M9 done;
 ```
 
-Green is done, which for M5, M6, M11, M7 and M8 means built and merged: seeing them on Reddit is the step `Upload`. M2 no longer waits on M16 (it runs on the dev subreddit); the minimum cut does. M9, M17 and M19 depend on nothing and can be done at any point in their phase.
+Green is done, which for M5, M6, M11, M7, M8 and M9 means built and merged: seeing them on Reddit is the step `Upload`. M16 is not green: its runbook is written, the subreddit is not made. M2 no longer waits on M16 (it runs on the dev subreddit); the minimum cut does. M17 and M19 depend on nothing and can be done at any point in their phase.
