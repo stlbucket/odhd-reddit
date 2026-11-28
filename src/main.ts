@@ -15,6 +15,8 @@ import { installVerify } from './ui/verify';
 import { DEV_HOST, hostMode, isUpright, padsOffered, resolveHost } from './ui/host';
 import { installPrompt } from './ui/install';
 import { installMobile } from './ui/mobile';
+import { browserStorage } from './ui/records';
+import { flushOnHide, savedStorage } from './ui/saved';
 import { QUALITY, type Quality } from './ui/settings';
 
 /**
@@ -58,6 +60,8 @@ async function start(): Promise<void> {
   const daily = host.daily().catch(() => null);
   // and whether the player's one scored attempt at it is spent, where a server says (plan M5)
   const dayRun = host.dayRun().catch(() => null);
+  // and the settings and "seen it" flags it keeps for the player (plan M15), laid over the device's before the page reads one
+  const saved = host.saved().catch(() => null);
   installVerify(document, host.verifyRun, daily.then((d) => d?.day ?? null));
   console.info(`[game] start mode=${urlMode ?? (host.startMenu ? 'menu' : mode)} seed=${seed} host=${hosted ? 'config' : 'none'} three r${THREE.REVISION} build=${import.meta.env.MODE}`);
 
@@ -93,7 +97,9 @@ async function start(): Promise<void> {
     game.view.sun.castShadow = q.shadows;
     console.info(`[scene] quality ${quality}: @${renderer.getPixelRatio()}x, shadows ${q.shadows ? 'on' : 'off'}`);
   };
-  const app = new App(document, game, { setQuality }, host);
+  const kv = savedStorage(browserStorage(), await saved, host.save);
+  flushOnHide(document, window, kv);
+  const app = new App(document, game, { setQuality }, host, kv);
   void mayDiagnose.then((ok) => app.setDiagnostics(ok));
   if (import.meta.env.DEV) {
     // dev server: the sound's played log on the `[sound]` console channel and on window

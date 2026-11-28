@@ -7,6 +7,7 @@ import { diagnostics } from './routes/diagnostics';
 import { menu } from './routes/menu';
 import { run } from './routes/run';
 import { scheduler } from './routes/scheduler';
+import { settings } from './routes/settings';
 import { streak } from './routes/streak';
 import { triggers } from './routes/triggers';
 
@@ -22,6 +23,7 @@ app.route('/api/diagnostics', diagnostics);
 app.route('/api', run);
 app.route('/api', board);
 app.route('/api', streak);
+app.route('/api', settings);
 app.route('/internal', internal);
 
 serve({
