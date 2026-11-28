@@ -1,15 +1,13 @@
-import type { Egg } from './eggs';
-
 export interface NewGameHost {
   isPaused(): boolean;
   togglePause(): void;
-  /** Begin a new game on a new course: a plain one, or an easter egg (eggs.ts). */
-  begin(egg: Egg | null): void;
+  /** Begin a new game on a new course. */
+  begin(): void;
 }
 
 /**
- * The `+` button's popup (owner 2026-11-26): it asks before the game being played is thrown away, and offers the two
- * easter eggs beside a plain new game. The game is held while it is up.
+ * The `+` button's popup (owner 2026-11-26): it asks before the game being played is thrown away. The game is held while it is up.
+ * The two easter eggs it once offered are at the foot of the library's popup (owner 2026-11-27, library.ts).
  */
 export class NewGameUI {
   private readonly pop: HTMLElement;
@@ -26,17 +24,14 @@ export class NewGameUI {
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="new game"><h2>start a new game?</h2><p>The game you are playing ends here, and a new course is drawn.</p>' +
       '<div class="btns"><button type="button" data-new="" class="go" title="a brand-new random course">new game</button>' +
-      '<button type="button" data-new="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
-      '<button type="button" data-new="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
       '<button type="button" id="new-cancel">cancel</button></div></div>';
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'new-cancel') return this.close();
-      const egg = el.closest<HTMLElement>('button[data-new]')?.dataset.new;
-      if (egg === undefined) return;
+      if (!el.closest('button[data-new]')) return;
       this.close(true);
-      this.host.begin(egg === 'corgi' || egg === 'pug' ? egg : null);
+      this.host.begin();
     });
   }
 

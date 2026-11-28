@@ -151,7 +151,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); } });
+    this.library = new LibraryUI(doc, this.bests, { isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg) });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -331,7 +331,7 @@ export class App {
 
     // ---- centre stack + drawer --------------------------------------------------------------------
     // `+` asks first (owner 2026-11-26), and offers the easter eggs
-    this.newGame = new NewGameUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), begin: (egg) => this.beginNew(egg) });
+    this.newGame = new NewGameUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), begin: () => this.beginNew(null) });
     $(doc, 'reseed-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
       if (this.gate.pending) return this.startDay(); // (off while the day's run is played: `syncGate`)
@@ -1232,7 +1232,7 @@ export class App {
     this.game.view.dog.setBreed(egg ?? 'collie');
   }
 
-  /** The `+` popup's answer: a new course of the game being played, plain or as an easter egg. */
+  /** A new course of the game being played: plain (the `+` popup's answer) or as an easter egg (the library popup's). */
   private beginNew(egg: Egg | null): void {
     const seed = freshSeed();
     if (!egg) return this.setSeed(seed);

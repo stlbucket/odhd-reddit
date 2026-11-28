@@ -593,7 +593,8 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop td.res.beaten i { color: #8df0ad; }
 #library-pop td.none { color: #7b8894; text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#library-pop .btns { display: flex; justify-content: flex-end; }
+#library-pop .btns { display: flex; gap: 6px; }
+#library-pop .btns #library-close { margin-left: auto; }
 /* the upright page (owner 2026-11-27): no room for four columns, so each game is a card: its name across the top, the
    two results side by side under it, each under its column's name, and the buttons along the bottom */
 html.upright #library-pop :is(table, tbody, th, td) { display: block; }

@@ -2,6 +2,7 @@ import { MODE_INFO } from '../game/modes';
 import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recording';
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
+import type { Egg } from './eggs';
 import { esc, fmt } from './format';
 import type { Watch } from './settings';
 import type { KV } from './records';
@@ -15,7 +16,8 @@ import type { KV } from './records';
  * as the game library's popup does (replay.ts), and `play`, which starts a game of the player's own there. Once the
  * player has scored there, a `watch` under their best plays that game again. The best games are kept in the browser's storage and nowhere else,
  * one per course, the one with the most points (the faster of two with the same): a game counts when it scored, played
- * by the player (not the demo handler), on settings nobody changed.
+ * by the player (not the demo handler), on settings nobody changed. At the foot of the popup, beside `close`, are the
+ * two easter eggs (owner 2026-11-27: they were the `+` button's popup's), each a new game on a new course (eggs.ts).
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -112,6 +114,8 @@ export interface LibraryHost {
   rank(log: RunLog, score: number): string;
   /** Watch the player's best game on a recorded game's course again, as it went. */
   watch(run: KeptRun, title: string): void;
+  /** Begin a new game on a new course as an easter egg (eggs.ts). */
+  begin(egg: Egg): void;
 }
 
 export class LibraryUI {
@@ -132,6 +136,11 @@ export class LibraryUI {
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'library-close') return this.close();
+      const egg = el.closest<HTMLElement>('button[data-egg]')?.dataset.egg;
+      if (egg === 'corgi' || egg === 'pug') {
+        this.close(true);
+        return this.host.begin(egg);
+      }
       const btn = el.closest<HTMLElement>('button[data-as], button[data-watch]');
       const game = btn && this.games.find((g) => g.id === (btn.dataset.id ?? btn.dataset.watch));
       if (!btn || !game) return;
@@ -166,7 +175,9 @@ export class LibraryUI {
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="library"><h2>library</h2>' +
       `<div class="scroll"><table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${body}</tbody></table></div>` +
-      '<div class="btns"><button type="button" id="library-close">close</button></div></div>';
+      '<div class="btns"><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
+      '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button>' +
+      '<button type="button" id="library-close">close</button></div></div>';
     if (this.isOpen) return;
     this.held = !this.host.isPaused();
     if (this.held) this.host.togglePause(); // the game is held while the popup is up
