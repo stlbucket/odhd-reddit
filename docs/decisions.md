@@ -3,6 +3,13 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: The public subreddit's runbook (plan M16)
+- Decision (Kevin): M16's pull request is a runbook for the owner, `reddit/docs/public-subreddit.md`, and the plan's row. No code. The subreddit is not made yet; the runbook uses `<public-sub>` for its name.
+- Decision (Kevin, as read by the session that asked him; his words: "if it gives a different day installed early, isn't that ok?"): the app is installed on the public subreddit before 30 Nov, and the post the install trigger makes that day (Day #2 or #3) stays. The public subreddit's first post is therefore not Day #4; Day #4 on Mon 30 Nov is the first the scheduler makes there. The install trigger is unchanged.
+- Decision (Kevin): the board is kept from being empty by playing: he and anyone he invites play the day's run each day through judging. No seeded or made-up rows on Reddit.
+- Not checked: no step of the runbook was run. `devvit install`, `devvit logs` and the install's settings address are written from what is known of Devvit, and the runbook says to go by what Reddit shows.
+- Consequences: the plan still says in sections 6 ("One course for everyone"), 12 (Q23) and 13 (item 2) that the public subreddit starts at Day #4; left for the plan's next truing-up on `main`.
+
 ## 2026-11-27: The result's Reddit half, and a bust's cause (plan M7)
 - Decision (Kevin): M7 delivers, on the end overlay of the day's run, the player's place on today's board (`today · 3 of 41`) and the streak (`streak · 3 days · best 7`), two small lines under the score, seen once the "you have played today's run" popup is closed; that popup is otherwise unchanged. Comment my score and Join the community are M13's: M7 adds no buttons.
 - Decision (Kevin): a bust says its cause in one line under BUST on the end overlay, in every game on every host, the website too (`third strike: a sheep hit the fence`), and the popup at the finish of the day's run says BUST and the same line where it said the title of no points.
@@ -124,7 +131,7 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
 ## 2026-11-27: The daily course (plan M1): Pasture only, Day 1 is 27 Nov, a flock of 50 to 80
 - Decision (Kevin): for now only Pasture is the daily game; Competition may be opened as a second daily later. It stays on Reddit's start menu and lays a course of its own each time.
-- Decision (Kevin): Day 1 is Fri 27 Nov 2026, UTC; the day changes at 00:00 UTC. The public subreddit's first post, on 30 Nov, is Day #4.
+- Decision (Kevin): Day 1 is Fri 27 Nov 2026, UTC; the day changes at 00:00 UTC. The scheduler's first post on the public subreddit, on 30 Nov, is Day #4. (Corrected 2026-11-27 with M16: this said the public subreddit's first post is Day #4; an earlier day's post, made by the install, may stand before it.)
 - Decision (Kevin): Pasture's flock on a day is any whole number from 50 to 80 (the plan's Q13 said 30 to 80).
 - Decision (Kevin): before M2, the template's "Create a new post" menu item and the install trigger make the posts: each carries the course of the UTC day it is made on. Their names and the post's title stay until M2, and nothing stops a second post on a day.
 - Decision (Kevin): before M10, the start menu stays. The first Pasture game of a page load is the day's seed and flock; "play new" after it is a course of its own on the game's own flock, as before. `replay` of the day's course lays it again. A pinned `?seed=` is that course, not the day's.
