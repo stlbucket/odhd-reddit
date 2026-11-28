@@ -121,7 +121,7 @@ export class Session {
   /** Seconds of played (unpaused) time since the page loaded: the view's animation clock. */
   clock = 0;
   private demoSeenRun: unknown = null;
-  /** The last run that finished, kept until the next one does (the capture button, src/ui/replay.ts). Not a run a recording was played into. */
+  /** The last run that finished, kept until the next one does (`watch last run`, and the capture button while a recorded game plays: src/ui/replay.ts). Not a run a recording was played into. */
   lastRun: KeptRun | null = null;
   /** The run a recorded game was played into (playback.ts): like a demo's it is never a best, and it is never kept or sent anywhere. */
   playbackRun: unknown = null;
@@ -411,6 +411,26 @@ export class Session {
     if (this.playbackRun === this.sim.run) return;
     const log = this.runLog();
     this.lastRun = { log, fingerprint: fingerprintOf(this.bodies(), log.claimed) };
+  }
+
+  /**
+   * The game on the page as it stands, finished or not (the capture button, owner 2026-11-27: a game is captured at
+   * any moment, to keep the state of a bug). A finished one is the run that was kept; one still going is its log so
+   * far, which replays to exactly here. Null while a recorded game is played into the session. Call it between ticks.
+   */
+  runNow(): KeptRun | null {
+    if (this.playbackRun === this.sim.run) return null;
+    if (this.runKept && this.lastRun) return this.lastRun;
+    const log = this.runLog();
+    return { log, fingerprint: fingerprintOf(this.bodies(), log.claimed) };
+  }
+
+  /** What `runNow`'s log would say of whether it replays (recording.ts `whyNotRecorded`), without making the log. Null while a recorded game is played into the session. */
+  runMarks(): Pick<RunLog, 'fresh' | 'tuned'> | null {
+    if (this.playbackRun === this.sim.run) return null;
+    if (this.runKept && this.lastRun) return this.lastRun.log;
+    if (!this.runTuned) this.runTuned = this.tuned();
+    return { fresh: this.runFresh, tuned: this.runTuned };
   }
 
   // ---- a recorded game played into this session (playback.ts) ----------------------------------------------------

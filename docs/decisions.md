@@ -3,6 +3,10 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: The capture button takes a game at any moment
+- Decision (Kevin): the capture button is never disabled. A game is captured as it stands, finished or not, so the state of a bug can be kept and replayed to.
+- How (Claude): `Session.runNow` gives the run on the page: the kept run once it has finished, else its log so far with the fingerprint of the bodies now; a replay of it stands exactly there. While a recorded game plays, capture takes the player's last finished game, as before. A game on changed settings is still refused, and the button says why.
+
 ## 2026-11-27: A sheep in a pocket of trees is flushed out by a walk-on
 - Decision (Kevin): a sheep that the dog can only push deeper into a pocket of trees must come out when he walks on into it: she scrambles out past him and round into the field.
 - How (Claude): `flock.ts` `pocketed`: her way off the dog is shut by a stand, a rock or a bull within `r_obstacle` + a body length, and so are both sides of it (at 45° and square on) within half of `pocketLook`. Held there by a walk-on or a shove for `pocketWait` (1 s) without moving a body length, she is flushed (`flushT`, `wayOut`): at the slow trot along whichever of 24 headings has the most open ground, then the one more nearly away from the dog, until she is `R_flee` from him with her way off him open, or `pocketFlushDur` (4 s) is up. No panic, no strike, no random draw. `pocketWait` 0 turns it off.
