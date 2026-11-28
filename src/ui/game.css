@@ -632,6 +632,8 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the day's board by itself (board.ts, the trophy button): the same rows, ten of them */
 #board-pop .box { max-width: 380px; }
 #board-pop .board { padding-top: 0; border-top: 0; }
+#board-pop .board .row.empty span { color: #4a5661; }
+#board-pop .board .row.empty .name { text-align: left; }
 #board-pop p.day[hidden] { display: none; }
 #board-pop .btns button { grid-column: 1 / -1; }
 :is(#played-pop, #board-pop) .board[hidden], :is(#played-pop, #board-pop) .board .rows[hidden] { display: none; }
