@@ -39,10 +39,13 @@ export function streakSaid(streak: Streak): string {
   return `streak · ${streak.current} ${streak.current === 1 ? 'day' : 'days'} · best ${streak.best}`;
 }
 
-/** What the popup says of the day's run: the title it earned and its score, or that nothing of it was kept. */
-export function playedResult(title: string, score: number | undefined): { title: string; score: string } {
-  if (score === undefined) return { title: '', score: 'no score was kept for it' };
-  return { title, score: `${score.toLocaleString('en-US')} points` };
+/**
+ * What the popup says of the day's run: the title it earned and its score, or that nothing of it was kept. `bust`: the
+ * run was a bust and this is its cause in one line (plan M7; result.ts `bustCause`): the title is BUST, the cause under it.
+ */
+export function playedResult(title: string, score: number | undefined, bust?: string): { title: string; score: string; cause: string } {
+  if (score === undefined) return { title: '', score: 'no score was kept for it', cause: '' };
+  return { title: bust ? 'BUST' : title, score: `${score.toLocaleString('en-US')} points`, cause: bust ?? '' };
 }
 
 /**
@@ -64,7 +67,7 @@ export class PlayedUI {
     this.pop.hidden = true;
     this.pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="you have played today\'s run"><h2>you have played today\'s run</h2>' +
-      '<p class="day"></p><p class="title"></p><p class="score"></p><p class="streak" hidden></p>' +
+      '<p class="day"></p><p class="title"></p><p class="cause" hidden></p><p class="score"></p><p class="streak" hidden></p>' +
       '<div class="board" hidden><p class="head"></p><div class="rows"></div></div>' +
       '<p>You are now entering free play: play as much as you like, it does not change today\'s score.</p>' +
       '<div class="btns"><button type="button" id="played-ok" class="go">free play</button></div></div>';
@@ -140,11 +143,12 @@ export class PlayedUI {
   /**
    * `day`: the day's name (`Day #1 · Fri 27 Nov`). `title`: what `score` earned on the day's course. No `score`: the
    * run was closed with nothing kept. `board`: the day's board (host.ts `board`), shown under the score when it answers.
-   * `streak`: the player's streak (host.ts `streak`), one line under the score when it answers.
+   * `streak`: the player's streak (host.ts `streak`), one line under the score when it answers. `bust`: the run just
+   * finished was a bust, and this is its cause (`playedResult`).
    */
-  open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>, streak?: Promise<Streak | null>): void {
+  open(day: string | null, title: string, score: number | undefined, board?: Promise<Board | null>, streak?: Promise<Streak | null>, bust?: string): void {
     if (this.isOpen) return;
-    const said = playedResult(title, score);
+    const said = playedResult(title, score, bust);
     const set = (cls: string, text: string): void => {
       const el = this.pop.querySelector<HTMLElement>(`.${cls}`)!;
       el.textContent = text;
@@ -152,6 +156,7 @@ export class PlayedUI {
     };
     set('day', day ?? '');
     set('title', said.title);
+    set('cause', said.cause);
     set('score', said.score);
     this.pop.hidden = false;
     this.showBoard(board);

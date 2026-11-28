@@ -29,7 +29,8 @@ import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
-import { PlayedUI } from './played';
+import { PlayedUI, streakSaid } from './played';
+import { placeSaid } from './result';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
@@ -220,7 +221,7 @@ export class App {
     overPad.id = 'over-pad';
     overPad.innerHTML =
       '<div class="over-acts"><button type="button" id="over-new" title="a brand-new random course">new run</button><button type="button" id="over-repeat" title="play this same course again">repeat last run</button><button type="button" id="over-watch">watch last run</button></div>' +
-      '<div class="over-result"><div id="over-title"></div><div id="over-total"></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
+      '<div class="over-result"><div id="over-title"></div><div id="over-cause" hidden></div><div id="over-total"></div><div id="over-day" hidden><span class="place" hidden></span><span class="streak" hidden></span></div><div id="over-bench" hidden><span>par</span><span><b></b><i></i></span></div><button type="button" id="over-score" title="show the scoring for the run you just finished">scoring detail</button></div>';
     this.overTitle = overPad.querySelector<HTMLElement>('#over-title')!;
     this.overTotal = overPad.querySelector<HTMLElement>('#over-total')!;
     this.overScore = overPad.querySelector<HTMLButtonElement>('#over-score')!;
@@ -587,6 +588,34 @@ export class App {
   private dayStreak(after: Promise<void>): Promise<Streak | null> | undefined {
     if (this.gate.day === null) return undefined;
     return after.then(() => this.askStreak()).catch(() => null);
+  }
+
+  /** The run whose end overlay carries the day's lines (`showOverDay`); null: none does. */
+  private overDayOf: unknown = null;
+
+  /**
+   * The Reddit half of the result (plan M7; owner 2026-11-27): under the score of the day's run, on the end overlay,
+   * the player's place on today's board (`today · 3 of 41`) and the streak (`streak · 3 days · best 7`). They are the
+   * answers the "you have played today's run" popup was given (`dayBoard`, `dayStreak`), in its words (played.ts
+   * `streakSaid`; result.ts `placeSaid`). Each line shows when its answer comes, and not at all where there is none:
+   * the website, a run with no place. `run` null takes them away, as any other game does.
+   */
+  private showOverDay(run: unknown, board?: Promise<Board | null>, streak?: Promise<Streak | null>): void {
+    this.overDayOf = run;
+    const box = this.doc.getElementById('over-day');
+    if (!box) return;
+    const place = box.querySelector<HTMLElement>('.place')!;
+    const days = box.querySelector<HTMLElement>('.streak')!;
+    box.hidden = place.hidden = days.hidden = true;
+    if (!run) return;
+    const say = (el: HTMLElement, text: string): void => {
+      if (this.overDayOf !== run || !text) return;
+      el.textContent = text;
+      el.hidden = box.hidden = false;
+      console.info(`[ui] end overlay: ${text}`);
+    };
+    void board?.then((b) => say(place, b ? placeSaid(b) : ''), () => {});
+    void streak?.then((s) => say(days, s ? streakSaid(s) : ''), () => {});
   }
 
   private releasePlayed(): void {
@@ -1086,6 +1115,13 @@ export class App {
     if (!this.overTitle) return; // a run can end before the overlay is built
     this.overTitle.textContent = title;
     this.overTotal!.textContent = total;
+    // a bust's cause in one line under BUST, in every game on every host (plan M7; owner 2026-11-27)
+    const cause = this.doc.getElementById('over-cause');
+    if (cause) {
+      const why = this.score.bustCause(this.s.sim);
+      if (cause.textContent !== why) cause.textContent = why;
+      cause.hidden = !why;
+    }
     this.overTotal!.classList.toggle('done', done);
     this.overScore!.disabled = !done;
     this.overScore!.title = done ? 'show the scoring for the run you just finished' : 'scoring detail: once the score has been counted up';
@@ -1355,10 +1391,14 @@ export class App {
           // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
           const score = s.lastRun.log.claimed.score;
           this.played = null;
-          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, this.dayBoard(this.dayRunSender.sent), this.dayStreak(this.dayRunSender.sent));
+          const board = this.dayBoard(this.dayRunSender.sent);
+          const streak = this.dayStreak(this.dayRunSender.sent);
+          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, board, streak, this.score.bustCause(sim) || undefined);
+          this.showOverDay(sim.run, board, streak); // and on the end overlay, seen once the popup is closed (plan M7)
         }
       }
     }
+    if (this.overDayOf && sim.run !== this.overDayOf) this.showOverDay(null); // another game: the day's lines go with the day's run
     this.syncGate();
     // the day's name beside the clock, for the day's run alone: while it is played and on its result, not for a tutorial or a game after it (owner 2026-11-27)
     if (this.gateShown === 'day') this.dayRun = sim.run;

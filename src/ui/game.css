@@ -105,6 +105,12 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 #over-title { color: #ffe9a8; font: 700 16px system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
 #over-total { color: #fff; font: 800 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
 #over-total.done { color: #8df0ad; }
+/* a bust's cause under BUST, and under the score of the day's run the place on today's board and the streak (plan M7) */
+#over-cause[hidden], #over-day[hidden], #over-day span[hidden] { display: none; }
+#over-cause { color: #ffb4a8; font: 600 11.5px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
+#over-day { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 11.5px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+#over-day .place { color: #6fb2ff; }
+#over-day .streak { color: #ff9d5c; }
 /* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
    `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
 #over-bench[hidden] { display: none; }
@@ -593,6 +599,8 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button { grid-column: 1 / -1; }
 :is(#ready-pop, #played-pop) p.day { color: #6fb2ff; font-weight: 600; }
 #played-pop p.title { color: #ffd66b; font-size: 17px; font-weight: 700; }
+#played-pop p.cause { color: #ffb4a8; font-weight: 600; }
+#played-pop p.cause[hidden] { display: none; }
 #played-pop p.score { color: #eafaef; font-size: 14px; font-weight: 600; }
 /* the player's streak, one line (plan M11; played.ts `streakSaid`) */
 #played-pop p.streak { color: #ff9d5c; font-weight: 600; }

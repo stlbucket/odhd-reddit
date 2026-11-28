@@ -3,6 +3,13 @@
 Short, append-only records of decisions, newest first. One entry per decision.
 Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 
+## 2026-11-27: The result's Reddit half, and a bust's cause (plan M7)
+- Decision (Kevin): M7 delivers, on the end overlay of the day's run, the player's place on today's board (`today · 3 of 41`) and the streak (`streak · 3 days · best 7`), two small lines under the score, seen once the "you have played today's run" popup is closed; that popup is otherwise unchanged. Comment my score and Join the community are M13's: M7 adds no buttons.
+- Decision (Kevin): a bust says its cause in one line under BUST on the end overlay, in every game on every host, the website too (`third strike: a sheep hit the fence`), and the popup at the finish of the day's run says BUST and the same line where it said the title of no points.
+- Decision (Claude): the cause is read by the page from the sim's own third strike (`ScoreUI.bustCause`, `src/ui/result.ts`); the sim is unchanged and `SIM_VERSION` does not move. The words for each reason are the banner's, now one copy (`STRIKE_WHY`). A reason with no words says `third strike` alone.
+- Decision (Claude): the overlay's lines are the answers the popup was given (`Host.board`, `Host.streak`, asked once the run is sent), in the popup's words: no new `Host` entry, no new route, nothing in `reddit/app`. A player with no place (a run of no points) gets no place line; the streak line shows whatever the streak is. Both go when another game begins.
+- Consequences: a later visit's popup (the day's game opened again) still says the title of no points for a bust: the server's answer names the score, not the bust or its cause.
+
 ## 2026-11-27: The real splash (plan M8)
 - Decision (Kevin): M8 delivers the splash with the name, the one-line description, the post's day and date, one card for Pasture (the only game on Reddit since M10), the streak, the day's board and an attribution line. The card says Play while the day's run is unused; once it is spent it shows the run's title and score, and the button reads Practice. Both open the game as before, and the game decides what follows.
 - Decision (Kevin): the splash asks the three endpoints there are, `GET /api/day`, `/api/board` and `/api/streak`, in parallel. No new route, no `GET /api/init`, no server change.
