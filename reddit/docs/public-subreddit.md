@@ -105,7 +105,7 @@ Skip this if the version already on the dev subreddit is the one to show: an ins
 
 - **The board must not be empty when a judge arrives.** A run of no points is on no board, and each account has one scored run a day. So: play the day's run, with points, every day after 13:00 UTC, and ask anyone you invite to do the same. No made-up scores are put on a public board.
 - Keep the subreddit under 200 members.
-- After each upload of a new version, see that this install took it: open the day's post and look at the build's name in diagnostics, or update the install from the app's page (the same address as in section 4).
+- An upload moves every install the owner has to the new version, this one too (seen 2026-11-28, version 0.0.73): what is published is what a judge sees, so try a change on `pnpm reddit:preview` first. After each upload of a new version, see that this install took it (`npx devvit list installs` in `reddit/app`): open the day's post and look at the build's name in diagnostics, or update the install from the app's page (the same address as in section 4).
 
 ## 7. The links Devpost needs
 
