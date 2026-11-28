@@ -70,10 +70,13 @@ h1 {
   list-style: none;
 }
 
+/* Every row is a grid on the same fixed tracks, so the columns line up down the page whatever a row holds: place,
+   name, title, points, tick. No track is sized by its content. */
 #board-rows li,
 #board-you {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 3ch minmax(7ch, 1fr) minmax(0, 21ch) 11ch 1ch;
+  column-gap: 1ch;
   height: 32px;
   padding: 0 4px;
   line-height: 32px;
@@ -106,24 +109,17 @@ h1 {
 }
 
 .place {
-  flex: none;
-  width: 2.4em;
   text-align: right;
 }
 
-.name {
-  flex: 1 1 0;
-  /* a long title never squeezes the name away */
-  min-width: 7em;
+.name,
+.title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .title {
-  flex: 0 10 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: #9fb0c0;
 }
 
@@ -132,13 +128,11 @@ h1 {
 }
 
 .points {
-  flex: none;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .tick {
-  flex: none;
-  width: 0.8em;
   color: #8df0ad;
 }
 
@@ -146,5 +140,10 @@ h1 {
 @media (max-width: 360px) {
   .title {
     display: none;
+  }
+
+  #board-rows li,
+  #board-you {
+    grid-template-columns: 3ch minmax(7ch, 1fr) 11ch 1ch;
   }
 }
