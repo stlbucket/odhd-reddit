@@ -622,6 +622,15 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* the easter eggs, at the foot of the popup on every tab */
 #library-pop .eggs { display: flex; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
 #library-pop .eggs span { margin-right: auto; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* the tour after the first visit's tutorial (library.ts `TOUR_SAID`): a note over the foot of the popup, the `tutorial`
+   buttons pulsing above it (`.coach-press`), and nothing but `got it` takes a press */
+#library-pop .box { position: relative; }
+#library-pop.touring .box > :not(.tour) { pointer-events: none; }
+#library-pop.touring .eggs { visibility: hidden; }
+#library-pop .tour { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 12px; background: #171c21; border: 1px solid var(--sheet-line); box-shadow: 0 -10px 30px 6px rgba(8, 12, 15, 0.85); }
+#library-pop .tour h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+#library-pop .tour p { margin: 0; color: var(--dim); font-size: 13px; }
+#library-pop .tour button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
 /* the upright page (owner 2026-11-27): no room for four columns, so each game is a block of its own: its name across
    the top, the two results side by side under it, each under its column's name, and the buttons along the bottom.
    Blocks are rows with a hairline between, not cards (owner 2026-11-28: one box a screen) */

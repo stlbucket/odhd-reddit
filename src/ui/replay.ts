@@ -76,6 +76,8 @@ export interface ReplayHost {
   hold(on: boolean): void;
   /** Where a point of the field is on the stage, in its CSS pixels (view.ts `project`); null when it is behind the camera. */
   project(x: number, y: number): { x: number; y: number } | null;
+  /** A recorded game watched as `watch` is over: played to its end, or `taken` by the player part-way. */
+  over?(watch: Watch, taken: boolean): void;
 }
 
 export interface Box {
@@ -193,6 +195,8 @@ export class ReplayUI {
   private readonly list: readonly ListedRecording[] = RECORDINGS;
   private shown: ListedRecording[] = [];
   private playback: Playback | null = null;
+  /** How the recorded game that is up is watched (`begin`). */
+  private watching: Watch = 'replay';
   private title = '';
   private sayHtml = '';
   /** A line that is not the playback's (why a run was not captured), and when it goes (performance.now() ms). */
@@ -479,6 +483,7 @@ export class ReplayUI {
       return no;
     }
     this.playback = p;
+    this.watching = watch;
     this.title = r.title;
     this.note = '';
     console.info(`[replay] playing ${r.id} as ${watch}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
@@ -497,6 +502,7 @@ export class ReplayUI {
       this.playback = null;
       this.say('replay ended: the dog is yours');
     }
+    this.host.over?.(this.watching, p.state === 'taken');
   }
 
   // ---- a demo's or a tutorial's stop at a command --------------------------------------------------------------
