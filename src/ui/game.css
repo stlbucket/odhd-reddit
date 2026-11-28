@@ -2,6 +2,23 @@
    plus lib/sheep-score-ui.js, sheep-pad-ui.js and sheep-demo-ui.js's styles and the start menu
    (web/sheep/index.html). Ported as they were; lil-gui panels are not part of the game. */
 * { touch-action: manipulation; }
+/* THE THEME (owner 2026-11-28): one look for every screen, cut from the settings popup and the main screen.
+   - One box a screen: a popup is one box, and a list in it is rows, never cards in a card.
+   - Two voices: the round sans for everything that is read; monospace only for what is said to the dog (the pad) and
+     for what the game measures over the field (the clock, the score).
+   - Green is what you do next: filled (--grass) for the one next thing on a screen, tinted (--grass-deep) for what is
+     chosen and for the player's own row.
+   - Gold is what was earned: a title, the streak, the clock.
+   - Grey is everything else: the day, labels, notes. No blue, no orange.
+   - `close` is top right; a popup that asks has its answer across its foot instead.
+   The splash and the board page (reddit/app/src/client/*.css) and the loading screen (boot.css) load without this
+   file and carry the same values written out. */
+:root { --sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sheet: #101418; --sheet-line: #3a4650; --raise: #232b32; --raise-hi: #2c353d; --line: #37424c; --hair: rgba(205, 214, 223, 0.09);
+  --ink: #fff; --text: #cdd6df; --dim: #9fb0c0; --faint: #7b8894; --gold: #ffd24a;
+  --grass: #168039; --grass-hi: #12702f; --grass-line: #8df0ad; --grass-deep: #2f5d3a; --grass-edge: #4c8a5e; --grass-ink: #eafaef; }
+button:focus-visible { outline: 2px solid var(--grass-line); outline-offset: 2px; }
+::selection { background: var(--grass-deep); color: var(--grass-ink); }
 html, body { margin: 0; height: 100%; background: #14181c; color: #cdd6df; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 body { overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 #app { position: relative; display: flex; gap: 12px; height: 100vh; height: 100dvh; padding: 10px; box-sizing: border-box; }
@@ -104,34 +121,34 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 /* left: what to do next, stacked. right: the earned title, the score counting up, and the card's button */
 #over-pad .over-acts { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 #over-pad .over-result { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; flex: 0 1 190px; text-align: center; }
-#over-title { color: #ffe9a8; font: 700 16px system-ui, sans-serif; letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
-#over-total { color: #fff; font: 800 34px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
+#over-title { color: var(--gold); font: 700 16px var(--sans); letter-spacing: 0.02em; text-shadow: 0 1px 3px #000; min-height: 20px; }
+#over-total { color: #fff; font: 800 34px/1 var(--sans); font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; min-height: 34px; }
 #over-total.done { color: #8df0ad; }
 /* a bust's cause under BUST, and under the score of the day's run the place on today's board and the streak (plan M7) */
 #over-cause[hidden], #over-day[hidden], #over-day span[hidden], #over-day button[hidden] { display: none; }
-#over-cause { color: #ffb4a8; font: 600 11.5px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
-#over-day { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 11.5px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }
-#over-day .place { color: #6fb2ff; }
-#over-day .streak { color: #ff9d5c; }
+#over-cause { color: #ffb4a8; font: 600 11.5px/1.25 var(--sans); text-shadow: 0 1px 3px #000; }
+#over-day { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 11.5px/1.25 var(--sans); text-shadow: 0 1px 3px #000; white-space: nowrap; }
+#over-day .place { color: #cdd6df; }
+#over-day .streak { color: var(--gold); }
 /* a practice run of a visitor who is not logged in (plan M14): that it is practice, and the login */
 #over-day .practice { color: #cdd6df; }
-#over-login { margin-top: 2px; padding: 3px 10px; border: 1px solid #8df0ad; border-radius: 12px; background: #1fa64a; color: #fff; font: 600 11px/1.3 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+#over-login { margin-top: 2px; padding: 3px 10px; border: 1px solid var(--grass-line); border-radius: 12px; background: var(--grass); color: #fff; font: 600 11px/1.3 var(--sans); white-space: nowrap; cursor: pointer; }
 /* `join the community` (plan M13; join.ts): a button of its own under the result, and a line when a join failed */
 #over-join[hidden], #over-join .note[hidden] { display: none; }
 #over-join { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-#over-join button { padding: 3px 10px; border: 1px solid #ffb98a; border-radius: 12px; background: #d9531e; color: #fff; font: 600 11px/1.3 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+#over-join button { padding: 3px 10px; border: 1px solid var(--grass-edge); border-radius: 12px; background: var(--grass-deep); color: var(--grass-ink); font: 600 11px/1.3 var(--sans); white-space: nowrap; cursor: pointer; }
 #over-join button:disabled { background: #3a444e; border-color: #5d6a77; color: #cdd6df; cursor: default; }
-#over-join .note { color: #ffb4a8; font: 600 11px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+#over-join .note { color: #ffb4a8; font: 600 11px/1.25 var(--sans); text-shadow: 0 1px 3px #000; white-space: nowrap; }
 /* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
    `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
 #over-bench[hidden] { display: none; }
-#over-bench { display: flex; align-items: center; justify-content: space-between; gap: 12px; align-self: stretch; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.22); color: #9fb0c0; font: 600 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+#over-bench { display: flex; align-items: center; justify-content: space-between; gap: 12px; align-self: stretch; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.22); color: #9fb0c0; font: 600 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
 #over-bench > span:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; letter-spacing: 0.02em; text-transform: none; }
-#over-bench b { color: #ffe9a8; font-size: 11px; font-weight: 700; }
-#over-bench i { color: #fff; font: 800 15px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#over-bench b { color: var(--gold); font-size: 11px; font-weight: 700; }
+#over-bench i { color: #fff; font: 800 15px/1 var(--sans); font-variant-numeric: tabular-nums; }
 #over-pad .over-result.bench #over-score:not(#_#_) { height: 28px; margin-top: 2px; }
-#controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 13px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 13px system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
-#controls #over-pad #over-new:not(#_) { background: #1fa64a; border-color: #8df0ad; color: #fff; }
+#controls #over-pad button:not(#_) { width: auto; height: 40px; padding: 0 13px; border-radius: 20px; border: 1px solid #4c8a5e; background: rgba(16, 20, 24, 0.92); color: #eafaef; font: 600 13px var(--sans); white-space: nowrap; cursor: pointer; }
+#controls #over-pad #over-new:not(#_) { background: var(--grass); border-color: var(--grass-line); color: #fff; }
 #controls #over-pad button:disabled:not(#_) { opacity: 0.45; cursor: default; }
 /* the scoring card's button: once the run's card is ready (score.ts `body.score-closed`) */
 #controls #over-pad #over-score:not(#_) { visibility: hidden; height: 32px; margin-top: 4px; background: rgba(22, 74, 40, 0.92); border-color: #3f8a58; }
@@ -219,9 +236,9 @@ body.pad-left[data-pad="arcade"] #controls .pad { grid-template-areas: "c0 c1 c2
 html.upright:not(#_) #standoff { left: 8px; right: auto; top: var(--so-top, 8px); bottom: auto; transform: none; width: var(--so-w, 44vw); gap: 4px; padding: 6px 8px 8px; }
 html.upright:not(#_) body.pad-left #standoff { left: auto; right: 8px; }
 html.upright:not(#_) #standoff .so-title { font-size: 12px; }
-#standoff .so-title { text-align: center; font: 800 15px/1.2 system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #ffd9b0; }
+#standoff .so-title { text-align: center; font: 800 15px/1.2 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: #ffd9b0; }
 #standoff .so-bar { position: relative; display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.35); }
-#standoff .so-zone { display: flex; align-items: center; justify-content: center; min-width: 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); }
+#standoff .so-zone { display: flex; align-items: center; justify-content: center; min-width: 0; font: 700 11px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); }
 #standoff .so-zone.feint { background: #3d5a73; justify-content: flex-start; padding-left: 8px; }
 #standoff .so-zone.stomp { background: #d0402e; }
 #standoff .so-zone.nip { background: #1fa64a; }
@@ -321,8 +338,8 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-hud .mid { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 #score-hud .strikes b { display: inline-block; width: 15px; height: 15px; margin-right: 4px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); color: transparent; font-size: 12px; line-height: 14px; text-align: center; font-weight: 800; }
 #score-hud .strikes b.on { background: #b3352b; border-color: #e0695d; color: #fff; }
-/* the day's name beside the clock, while the day's run is played (owner 2026-11-27): small, in the blue of a recorded game's length */
-#score-hud .day { white-space: nowrap; color: #6fb2ff; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+/* the day's name beside the clock, while the day's run is played (owner 2026-11-27): small, and grey as the day is everywhere */
+#score-hud .day { white-space: nowrap; color: #e6edf3; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
 #score-hud .day:empty { display: none; }
 #score-hud .timer i { font-style: normal; color: #6fb2ff; }
 #score-hud .timer[data-pace='ahead'] { color: #5fe37f; }
@@ -346,7 +363,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 #score-pops .pop.wolf { color: #ff9a8a; }
 #score-pops .pop.big { color: #7fd79a; font-size: 20px; letter-spacing: 0.04em; }
 #score-pops .pop.big.loss { color: #ff8f80; }
-#score-pops .pop.so { font: 800 26px/1 system-ui, sans-serif; letter-spacing: 0.06em; background: none; } /* a stand-off result: the colour of its band on the bar (#standoff .so-zone) */
+#score-pops .pop.so { font: 800 26px/1 var(--sans); letter-spacing: 0.06em; background: none; } /* a stand-off result: the colour of its band on the bar (#standoff .so-zone) */
 #score-pops .pop.so.nip { color: #1fa64a; } #score-pops .pop.so.stomp { color: #d0402e; } #score-pops .pop.so.feint { color: #3d5a73; }
 #score-feed { position: absolute; left: 12px; top: 100%; margin: 2px 0 0; white-space: nowrap; }
 #score-feed div { height: 16px; font: 700 12px/16px ui-monospace, Menlo, monospace; color: #fff; animation: su-feed 2.4s linear forwards; }
@@ -439,7 +456,7 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 /* ---- lib/sheep-pad-ui.js ---- */
 #controls button[data-cmd].active:not([data-cmd="battle_stations"]), body.drawer-closed #controls button[data-cmd].active:not([data-cmd="battle_stations"]) { background: #1fa64a; border-color: #8df0ad; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); }
 #controls button[data-cmd].active:not([data-cmd="battle_stations"]) kbd { opacity: 0.85; color: #eafff0; }
-#cmd-flash { height: 46px; line-height: 46px; text-align: center; font: 800 38px/46px system-ui, sans-serif; letter-spacing: 0.08em; color: #8df0ad; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); white-space: nowrap; pointer-events: none; opacity: 0; }
+#cmd-flash { height: 46px; line-height: 46px; text-align: center; font: 800 38px/46px var(--sans); letter-spacing: 0.08em; color: #8df0ad; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); white-space: nowrap; pointer-events: none; opacity: 0; }
 #cmd-flash.go { animation: cmd-flash 2.6s ease-out forwards; }
 @keyframes cmd-flash { 0% { opacity: 0; transform: scale(1.35); } 6% { opacity: 1; transform: scale(1); } 45% { opacity: 1; } 100% { opacity: 0; } }
 @media (pointer: coarse) and (max-height: 600px) {
@@ -447,9 +464,9 @@ html.installed body.drawer-closed #side { top: 18px; right: max(18px, var(--ir))
 }
 
 /* ---- lib/sheep-demo-ui.js ---- */
-#demo-say { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; display: none; }
+#demo-say { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; display: none; }
 /* the way out of the demo (there is no demo button): faint, in the field's upper right on the upright page, and on the landscape page, where the pad has that corner, at the middle of its top */
-#demo-exit { display: none; position: absolute; top: 8px; right: 8px; z-index: 6; padding: 6px 12px; border-radius: 16px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 600 13px system-ui, sans-serif; opacity: 0.45; cursor: pointer; }
+#demo-exit { display: none; position: absolute; top: 8px; right: 8px; z-index: 6; padding: 6px 12px; border-radius: 16px; background: rgba(20, 26, 31, 0.78); border: 1px solid #4c8a5e; color: #eafaef; font: 600 13px var(--sans); opacity: 0.45; cursor: pointer; }
 #demo-exit.on { display: block; }
 html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; transform: translateX(-50%); }
 #demo-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
@@ -488,7 +505,7 @@ html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; tran
 }
 
 /* ---- the start menu (web/sheep/index.html) ---- */
-#start-menu { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: max(24px, env(safe-area-inset-top)) max(16px, var(--ir)) max(24px, env(safe-area-inset-bottom)) max(16px, var(--il)); box-sizing: border-box; background: rgba(20, 24, 28, 0.88); font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#start-menu { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: max(24px, env(safe-area-inset-top)) max(16px, var(--ir)) max(24px, env(safe-area-inset-bottom)) max(16px, var(--il)); box-sizing: border-box; background: rgba(20, 24, 28, 0.88); font: 15px/1.5 var(--sans); }
 #start-menu[hidden] { display: none; }
 /* until the pasture has been drawn (index.html's class, taken off by main.ts): the page is laid out but not shown, so
    the pad, the bars and a half-made picture do not flash before the start menu or the game is up. What shows meanwhile
@@ -500,7 +517,7 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 #start-menu header p { margin: 0; color: #9fb0c0; font-size: 13px; }
 #install-btn { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(16px, var(--ir)); padding: 5px 12px; border: 1px solid #7fd79a; border-radius: 6px; background: #101418; color: #7fd79a; font: inherit; font-size: 13px; cursor: pointer; }
 #install-btn[hidden], #install-pop[hidden], #install-pop button[hidden] { display: none; }
-#install-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(8, 12, 15, 0.7); font: 14px/1.45 system-ui, sans-serif; color: #cdd6df; }
+#install-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(8, 12, 15, 0.7); font: 14px/1.45 var(--sans); color: #cdd6df; }
 #install-pop .box { max-width: 340px; padding: 18px; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
 #install-pop .msg { margin: 0 0 14px; }
 #install-pop .btns { display: flex; justify-content: flex-end; gap: 8px; }
@@ -511,7 +528,7 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 #diag-btn { order: -1; align-self: center; min-height: 40px; margin: 0 0 18px; padding: 8px 20px; border: 1px solid #3a4650; border-radius: 8px; background: none; color: #9fb0c0; font: inherit; font-size: 13px; cursor: pointer; }
 #diag-btn[hidden] { display: none; }
 #diag-pop[hidden] { display: none; }
-:is(#diag-pop, #replay-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+:is(#diag-pop, #replay-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 var(--sans); color: #cdd6df; }
 :is(#diag-pop, #replay-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 760px; height: 100%; max-height: 640px; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
 :is(#diag-pop, #replay-pop) textarea { flex: 1 1 auto; min-height: 0; resize: none; padding: 8px; border: 1px solid #232b32; border-radius: 6px; background: #14181c; color: #cdd6df; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; -webkit-user-select: text; user-select: text; }
 :is(#diag-pop, #replay-pop) .btns { display: flex; justify-content: flex-end; gap: 8px; }
@@ -561,7 +578,7 @@ html.upright:not(#_) #replay-bar button { flex: 0 0 auto; height: 25.5px; paddin
 html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* the popup of recorded games (the game library button, once `?`): how a recorded game is watched (three radios), which game (a dropdown), and play */
 #replay-choose[hidden] { display: none; }
-#replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
+#replay-choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 var(--sans); color: #cdd6df; }
 #replay-choose .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; max-height: 100%; overflow: auto; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
 #replay-choose h2 { margin: 0; color: #7b8894; font-size: 12px; font-weight: 400; }
 #replay-choose .watch { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -574,134 +591,147 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #replay-choose .watch span { color: #7b8894; font-size: 12px; }
 #replay-choose .watch label:has(input:disabled) { opacity: 0.4; cursor: default; }
 #replay-choose .game { display: flex; flex-direction: column; gap: 4px; color: #7b8894; font-size: 12px; }
-#replay-choose select { width: 100%; height: 38px; padding: 0 8px; border: 1px solid #37424c; border-radius: 6px; background: #14181c; color: #cdd6df; font: 13px system-ui, sans-serif; text-overflow: ellipsis; }
+#replay-choose select { width: 100%; height: 38px; padding: 0 8px; border: 1px solid #37424c; border-radius: 6px; background: #14181c; color: #cdd6df; font: 13px var(--sans); text-overflow: ellipsis; }
 #replay-choose .btns { display: flex; justify-content: flex-end; gap: 8px; }
 #replay-choose button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
-#replay-choose #replay-choose-play { min-width: 84px; background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+#replay-choose #replay-choose-play { min-width: 84px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-weight: 600; }
 #replay-choose :is(button, select):disabled { opacity: 0.5; cursor: default; }
 /* the library (library.ts, the trophy button): a table of the recorded games, each with its standard time, the player's best and `play` */
 #library-pop[hidden] { display: none; }
-#library-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-#library-pop .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; max-height: 100%; padding: 12px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-#library-pop .tabs { display: flex; gap: 6px; }
-#library-pop .tabs button[aria-selected="true"] { background: #37424c; border-color: #7b8894; color: #fff; font-weight: 600; }
+#library-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
+#library-pop .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; max-height: 100%; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+/* the tabs on the left, `close` top right, as the settings popup has it */
+#library-pop .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#library-pop .tabs { display: flex; gap: 4px; }
+#library-pop .tabs button[aria-selected="true"] { background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); }
 #library-pop .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #library-pop table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-#library-pop thead th { position: sticky; top: 0; padding: 0 6px 6px; background: #101418; color: #7b8894; font-size: 11px; font-weight: 400; text-align: right; white-space: nowrap; }
+#library-pop thead th { position: sticky; top: 0; padding: 0 6px 6px; background: var(--sheet); color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: right; white-space: nowrap; }
 #library-pop thead th:first-child, #library-pop tbody th { text-align: left; }
-#library-pop tbody :is(th, td) { padding: 7px 6px; border-top: 1px solid #232b32; text-align: right; white-space: nowrap; }
-#library-pop tbody th { width: 100%; text-align: left; color: #eafaef; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-#library-pop tbody th small { display: block; color: #7b8894; font-size: 11px; font-weight: 400; }
+#library-pop tbody :is(th, td) { padding: 8px 6px; border-top: 1px solid var(--hair); text-align: right; white-space: nowrap; }
+#library-pop tbody th { width: 100%; text-align: left; color: var(--ink); font-size: 15px; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+#library-pop tbody th small { display: block; color: var(--faint); font-size: 12.5px; font-weight: 400; }
 /* a result, as the pad's game-over overlay writes one (`#over-bench`): the title earned over the score, and the time under */
 #library-pop td.res :is(b, i, small) { display: block; }
-#library-pop td.res b { color: #ffe9a8; font-size: 11px; font-weight: 700; }
-#library-pop td.res i { color: #fff; font: 800 15px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#library-pop td.res small { color: #7b8894; font-size: 11px; }
-#library-pop td.res.beaten i { color: #8df0ad; }
-#library-pop td.none { color: #7b8894; text-align: center; }
+#library-pop td.res b { color: var(--gold); font-size: 12.5px; font-weight: 700; }
+#library-pop td.res i { color: var(--ink); font: 800 17px/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+#library-pop td.res small { color: var(--faint); font-size: 12.5px; }
+#library-pop td.res.beaten i { color: var(--grass-line); }
+#library-pop td.none { color: var(--faint); text-align: center; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#library-pop .btns { display: flex; gap: 6px; }
-#library-pop .btns #library-close { margin-left: auto; }
-/* the upright page (owner 2026-11-27): no room for four columns, so each game is a card: its name across the top, the
-   two results side by side under it, each under its column's name, and the buttons along the bottom */
+/* the easter eggs, at the foot of the popup on every tab */
+#library-pop .eggs { display: flex; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
+#library-pop .eggs span { margin-right: auto; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* the tour after the first visit's tutorial (library.ts `TOUR_SAID`): a note over the foot of the popup, the `tutorial`
+   buttons pulsing above it (`.coach-press`), and nothing but `got it` takes a press */
+#library-pop .box { position: relative; }
+#library-pop.touring .box > :not(.tour) { pointer-events: none; }
+#library-pop.touring .eggs { visibility: hidden; }
+#library-pop .tour { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 12px; background: #171c21; border: 1px solid var(--sheet-line); box-shadow: 0 -10px 30px 6px rgba(8, 12, 15, 0.85); }
+#library-pop .tour h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+#library-pop .tour p { margin: 0; color: var(--dim); font-size: 13px; }
+#library-pop .tour button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+/* the upright page (owner 2026-11-27): no room for four columns, so each game is a block of its own: its name across
+   the top, the two results side by side under it, each under its column's name, and the buttons along the bottom.
+   Blocks are rows with a hairline between, not cards (owner 2026-11-28: one box a screen) */
 html.upright #library-pop :is(table, tbody, th, td) { display: block; }
 html.upright #library-pop thead { display: none; }
 html.upright #library-pop .box { max-width: 460px; }
-html.upright #library-pop tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 10px; border: 1px solid #232b32; border-radius: 8px; background: #151b21; }
-html.upright #library-pop tbody tr + tr { margin-top: 8px; }
+html.upright #library-pop tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px 0; border-top: 1px solid var(--hair); }
+html.upright #library-pop tbody tr:first-child { padding-top: 2px; border-top: 0; }
 html.upright #library-pop tbody :is(th, td) { padding: 0; border: 0; text-align: left; }
-html.upright #library-pop tbody th { grid-column: 1 / -1; width: auto; font-size: 15px; overflow-wrap: normal; }
-html.upright #library-pop td.res::before { content: attr(data-label); display: block; color: #7b8894; font-size: 11px; }
-html.upright #library-pop td.acts { grid-column: 1 / -1; display: flex; gap: 8px; }
-html.upright #library-pop td.acts button { flex: 1 1 0; margin: 0; padding: 4px 2px; }
+html.upright #library-pop tbody th { grid-column: 1 / -1; width: auto; font-size: 16px; overflow-wrap: normal; }
+html.upright #library-pop td.res::before { content: attr(data-label); display: block; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+html.upright #library-pop td.acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+html.upright #library-pop td.acts button { margin: 0; padding: 0; }
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop)[hidden] { display: none; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 13px/1.4 system-ui, sans-serif; color: #cdd6df; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; padding: 14px; box-sizing: border-box; background: #101418; border: 1px solid #232b32; border-radius: 10px; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) h2 { margin: 0; color: #eafaef; font-size: 15px; font-weight: 600; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) p { margin: 0; color: #7b8894; font-size: 12px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) p { margin: 0; color: var(--dim); font-size: 13px; }
 :is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #new-pop .btns .go { grid-column: 1 / -1; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
 #welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button { grid-column: 1 / -1; }
 #played-pop .btns button[hidden] { display: none; }
-:is(#ready-pop, #played-pop, #practice-pop, #board-pop) p.day { color: #6fb2ff; font-weight: 600; }
-#played-pop p.title { color: #ffd66b; font-size: 17px; font-weight: 700; }
+:is(#ready-pop, #played-pop, #practice-pop, #board-pop) p.day { color: var(--dim); font-size: 14px; font-weight: 600; }
+#played-pop p.title { color: var(--gold); font-size: 16px; font-weight: 700; }
 #played-pop p.cause { color: #ffb4a8; font-weight: 600; }
 #played-pop p.cause[hidden] { display: none; }
-#played-pop p.score { color: #eafaef; font-size: 14px; font-weight: 600; }
+/* the points big, the word after them small (played.ts `show`); a run with nothing kept is the one small line */
+#played-pop p.score { color: var(--dim); font-size: 14px; font-weight: 600; }
+#played-pop p.score b { margin-right: 6px; color: var(--ink); font-size: 34px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
 /* the player's streak, one line (plan M11; played.ts `streakSaid`) */
-#played-pop p.streak { color: #ff9d5c; font-weight: 600; }
+#played-pop p.streak { color: var(--gold); font-weight: 600; }
 #played-pop p.streak[hidden] { display: none; }
-/* the day's board under the score (plan M6; played.ts `boardSaid`): place, name, title, points, tick. A row never wraps: a long name is what gives way */
-#played-pop .box { max-width: 380px; }
-/* the day's board by itself (board.ts, the trophy button): the same rows, ten of them */
-#board-pop .box { max-width: 380px; }
-#board-pop .board { padding-top: 0; border-top: 0; }
-#board-pop .board .row.empty span { color: #4a5661; }
-#board-pop .board .row.empty .name { text-align: left; }
+/* the day's board (plan M6; played.ts `boardSaid`, `boardRows`): under the score in the played popup, and by itself in
+   the trophy button's (board.ts). The one row everywhere (owner 2026-11-28), two lines and never more: the place, the
+   name over the title, the points, the tick. A row never wraps: a long name or title is what gives way. No row is a
+   card; the player's own is tinted green */
+#played-pop .box, #board-pop .box { max-width: 380px; }
+#board-pop .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#board-pop .sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 #board-pop p.day[hidden] { display: none; }
-#board-pop .btns button { grid-column: 1 / -1; }
+#board-pop p.open { color: var(--faint); }
+#board-pop p.open:empty { display: none; }
 :is(#played-pop, #board-pop) .board[hidden], :is(#played-pop, #board-pop) .board .rows[hidden] { display: none; }
-:is(#played-pop, #board-pop) .board { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #232b32; }
-:is(#played-pop, #board-pop) .board p.head { color: #6fb2ff; font-weight: 600; }
-:is(#played-pop, #board-pop) .board .rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 10px; column-gap: 6px; row-gap: 3px; align-items: baseline; font-size: 11.5px; }
-:is(#played-pop, #board-pop) .board .row { display: contents; }
+:is(#played-pop, #board-pop) .board { display: flex; flex-direction: column; gap: 8px; }
+#played-pop .board { padding-top: 12px; border-top: 1px solid var(--hair); }
+/* its heading: `today's board` as the settings popup's labels are, and the player's place at the end of the line */
+#played-pop .board p.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#played-pop .board p.head .label { color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+:is(#played-pop, #board-pop) .board .rows { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+#board-pop .board .rows { max-height: 64vh; overflow-y: auto; }
+:is(#played-pop, #board-pop) .board .row { display: grid; flex: none; grid-template-columns: 22px minmax(0, 1fr) auto 12px; grid-template-areas: 'place name points tick' 'place rank points tick'; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; }
 :is(#played-pop, #board-pop) .board .row span { white-space: nowrap; }
-:is(#played-pop, #board-pop) .board .place { color: #7b8894; text-align: right; font-variant-numeric: tabular-nums; }
-:is(#played-pop, #board-pop) .board .name { overflow: hidden; text-overflow: ellipsis; color: #cdd6df; }
-:is(#played-pop, #board-pop) .board .rank { color: #ffd66b; }
-:is(#played-pop, #board-pop) .board .points { color: #eafaef; text-align: right; font-variant-numeric: tabular-nums; }
-:is(#played-pop, #board-pop) .board .tick { color: #7fd79a; }
-:is(#played-pop, #board-pop) .board .row.you span { font-weight: 700; }
-:is(#played-pop, #board-pop) .board .row.you .name { color: #fff; }
-:is(#played-pop, #board-pop) .board .row.below span { margin-top: 4px; padding-top: 5px; border-top: 1px dashed #37424c; }
-/* the trophy button's board on the upright page (owner 2026-11-28): a list of cards, not a table. A card is two lines
-   and never more: the place, the name and the points, and under the name the title, with the tick at its end */
-html.upright #board-pop .board .rows { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-height: 64vh; overflow-y: auto; font-size: 12px; }
-html.upright #board-pop .board .row { display: grid; flex: none; grid-template-columns: 2.2em minmax(0, 1fr) auto; grid-template-areas: 'place name points' 'place rank tick'; column-gap: 8px; align-items: baseline; padding: 4px 9px; border: 1px solid #232b32; border-radius: 8px; background: #151b20; }
-html.upright #board-pop .board .place { grid-area: place; align-self: center; font-size: 14px; }
-html.upright #board-pop .board .name { grid-area: name; font-weight: 600; }
-html.upright #board-pop .board .points { grid-area: points; font-weight: 600; }
-html.upright #board-pop .board .rank { grid-area: rank; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
-html.upright #board-pop .board .tick { grid-area: tick; font-size: 11px; text-align: right; }
-html.upright #board-pop .board .row.you { border-color: #8df0ad; }
-html.upright #board-pop .board .row.below { margin-top: 4px; border-style: dashed; border-color: #8df0ad; }
-html.upright #board-pop .board .row.below span { margin-top: 0; padding-top: 0; border-top: 0; }
+:is(#played-pop, #board-pop) .board .place { grid-area: place; color: var(--faint); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop) .board .name { grid-area: name; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
+:is(#played-pop, #board-pop) .board .rank { grid-area: rank; overflow: hidden; text-overflow: ellipsis; color: var(--gold); font-size: 12.5px; font-weight: 600; }
+:is(#played-pop, #board-pop) .board .points { grid-area: points; color: var(--ink); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#played-pop, #board-pop) .board .tick { grid-area: tick; color: var(--grass-line); font-size: 12px; }
+:is(#played-pop, #board-pop) .board .row.you { background: rgba(47, 93, 58, 0.55); }
+:is(#played-pop, #board-pop) .board .row.you :is(.name, .place) { color: var(--grass-ink); }
+/* the player's own row, set under the best ones because it is not among them */
+:is(#played-pop, #board-pop) .board .row.below { margin-top: 6px; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
-/* its buttons are shaped as the command pad's are (`#controls button`, owner 2026-11-26) */
-#library-pop button { height: 35.2px; padding: 4px 14px; border: 1px solid #37424c; border-radius: 17.6px; background: #232b32; color: #cdd6df; font: inherit; font-size: 12.1px; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-#library-pop td.acts button { padding: 4px 10px; }
+/* the buttons of every popup: plain; `.go`, the one next thing, filled green and across the foot; `.x`, close, small and top right */
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go:hover { background: var(--grass-hi); }
+:is(#board-pop, #library-pop) button.x, #library-pop :is(.tabs, .eggs) button { height: 32px; padding: 0 12px; font-size: 13px; }
+#library-pop td.acts button { padding: 0 12px; }
 #library-pop td.acts button + button { margin-left: 6px; }
-#library-pop td.res button { display: block; height: 26px; margin: 4px 0 0 auto; padding: 2px 10px; }
-#library-pop button[data-as="play"] { background: #1fa64a; border-color: #8df0ad; color: #fff; font-weight: 600; }
+html.upright #library-pop td.acts button + button { margin-left: 0; }
+#library-pop td.res button { display: block; height: 28px; margin: 4px 0 0 auto; padding: 0 10px; font-size: 13px; }
+/* tinted, not filled: there is a `play` on every row, and filled green is for the one next thing on a screen */
+#library-pop button[data-as="play"], #library-pop button[data-as="play"]:hover { background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); }
 #cam-bar #trophy-btn svg { fill: currentColor; }
 /* a demo's or a tutorial's stop at a command (replay.ts `syncStop`): the popup over the foot of the pasture, clear of the pad and of the middle of the picture, and the button the tutorial waits for */
-#replay-coach { display: none; position: absolute; left: 0; top: 0; z-index: 12; box-sizing: border-box; width: min(340px, 86%); padding: 9px 11px 8px; border-radius: 12px; background: rgba(16, 21, 25, 0.95); border: 1px solid #4c8a5e; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #dfe7ee; font: 12.5px/1.35 system-ui, sans-serif; text-align: left; pointer-events: auto; }
+#replay-coach { display: none; position: absolute; left: 0; top: 0; z-index: 12; box-sizing: border-box; width: min(340px, 86%); padding: 9px 11px 8px; border-radius: 12px; background: rgba(16, 21, 25, 0.95); border: 1px solid #4c8a5e; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #dfe7ee; font: 12.5px/1.35 var(--sans); text-align: left; pointer-events: auto; }
 #replay-coach.on { display: block; }
 #replay-coach p { margin: 0 0 6px; }
 #replay-coach .head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 #replay-coach .head .cmd { flex: 1 1 auto; color: #ffd66b; font-size: 16px; font-weight: 700; }
-#replay-coach .head kbd { margin-left: 8px; padding: 1px 5px; border: 1px solid #37424c; border-radius: 5px; color: #9fb0c0; font: 500 11px system-ui, sans-serif; vertical-align: middle; }
+#replay-coach .head kbd { margin-left: 8px; padding: 1px 5px; border: 1px solid #37424c; border-radius: 5px; color: #9fb0c0; font: 500 11px var(--sans); vertical-align: middle; }
 html.upright #replay-coach .head kbd { display: none; }
 @media (pointer: coarse) { #replay-coach .head kbd { display: none; } }
 #replay-coach .head .n { color: #7b8894; font-size: 11px; white-space: nowrap; }
 #replay-coach i { display: block; color: #7fd79a; font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 #replay-coach .do { color: #fff; font-weight: 600; }
 #replay-coach .btns { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
-#replay-coach button { padding: 5px 12px; border-radius: 16px; border: 1px solid #37424c; background: rgba(16, 20, 24, 0.72); color: #9fb0c0; font: 600 12px system-ui, sans-serif; cursor: pointer; }
-#replay-coach button[data-coach="ok"] { min-width: 72px; background: #1fa64a; border-color: #8df0ad; color: #fff; }
+#replay-coach button { padding: 5px 12px; border-radius: 16px; border: 1px solid #37424c; background: rgba(16, 20, 24, 0.72); color: #9fb0c0; font: 600 12px var(--sans); cursor: pointer; }
+#replay-coach button[data-coach="ok"] { min-width: 72px; background: var(--grass); border-color: var(--grass-line); color: #fff; }
 #replay-coach .nudge { animation: coach-nudge 0.35s; }
 @keyframes coach-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 /* the whole face of the button pulses, not a ring round it (owner 2026-11-26); the colours are in the keyframes so they win over the pad's own, whatever state the button is in */
 .coach-press:not(#_) { animation: coach-press 0.9s ease-in-out infinite; }
 @keyframes coach-press { 0%, 100% { background: #9fd0ff; border-color: #9fd0ff; color: #0d1a24; text-shadow: none; box-shadow: 0 0 0 0 rgba(159, 208, 255, 0); } 50% { background: rgba(159, 208, 255, 0.25); border-color: rgba(159, 208, 255, 0.25); color: #fff; text-shadow: none; box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
-#replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #replay-say.on { display: block; }
 #replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
 #replay-say b.bad { color: #ff8a7a; }
@@ -738,13 +768,14 @@ html.upright #replay-coach .head kbd { display: none; }
 @media (max-width: 640px) and (orientation: portrait) { #start-menu .versions { grid-template-columns: 1fr; } }
 
 /* ---- the controls popup (pad.ts): pick a pad, read what every button does, watch it ---- */
-#controls-pop, #sheep-pop, #settings-pop { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, var(--ir)) 16px max(16px, var(--il)); box-sizing: border-box; background: rgba(8, 12, 15, 0.6); font: 13px/1.45 system-ui, sans-serif; color: #cdd6df; }
+#controls-pop, #sheep-pop, #settings-pop { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, var(--ir)) 16px max(16px, var(--il)); box-sizing: border-box; background: rgba(8, 12, 15, 0.6); font: 13px/1.45 var(--sans); color: #cdd6df; }
 #controls-pop .box, #sheep-pop .box, #settings-pop .box { display: flex; flex-direction: column; gap: 10px; width: min(860px, 100%); max-height: 100%; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 12px; background: rgba(16, 20, 24, 0.97); border: 1px solid #3a4650; box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6); overflow: hidden; }
 #controls-pop .head, #sheep-pop .head, #settings-pop .head { display: flex; align-items: center; justify-content: space-between; }
 #controls-pop h2, #sheep-pop h2, #settings-pop h2 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
 #controls-pop button, #sheep-pop button, #settings-pop button { font: inherit; color: inherit; cursor: pointer; }
 #controls-pop kbd, #sheep-pop kbd, #settings-pop kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid #3a4650; border-radius: 3px; color: #9fb0c0; }
-#controls-pop .x, #sheep-pop .x, #settings-pop .x { padding: 3px 10px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; font-size: 12px; }
+#controls-pop .x, #sheep-pop .x, #settings-pop .x { height: 32px; padding: 0 12px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; font-size: 13px; font-weight: 600; }
+@media (pointer: coarse) { #settings-pop .x kbd { display: none; } }
 #controls-pop .sets { display: flex; flex-wrap: wrap; gap: 8px; }
 #controls-pop .set { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #101418; border: 1px solid #2c353d; }
 #controls-pop .set b { font-size: 15px; color: #e6edf3; }
@@ -779,6 +810,8 @@ html.upright #replay-coach .head kbd { display: none; }
 /* THE SHEEP GUIDE (the ? button): the controls popup's shell, a grid of cards: the shepherd, his dog Doug, one per kind of sheep, then the bulls */
 :is(#sheep-pop, #library-pop) .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px; }
 :is(#sheep-pop, #library-pop) .kind { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px; border-radius: 8px; background: #101418; border: 1px solid #2c353d; }
+#library-pop .kind { padding: 10px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+#library-pop .kind:first-child { border-top: 0; }
 #sheep-pop .how { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; } /* a target game's popup: its sheep, then its rules */
 #sheep-pop .how ol { margin: 0; padding-left: 22px; color: #cdd6df; }
 #sheep-pop .how li { margin-bottom: 6px; }
@@ -790,14 +823,14 @@ html.upright #replay-coach .head kbd { display: none; }
 #sheep-pop p { margin: 0; color: #cdd6df; }
 /* the library popup's cast tab (cast.ts): the guide's cards, each with a bio */
 #library-pop .kind p { margin: 4px 0 0; color: #cdd6df; white-space: normal; }
-#library-pop .kinds { overflow: visible; padding-right: 0; }
+#library-pop .kinds { overflow: visible; padding-right: 0; row-gap: 0; }
 /* the library popup's credits tab (credits.ts, plan M19): who made what, one line a thing */
 #library-pop .credits section + section { margin-top: 14px; }
-#library-pop .credits h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: #9fb0c0; }
+#library-pop .credits h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 #library-pop .credits section:first-child h3 { font-size: 16px; letter-spacing: 0; text-transform: none; color: #fff; }
 #library-pop .credits p { margin: 0 0 6px; color: #cdd6df; }
 #library-pop .credits ul { margin: 0 0 6px; padding: 0; list-style: none; }
-#library-pop .credits li { padding: 5px 0; border-top: 1px solid #232b32; overflow-wrap: anywhere; }
+#library-pop .credits li { padding: 6px 0; border-top: 1px solid var(--hair); overflow-wrap: anywhere; }
 #library-pop .credits li b { display: block; color: #eafaef; font-weight: 600; }
 #library-pop .credits li span { display: block; color: #9fb0c0; font-size: 12px; }
 #library-pop .credits a { color: #8df0ad; }
@@ -826,7 +859,7 @@ html.upright #library-pop .kind { grid-template-columns: 84px minmax(0, 1fr); ga
 #talk .bubble[hidden] { display: none; }
 #talk .bubble b { display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd24a; }
 /* THE SHEEP CARD (sheep-card.ts): paused, a click on a sheep: a small card beside it with its attributes; placed by transform each frame */
-:is(#sheep-card, #face-off .fc) { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 system-ui, sans-serif; color: #cdd6df; will-change: transform; }
+:is(#sheep-card, #face-off .fc) { position: absolute; left: 0; top: 0; z-index: 9; width: 208px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px; background: rgba(16, 20, 24, 0.94); border: 1px solid #3a4650; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font: 12px/1.35 var(--sans); color: #cdd6df; will-change: transform; }
 #sheep-card[hidden] { display: none; }
 :is(#sheep-card, #face-off .fc) .head { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 :is(#sheep-card, #face-off .fc) .head.plain { grid-template-columns: minmax(0, 1fr) auto; } /* the dog's: no picture */
@@ -834,7 +867,7 @@ html.upright #library-pop .kind { grid-template-columns: 84px minmax(0, 1fr); ga
 :is(#sheep-card, #face-off .fc) h3 { margin: 0; font-size: 14px; color: #fff; }
 :is(#sheep-card, #face-off .fc) h3 b { margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #14181c; background: #ffd24a; }
 :is(#sheep-card, #face-off .fc) p { margin: 0; font-size: 11px; color: #9fb0c0; }
-:is(#sheep-card, #face-off .fc) .x { align-self: start; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #232b32; border: 1px solid #37424c; font: 700 15px/1 system-ui, sans-serif; color: #cdd6df; cursor: pointer; }
+:is(#sheep-card, #face-off .fc) .x { align-self: start; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #232b32; border: 1px solid #37424c; font: 700 15px/1 var(--sans); color: #cdd6df; cursor: pointer; }
 :is(#sheep-card, #face-off .fc) dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
 :is(#sheep-card, #face-off .fc) dt { color: #9fb0c0; white-space: nowrap; }
 :is(#sheep-card, #face-off .fc) dd { margin: 0; color: #fff; text-align: right; }
@@ -857,12 +890,12 @@ body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center
 @media (max-height: 420px) { #sheep-card { width: 190px; padding: 6px 8px; font-size: 11px; } #sheep-card dl { gap: 1px 8px; } #sheep-card .head { grid-template-columns: 44px minmax(0, 1fr) auto; margin-bottom: 4px; } }
 
 /* SETTINGS — the gear's popup (src/ui/settings.ts): a small box, the game runs on behind it so the volume is set by ear */
-#settings-pop { background: rgba(8, 12, 15, 0.35); }
-#settings-pop .box { width: min(400px, 100%); }
+#settings-pop { background: rgba(8, 12, 15, 0.35); font-size: 14px; }
+#settings-pop .box { width: min(400px, 100%); border-radius: 14px; }
 #settings-pop .rows { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding-right: 4px; }
 #settings-pop h3 { margin: 8px 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #7b8894; }
 #settings-pop h3:first-child { margin-top: 0; }
-#settings-pop .line { display: grid; grid-template-columns: 76px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: 30px; }
+#settings-pop .line { display: grid; grid-template-columns: 76px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: 34px; }
 #settings-pop .line.check { grid-template-columns: 76px auto minmax(0, 1fr); }
 #settings-pop .line .seg { grid-column: 2 / -1; }
 #settings-pop .out { text-align: right; color: #9fb0c0; font-variant-numeric: tabular-nums; }
@@ -872,7 +905,7 @@ body.pad-left #face-off { left: auto; right: 8px; transform-origin: right center
 #settings-pop .box.muted input[type="range"] { opacity: 0.45; }
 #settings-pop input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #4c8a5e; }
 #settings-pop .seg { display: flex; gap: 4px; }
-#settings-pop .seg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 8px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; color: #cdd6df; font-size: 12px; }
+#settings-pop .seg button { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 8px; border-radius: 999px; background: #232b32; border: 1px solid #37424c; color: #cdd6df; font-size: 13px; font-weight: 600; }
 #settings-pop .seg button:hover { background: #2c353d; }
 #settings-pop .seg button.on { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 @media (pointer: coarse) { #settings-pop .check .hint kbd { display: none; } }

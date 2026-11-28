@@ -1,10 +1,11 @@
 /* The loading screen (plan M9; boot.ts): shown while `html.booting`, from the stylesheet's arrival until the pasture
-   has been drawn. The look is the splash's (reddit/app/src/client/splash.css): the sheep, the name, the green.
+   has been drawn. The look is the splash's (reddit/app/src/client/splash.css): the sheep, the name, the green, in the theme's
+   round sans (game.css `THE THEME`; this file loads before that one, so the values are written out).
    Reddit's hand-over page (reddit/app/src/client/game.html) uses this same file and markup, so nothing jumps. */
 #boot { display: none; }
-html.booting #boot { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; box-sizing: border-box; background: #14181c; color: #cdd6df; font: 14px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; pointer-events: none; }
-#boot .sheep { font-size: 34px; line-height: 1; }
-#boot h1 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: #fff; }
+html.booting #boot { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; box-sizing: border-box; background: #14181c; color: #cdd6df; font: 14px/1.35 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; pointer-events: none; }
+#boot .sheep svg { display: block; width: 52px; height: 40px; }
+#boot h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 800; color: #fff; }
 #boot-bar { position: relative; width: min(240px, 70vw); height: 4px; margin-top: 10px; border-radius: 2px; background: #232b32; overflow: hidden; }
 #boot-bar > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #8df0ad; }
 /* while the scripts download: nothing to count, the bar creeps to boot.ts's BOOT_CREEP and waits there */

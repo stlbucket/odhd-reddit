@@ -16,7 +16,7 @@ import { PadUI, type SpecialId } from './pad';
 import { padsOffered, UPRIGHT_QUERY, type Host } from './host';
 import { browserStorage, type KV } from './records';
 import { ScoreUI } from './score';
-import { SettingsUI, type Quality } from './settings';
+import { SettingsUI, type Quality, type Watch } from './settings';
 import { SheepCard, sheepCardHtml } from './sheep-card';
 import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
@@ -746,6 +746,22 @@ export class App {
     const game = this.replay?.tutorialFor(FIRST_TUTORIAL, this.s.mode);
     const no = game ? this.replay!.playTutorial(game) : 'no tutorial on this page';
     if (no) console.info(`[ui] tutorial not played: ${no}`);
+    else this.tourOwed = true; // (after `playRecording`, which takes it back for any other recorded game)
+  }
+
+  /** The first visit's tutorial is being played: when it has been played to its end the library is shown (`recordingOver`). */
+  private tourOwed = false;
+
+  /**
+   * A recorded game is over (replay.ts `over`). The first visit's tutorial, played to its end (owner 2026-11-28): the
+   * library opens with every `tutorial` button pulsing and a note that the tutorials are always there (library.ts
+   * `TOUR_SAID`). Not when the player took the dog part-way: they are playing.
+   */
+  private recordingOver(watch: Watch, taken: boolean): void {
+    const owed = this.tourOwed;
+    this.tourOwed = false;
+    if (!owed || taken || watch !== 'tutorial' || !this.replay) return;
+    this.library.open(this.replay.library(), ($(this.doc, 'sheep-btn') as HTMLButtonElement).disabled ? 'gated' : 'open');
   }
 
   /**
@@ -766,6 +782,7 @@ export class App {
     this.demo.set(false);
     const no = start(); // (Playback.start: refused, nothing has changed)
     if (no) return no;
+    this.tourOwed = false;
     this.dayHeld = false; // the day's run is no longer up: it is asked for again when it is laid again
     this.ready.close();
     this.playedHeld = false;
@@ -811,7 +828,7 @@ export class App {
   private loadReplay(): Promise<ReplayUI | null> {
     return (this.replayLoad ??= import('./replay').then(
       ({ ReplayUI }) => {
-        return (this.replay = new ReplayUI(this.doc, { session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed, bench, sheep) => this.playCourse(mode, seed, bench, sheep), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
+        return (this.replay = new ReplayUI(this.doc, { over: (watch, taken) => this.recordingOver(watch, taken), session: this.s, modes: this.modes, upright: () => this.upright, on: () => this.replayOn, isPaused: () => this.s.paused, togglePause: () => this.togglePause(), controls: () => this.pad.openControls(), runs: () => this.runs.list(), earned: () => this.score.earnedTitle, play: (start) => this.playRecording(start), playCourse: (mode, seed, bench, sheep) => this.playCourse(mode, seed, bench, sheep), watch: () => this.settings.prefs.watch, setWatch: (w) => this.settings.setWatch(w), hold: (on) => this.sound.setHeld('replay', on), project: (x, y) => { const st = $(this.doc, 'stage'); return this.game.view.project(x, y, st.clientWidth, st.clientHeight); } }));
       },
       (error: unknown) => {
         this.replayLoad = null;

@@ -52,6 +52,20 @@ export function boardRows(doc: Document, lines: readonly BoardLine[]): HTMLEleme
 }
 
 /**
+ * The board's heading in the played popup (owner 2026-11-28): `today's board` as a label at the start of the line and
+ * the rest, the player's place, at its end (game.css `.board p.head`). The words are `boardSaid`'s.
+ */
+export function headInto(el: HTMLElement, head: string): void {
+  const [name, ...rest] = head.split(' · ');
+  const label = el.ownerDocument.createElement('span');
+  label.className = 'label';
+  label.textContent = name ?? '';
+  const where = el.ownerDocument.createElement('span');
+  where.textContent = rest.join(' · ');
+  el.replaceChildren(label, where);
+}
+
+/**
  * What the popup says of the player's streak (plan M11; owner 2026-11-27): `streak · 3 days · best 7`. The days in a
  * row whose run was on the day's board, and the longest there has been.
  */
@@ -142,7 +156,7 @@ export class PlayedUI {
       (b) => {
         if (!b || asked !== this.asked || !this.isOpen) return;
         const said = boardSaid(b);
-        box.querySelector('.head')!.textContent = said.head;
+        headInto(box.querySelector<HTMLElement>('.head')!, said.head);
         const rows = box.querySelector<HTMLElement>('.rows')!;
         rows.textContent = '';
         rows.append(...boardRows(this.pop.ownerDocument, said.lines));
@@ -206,6 +220,12 @@ export class PlayedUI {
     set('title', said.title);
     set('cause', said.cause);
     set('score', said.score);
+    if (score !== undefined) {
+      // the points big and the word after them small (game.css `#played-pop p.score b`)
+      const points = this.pop.ownerDocument.createElement('b');
+      points.textContent = said.score.replace(/ points$/, '');
+      this.pop.querySelector<HTMLElement>('.score')!.replaceChildren(points, 'points');
+    }
     this.pop.hidden = false;
     this.showBoard(board);
     this.showStreak(streak);

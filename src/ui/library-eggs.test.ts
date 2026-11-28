@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { modeParams } from '../game/modes';
-import { LibraryUI, type CourseBests, type LibraryHost } from './library';
+import { RECORDING_KIND, type ListedRecording } from '../game/recording';
+import { Session } from '../game/session';
+import { CourseBests, LibraryUI, TOUR_SAID, type LibraryHost } from './library';
 
 /** A popup element and a document, as much of each as the library's popup touches. */
 type Click = (ev: { target: unknown }) => void;
 function fakeDoc(): { doc: Document; click: (target: unknown) => void } {
   let onClick: Click = () => {};
-  const pop = { id: '', hidden: false, innerHTML: '', addEventListener: (_: string, f: Click) => (onClick = f) };
+  const cls = new Set<string>();
+  const pop = { id: '', hidden: false, innerHTML: '', addEventListener: (_: string, f: Click) => (onClick = f), querySelector: () => null, classList: { toggle: (c: string, on: boolean) => (on ? cls.add(c) : cls.delete(c)), contains: (c: string) => cls.has(c) } };
   const doc = { createElement: () => pop, body: { appendChild: () => {} } } as unknown as Document;
   return { doc, click: (target) => onClick({ target }) };
 }
@@ -65,5 +68,62 @@ describe('the library popup’s easter eggs', () => {
     const g = opened(true);
     g.click(eggButton('corgi'));
     expect(g.begun).toEqual(['corgi:running']);
+  });
+
+  describe('the tour after the first tutorial', () => {
+    /** One recorded game, so the library has a row with a `tutorial` button. */
+    function game(): ListedRecording {
+      const run = new Session('pasture', 1, true);
+      run.issue('come_by');
+      run.runTicks(30);
+      run.finishRun();
+      return { kind: RECORDING_KIND, log: run.lastRun!.log, fingerprint: run.lastRun!.fingerprint, note: '', id: 'g', title: 'g' };
+    }
+    function toured(tour: 'open' | 'gated') {
+      const played: string[] = [];
+      const host = { isPaused: () => true, togglePause: () => {}, rank: () => 'Drover', playAs: (_: unknown, as: string) => played.push(as) } as unknown as LibraryHost;
+      const { doc, click } = fakeDoc();
+      const pop = doc.createElement('div');
+      const ui = new LibraryUI(doc, new CourseBests(null), host);
+      ui.open([game()], tour);
+      return { ui, pop, click, played };
+    }
+    const button = (id: string, as?: string): unknown => ({ id, closest: (sel: string) => (as && sel.includes('button[data-as]') ? { dataset: { as, id: 'g' } } : null) });
+
+    it('pulses every tutorial button, says the tutorials are always here, and takes no press but `got it`', () => {
+      const t = toured('open');
+      expect(t.pop.innerHTML).toContain('data-as="tutorial" data-id="g" title="the recorded game, stopping at each command for you to press it" class="coach-press"');
+      expect(t.pop.innerHTML.match(/coach-press/g)).toHaveLength(1); // demo, watch and play do not pulse
+      expect(t.pop.innerHTML).toContain(TOUR_SAID.head);
+      expect(t.pop.innerHTML).toContain(TOUR_SAID.why);
+      expect(t.pop.classList.contains('touring')).toBe(true);
+      t.click(button('', 'tutorial'));
+      t.click(button('library-close'));
+      expect(t.played).toEqual([]);
+      expect(t.ui.isOpen).toBe(true);
+      // `got it`: the note goes and the library is the library
+      t.click(button('library-tour-ok'));
+      expect(t.ui.isOpen).toBe(true);
+      expect(t.pop.innerHTML).not.toContain(TOUR_SAID.head);
+      expect(t.pop.innerHTML).not.toContain('coach-press');
+      expect(t.pop.classList.contains('touring')).toBe(false);
+      t.click(button('', 'tutorial'));
+      expect(t.played).toEqual(['tutorial']);
+    });
+
+    it("where the library is held back until today's run, says so, and `got it` closes it", () => {
+      const t = toured('gated');
+      expect(t.pop.innerHTML).toContain(TOUR_SAID.gated);
+      t.click(button('library-tour-ok'));
+      expect(t.ui.isOpen).toBe(false);
+    });
+
+    it('is not there when the library is opened by its button', () => {
+      const t = toured('open');
+      t.ui.close();
+      t.ui.open([game()]);
+      expect(t.pop.innerHTML).not.toContain(TOUR_SAID.head);
+      expect(t.pop.innerHTML).not.toContain('coach-press');
+    });
   });
 });

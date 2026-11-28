@@ -13,21 +13,25 @@ export const BOARD_SAID = { head: "today's board", asking: 'asking…', none: 't
 export const TROPHY_TITLE = { on: `today's board: the day's best ${BOARD_FULL} runs`, off: "today's board: only where there is a daily game" };
 
 /**
- * The board's lines made up to `n` places (owner 2026-11-27: the popup is always the same size): a place nobody has
- * yet is a row of its number and dashes, ahead of the player's own row below the best.
+ * The places of the board's `n` that nobody has yet, in one line under the rows (owner 2026-11-28; until then each was
+ * a row of dashes): `Places 3 to 10 are still open today.` Nothing when the board is full.
  */
-export function boardFilled(lines: readonly BoardLine[], n = BOARD_FULL): { line: BoardLine; empty: boolean }[] {
-  const best = lines.filter((l) => !l.below).map((line) => ({ line, empty: false }));
-  for (let i = best.length; i < n; i++) best.push({ line: { place: String(i + 1), name: '—', title: '—', points: '—', tick: '', you: false, below: false }, empty: true });
-  return [...best, ...lines.filter((l) => l.below).map((line) => ({ line, empty: false }))];
+export function boardOpen(lines: readonly BoardLine[], n = BOARD_FULL): string {
+  const taken = lines.filter((l) => !l.below).length;
+  if (taken >= n) return '';
+  if (taken === 0) return `All ${n} places are open today.`;
+  return taken === n - 1 ? `Place ${n} is still open today.` : `Places ${taken + 1} to ${n} are still open today.`;
 }
+
+/** The board's heading without the popup's own name, which its title already says: `you are 2 of 2`. */
+export const boardWhere = (head: string): string => head.replace(/^today's board · /, '');
 
 /**
  * THE DAY'S BOARD (owner 2026-11-27): the trophy button's popup where the host has a day (Reddit): the day's best ten
  * runs (`BOARD_FULL`), each with its place, name, title, points and a tick where the server replayed it, and the
  * player's own row under them when it is not among them: the rows the "you have played today's run" popup shows
- * (played.ts `boardSaid`, `boardRows`), only more of them, and always ten: a place nobody has is dashes (`boardFilled`),
- * while it is asked for too. It is asked for each time the popup opens. The game is held
+ * (played.ts `boardSaid`, `boardRows`), only more of them; the places nobody has yet are one line under them
+ * (`boardOpen`). `close` is top right. It is asked for each time the popup opens. The game is held
  * while it is up. Where there is no day the button is off (app.ts `setDaily`).
  */
 export class BoardUI {
@@ -45,9 +49,9 @@ export class BoardUI {
     this.pop.id = 'board-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="${BOARD_SAID.head}"><h2>${BOARD_SAID.head}</h2><p class="day"></p>` +
-      '<div class="board"><p class="head" aria-live="polite"></p><div class="rows"></div></div>' +
-      '<div class="btns"><button type="button" id="board-close">close</button></div></div>';
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${BOARD_SAID.head}"><div class="head"><h2>${BOARD_SAID.head}</h2><button type="button" class="x" id="board-close">close</button></div>` +
+      '<div class="sub"><p class="day"></p><p class="where" aria-live="polite"></p></div>' +
+      '<div class="board"><div class="rows"></div><p class="open"></p></div></div>';
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
@@ -70,16 +74,16 @@ export class BoardUI {
     const dayEl = this.pop.querySelector<HTMLElement>('.day')!;
     dayEl.textContent = day ?? '';
     dayEl.hidden = !day;
-    const head = this.pop.querySelector<HTMLElement>('.head')!;
+    const head = this.pop.querySelector<HTMLElement>('.where')!;
     const rows = this.pop.querySelector<HTMLElement>('.rows')!;
+    const open = this.pop.querySelector<HTMLElement>('.open')!;
     head.textContent = BOARD_SAID.asking;
-    const fill = (lines: readonly BoardLine[]): void => {
-      const filled = boardFilled(lines);
-      const els = boardRows(this.pop.ownerDocument, filled.map((f) => f.line));
-      els.forEach((el, i) => el.classList.toggle('empty', filled[i]!.empty));
-      rows.replaceChildren(...els);
+    const fill = (lines: readonly BoardLine[] | null): void => {
+      rows.replaceChildren(...boardRows(this.pop.ownerDocument, lines ?? []));
+      rows.hidden = !lines?.length;
+      open.textContent = lines ? boardOpen(lines) : ''; // nothing is said of the places until the board answers
     };
-    fill([]);
+    fill(null);
     this.held = !this.host.isPaused();
     if (this.held) this.host.togglePause(); // the game is held while the popup is up
     this.pop.hidden = false;
@@ -93,7 +97,7 @@ export class BoardUI {
         return;
       }
       const said = boardSaid(b);
-      head.textContent = said.head;
+      head.textContent = boardWhere(said.head);
       fill(said.lines);
       console.info(`[ui] today's board shown by the trophy button: ${b.of} on it`);
     });
