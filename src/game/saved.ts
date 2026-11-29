@@ -25,9 +25,10 @@ export const MAX_SAVED_VALUE = 2000;
 
 /**
  * Every key that is kept: the first visit's popup was shown (src/ui/demo.ts), the settings, the command pad
- * (src/ui/pad.ts), the hints on the commands and demo buttons, and each target game's popup (src/ui/app.ts).
+ * (src/ui/pad.ts), the hints on the commands and demo buttons, the first stand-off's card (src/ui/standoff-intro.ts `RAM_HELP_KEY`), and each
+ * target game's popup (src/ui/app.ts).
  */
-export const SAVED_KEYS: readonly string[] = ['sheep.welcomed.v1', SETTINGS_KEY, 'sheep.pad.v1', 'sheep.controlsUsed.v1', 'sheep.demoUsed.v1', ...MODES.map((mode) => `odhd.gameguide.${mode}`)];
+export const SAVED_KEYS: readonly string[] = ['sheep.welcomed.v1', SETTINGS_KEY, 'sheep.pad.v1', 'sheep.controlsUsed.v1', 'sheep.demoUsed.v1', 'odhd.ramhelp.v1', ...MODES.map((mode) => `odhd.gameguide.${mode}`)];
 
 export const isSavedKey = (key: string): boolean => SAVED_KEYS.includes(key);
 

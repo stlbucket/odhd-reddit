@@ -666,17 +666,26 @@ html.upright #library-pop td.acts button { margin: 0; padding: 0; }
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop)[hidden] { display: none; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) p { margin: 0; color: var(--dim); font-size: 13px; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop)[hidden] { display: none; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) p { margin: 0; color: var(--dim); font-size: 13px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #new-pop .btns .go { grid-column: 1 / -1; }
+/* the first stand-off's card and the count before every stand-off (standoff-intro.ts) */
+#ram-pop .btns button { grid-column: 1 / -1; }
+#ram-pop p b { color: var(--ink); } #ram-pop p b.g { color: #3ecf6c; } #ram-pop p b.r { color: #ff7a6a; }
+#so-count { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; pointer-events: none; font: 800 min(34vh, 180px)/1 var(--sans); color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.9); }
+#so-count[hidden] { display: none; }
+#so-count.tick { animation: so-count 0.8s ease-out both; }
+@keyframes so-count { from { transform: scale(1.5); opacity: 0.2; } 25% { transform: scale(1); opacity: 1; } to { transform: scale(0.9); opacity: 0.75; } }
+/* a ram's stand-off of the player's own (owner 2026-11-28): nothing but the nip takes a press */
+body.so-on :is(#controls, #center-stack button, #cam-group) { opacity: 0.25; pointer-events: none; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
 #welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button { grid-column: 1 / -1; }
 #played-pop .btns button[hidden] { display: none; }
-:is(#ready-pop, #played-pop, #practice-pop, #board-pop) p.day { color: var(--dim); font-size: 14px; font-weight: 600; }
+:is(#ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) p.day { color: var(--dim); font-size: 14px; font-weight: 600; }
 #played-pop p.title { color: var(--gold); font-size: 16px; font-weight: 700; }
 #played-pop p.cause { color: #ffb4a8; font-weight: 600; }
 #played-pop p.cause[hidden] { display: none; }
@@ -721,10 +730,10 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
 /* the buttons of every popup: plain; `.go`, the one next thing, filled green and across the foot; `.x`, close, small and top right */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop) button.go:hover { background: var(--grass-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button.go:hover { background: var(--grass-hi); }
 :is(#board-pop, #library-pop) button.x, #library-pop :is(.tabs, .eggs) button { height: 32px; padding: 0 12px; font-size: 13px; }
 #library-pop td.acts button { padding: 0 12px; }
 #library-pop td.acts button + button { margin-left: 6px; }
