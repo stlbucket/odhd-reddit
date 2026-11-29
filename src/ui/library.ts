@@ -1,6 +1,6 @@
 import { LIBRARY_TOP, type LibraryBoard, type LibraryStanding, type LibraryStandings } from '../game/day-run';
 import { MODE_INFO } from '../game/modes';
-import { lengthOf, type ListedRecording, whyNotRecorded } from '../game/recording';
+import { type Difficulty, lengthOf, type ListedRecording, whyNotRecorded } from '../game/recording';
 import type { RunLog } from '../game/runlog';
 import type { KeptRun } from '../game/session';
 import { castHtml } from './cast';
@@ -41,6 +41,13 @@ import type { KV } from './records';
  * popup is the table it was.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
+
+/**
+ * `Main Tutorial` (owner 2026-11-29): one button over the library's games, under the tabs, on the table and the cards
+ * alike. It closes the library and asks the first visit's question again (welcome.ts), whose `yes` plays the first
+ * tutorial. Not over a game's board, nor on the other tabs.
+ */
+export const MAIN_SAID = { name: 'Main Tutorial', why: 'the tutorial a first visit is offered: the commands, one at a time, on a real game' } as const;
 
 /**
  * The library shown once the first visit's tutorial has been played to its end (owner 2026-11-28; `LibraryUI.open`'s
@@ -150,10 +157,15 @@ export interface Result {
   time: string;
 }
 
+/** The line under a game's name: which game it is and, where the list says, how hard (`Pasture · difficult`). */
+export const kindSaid = (r: Pick<LibraryRow, 'game' | 'difficulty'>): string => (r.difficulty ? `${r.game} · ${r.difficulty}` : r.game);
+
 export interface LibraryRow {
   id: string;
   title: string;
   game: string;
+  /** How hard its course is, where the list says: shown after the game's kind, never in the name. */
+  difficulty?: Difficulty;
   /** The recorded game's own result. */
   standard: Result;
   /** The player's best game on the course, or null: never scored there. */
@@ -167,7 +179,7 @@ export function libraryRows(games: readonly ListedRecording[], bests: CourseBest
   const result = (log: RunLog): Result => ({ title: log.claimed.bust ? 'BUST' : rank(log, log.claimed.score), score: log.claimed.score, time: lengthOf(log.ticks) });
   return games.map((r) => {
     const best = bests.bestRun(r.log)?.log ?? null;
-    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, standard: result(r.log), best: best && result(best), beaten: !!best && best.claimed.score >= r.log.claimed.score };
+    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, ...(r.difficulty ? { difficulty: r.difficulty } : {}), standard: result(r.log), best: best && result(best), beaten: !!best && best.claimed.score >= r.log.claimed.score };
   });
 }
 
@@ -180,6 +192,8 @@ export interface LibraryHost {
   rank(log: RunLog, score: number): string;
   /** Watch the player's best game on a recorded game's course again, as it went. */
   watch(run: KeptRun, title: string): void;
+  /** `Main Tutorial`: the first visit's question, asked again (welcome.ts: watch the tutorial, yes or no). */
+  mainTutorial(): void;
   /** Begin a new game on a new course as an easter egg (eggs.ts). */
   begin(egg: Egg): void;
   /** The live sim params: the cast tab draws each kind in the colour and at the size the field does. */
@@ -234,6 +248,10 @@ export class LibraryUI {
         return gated ? this.close() : this.draw();
       }
       if (el === this.pop || el.id === 'library-close') return this.close();
+      if (el.id === 'library-main') {
+        this.close(); // the game it held goes on, and the question holds it again
+        return this.host.mainTutorial();
+      }
       const tab = el.closest<HTMLElement>('button[data-tab]')?.dataset.tab;
       if (tab === 'library' || tab === 'cast' || tab === 'credits') {
         this.tab = tab;
@@ -348,7 +366,7 @@ export class LibraryUI {
       return isPractice(all, r.id) ? ['practice', all.loggedOut ? LIBRARY_SAID.practiceOut : LIBRARY_SAID.practice] : [name, LIBRARY_SAID.play];
     };
     const row = (r: LibraryRow): string =>
-      `<tr><th scope="row">${esc(r.title)}<small>${esc(r.game)}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
+      `<tr><th scope="row">${esc(r.title)}<small>${esc(kindSaid(r))}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
       `<td class="res${r.beaten ? ' beaten' : ''}" data-label="your best">${r.best ? `${cell(r.best)}<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : '—'}</td>` +
       `<td class="acts">${acts.map((a) => button(r, a)).join('')}</td></tr>`;
     const button = (r: LibraryRow, [as, name, title]: (typeof acts)[number]): string => {
@@ -360,12 +378,13 @@ export class LibraryUI {
       const st = all?.games[r.id];
       const said = st ? cardSaid(st, !!all?.loggedOut) : null;
       return (
-        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc(r.game)}${said ? ` · ${said.count}` : ''}</small></h3>${button(r, acts[3]!)}</div>` +
+        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc(kindSaid(r))}${said ? ` · ${said.count}` : ''}</small></h3>${button(r, acts[3]!)}</div>` +
         (said?.lines.length ? `<div class="board"><div class="rows">${said.lines.map(rowHtml).join('')}</div></div>` : '') +
         (said?.note ? `<p class="note">${said.note}</p>` : '') +
         `<div class="acts">${st ? `<button type="button" data-board="${esc(r.id)}" title="${LIBRARY_SAID.board}">board</button>` : ''}${acts.slice(0, 3).map((a) => button(r, a)).join('')}</div></div>`
       );
     };
+    const main = `<button type="button" class="main" id="library-main" title="${MAIN_SAID.why}">${MAIN_SAID.name}</button>`;
     const table = all
       ? `<p class="rule">${all.loggedOut ? LIBRARY_SAID.loggedOut : LIBRARY_SAID.rule}</p><div class="games">${rows.length ? rows.map(card).join('') : '<p class="none">no recorded games for this page</p>'}</div>`
       : `<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">tutorial, demo, watch and play</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
@@ -383,7 +402,7 @@ export class LibraryUI {
       '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button></div>';
     this.pop.innerHTML =
       `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="head"><div class="tabs" role="tablist">${tab('library')}${tab('cast')}${tab('credits')}</div><button type="button" class="x" id="library-close">close</button></div>` +
-      (this.tab === 'credits' ? `<div class="scroll credits">${creditsHtml()}</div>` : cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : shown ? `<div class="scroll gameboard">${board}</div>` : `<div class="scroll">${table}</div>`) +
+      (this.tab === 'credits' ? `<div class="scroll credits">${creditsHtml()}</div>` : cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : shown ? `<div class="scroll gameboard">${board}</div>` : `<div class="scroll">${main}${table}</div>`) +
       eggs +
       (this.tour ? `<div class="tour" role="note"><h2>${TOUR_SAID.head}</h2><p>${esc(this.tour === 'gated' ? TOUR_SAID.gated : TOUR_SAID.why)}</p><button type="button" class="go" id="library-tour-ok">${TOUR_SAID.ok}</button></div>` : '') +
       '</div>';

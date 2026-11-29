@@ -1,7 +1,7 @@
 import { goalOf, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
 import { MODE_INFO, type Mode } from '../game/modes';
 import { type Moments, Playback } from '../game/playback';
-import { lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
+import { DIFFICULTIES, lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import type { RunInput } from '../game/runlog';
 import type { KeptRun, Session } from '../game/session';
@@ -700,35 +700,44 @@ export class ReplayUI {
     }
     const name = captureName(this.host.earned(), run.log.mode, run.log.ticks);
     console.info(`[replay] ${JSON.stringify(recordingOf(run, '', name))}`);
-    this.showBlock((title) => JSON.stringify(recordingOf(run, '', title)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}${run.log.claimed.finished ? '' : ', not finished'}`);
+    this.showBlock((title, difficulty) => JSON.stringify(recordingOf(run, '', title, difficulty)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}${run.log.claimed.finished ? '' : ', not finished'}`);
   }
 
   /**
    * The block in a text box under the name it will go by, which the player may change (the block carries it:
    * recording.ts `title`). Copied if the page may: a phone inside an app's web view may refuse, and then it is copied
-   * by hand. A changed name is in the box at once, and `copy` copies it.
+   * by hand. A changed name is in the box at once, and `copy` copies it. Under the name, how hard the game is (owner
+   * 2026-11-29): not said until the player picks one of the three, and then the block carries that too (`difficulty`).
    */
-  private showBlock(block: (title: string) => string, name: string, what: string): void {
+  private showBlock(block: (title: string, difficulty: string) => string, name: string, what: string): void {
     const doc = this.doc;
     doc.getElementById('replay-pop')?.remove();
     const pop = doc.createElement('div');
     pop.id = 'replay-pop';
     pop.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="captured game"><p class="what"><b>captured:</b> ${esc(what)}</p>
       <label class="name"><span>name</span><input type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="the game's name" /></label>
+      <div class="name hard" role="radiogroup" aria-label="how hard the game is"><span>difficulty</span>${['', ...DIFFICULTIES].map((d) => `<label><input type="radio" name="replay-pop-hard" value="${d}"${d ? '' : ' checked'} />${d || 'not said'}</label>`).join('')}</div>
       <textarea readonly spellcheck="false" aria-label="the recording"></textarea>
       <p class="state" aria-live="polite"></p>
       <div class="btns"><button type="button" id="replay-pop-close">close</button><button type="button" id="replay-pop-copy">copy</button></div></div>`;
     doc.body.appendChild(pop);
     const out = pop.querySelector('textarea')!;
     const state = pop.querySelector<HTMLElement>('.state')!;
-    const named = pop.querySelector('input')!;
+    const named = pop.querySelector<HTMLInputElement>('input[type=text]')!;
+    const radios = [...pop.querySelectorAll<HTMLInputElement>('.hard input')];
+    const picked = () => radios.find((r) => r.checked)?.value ?? '';
     named.value = name;
-    out.value = block(name);
-    named.addEventListener('input', () => {
-      out.value = block(named.value.trim() ? named.value : name); // (an emptied box: the name it was offered)
-      state.textContent = 'renamed: press copy';
+    out.value = block(name, '');
+    const changed = (said: string) => {
+      out.value = block(named.value.trim() ? named.value : name, picked()); // (an emptied box: the name it was offered)
+      state.textContent = said;
       state.classList.remove('bad');
-    });
+    };
+    named.addEventListener('input', () => changed('renamed: press copy'));
+    for (const r of radios) {
+      r.addEventListener('change', () => changed(picked() ? `${picked()}: press copy` : 'no difficulty said: press copy'));
+      for (const type of ['keydown', 'keyup'] as const) r.addEventListener(type, (ev) => ev.stopPropagation()); // the page's keys are commands to the dog
+    }
     named.addEventListener('keydown', (ev) => {
       ev.stopPropagation(); // the page's keys are commands to the dog
       if (ev.key === 'Enter') copy();

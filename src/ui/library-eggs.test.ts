@@ -3,7 +3,7 @@ import { modeParams } from '../game/modes';
 import { RECORDING_KIND, type ListedRecording } from '../game/recording';
 import { Session } from '../game/session';
 import type { LibraryBoard, LibraryStandings } from '../game/day-run';
-import { CourseBests, LibraryUI, LIBRARY_SAID, TOUR_SAID, type LibraryHost } from './library';
+import { CourseBests, LibraryUI, LIBRARY_SAID, MAIN_SAID, TOUR_SAID, type LibraryHost } from './library';
 
 /** A popup element and a document, as much of each as the library's popup touches. */
 type Click = (ev: { target: unknown }) => void;
@@ -90,6 +90,19 @@ describe('the library popup’s easter eggs', () => {
       return { ui, pop, click, played };
     }
     const button = (id: string, as?: string): unknown => ({ id, closest: (sel: string) => (as && sel.includes('button[data-as]') ? { dataset: { as, id: 'g' } } : null) });
+
+    it('has Main Tutorial over the games: it closes the library and asks the first visit\'s question again (owner 2026-11-29)', () => {
+      const asked: string[] = [];
+      const host = { isPaused: () => true, togglePause: () => {}, rank: () => 'Drover', mainTutorial: () => asked.push('asked'), standings: () => Promise.resolve(null), board: () => Promise.resolve(null) } as unknown as LibraryHost;
+      const { doc, click } = fakeDoc();
+      const pop = doc.createElement('div');
+      const ui = new LibraryUI(doc, new CourseBests(null), host);
+      ui.open([game()]);
+      expect(pop.innerHTML).toContain(`id="library-main" title="${MAIN_SAID.why}">Main Tutorial</button>`);
+      expect(pop.innerHTML.indexOf('library-main')).toBeLessThan(pop.innerHTML.indexOf('<table>'));
+      click(button('library-main'));
+      expect([asked, ui.isOpen]).toEqual([['asked'], false]);
+    });
 
     it('pulses every tutorial button, says the tutorials are always here, and takes no press but `got it`', () => {
       const t = toured('open');

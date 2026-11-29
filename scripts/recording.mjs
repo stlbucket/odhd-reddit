@@ -1,6 +1,7 @@
 // Recorded games (issue #46): the files under src/game/recordings/ and their index.
 //
-//   pnpm recording:add [file] [--title "…"] [--note "…"]     a block copied from the game's "capture last game" button,
+//   pnpm recording:add [file] [--title "…"] [--difficulty easy|medium|difficult] [--note "…"]
+//                                                           a block copied from the game's "capture last game" button,
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
@@ -48,10 +49,17 @@ async function game() {
   }
 }
 
+/** `--difficulty`, when given: one of the three the game knows (src/game/recording.ts `DIFFICULTIES`). Else what the block's player said, `said`. */
+const difficultyOf = (g, args, said) => {
+  if (args.difficulty === undefined) return said;
+  if (!g.recording.isDifficulty(args.difficulty)) throw new Error(`--difficulty is one of ${g.recording.DIFFICULTIES.join(', ')}`);
+  return args.difficulty;
+};
+
 const readIndex = (dir) => (existsSync(join(dir, 'index.json')) ? JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) : []);
 
 /** File a checked recording: `<id>.json` and a line in the index. Returns the id. */
-export function fileRecording(dir, recording, title) {
+export function fileRecording(dir, recording, title, difficulty) {
   mkdirSync(dir, { recursive: true });
   const index = readIndex(dir);
   const same = index.find((e) => JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')).fingerprint === recording.fingerprint && JSON.stringify(JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')).log) === JSON.stringify(recording.log));
@@ -60,7 +68,7 @@ export function fileRecording(dir, recording, title) {
   let id = base;
   for (let n = 2; id === 'index' || index.some((e) => e.id === id) || existsSync(join(dir, `${id}.json`)); n++) id = `${base}-${n}`;
   writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(recording)}\n`);
-  index.push({ id, title });
+  index.push(difficulty ? { id, title, difficulty } : { id, title });
   writeFileSync(join(dir, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   return id;
 }
@@ -84,13 +92,15 @@ async function add(args) {
   const g = await game();
   const checked = g.recording.checkRecording(text);
   if (!checked.ok) throw new Error(`refused: ${checked.message}`);
-  // the name its player gave it in the capture popup: the title unless --title says another. The filed game has no title (the index does)
-  const { title: named, ...r } = checked.recording;
+  // the name its player gave it in the capture popup: the title unless --title says another. The same for how hard it is. The filed game has neither (the index does)
+  const { title: named, difficulty: said, ...r } = checked.recording;
+  const difficulty = difficultyOf(g, args, said);
+  if (said) console.log(`its player says it is: ${said}`);
   if (typeof args.note === 'string') r.note = args.note;
   if (named) console.log(`named by its player: "${named}"`);
   const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : named ? named : `${r.log.mode} ${r.log.upright ? 'upright' : 'landscape'}, seed ${r.log.seed}`;
-  const id = fileRecording(dir, r, title);
-  console.log(`added "${title}" as ${id}.json: ${describe(g, r)}, fingerprint ${r.fingerprint} (replayed here to the same score and fingerprint)`);
+  const id = fileRecording(dir, r, title, difficulty);
+  console.log(`added "${title}" as ${id}.json: ${difficulty ? `${difficulty}, ` : ''}${describe(g, r)}, fingerprint ${r.fingerprint} (replayed here to the same score and fingerprint)`);
 }
 
 async function demo(args) {
@@ -108,21 +118,21 @@ async function demo(args) {
   const checked = g.recording.checkBlock(JSON.parse(JSON.stringify(r)));
   if (!checked.ok) throw new Error(`refused: ${checked.message}`);
   const title = typeof args.title === 'string' ? args.title : `Demo: ${mode} ${args.upright ? 'upright' : 'landscape'}, seed ${seed}`;
-  const id = fileRecording(dir, checked.recording, title);
+  const id = fileRecording(dir, checked.recording, title, difficultyOf(g, args));
   console.log(`added "${title}" as ${id}.json: ${describe(g, r)}, fingerprint ${r.fingerprint}`);
 }
 
 async function list(args) {
   const dir = args.dir ? resolve(args.dir) : DIR;
   const g = await game();
-  for (const e of readIndex(dir)) console.log(`${e.id}: "${e.title}": ${describe(g, JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')))}`);
+  for (const e of readIndex(dir)) console.log(`${e.id}: "${e.title}"${e.difficulty ? ` (${e.difficulty})` : ''}: ${describe(g, JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')))}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [cmd, ...rest] = process.argv.slice(2);
   const run = { add, demo, list }[cmd];
   if (!run) {
-    console.error('usage: node scripts/recording.mjs add [file] --title "…" | demo --mode pasture --seed 7 [--upright] --title "…" | list');
+    console.error('usage: node scripts/recording.mjs add [file] --title "…" [--difficulty easy|medium|difficult] | demo --mode pasture --seed 7 [--upright] --title "…" | list');
     process.exit(2);
   }
   run(parseArgs(rest)).catch((error) => {

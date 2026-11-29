@@ -16,15 +16,24 @@ export interface Recording {
   note: string;
   /** The name its player gave it in the capture popup: `pnpm recording:add` files it under this unless given `--title`. Not kept in the filed game (the index has the title). */
   title?: string;
+  /** How hard its player said it is, in the capture popup: `pnpm recording:add` files it so unless given `--difficulty`. Not kept in the filed game (the index has it). */
+  difficulty?: Difficulty;
 }
 
 /** A name as a recording carries it: one line, no longer than a dropdown shows. */
 export const cleanTitle = (title: unknown): string => (typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
 
-/** A recording as the list has it (src/game/recordings/index.json gives the title and the order). */
+/** How hard a recorded game's course is, as the list says it (owner 2026-11-29): not part of its name, shown beside it. */
+export const DIFFICULTIES = ['easy', 'medium', 'difficult'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+export const isDifficulty = (d: unknown): d is Difficulty => (DIFFICULTIES as readonly unknown[]).includes(d);
+
+/** A recording as the list has it (src/game/recordings/index.json gives the title, the difficulty and the order). */
 export interface ListedRecording extends Recording {
   id: string;
   title: string;
+  /** From the capture popup or `--difficulty` when it is filed; a game with none says none. */
+  difficulty?: Difficulty;
 }
 
 export const RECORDING_KIND = 'odhd-recording';
@@ -36,9 +45,9 @@ export function whyNotRecorded(log: Pick<RunLog, 'fresh' | 'tuned'>): string | n
   return null;
 }
 
-export function recordingOf(run: KeptRun, note = '', title = ''): Recording {
+export function recordingOf(run: KeptRun, note = '', title = '', difficulty: unknown = ''): Recording {
   const named = cleanTitle(title);
-  return { kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note, ...(named ? { title: named } : {}) };
+  return { kind: RECORDING_KIND, log: run.log, fingerprint: run.fingerprint, note, ...(named ? { title: named } : {}), ...(isDifficulty(difficulty) ? { difficulty } : {}) };
 }
 
 export type Checked = { ok: true; recording: Recording } | { ok: false; message: string };
@@ -74,7 +83,7 @@ export function checkBlock(block: unknown): Checked {
   const got = replayFingerprint(replay);
   if (got !== b.fingerprint) return { ok: false, message: `the replay ended at fingerprint ${got}, the recording says ${b.fingerprint}` };
   const named = cleanTitle(b.title);
-  return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '', ...(named ? { title: named } : {}) } };
+  return { ok: true, recording: { kind: RECORDING_KIND, log, fingerprint: b.fingerprint, note: typeof b.note === 'string' ? b.note : '', ...(named ? { title: named } : {}), ...(isDifficulty(b.difficulty) ? { difficulty: b.difficulty } : {}) } };
 }
 
 /**

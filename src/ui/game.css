@@ -545,11 +545,14 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
    games, capture last game), the captured block's text box, and the line over the foot of the pasture */
 #diag-pop .replay-mode { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #2f5d3a; border-radius: 6px; color: #eafaef; font-weight: 600; cursor: pointer; }
 #diag-pop .replay-mode input { width: 18px; height: 18px; margin: 0; accent-color: #7fd79a; }
-#replay-pop .box { height: auto; max-height: 420px; }
+#replay-pop .box { height: auto; max-height: 470px; }
 #replay-pop textarea { min-height: 140px; white-space: pre-wrap; word-break: break-all; }
 #replay-pop p { margin: 0; }
 #replay-pop .name { display: flex; align-items: center; gap: 8px; color: #9fb0c0; }
-#replay-pop .name input { flex: 1 1 auto; min-width: 0; padding: 7px 8px; border: 1px solid #4c8a5e; border-radius: 6px; background: #14181c; color: #e6edf3; font: inherit; font-size: 16px; }
+#replay-pop .name input[type='text'] { flex: 1 1 auto; min-width: 0; padding: 7px 8px; border: 1px solid #4c8a5e; border-radius: 6px; background: #14181c; color: #e6edf3; font: inherit; font-size: 16px; }
+#replay-pop .hard { flex-wrap: wrap; gap: 6px 14px; }
+#replay-pop .hard label { display: flex; align-items: center; gap: 5px; min-height: 30px; color: #e6edf3; cursor: pointer; }
+#replay-pop .hard input { margin: 0; accent-color: #7fd79a; }
 #replay-pop .state { min-height: 1.4em; color: #7fd79a; }
 #replay-pop .state.bad { color: #e6c17a; }
 #replay-pop #replay-pop-copy { border-color: #7fd79a; color: #7fd79a; }
@@ -621,6 +624,7 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* the easter eggs, at the foot of the popup on every tab */
 /* the library's boards (plan M21): the rule over the table, a game's place in its row, and a game's board in the table's place */
+#library-pop button.main { display: block; width: 100%; max-width: 460px; margin: 0 auto 10px; }
 #library-pop p.rule { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
 /* a game with a board is a card (owner 2026-11-28): its name and `play`, two rows of its board, then the rest */
 #library-pop .games { display: flex; flex-direction: column; gap: 8px; max-width: 460px; margin: 0 auto; }
