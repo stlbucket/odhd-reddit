@@ -61,6 +61,8 @@ describe('files and lines', () => {
   it('maps the pad words to the shepherd line, and nothing for words he has no line for', () => {
     expect(commandKey('COME BY')).toBe('Shepherd.Command.ComeBy');
     expect(commandKey("THAT'LL DO")).toBe('Shepherd.Command.ThatllDo');
+    // a gentle flank is said as `easy` and nothing else (owner 2026-11-29), whichever flank it is
+    expect([commandKey('COME EASY'), commandKey('AWAY EASY'), commandKey('EASY')]).toEqual(['Shepherd.Command.Easy', 'Shepherd.Command.Easy', 'Shepherd.Command.Easy']);
     expect(commandKey('SHOVE')).toBe('Shepherd.Command.Shove');
     expect(commandKey('TAKE THIS')).toBe('Shepherd.Command.TakeThis');
     expect(commandKey('LEAVE IT')).toBe('Shepherd.Command.LeaveIt');

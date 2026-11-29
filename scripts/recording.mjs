@@ -185,8 +185,8 @@ const tally = (sim) => ({ strikes: sim.run.strikes, panics: sim.run.panics });
  *                     most of the way round them (within `--behind` degrees, 60, of behind: from his post by the gate
  *                     his first strides already close them a little); walk on, which pushes them to the gate.
  *   easy-does-it      the Training Corners: come by, at full pace, which panics the group he goes by first into a
- *                     strike; the arcade pad's Easy (the gentle come by at half pace) once he is within `--near` px
- *                     of the other group, which he goes by without a panic; walk on (`--push`) once he is behind the
+ *                     strike; he stays on it until the other group starts to move (`--moved` px), then the arcade
+ *                     pad's Easy (the gentle come by at half pace), and he goes by it without a panic; walk on (`--push`) once he is behind the
  *                     whole flock, within `--behind` degrees, 30. `shows` refuses a seed that does not go that way.
  */
 const LESSONS = {
@@ -238,12 +238,15 @@ const LESSONS = {
       // the two groups as they stood at the start: sheep 0-9 and 10-19
       const mids = [middle(sim.sheep.slice(0, 10)), middle(sim.sheep.slice(10))];
       const far = (m) => (m ? Math.hypot(sim.dog.pos.x - m.x, sim.dog.pos.y - m.y) : Infinity);
+      t.stood ??= mids.map((m) => ({ ...m }));
       if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), 'come_by';
       if (t.step === 1) {
         // the group he goes by first: the one he is first within `--pass` px of
         if (t.first === undefined) { const g = [0, 1].find((i) => far(mids[i]) <= Number(args.pass ?? 150)); if (g !== undefined) t.first = g; return; }
-        // …and the easy as he gets to the other, the arcade pad's Easy on a come by: the gentle flank at half pace
-        if (far(mids[1 - t.first]) <= Number(args.near ?? 260)) return (t.step = 2), (t.atEasy = { ...tally(sim) }), ['come_by_easy', undefined, 1];
+        // …and he stays on the come by until the first group's strike is given and the other group starts to move (its
+        // middle `--moved` px from where it stood: less is a ewe's own step as she grazes), then the easy, the arcade pad's Easy on a come by: the gentle flank at half pace
+        const other = mids[1 - t.first];
+        if (other && Math.hypot(other.x - t.stood[1 - t.first].x, other.y - t.stood[1 - t.first].y) >= Number(args.moved ?? 10) && sim.run.strikes > 0) return (t.step = 2), (t.atEasy = { ...tally(sim) }), ['come_by_easy', undefined, 1];
       } else if (t.step === 2) {
         // round the second group too and behind the whole flock (within `--behind` degrees of the line from the gate through it): the push
         const c = middle(sim.sheep);

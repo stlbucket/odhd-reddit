@@ -755,7 +755,12 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 #board-pop .nav h3 { margin: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 #board-pop .nav button { flex: none; width: 36px; padding: 0; font-size: 20px; line-height: 1; }
 #board-pop .nav button[hidden] { display: block; visibility: hidden; }
-#board-pop label.turn { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--dim); font-size: 13px; cursor: pointer; }
+#board-pop .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* the board's button: `play`, filled green as the one next thing, or `already played today`, greyed */
+#board-pop #board-play { height: 36px; font-size: 14px; }
+#board-pop #board-play[hidden] { display: block; visibility: hidden; }
+#board-pop #board-play:disabled { opacity: 0.5; cursor: default; }
+#board-pop label.turn { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; color: var(--dim); font-size: 13px; cursor: pointer; }
 #board-pop label.turn[hidden] { display: flex; visibility: hidden; }
 #board-pop label.turn input { width: 16px; height: 16px; margin: 0; accent-color: var(--grass); }
 /* every board is its ten slots and room for the player's own row under them: the popup is one height whatever is on it */

@@ -23,6 +23,12 @@ export interface BoardSlide {
   board(): Promise<Board | LibraryBoard | null>;
   mayWatch: boolean;
   first?: string;
+  /**
+   * The button under the board (owner 2026-11-29): `play`, which begins this board's scored run of the day, or
+   * `already played today`, which does nothing. `said`: its word. `off`: it cannot be pressed, and `title` says why.
+   * `go`: the popup has closed for the game to begin. None: the board has no button.
+   */
+  play?: { said: string; title: string; off: boolean; go(): void };
   watch(rank: number, name: string, go: () => boolean): Promise<string | null>;
 }
 
@@ -49,7 +55,22 @@ export function boardOpen(lines: readonly BoardLine[], n = BOARD_FULL, today = t
 export const boardWhere = (head: string): string => head.replace(/^today's board · /, '');
 
 /** The popup's own words: its name, a library game's `when`, the switch, the arrows. */
-export const BOARDS_SAID = { head: 'Leader Boards', allTime: 'all time', turn: 'rotate', turnTitle: 'on: the next board every 8 seconds. off: this board stays up', prev: 'the board before', next: 'the next board' };
+export const BOARDS_SAID = {
+  head: 'Leader Boards',
+  allTime: 'all time',
+  play: 'play',
+  playDay: "play today's run: your one scored run of the day",
+  playGame: 'play this course: your one scored run on it today, and its score replaces the one that stands',
+  played: 'already played today',
+  playedTitle: 'your scored run on this board is played for today: it comes back tomorrow',
+  dayFirst: "play today's run first",
+  practice: 'practice',
+  practiceTitle: 'play this course as practice: you are not logged in',
+  turn: 'rotate',
+  turnTitle: 'on: the next board every 8 seconds. off: this board stays up',
+  prev: 'the board before',
+  next: 'the next board',
+};
 
 /** How long a board is up before the next takes its place, while the popup rotates. */
 export const BOARD_TURN_MS = 8000;
@@ -103,7 +124,8 @@ export function boardSlots(lines: readonly BoardLine[], n = BOARD_FULL): (BoardL
  * of its own (`boardTint`): the day's is the popups' dark sheet, a library game's one of five dark tints in turn.
  *
  * Each row has a `watch` button for its run (plan S2, owner 2026-11-28): on the day's board once the player's own run
- * of the day is played, and until then a line says so. `close` is top right. A board is asked for the first time it
+ * of the day is played, and until then a line says so. Under each board is its button (owner 2026-11-29): `play`,
+ * which closes the popup and begins that board's scored run of the day, or `already played today`, greyed. `close` is top right. A board is asked for the first time it
  * is shown, each time the popup opens. The game is held while it is up. Where there is no day the button is off
  * (app.ts `setDaily`).
  */
@@ -142,11 +164,17 @@ export class BoardUI {
       `<div class="nav"><button type="button" data-turn="-1" title="${BOARDS_SAID.prev}" aria-label="${BOARDS_SAID.prev}">‹</button><div class="what"><h3 class="name"></h3></div><button type="button" data-turn="1" title="${BOARDS_SAID.next}" aria-label="${BOARDS_SAID.next}">›</button></div>` +
       '<div class="sub"><p class="day"></p><p class="where" aria-live="polite"></p></div>' +
       '<div class="board"><div class="rows"></div><p class="open"></p></div>' +
-      `<label class="turn" title="${BOARDS_SAID.turnTitle}"><input type="checkbox" role="switch" id="board-turn"><span>${BOARDS_SAID.turn}</span></label></div>`;
+      `<div class="foot"><button type="button" id="board-play"></button><label class="turn" title="${BOARDS_SAID.turnTitle}"><input type="checkbox" role="switch" id="board-turn"><span>${BOARDS_SAID.turn}</span></label></div></div>`;
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
       if (el === this.pop || el.id === 'board-close') return this.close();
+      if (el.id === 'board-play') {
+        const play = this.slides[this.at]?.play;
+        if (!play || play.off) return;
+        this.close(true); // a game begins, which sees to the pause itself
+        return play.go();
+      }
       const by = Number(el.closest?.<HTMLElement>('button[data-turn]')?.dataset.turn);
       if (by) return this.turn(by);
       const run = watchAsked(el);
@@ -260,6 +288,12 @@ export class BoardUI {
     for (const b of this.pop.querySelectorAll<HTMLElement>('button[data-turn], label.turn')) b.hidden = !many;
     q<HTMLInputElement>('#board-turn').checked = this.rotating;
     q('.day').textContent = slide.when;
+    const play = q<HTMLButtonElement>('#board-play');
+    play.hidden = !slide.play;
+    play.textContent = slide.play?.said ?? '';
+    play.title = slide.play?.title ?? '';
+    play.disabled = !!slide.play?.off;
+    play.classList.toggle('go', !!slide.play && !slide.play.off);
     const head = q('.where');
     const rows = q('.rows');
     const open = q('.open');

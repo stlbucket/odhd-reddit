@@ -141,13 +141,13 @@ describe("the library popup's boards (plan M21)", () => {
     await settle();
     return { ui, pop, click, played, asked };
   }
-  const press = (sel: string, dataset: Record<string, string> = {}): unknown => ({ id: '', closest: (s: string) => (s.includes(sel) ? { dataset } : null) });
 
-  it('where the host has no boards (the website) the table is as it was, with `practice` where `play` was: no board cell, no rule', async () => {
+  it('where the host has no boards (the website) the table is as it was, with `practice` where `play` was and the one line of the library over it: no board cell', async () => {
     const t = await opened(null);
     expect(t.pop.innerHTML).toContain('<table>');
     expect(t.pop.innerHTML).not.toContain('data-board');
-    expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.rule);
+    expect(t.pop.innerHTML).toContain(`<p class="rule">${LIBRARY_SAID.rule}</p><table>`);
+    expect(LIBRARY_SAID.rule).toBe('Watch, learn, and practice the classic runs');
     expect(t.pop.innerHTML).toContain(`title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).not.toContain('>play</button>'); // no game has `play` (owner 2026-11-29)
     expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['tutorial', 'demo', 'replay', 'play']); // analysis, demo, watch, practice
@@ -162,7 +162,8 @@ describe("the library popup's boards (plan M21)", () => {
     expect(t.pop.innerHTML).toContain('<div class="row"><span class="place">1</span><span class="name" title="shep">shep</span><span class="rank">Shepherd</span><span class="points">9,000</span>');
     expect(t.pop.innerHTML).toContain('<div class="row you"><span class="place">3</span><span class="name" title="me">me</span><span class="rank">Shepherd</span><span class="points">1,234</span>');
     expect(t.pop.innerHTML).toContain('<h3>game b<small>no runs yet</small></h3>');
-    expect(t.pop.innerHTML).toContain('<button type="button" data-board="a"');
+    expect(t.pop.innerHTML).not.toContain('data-board'); // no `board` button on a card (owner 2026-11-29): the boards are the trophy button's
+    expect(t.pop.innerHTML).not.toContain('>board</button>');
     expect(t.pop.innerHTML.match(/data-as="replay"/g)).toHaveLength(2); // one `watch` a game: the recorded game's
     expect(t.pop.innerHTML).not.toContain('data-watch');
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
@@ -178,28 +179,5 @@ describe("the library popup's boards (plan M21)", () => {
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).toContain('<small>2 on the board</small>');
     expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.notOn);
-  });
-
-  it("`board` shows that game's board in the table's place, and `back` returns to the table", async () => {
-    const row = { rank: 1, username: 'shep', title: 'Shepherd', score: 900, ticks: 3000, verified: true, you: false };
-    const t = await opened({ loggedOut: false, games: { a: { today: false, score: 100, rank: 2, of: 2, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } }, { game: 'a', of: 2, top: [row, { ...row, rank: 2, username: 'me', score: 100, you: true }], you: { ...row, rank: 2, username: 'me', score: 100, you: true } });
-    t.click(press('button[data-board]', { board: 'a' }));
-    expect(t.pop.innerHTML).toContain(LIBRARY_SAID.asking);
-    expect(t.pop.innerHTML).not.toContain('<table');
-    await settle();
-    expect(t.asked).toEqual(['a']);
-    expect(t.pop.innerHTML).toContain('<h2>game a</h2>');
-    expect(t.pop.innerHTML).toContain('all time · you are 2 of 2');
-    expect(t.pop.innerHTML).toContain('Places 3 to 10 are still open.');
-    t.click(press('button[data-back]'));
-    expect(t.pop.innerHTML).toContain('<div class="games">');
-    expect(t.ui.isOpen).toBe(true);
-  });
-
-  it('a board that could not be read says so', async () => {
-    const t = await opened({ loggedOut: false, games: { a: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } }, null);
-    t.click(press('button[data-board]', { board: 'a' }));
-    await settle();
-    expect(t.pop.innerHTML).toContain(LIBRARY_SAID.none);
   });
 });

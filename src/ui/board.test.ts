@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_TURN_KEY, BOARD_TURN_MS, boardOpen, boardSlots, boardTint, boardWhere, swipeOf, turned } from './board';
+import { BOARDS_SAID, BOARD_TURN_KEY, BOARD_TURN_MS, boardOpen, boardSlots, boardTint, boardWhere, swipeOf, turned } from './board';
 import type { BoardLine } from './played';
 
 const line = (place: number, below = false): BoardLine => ({ place: String(place), name: `p${place}`, title: 'Drover', points: '9', tick: '', you: below, below });
@@ -40,6 +40,10 @@ describe("the trophy button's popup: ten slots a board, and the boards going rou
 
   it("each board has a background of its own: the day's the sheet, the library games' five tints in turn", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(boardTint)).toEqual([0, 1, 2, 3, 4, 5, 1, 2]);
+  });
+
+  it("a board's button says play, or that it is played", () => {
+    expect([BOARDS_SAID.play, BOARDS_SAID.played]).toEqual(['play', 'already played today']);
   });
 
   it('a swipe to the left is the next board, to the right the one before, and a short or an upright drag is neither', () => {

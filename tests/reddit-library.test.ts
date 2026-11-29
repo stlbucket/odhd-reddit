@@ -8,7 +8,7 @@ import { RECORDINGS } from '../src/game/recordings';
 import { SIM_VERSION, type RunLog } from '../src/game/runlog';
 import { Session } from '../src/game/session';
 import { boardOpen } from '../src/ui/board';
-import { cardSaid, LIBRARY_SAID, LIBRARY_SCORED } from '../src/ui/library';
+import { cardSaid, LIBRARY_SAID } from '../src/ui/library';
 import { libraryPlaceSaid } from '../src/ui/result';
 
 /**
@@ -282,10 +282,6 @@ describe('what the page says of the boards', () => {
     expect(cardSaid({ today: false, score: null, rank: null, of: 0, leader: null, you: null }, false)).toEqual({ count: 'no runs yet', lines: [], note: '' });
   });
 
-  it('every library game is practice (owner 2026-11-29): the page begins no scored run on one', () => {
-    expect(LIBRARY_SCORED).toBe(false);
-    expect(LIBRARY_SAID.rule).toBe('Every game here is practice: nothing you play is added to its board.');
-  });
 
   it('the end overlay: the place of a scored run, and nothing for practice', () => {
     expect(libraryPlaceSaid({ scored: true, rank: 3, of: 41 })).toBe('all time · 3 of 41');
