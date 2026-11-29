@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { context, reddit, redis, scheduler } from '@devvit/web/server';
 import { topAsked } from '../core/board';
-import { libBoard, libCheckpoint, libFinish, libStandings, libStart, type LibDeps } from '../core/library';
+import { libBoard, libBoardRun, libCheckpoint, libFinish, libStandings, libStart, type LibDeps } from '../core/library';
 import { LIB_GAMES } from '../core/library-games';
-import { LIBRARY_TOP, MAX_LOG_BYTES, type LibraryBoard, type LibraryStandings, type RunPlaced } from '../core/sim';
+import { LIBRARY_TOP, MAX_LOG_BYTES, type LibraryBoard, type LibraryStandings, type RunLog, type RunPlaced } from '../core/sim';
 import { JOB_VERIFY } from './run';
 
 /**
@@ -13,6 +13,7 @@ import { JOB_VERIFY } from './run';
  *   GET  /api/library                 the asker's standing on every game: `{ standings }`; `?fresh=1` from a page
  *                                     that has only just loaded, which settles a run closed mid-way
  *   GET  /api/library/board?game=     one game's board: `{ board }`, its best ten and the asker's own row (`?top=`)
+ *   GET  /api/library/board/run?game=&rank=&name=   the log of the run at that place, to be watched (S2): `{ log }`
  *   POST /api/library/start       { game }       spends today's scored run on that game: `{ scored }`
  *   POST /api/library/checkpoint  { game, log }  stores the run so far: `{ ok }`
  *   POST /api/library/run         { game, log }  the finished run: `{ scored, rank, of }` (the game's `RunPlaced`)
@@ -54,6 +55,19 @@ library.get('/library', async (c) => {
   } catch (error) {
     failed('standings', error);
     return c.json<{ standings: LibraryStandings | null }>({ standings: null }, 500);
+  }
+});
+
+library.get('/library/board/run', async (c) => {
+  c.header('cache-control', 'no-store');
+  try {
+    const rank = Number(c.req.query('rank'));
+    const log = await libBoardRun(libDeps, c.req.query('game'), rank, c.req.query('name'));
+    console.info(`[library] the run at place ${rank} asked for, to watch: ${log ? `${log.ticks} ticks` : 'none given'}`);
+    return c.json<{ log: RunLog | null }>({ log });
+  } catch (error) {
+    failed('board run', error);
+    return c.json<{ log: RunLog | null }>({ log: null }, 500);
   }
 });
 

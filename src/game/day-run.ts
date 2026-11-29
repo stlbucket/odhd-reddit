@@ -158,6 +158,12 @@ export interface LibraryBoard {
   you: BoardRow | null;
 }
 
+/**
+ * Which board a run is on, when one of its rows is asked for to be watched (plan S2, owner 2026-11-28): a day's, or a
+ * library game's by the recorded game's id.
+ */
+export type BoardOf = { day: number } | { game: string };
+
 /** A run log, as it is posted with its library game. */
 export interface LibraryBody {
   game: string;

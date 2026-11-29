@@ -1,4 +1,4 @@
-import { boardRead } from './board';
+import { boardRead, boardRunAt } from './board';
 import { checkRun } from './run-check';
 import { boardScore, LEADERS, REPLAY_BUDGET_MS, replayStored, type RunStore, type StoredRun } from './runs';
 import {
@@ -191,6 +191,12 @@ export async function libStandings(deps: LibDeps, userId: string | undefined, fr
 }
 
 /** One game's board: its best `top` runs and the asker's own row. null: no such game. */
+/** The log of the run at place `rank` of a game's board, to be watched (plan S2; ./board.ts `boardRunAt`), or null. */
+export async function libBoardRun(deps: LibDeps, id: unknown, rank: unknown, username: unknown): Promise<RunLog | null> {
+  const g = gameOf(deps, id);
+  return g ? boardRunAt(deps.store, libBoardKey(g), (member) => libRunKey(g, member), rank, username) : null;
+}
+
 export async function libBoard(deps: LibDeps, id: unknown, userId: string | undefined, top = LIBRARY_TOP): Promise<LibraryBoard | null> {
   const g = gameOf(deps, id);
   if (!g) return null;

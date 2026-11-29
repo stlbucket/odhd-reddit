@@ -8,7 +8,7 @@ import { creditsHtml } from './credits';
 import type { Egg } from './eggs';
 import { esc, fmt } from './format';
 import { boardOpen } from './board';
-import { type BoardLine, boardRows, boardSaid } from './played';
+import { type BoardLine, boardRows, boardSaid, WATCH_SAID, watchAsked } from './played';
 import type { Watch } from './settings';
 import type { KV } from './records';
 
@@ -188,6 +188,12 @@ export interface LibraryHost {
   standings(): Promise<LibraryStandings | null>;
   /** One library game's board, its best `LIBRARY_TOP` runs. */
   board(game: string, top: number): Promise<LibraryBoard | null>;
+  /**
+   * `watch` on a row of a game's board (plan S2): fetch the run at `rank`, `name`'s, and play it as a replay. `go` is
+   * called once it is fetched and before it plays: it closes the popup, and answers false when the board is no longer
+   * up, which calls the watching off. Why it was not played, or null.
+   */
+  watchBoard(game: ListedRecording, rank: number, name: string, go: () => boolean): Promise<string | null>;
 }
 
 type Tab = 'library' | 'cast' | 'credits';
@@ -238,6 +244,8 @@ export class LibraryUI {
         this.boardOf = null;
         return this.draw();
       }
+      const asked = watchAsked(el);
+      if (asked) return this.watchBoard(asked.rank, asked.name);
       const boardId = el.closest<HTMLElement>('button[data-board]')?.dataset.board;
       const boardGame = boardId === undefined ? undefined : this.games.find((g) => g.id === boardId);
       if (boardGame) return this.showBoard(boardGame);
@@ -301,6 +309,31 @@ export class LibraryUI {
     });
   }
 
+  /** `watch` on a row of the board that is up (plan S2): it says it is fetching, then closes for the replay, or says why not. */
+  private watchBoard(rank: number, name: string): void {
+    const of = this.boardOf;
+    const game = of && this.games.find((g) => g.id === of.id);
+    const head = this.pop.querySelector<HTMLElement>('.gameboard .where');
+    if (!of || !game || !head) return;
+    const live = (): boolean => this.boardOf === of && this.isOpen;
+    const buttons = (off: boolean): void => this.pop.querySelectorAll<HTMLButtonElement>('button[data-run]').forEach((b) => (b.disabled = off));
+    head.textContent = WATCH_SAID.asking;
+    buttons(true);
+    void this.host
+      .watchBoard(game, rank, name, () => {
+        if (!live()) return false;
+        this.close(true);
+        return true;
+      })
+      .catch(() => WATCH_SAID.none)
+      .then((no) => {
+        if (!no || !live()) return;
+        this.draw();
+        const where = this.pop.querySelector<HTMLElement>('.gameboard .where');
+        if (where) where.textContent = no;
+      });
+  }
+
   /** The popup's markup for the tab that is up: the table of recorded games, the cast, or the credits. */
   private draw(): void {
     const games = this.games;
@@ -354,7 +387,7 @@ export class LibraryUI {
       eggs +
       (this.tour ? `<div class="tour" role="note"><h2>${TOUR_SAID.head}</h2><p>${esc(this.tour === 'gated' ? TOUR_SAID.gated : TOUR_SAID.why)}</p><button type="button" class="go" id="library-tour-ok">${TOUR_SAID.ok}</button></div>` : '') +
       '</div>';
-    if (said) this.pop.querySelector('.gameboard .rows')?.replaceChildren(...boardRows(this.pop.ownerDocument, said.lines));
+    if (said) this.pop.querySelector('.gameboard .rows')?.replaceChildren(...boardRows(this.pop.ownerDocument, said.lines, true));
     this.pop.classList.toggle('touring', !!this.tour);
     if (this.tour) this.pop.querySelector<HTMLButtonElement>('#library-tour-ok')?.focus();
   }

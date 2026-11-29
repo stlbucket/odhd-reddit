@@ -4,11 +4,11 @@
  * settings kept for a player (M15), over one of their own; and the join (M13), over its own too.
  */
 export * from './runs';
-export { boardOf, titlesOf, topAsked } from './board';
+export { boardOf, dayBoardRun, titlesOf, topAsked } from './board';
 export { newestDay, streakOf } from './streak';
 export { dayMetaKey } from './day';
 export { memorySettings, savedOf, saveSettings } from './settings';
 export { join, mayJoin, memoryJoin } from './join';
 // the library's boards (M21), over the runs' store
-export { libBoard, libBoardKey, libCheckpoint, libFinish, libRunKey, libStandings, libStart, verifyLibRun } from './library';
+export { libBoard, libBoardKey, libBoardRun, libCheckpoint, libFinish, libRunKey, libStandings, libStart, verifyLibRun } from './library';
 export { LIB_GAMES } from './library-games';

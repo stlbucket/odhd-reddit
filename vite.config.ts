@@ -284,6 +284,19 @@ export function previewApi(): Plugin {
         })();
       });
       // the day's board (plan M6), by the server's own rules (reddit/app/src/server/core/board.ts) over the same store
+      // a board's run, to watch it (plan S2), by the server's own rules: the longer path first, as below
+      server.middlewares.use('/api/board/run', (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        void (async () => {
+          const { runs, deps } = await previewRuns();
+          const asked = new URL(req.url ?? '/', 'http://x').searchParams;
+          res.end(JSON.stringify({ log: await runs.dayBoardRun(deps.store, dailyAt(new Date()).day, ASKER, Number(asked.get('rank')), asked.get('name')) }));
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ log: null, message: String(error) }));
+        });
+      });
       server.middlewares.use('/api/board', (req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
@@ -399,6 +412,16 @@ export function previewApi(): Plugin {
       route('/api/library/start', (body, _daily, { runs, lib }) => runs.libStart(lib, body.game, PREVIEW_USER.userId, PREVIEW_USER.username));
       route('/api/library/checkpoint', (body, _daily, { runs, lib }) => runs.libCheckpoint(lib, body.game, PREVIEW_USER.userId, body.log));
       route('/api/library/run', (body, _daily, { runs, lib }) => runs.libFinish(lib, body.game, PREVIEW_USER.userId, body.log));
+      server.middlewares.use('/api/library/board/run', (req, res) => {
+        void (async () => {
+          const { runs, lib } = await previewRuns();
+          const asked = new URL(req.url ?? '/', 'http://x').searchParams;
+          json(res, { log: await runs.libBoardRun(lib, asked.get('game'), Number(asked.get('rank')), asked.get('name')) });
+        })().catch((error: unknown) => {
+          res.statusCode = 500;
+          json(res, { log: null, message: String(error) });
+        });
+      });
       server.middlewares.use('/api/library/board', (req, res) => {
         void (async () => {
           const { runs, lib } = await previewRuns();

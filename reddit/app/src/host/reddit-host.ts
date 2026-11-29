@@ -1,8 +1,8 @@
 import type { HostOverride } from '../../../../src/ui/host';
-import { board } from './board';
+import { board, boardRun } from './board';
 import { daily, dayRun } from './daily';
 import { join, mayJoin } from './join';
-import { libraryBoard, libraryCheckpoint, libraryEnd, libraryStandings, libraryStart } from './library';
+import { libraryBoard, libraryCheckpoint, libraryEnd, libraryRun, libraryStandings, libraryStart } from './library';
 import { logIn } from './login';
 import { mayDiagnose } from './diagnostics';
 import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
@@ -54,4 +54,5 @@ export const REDDIT_HOST: HostOverride = {
   libraryStart: (game) => libraryStart(game),
   libraryCheckpoint: (game, log) => libraryCheckpoint(game, log),
   libraryEnd: (game, log) => libraryEnd(game, log),
+  boardRun: (of, rank, username) => ('game' in of ? libraryRun(of.game, rank, username) : boardRun(rank, username)),
 };

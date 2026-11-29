@@ -713,6 +713,9 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 :is(#played-pop, #board-pop, #library-pop) .board .tick { grid-area: tick; color: var(--grass-line); font-size: 12px; }
 :is(#played-pop, #board-pop, #library-pop) .board .row.you { background: rgba(47, 93, 58, 0.55); }
 :is(#played-pop, #board-pop, #library-pop) .board .row.you :is(.name, .place) { color: var(--grass-ink); }
+/* a row whose run can be watched (plan S2): `watch` at its end, small and plain, as a card's buttons are */
+:is(#board-pop, #library-pop) .board .row.w { grid-template-columns: 22px minmax(0, 1fr) auto 12px auto; grid-template-areas: 'place name points tick watch' 'place rank points tick watch'; }
+:is(#board-pop, #library-pop) .board .row.w button { grid-area: watch; padding: 4px 10px; font-size: 12.5px; }
 /* the player's own row, set under the best ones because it is not among them */
 :is(#played-pop, #board-pop, #library-pop) .board .row.below { margin-top: 6px; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */

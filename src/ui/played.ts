@@ -35,11 +35,33 @@ export function boardSaid(board: Board | LibraryBoard, name = "today's board"): 
   return { head, lines };
 }
 
-/** The board's lines as the rows of a popup (game.css `.board .rows`): this popup's, and the trophy button's (board.ts). */
-export function boardRows(doc: Document, lines: readonly BoardLine[]): HTMLElement[] {
+/** What a board says of watching one of its runs (plan S2, owner 2026-11-28): the trophy button's popup and a library game's board. */
+export const WATCH_SAID = {
+  watch: 'watch',
+  title: 'watch this run as it went',
+  asking: 'fetching the run…',
+  none: 'that run could not be fetched: the board may have changed',
+  first: "play today's run first: then every run on the board can be watched",
+};
+
+/**
+ * The run a `watch` button of a board's row stands for: its place and its player's name, as the row says them.
+ * null: the press was not on one.
+ */
+export function watchAsked(target: EventTarget | null): { rank: number; name: string } | null {
+  const b = (target as HTMLElement | null)?.closest?.<HTMLElement>('button[data-run]');
+  const rank = Number(b?.dataset.run);
+  return b && Number.isInteger(rank) && rank >= 1 ? { rank, name: b.dataset.name ?? '' } : null;
+}
+
+/**
+ * The board's lines as the rows of a popup (game.css `.board .rows`): this popup's, and the trophy button's (board.ts).
+ * `watch`: each row ends in a `watch` button for its run (`watchAsked` reads a press on one).
+ */
+export function boardRows(doc: Document, lines: readonly BoardLine[], watch = false): HTMLElement[] {
   return lines.map((l) => {
     const row = doc.createElement('div');
-    row.className = `row${l.you ? ' you' : ''}${l.below ? ' below' : ''}`;
+    row.className = `row${l.you ? ' you' : ''}${l.below ? ' below' : ''}${watch ? ' w' : ''}`;
     for (const [cls, text] of [['place', l.place], ['name', l.name], ['rank', l.title], ['points', l.points], ['tick', l.tick]] as const) {
       const cell = doc.createElement('span');
       cell.className = cls;
@@ -47,6 +69,15 @@ export function boardRows(doc: Document, lines: readonly BoardLine[]): HTMLEleme
       if (cls === 'name') cell.title = text;
       if (cls === 'tick' && text) cell.title = 'replayed by the server';
       row.appendChild(cell);
+    }
+    if (watch) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.dataset.run = l.place;
+      b.dataset.name = l.name;
+      b.title = WATCH_SAID.title;
+      b.textContent = WATCH_SAID.watch;
+      row.appendChild(b);
     }
     return row;
   });
