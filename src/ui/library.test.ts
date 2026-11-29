@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECORDING_KIND, type ListedRecording } from '../game/recording';
 import { Session, type KeptRun } from '../game/session';
-import { BESTS_KEY, CourseBests, courseKey, libraryRows } from './library';
+import { BESTS_KEY, CourseBests, courseKey, kindSaid, libraryRows } from './library';
 
 class MemKV {
   private readonly m = new Map<string, string>();
@@ -85,5 +85,9 @@ describe("the library's best games", () => {
       ['c', { title: 'BUST', score: 0, time: '0:01' }, null, false],
     ]);
     expect(rows[0]!.game).toBe('Pasture');
+    // how hard a game is, where the list says, is said after its kind and never in its name (owner 2026-11-29)
+    expect(kindSaid(rows[0]!)).toBe('Pasture');
+    const hard = libraryRows([{ ...games[0]!, difficulty: 'difficult' }], b, rank)[0]!;
+    expect([hard.title, kindSaid(hard)]).toEqual([games[0]!.title, 'Pasture · difficult']);
   });
 });

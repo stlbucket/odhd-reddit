@@ -1,30 +1,37 @@
 [
   {
     "id": "nice-and-easy",
-    "title": "Nice and Easy"
-  },
-  {
-    "id": "medium-1",
-    "title": "medium-1"
-  },
-  {
-    "id": "minor-bull-stuff-1-39",
-    "title": "Minor Bull Stuff-1:39"
+    "title": "Nice and Easy",
+    "difficulty": "easy"
   },
   {
     "id": "basic-ewes-1-05",
-    "title": "basic ewes-1:05"
+    "title": "Basic Ewes",
+    "difficulty": "easy"
   },
   {
-    "id": "the-obstacle-is-the-way-1-11",
-    "title": "the obstacle is the way-1:11"
+    "id": "medium-1",
+    "title": "Black and Gold",
+    "difficulty": "medium"
   },
   {
     "id": "dodgebull-1-03",
-    "title": "dodgebull-1:03"
+    "title": "Dodgebull",
+    "difficulty": "medium"
+  },
+  {
+    "id": "minor-bull-stuff-1-39",
+    "title": "Minor Bull Stuff",
+    "difficulty": "medium"
+  },
+  {
+    "id": "the-obstacle-is-the-way-1-11",
+    "title": "The Obstacle is the Way",
+    "difficulty": "difficult"
   },
   {
     "id": "ewe-too-much-difficult",
-    "title": "ewe too much - difficult"
+    "title": "Ewe Too Much",
+    "difficulty": "difficult"
   }
 ]

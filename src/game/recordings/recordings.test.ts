@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { checkBlock } from '../recording';
+import { checkBlock, DIFFICULTIES } from '../recording';
 import { SIM_VERSION } from '../runlog';
 import { FILES, RECORDINGS } from './index';
+import list from './index.json';
 
 /**
  * The guard (issue #46): every recorded game shipped with the game still replays to the score and the fingerprint it
@@ -15,6 +16,13 @@ describe('the recorded games', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.map((id) => `./${id}.json`).sort()).toEqual(Object.keys(FILES).sort());
     for (const r of RECORDINGS) expect(r.title.trim(), r.id).not.toBe('');
+  });
+
+  it('says how hard each one is, and not in its name (owner 2026-11-29)', () => {
+    for (const e of list as { id: string; title: string; difficulty?: string }[]) {
+      expect(DIFFICULTIES, e.id).toContain(e.difficulty);
+      expect(e.title, e.id).not.toMatch(/\s-\s*(easy|medium|difficult)$/i); // (`Nice and Easy` is a name)
+    }
   });
 
   it('has a game for Reddit\'s page to play: Pasture on the upright field (owner 2026-11-25: the one game he recorded, no others)', () => {
