@@ -3,7 +3,7 @@ import { modeParams } from '../game/modes';
 import { RECORDING_KIND, type ListedRecording } from '../game/recording';
 import { Session } from '../game/session';
 import type { LibraryBoard, LibraryStandings } from '../game/day-run';
-import { CourseBests, LibraryUI, LIBRARY_SAID, MAIN_SAID, TOUR_SAID, type LibraryHost } from './library';
+import { CourseBests, LibraryUI, LIBRARY_SAID, type LibraryHost } from './library';
 
 /** A popup element and a document, as much of each as the library's popup touches. */
 type Click = (ev: { target: unknown }) => void;
@@ -33,22 +33,37 @@ describe('the library popup’s easter eggs', () => {
     return { click, paused: () => paused, begun };
   }
 
-  it('has three tabs, library, cast and credits, and opens on the library each time', () => {
+  it('has its button\'s icon and its name at the head, no tab, with cast and credits at the foot opposite the easter eggs, and nothing of a tutorial (owner 2026-11-29)', () => {
+    const { doc } = fakeDoc();
+    const pop = doc.createElement('div');
+    const host = { isPaused: () => true, togglePause: () => {}, params: () => modeParams('pasture', 1), standings: () => Promise.resolve(null), board: () => Promise.resolve(null) } as unknown as LibraryHost;
+    new LibraryUI(doc, {} as CourseBests, host).open([]);
+    const head = pop.innerHTML.slice(pop.innerHTML.indexOf('class="head"'), pop.innerHTML.indexOf('library-close'));
+    const foot = pop.innerHTML.slice(pop.innerHTML.indexOf('class="foot"'));
+    expect(head).toMatch(/<h2 class="pop-title"><svg [^>]*>.+<\/svg>library<\/h2>/);
+    expect(head).not.toContain('data-tab'); // plain words: nothing in the head that looks like a button but close
+    expect(foot.indexOf('data-tab="cast"')).toBeGreaterThan(-1);
+    expect(foot.indexOf('data-tab="cast"')).toBeLessThan(foot.indexOf('data-tab="credits"'));
+    expect(foot.indexOf('data-tab="credits"')).toBeLessThan(foot.indexOf('data-egg="corgi"')); // cast and credits, then the eggs opposite
+    expect(pop.innerHTML.toLowerCase()).not.toContain('tutorial'); // the tutorials button's popup is the one place for them
+  });
+
+  it('shows the cast and the credits from the buttons at its foot, and opens on the library each time', () => {
     const { doc, click } = fakeDoc();
     const pop = doc.createElement('div');
     const host = { isPaused: () => true, togglePause: () => {}, params: () => modeParams('pasture', 1), standings: () => Promise.resolve(null), board: () => Promise.resolve(null) } as unknown as LibraryHost;
     const ui = new LibraryUI(doc, {} as CourseBests, host);
     const tabButton = (tab: string): unknown => ({ id: '', closest: (sel: string) => (sel === 'button[data-tab]' ? { dataset: { tab } } : null) });
     ui.open([]);
-    expect(pop.innerHTML).toContain('data-tab="library" aria-selected="true"');
+    expect(pop.innerHTML).toContain('</svg>library</h2>');
     expect(pop.innerHTML).toContain('<table>');
     click(tabButton('cast'));
-    expect(pop.innerHTML).toContain('data-tab="cast" aria-selected="true"');
+    expect(pop.innerHTML).toContain('data-tab="cast" aria-pressed="true"');
     expect(pop.innerHTML).toContain('<h3>Doug</h3>');
     expect(pop.innerHTML).not.toContain('<table>');
     expect(pop.innerHTML).toContain('data-egg="corgi"'); // the foot of the popup is the same on both tabs
     click(tabButton('credits'));
-    expect(pop.innerHTML).toContain('data-tab="credits" aria-selected="true"');
+    expect(pop.innerHTML).toContain('data-tab="credits" aria-pressed="true"');
     expect(pop.innerHTML).toContain('by Function Bucket');
     expect(pop.innerHTML).not.toContain('<h3>Doug</h3>');
     expect(pop.innerHTML).toContain('data-egg="corgi"');
@@ -71,8 +86,8 @@ describe('the library popup’s easter eggs', () => {
     expect(g.begun).toEqual(['corgi:running']);
   });
 
-  describe('the tour after the first tutorial', () => {
-    /** One recorded game, so the library has a row with a `tutorial` button. */
+  describe('the buttons over and on a game', () => {
+    /** One recorded game, so the library has a row. */
     function game(): ListedRecording {
       const run = new Session('pasture', 1, true);
       run.issue('come_by');
@@ -80,64 +95,25 @@ describe('the library popup’s easter eggs', () => {
       run.finishRun();
       return { kind: RECORDING_KIND, log: run.lastRun!.log, fingerprint: run.lastRun!.fingerprint, note: '', id: 'g', title: 'g' };
     }
-    function toured(tour: 'open' | 'gated') {
+    function shown() {
       const played: string[] = [];
       const host = { isPaused: () => true, togglePause: () => {}, rank: () => 'Drover', playAs: (_: unknown, as: string) => played.push(as), standings: () => Promise.resolve(null), board: () => Promise.resolve(null) } as unknown as LibraryHost;
       const { doc, click } = fakeDoc();
       const pop = doc.createElement('div');
       const ui = new LibraryUI(doc, new CourseBests(null), host);
-      ui.open([game()], tour);
+      ui.open([game()]);
       return { ui, pop, click, played };
     }
     const button = (id: string, as?: string): unknown => ({ id, closest: (sel: string) => (as && sel.includes('button[data-as]') ? { dataset: { as, id: 'g' } } : null) });
 
-    it('has Main Tutorial over the games: it closes the library and asks the first visit\'s question again (owner 2026-11-29)', () => {
-      const asked: string[] = [];
-      const host = { isPaused: () => true, togglePause: () => {}, rank: () => 'Drover', mainTutorial: () => asked.push('asked'), standings: () => Promise.resolve(null), board: () => Promise.resolve(null) } as unknown as LibraryHost;
-      const { doc, click } = fakeDoc();
-      const pop = doc.createElement('div');
-      const ui = new LibraryUI(doc, new CourseBests(null), host);
-      ui.open([game()]);
-      expect(pop.innerHTML).toContain(`id="library-main" title="${MAIN_SAID.why}">Main Tutorial</button>`);
-      expect(pop.innerHTML.indexOf('library-main')).toBeLessThan(pop.innerHTML.indexOf('<table>'));
-      click(button('library-main'));
-      expect([asked, ui.isOpen]).toEqual([['asked'], false]);
-    });
-
-    it('pulses every tutorial button, says the tutorials are always here, and takes no press but `got it`', () => {
-      const t = toured('open');
-      expect(t.pop.innerHTML).toContain('data-as="tutorial" data-id="g" title="the recorded game, stopping at each command for you to press it" class="coach-press"');
-      expect(t.pop.innerHTML.match(/coach-press/g)).toHaveLength(1); // demo, watch and play do not pulse
-      expect(t.pop.innerHTML).toContain(TOUR_SAID.head);
-      expect(t.pop.innerHTML).toContain(TOUR_SAID.why);
-      expect(t.pop.classList.contains('touring')).toBe(true);
-      t.click(button('', 'tutorial'));
-      t.click(button('library-close'));
-      expect(t.played).toEqual([]);
-      expect(t.ui.isOpen).toBe(true);
-      // `got it`: the note goes and the library is the library
-      t.click(button('library-tour-ok'));
-      expect(t.ui.isOpen).toBe(true);
-      expect(t.pop.innerHTML).not.toContain(TOUR_SAID.head);
+    it('calls a game\'s stop-at-each-command play `analysis`, not `tutorial` (owner 2026-11-29): the tutorials have a popup of their own, and no tour is given here', () => {
+      const t = shown();
+      expect(t.pop.innerHTML).toContain('data-as="tutorial" data-id="g" title="the recorded game, stopping at each command for you to press it">analysis</button>');
+      expect(t.pop.innerHTML).not.toContain('>tutorial</button>');
       expect(t.pop.innerHTML).not.toContain('coach-press');
-      expect(t.pop.classList.contains('touring')).toBe(false);
       t.click(button('', 'tutorial'));
-      expect(t.played).toEqual(['tutorial']);
-    });
-
-    it("where the library is held back until today's run, says so, and `got it` closes it", () => {
-      const t = toured('gated');
-      expect(t.pop.innerHTML).toContain(TOUR_SAID.gated);
-      t.click(button('library-tour-ok'));
+      expect(t.played).toEqual(['tutorial']); // played as it always was
       expect(t.ui.isOpen).toBe(false);
-    });
-
-    it('is not there when the library is opened by its button', () => {
-      const t = toured('open');
-      t.ui.close();
-      t.ui.open([game()]);
-      expect(t.pop.innerHTML).not.toContain(TOUR_SAID.head);
-      expect(t.pop.innerHTML).not.toContain('coach-press');
     });
   });
 });
@@ -180,10 +156,10 @@ describe("the library popup's boards (plan M21)", () => {
     const t = await opened({ loggedOut: false, games: { a: { today: true, score: 1234, rank: 3, of: 41, leader: top, you: { ...top, rank: 3, username: 'me', score: 1234, you: true } }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
     expect(t.pop.innerHTML).toContain(`<p class="rule">${LIBRARY_SAID.rule}</p>`);
     expect(t.pop.innerHTML).not.toContain('<table');
-    expect(t.pop.innerHTML).toContain('<h3>game a<small>Pasture · 41 on the board</small></h3>');
+    expect(t.pop.innerHTML).toContain('<h3>game a<small>41 on the board</small></h3>');
     expect(t.pop.innerHTML).toContain('<div class="row"><span class="place">1</span><span class="name" title="shep">shep</span><span class="rank">Shepherd</span><span class="points">9,000</span>');
     expect(t.pop.innerHTML).toContain('<div class="row you"><span class="place">3</span><span class="name" title="me">me</span><span class="rank">Shepherd</span><span class="points">1,234</span>');
-    expect(t.pop.innerHTML).toContain('<h3>game b<small>Pasture · no runs yet</small></h3>');
+    expect(t.pop.innerHTML).toContain('<h3>game b<small>no runs yet</small></h3>');
     expect(t.pop.innerHTML).toContain('<button type="button" data-board="a"');
     expect(t.pop.innerHTML.match(/data-as="replay"/g)).toHaveLength(2); // one `watch` a game: the recorded game's
     expect(t.pop.innerHTML).not.toContain('data-watch');
@@ -195,7 +171,7 @@ describe("the library popup's boards (plan M21)", () => {
     const t = await opened({ loggedOut: true, games: { a: { today: false, score: null, rank: null, of: 2, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
     expect(t.pop.innerHTML).toContain(LIBRARY_SAID.loggedOut);
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practiceOut}">practice</button>`);
-    expect(t.pop.innerHTML).toContain('Pasture · 2 on the board');
+    expect(t.pop.innerHTML).toContain('<small>2 on the board</small>');
     expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.notOn);
   });
 

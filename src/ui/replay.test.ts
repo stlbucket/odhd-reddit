@@ -3,7 +3,7 @@ import { MODES } from '../game/modes';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { CAPTURE_LABEL, captureName, firstGame, optionLabel, placePopup, playable, stopsAs, WATCH_NAME, WATCH_SAYS } from './replay';
+import { CAPTURE_LABEL, captureName, firstGame, optionLabel, placePopup, playable, stopsAs, tutorials, WATCH_NAME, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -41,6 +41,21 @@ describe('replay mode', () => {
     expect(ids(false, ['competition'])).toEqual([]);
   });
 
+  it('keeps a tutorial out of the library and lists it for the tutorials button: the Training Paddock on every host', () => {
+    const rec = (id: string, mode: string, upright: boolean, difficulty?: string) => ({ id, title: id, difficulty, log: { mode, upright, ticks: 600 } }) as unknown as ListedRecording;
+    const list = [rec('a', 'pasture', true, 'easy'), rec('t', 'tutorial', true, 'tutorial'), rec('w', 'tutorial', false, 'tutorial'), rec('p', 'pasture', true, 'tutorial'), rec('j', 'jerky', true, 'tutorial'), rec('x', 'tutorial', true)];
+    const ids = (of: typeof playable, upright: boolean, modes: readonly string[]) => of(list, upright, modes as typeof DEFAULT_HOST.modes).map((r) => r.id);
+    expect(ids(playable, true, ['pasture'])).toEqual(['a']);
+    expect(ids(playable, true, MODES)).toEqual(['a', 'x']); // a game somebody played on the paddock that is no tutorial: only where the paddock is offered
+    expect(ids(tutorials, true, ['pasture'])).toEqual(['t', 'p']); // Reddit: the paddock is no game of its own, and its tutorials are listed all the same
+    expect(ids(tutorials, false, ['pasture'])).toEqual(['w']);
+    expect(ids(tutorials, true, ['competition'])).toEqual(['t']); // a tutorial on Pasture is not for a host without Pasture
+    expect(ids(tutorials, true, MODES)).toEqual(['t', 'p', 'j']);
+    const field = [...list, rec('f', 'tutorial2', true, 'tutorial')]; // the Training Field, the second tutorial's board, is every host's too
+    expect(tutorials(field, true, ['competition']).map((r) => r.id)).toEqual(['t', 'f']);
+    expect(playable(field, true, MODES).map((r) => r.id)).toEqual(['a', 'x']);
+  });
+
   it('offers a first visit the first recorded game of the game just started, and nothing where the page has none', () => {
     const reddit = playable(RECORDINGS, true, ['pasture', 'competition']);
     expect(firstGame(reddit, 'pasture')?.id).toBe(reddit[0]!.id);
@@ -52,8 +67,8 @@ describe('replay mode', () => {
     const reddit = playable(RECORDINGS, true, ['pasture', 'competition']);
     expect(new Set(reddit.map((r) => r.log.mode))).toEqual(new Set(['pasture']));
     expect(playable(RECORDINGS, false, DEFAULT_HOST.modes)).toEqual([]); // (the landscape page: its dropdown says so)
-    expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:19');
-    expect(optionLabel(reddit[0]!, false)).toBe('Nice and Easy · 0:19'); // a name the page made does not say which game
+    expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:00');
+    expect(optionLabel(reddit[0]!, false)).toBe('Nice and Easy · 0:00'); // (0:00 until it is played and captured again on sim version 6) a name the page made does not say which game
   });
 
   it('watches a recorded game as the radio of the popup says: a tutorial at first, and whatever was last chosen', () => {

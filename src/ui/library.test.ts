@@ -86,8 +86,9 @@ describe("the library's best games", () => {
     ]);
     expect(rows[0]!.game).toBe('Pasture');
     // how hard a game is, where the list says, is said after its kind and never in its name (owner 2026-11-29)
-    expect(kindSaid(rows[0]!)).toBe('Pasture');
+    expect(kindSaid(rows[0]!)).toBe('');
     const hard = libraryRows([{ ...games[0]!, difficulty: 'difficult' }], b, rank)[0]!;
-    expect([hard.title, kindSaid(hard)]).toEqual([games[0]!.title, 'Pasture · difficult']);
+    expect([hard.title, kindSaid(hard)]).toEqual([games[0]!.title, 'difficult']);
+    expect(kindSaid({ game: 'Standoff City', difficulty: 'easy' })).toBe('Standoff City · easy');
   });
 });

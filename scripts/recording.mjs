@@ -1,10 +1,17 @@
 // Recorded games (issue #46): the files under src/game/recordings/ and their index.
 //
 //   pnpm recording:add [file] [--title "…"] [--difficulty easy|medium|difficult] [--note "…"]
+//   pnpm recording:add [file] --replace [id]                 the block takes the place of the listed game of its own
+//                                                           course (mode, seed, field, flock), which keeps its id, its
+//                                                           place, and its title and difficulty unless given here
 //                                                           a block copied from the game's "capture last game" button,
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
+//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
+//                                                           a tutorial, made here on its own board by its handler (`LESSONS`):
+//                                                           away-easy on the Training Paddock, come-by-walk-on on the
+//                                                           Training Field. `--seeds 1-40 --dry-run` says how each seed goes
 //   pnpm recording:list                                     what is in the list
 //
 // A block is added only when it is a recording of the current SIM_VERSION whose replay, made here in Node, comes to
@@ -58,13 +65,13 @@ const difficultyOf = (g, args, said) => {
 
 const readIndex = (dir) => (existsSync(join(dir, 'index.json')) ? JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) : []);
 
-/** File a checked recording: `<id>.json` and a line in the index. Returns the id. */
-export function fileRecording(dir, recording, title, difficulty) {
+/** File a checked recording: `<id>.json` and a line in the index. Returns the id: made from `named` when given, else from the title. */
+export function fileRecording(dir, recording, title, difficulty, named) {
   mkdirSync(dir, { recursive: true });
   const index = readIndex(dir);
   const same = index.find((e) => JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')).fingerprint === recording.fingerprint && JSON.stringify(JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8')).log) === JSON.stringify(recording.log));
   if (same) throw new Error(`this game is already in the list as "${same.title}" (${same.id})`);
-  const base = slug(title);
+  const base = slug(named ?? title);
   let id = base;
   for (let n = 2; id === 'index' || index.some((e) => e.id === id) || existsSync(join(dir, `${id}.json`)); n++) id = `${base}-${n}`;
   writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(recording)}\n`);
@@ -98,9 +105,42 @@ async function add(args) {
   if (said) console.log(`its player says it is: ${said}`);
   if (typeof args.note === 'string') r.note = args.note;
   if (named) console.log(`named by its player: "${named}"`);
+  if (args.replace !== undefined) return console.log(replaceRecording(g, dir, r, args, difficulty));
   const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : named ? named : `${r.log.mode} ${r.log.upright ? 'upright' : 'landscape'}, seed ${r.log.seed}`;
   const id = fileRecording(dir, r, title, difficulty);
   console.log(`added "${title}" as ${id}.json: ${difficulty ? `${difficulty}, ` : ''}${describe(g, r)}, fingerprint ${r.fingerprint} (replayed here to the same score and fingerprint)`);
+}
+
+/** A game's course: two games of one course are the same game, played twice. */
+const courseOf = (log) => JSON.stringify([log.mode, log.seed, !!log.upright, log.sheep ?? null]);
+
+/**
+ * `--replace [id]`: put a checked recording in the place of a listed game of the same course, which keeps its id, its
+ * place in the list, and its title and difficulty unless `--title` or `--difficulty` says another. With no id, the
+ * listed game of that course is found; a game of another course is refused. Returns what to say.
+ */
+function replaceRecording(g, dir, r, args, difficulty) {
+  const index = readIndex(dir);
+  const read = (e) => JSON.parse(readFileSync(join(dir, `${e.id}.json`), 'utf8'));
+  const same = index.filter((e) => courseOf(read(e).log) === courseOf(r.log));
+  const course = `${r.log.mode}, seed ${r.log.seed}, ${r.log.upright ? 'upright' : 'landscape'} field`;
+  let entry;
+  if (typeof args.replace === 'string') {
+    entry = index.find((e) => e.id === args.replace);
+    if (!entry) throw new Error(`refused: no game "${args.replace}" in the list`);
+    if (!same.includes(entry)) throw new Error(`refused: "${entry.title}" (${entry.id}) is another course, this game is ${course}`);
+  } else {
+    if (!same.length) throw new Error(`refused: no game in the list is on this course (${course}): add it without --replace`);
+    if (same.length > 1) throw new Error(`refused: ${same.length} games in the list are on this course (${same.map((e) => e.id).join(', ')}): say which, --replace <id>`);
+    entry = same[0];
+  }
+  const was = read(entry);
+  if (was.fingerprint === r.fingerprint && JSON.stringify(was.log) === JSON.stringify(r.log)) throw new Error(`this game is already in the list as "${entry.title}" (${entry.id})`);
+  writeFileSync(join(dir, `${entry.id}.json`), `${JSON.stringify(r)}\n`);
+  if (typeof args.title === 'string' && args.title.trim()) entry.title = args.title.trim();
+  if (args.difficulty !== undefined && difficulty) entry.difficulty = difficulty;
+  writeFileSync(join(dir, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
+  return `replaced "${entry.title}" (${entry.id}.json), was ${g.recording.lengthOf(was.log.ticks)} with score ${was.log.claimed.score}: ${entry.difficulty ? `${entry.difficulty}, ` : ''}${describe(g, r)}, fingerprint ${r.fingerprint} (replayed here to the same score and fingerprint)`;
 }
 
 async function demo(args) {
@@ -122,6 +162,102 @@ async function demo(args) {
   console.log(`added "${title}" as ${id}.json: ${describe(g, r)}, fingerprint ${r.fingerprint}`);
 }
 
+/** The middle of the sheep still on the field among `sheep`. */
+const middle = (sheep) => {
+  const left = sheep.filter((q) => !q.down && !q.through);
+  return left.length ? { x: left.reduce((a, q) => a + q.pos.x, 0) / left.length, y: left.reduce((a, q) => a + q.pos.y, 0) / left.length } : null;
+};
+
+/**
+ * The tutorials' handlers (owner 2026-11-29), each on its own board, each a short list of commands and when to give them.
+ * A handler is asked before every tick, `next(s, t)`, and answers the command to give now, or nothing; `t` is its own
+ * memory. `wait`: the seconds before the first command and between a stay there and what follows it.
+ *
+ *   away-easy         the Training Paddock: away; stay there once the dog is behind the flock (the flock between him
+ *                     and the gate, within `--behind` degrees of the line from the gate through the flock); easy;
+ *                     then nothing, while the sheep go out of the gate.
+ *   come-by-walk-on   the Training Field: come by; stay there once the two groups are moving toward one another (the
+ *                     distance between their middles has closed by `--closed` px and is still closing) and the dog is
+ *                     most of the way round them (within `--behind` degrees, 60, of behind: from his post by the gate
+ *                     his first strides already close them a little); walk on, which pushes them to the gate.
+ */
+const LESSONS = {
+  'away-easy': {
+    mode: 'tutorial',
+    title: 'Tutorial - Away & Easy',
+    note: 'made by pnpm recording:tutorial: away, stay there once behind the flock, easy',
+    next(s, t, args) {
+      const sim = s.sim;
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), 'away';
+      if (t.step === 1) {
+        const c = middle(sim.sheep);
+        if (!c) return;
+        const within = Math.cos((Number(args.behind ?? 12) * Math.PI) / 180);
+        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
+        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= within) return (t.step = 2), (t.at = s.runTick + t.wait), 'stay_there';
+      } else if (t.step === 2 && s.runTick >= t.at) return (t.step = 3), 'easy';
+    },
+  },
+  'come-by-walk-on': {
+    mode: 'tutorial2',
+    title: 'Tutorial - Come By & Walk On',
+    note: 'made by pnpm recording:tutorial: come by, stay there once the two groups are moving toward one another, walk on',
+    next(s, t, args) {
+      const sim = s.sim;
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), 'come_by';
+      if (t.step === 1) {
+        // the two groups as they stood at the start: sheep 0-4 and 5-9
+        const a = middle(sim.sheep.slice(0, 5)), b = middle(sim.sheep.slice(5));
+        if (!a || !b) return;
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        t.far = Math.max(t.far ?? d, d);
+        const closing = t.was !== undefined && d < t.was;
+        t.was = d;
+        // …and the dog most of the way round: within `--behind` degrees of the line from the gate through the flock
+        const c = middle(sim.sheep);
+        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
+        const round = (dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 60) * Math.PI) / 180);
+        if (closing && round && t.far - d >= Number(args.closed ?? 25)) return (t.step = 2), (t.at = s.runTick + t.wait), 'stay_there';
+      } else if (t.step === 2 && s.runTick >= t.at) return (t.step = 3), 'walk_on';
+    },
+  },
+};
+
+async function tutorial(args) {
+  const dir = args.dir ? resolve(args.dir) : DIR;
+  const g = await game();
+  const lesson = LESSONS[String(args.lesson ?? 'away-easy')];
+  if (!lesson) throw new Error(`--lesson is one of ${Object.keys(LESSONS).join(', ')}`);
+  const max = Math.round(Number(args['max-seconds'] ?? 120) * 60);
+  // --seeds 1-40 with --dry-run: a line for each seed, to pick one from
+  const range = typeof args.seeds === 'string' ? args.seeds.split('-').map(Number) : null;
+  const seeds = range ? Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i) : [Number(args.seed ?? 1) >>> 0];
+  if (range && !args['dry-run']) throw new Error('--seeds only with --dry-run');
+  for (const seed of seeds) {
+    const s = new g.session.Session(lesson.mode, seed, !!args.upright);
+    const t = { step: 0, wait: Math.round(Number(args.wait ?? 2) * 60) };
+    s.issue('that_ll_do'); // as the page gives when a game opens (src/ui/app.ts `startMode`)
+    while (!s.lastRun && s.runTick < max) {
+      const cmd = lesson.next(s, t, args);
+      if (cmd) s.issue(cmd);
+      s.runTicks(1);
+    }
+    if (!s.lastRun) {
+      if (range) { console.log(`seed ${seed}: not out in ${max / 60} s (step ${t.step})`); continue; }
+      throw new Error(`the sheep were not out of ${lesson.mode} seed ${seed} in ${max / 60} s (step ${t.step}): try another seed`);
+    }
+    const r = g.recording.recordingOf(s.lastRun, lesson.note);
+    const c = r.log.claimed;
+    if (args['dry-run']) { console.log(`${describe(g, r)}, ${c.penned} out, ${c.won ? 'won' : c.bust ? 'BUST' : 'not won'}: ${JSON.stringify(r.log.inputs)}`); continue; }
+    if (!c.won) throw new Error(`${lesson.mode} seed ${seed} was not won (${c.penned} out${c.bust ? ', bust' : ''}): try another seed`);
+    const checked = g.recording.checkBlock(JSON.parse(JSON.stringify(r)));
+    if (!checked.ok) throw new Error(`refused: ${checked.message}`);
+    const title = typeof args.title === 'string' ? args.title : lesson.title;
+    const id = fileRecording(dir, checked.recording, title, difficultyOf(g, args) ?? 'tutorial', typeof args.id === 'string' ? args.id : undefined);
+    console.log(`added "${title}" as ${id}.json: ${describe(g, r)}, fingerprint ${r.fingerprint}`);
+  }
+}
+
 async function list(args) {
   const dir = args.dir ? resolve(args.dir) : DIR;
   const g = await game();
@@ -130,9 +266,9 @@ async function list(args) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [cmd, ...rest] = process.argv.slice(2);
-  const run = { add, demo, list }[cmd];
+  const run = { add, demo, tutorial, list }[cmd];
   if (!run) {
-    console.error('usage: node scripts/recording.mjs add [file] --title "…" [--difficulty easy|medium|difficult] | demo --mode pasture --seed 7 [--upright] --title "…" | list');
+    console.error('usage: node scripts/recording.mjs add [file] --title "…" [--difficulty easy|medium|difficult] | demo --mode pasture --seed 7 [--upright] --title "…" | tutorial --seed 7 [--upright] | list');
     process.exit(2);
   }
   run(parseArgs(rest)).catch((error) => {

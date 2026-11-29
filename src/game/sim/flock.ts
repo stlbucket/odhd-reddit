@@ -17,8 +17,8 @@ import { AWARDS, RANKS, RANK_KEYS, SIDE_OBJECTIVES, SIDE_OBJECTIVES_AT_WIN } fro
 // The arcade pad's Easy button (owner 2026-11-25): `opts.pace` 1 or 2 on an easy or a gentle flank sets his top
 // speed to this share of the full pace of what he is doing (a flank: dogVMax; a drive: walk on's), in place of
 // easy's own speeds. Any command without it clears it.
-export const PACE_FRAC = [1, 2 / 3, 1 / 3]
-const paceFrac = (pace: number): number => (pace === 1 ? 2 / 3 : pace === 2 ? 1 / 3 : 1)
+export const PACE_FRAC = [1, 1 / 2, 1 / 4]
+const paceFrac = (pace: number): number => (pace === 1 ? 1 / 2 : pace === 2 ? 1 / 4 : 1)
 
 export const COMMANDS = new Set(['come_by', 'away', 'walk_on', 'easy', 'lie_down', 'that_ll_do', 'stand', 'bark', 'shove',
   'get_back', 'get_out', 'steady', 'look_back', 'stay_there', 'run_off'])
@@ -63,7 +63,7 @@ export class FlockSim {
       bark: null, shove: null,      // owner 2026-11-19: a live bark burst / shove ({t}), null when none
       back: null, backHold: 0,      // owner 2026-11-20: a live get-back retreat ({t}); seconds the drive governor may not close again
       flankWide: false,             //   get out: this flank rides a wider ring
-      pace: 0,                      //   the arcade pad's Easy (owner 2026-11-25): 0 none, 1 two thirds of full pace, 2 one third (PACE_FRAC)
+      pace: 0,                      //   the arcade pad's Easy (owner 2026-11-25): 0 none, 1 half of full pace, 2 a quarter (PACE_FRAC; owner 2026-11-29, once two thirds and one third)
       steady: false,                //   steady: slowed and given ground (lights the pad)
       eyeFade: 0,                   //   seconds left in which his eye may only come on gradually (eyeFadeIn), set by a command change
       work: null,                   //   look back: the Set of sheep he is working instead of the whole flock (null = all)
@@ -2250,6 +2250,30 @@ export class FlockSim {
       x: r.x0 + 30 + this.rng() * (r.x1 - r.x0 - 60),
       y: r.y0 + 30 + this.rng() * (r.y1 - r.y0 - 60),
     })
+    if (layout === 'centre') {
+      // the tutorial's board (owner 2026-11-29): every group seed is the middle of the field. No draw, no rejection.
+      return {
+        sample: () => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }),
+        ok: () => true,
+        start: () => null,
+      }
+    }
+    if (layout === 'pair') {
+      // the second tutorial's board (owner 2026-11-29): the group seeds stand in a row through the middle of the field,
+      // `spawnPairGap` apart, along the gate's wall: side by side as the gate sees them. No draw, no rejection.
+      const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2
+      let groups = 2
+      return {
+        bind: (sizes: any) => { groups = sizes.length },
+        sample: (_grow: any, g: any) => {
+          const off = (g - (groups - 1) / 2) * p.spawnPairGap
+          return { x: cx + gt.tx * off, y: cy + gt.ty * off }
+        },
+        ok: () => true,
+        gap: () => 0,
+        start: () => null,
+      }
+    }
     if (layout === 'whole-pasture') {
       // F6: k irregular empty patches, each the union of 1..holeLobes discs —
       // lobe i+1 is centered inside lobe i, so a patch is one connected blob.

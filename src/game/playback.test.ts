@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inputKey, lessonFor, momentLesson, pressesFor, readField } from './coach';
 import { LEAD_TICKS, type Moments, Playback } from './playback';
-import { RECORDINGS } from './recordings';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
 import { Session } from './session';
@@ -189,7 +188,16 @@ describe('the recorded-game player', () => {
 
 describe('a recorded game watched as a demo or a tutorial', () => {
   it('opens no more than two seconds before its first command, and still replays exactly', () => {
-    const recording = RECORDINGS[0]!;
+    // (made here: the library's own games are 0 seconds long until they are played again on sim version 6)
+    const g = new Session('pasture', 4, true);
+    g.issue('that_ll_do'); // the page's own first input (app.ts startMode)
+    g.runTicks(200);
+    for (const cmd of ['away', 'walk_on']) {
+      g.issue(cmd);
+      g.runTicks(90);
+    }
+    g.finishRun();
+    const recording = recordingOf(g.lastRun!);
     const first = recording.log.inputs.find((_, i) => new Playback(new Session('pasture', 1, true), recording).explains(i))![0];
     expect(first).toBeGreaterThan(LEAD_TICKS); // (a person's game: it begins with a look at the field)
     const s = new Session('pasture', 1, recording.log.upright);

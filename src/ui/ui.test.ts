@@ -117,7 +117,7 @@ describe('format', () => {
     expect(arcadePress('walk_on', { command: 'easy', pace: 2 })).toEqual({ send: 'walk_on' });
     expect(litFor('arcade', { command: 'stay_there' })).toEqual(['stay_there']);
     expect(PADS['arcade'].easyFaces).toEqual(['easy', 'steady', 'steady']);
-    // through the sim: two thirds and one third of full pace, a stop, and any other command clears it
+    // through the sim: half and a quarter of full pace, a stop, and any other command clears it
     const s = new Session('pasture', 7);
     const dog = s.sim.dog as { command: string; pace: number; flankEasy: boolean; vel: { x: number; y: number } };
     const give = (cmd: string) => { const p = arcadePress(cmd, dog); s.issue(p.send, undefined, p.pace); };
@@ -128,11 +128,11 @@ describe('format', () => {
     give('easy');
     expect([dog.command, dog.flankEasy, dog.pace]).toEqual(['come_by', true, 1]);
     top(0.2);
-    expect(top(0.5)).toBeCloseTo((vmax * 2) / 3, 3);
+    expect(top(0.5)).toBeCloseTo(vmax / 2, 3);
     give('easy');
     expect(dog.pace).toBe(2);
     top(0.2);
-    expect(top(0.5)).toBeCloseTo(vmax / 3, 3);
+    expect(top(0.5)).toBeCloseTo(vmax / 4, 3);
     give('easy');
     expect([dog.command, dog.pace]).toEqual(['come_by', 2]);
     give('stay_there');

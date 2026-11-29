@@ -29,11 +29,12 @@ import type { RunLog } from '../game/runlog';
 import { NewGameUI } from './new-game';
 import { DayGate, GATE_WHY, gateState, scoredDay, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
-import { ReadyUI } from './ready';
+import { PLAY_SAID, ReadyUI } from './ready';
 import { JoinUI } from './join';
 import { PlayedUI, streakSaid, WATCH_SAID } from './played';
 import { libraryPlaceSaid, placeSaid } from './result';
 import { PRACTICE_SAID, PracticeUI } from './practice';
+import { TUTORIALS_AFTER_MS, TutorialsUI } from './tutorials';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RAM_HELP_KEY, StandoffIntroUI } from './standoff-intro';
 import { RunHistory } from './run-history';
@@ -97,6 +98,8 @@ export class App {
   /** The player's best time on each course, and the trophy button's popup that shows them (library.ts). */
   private readonly bests: CourseBests;
   private readonly library: LibraryUI;
+  /** The tutorials button's popup (tutorials.ts): the recorded games that are tutorials, each with `start tutorial`. */
+  private readonly tutorials: TutorialsUI;
   /** The `+` button's popup, the easter egg being played (eggs.ts) and what its dog draws his answers from. */
   private readonly newGame: NewGameUI;
   private egg: Egg | null = null;
@@ -213,7 +216,8 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { mainTutorial: () => this.welcome.open(), params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top), watchBoard: (game, rank, name, go) => this.watchBoardRun({ game: game.id }, rank, name, `${name} on ${game.title}`, go) });
+    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), dayFirst: () => this.gate.pending, standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top), watchBoard: (game, rank, name, go) => this.watchBoardRun({ game: game.id }, rank, name, `${name} on ${game.title}`, go) });
+    this.tutorials = new TutorialsUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), start: (game) => { const no = this.replay ? this.replay.playTutorial(game) : 'no tutorial on this page'; if (no) console.info(`[ui] tutorial not played: ${no}`); else this.lesson = 'again'; }, closed: () => this.tutorialsClosed() });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -333,7 +337,7 @@ export class App {
     });
     this.pad.bigPauseBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
-      this.togglePause();
+      this.pressPause();
     });
     this.pad.leaveItBtn.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -365,7 +369,7 @@ export class App {
       ev.preventDefault();
       this.heelNip();
     });
-    $(doc, 'pause-btn').addEventListener('click', () => this.togglePause());
+    $(doc, 'pause-btn').addEventListener('click', () => this.pressPause());
 
     // ---- paused: a click on a sheep or on the dog opens its card (a drag is still the camera's) ----------------
     this.sheepCard = new SheepCard(stage, {
@@ -403,14 +407,21 @@ export class App {
     });
     $(doc, 'sheep-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      // the library (owner 2026-11-27: it was the trophy button's): every recorded game with its own result, the player's best, and tutorial, demo, watch and play
+      if (this.lessonOn) return;
+      // the library (owner 2026-11-27: it was the trophy button's): every recorded game with its own result, the player's best, and analysis, demo, watch and play
       void this.loadReplay().then((replay) => replay && this.library.open(replay.library()));
+    });
+    $(doc, 'tutorials-btn').addEventListener('click', (ev) => {
+      (ev.currentTarget as HTMLElement).blur();
+      // the tutorials (owner 2026-11-29): the recorded games the list calls a tutorial, which the library does not show
+      void this.loadReplay().then((replay) => replay && this.tutorials.open(replay.tutorials()));
     });
     // the day's board (owner 2026-11-27): the best ten runs of the day, where the host has a day; off where it has none (`setDaily`)
     this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), watch: (rank, name, go) => { const day = this.daily?.day; return day === undefined ? Promise.resolve(WATCH_SAID.none) : this.watchBoardRun({ day }, rank, name, `${name} on today's board`, go); } });
     this.syncTrophy();
     $(doc, 'trophy-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
+      if (this.lessonOn) return;
       const day = this.daily?.day;
       // a run of the day's board is watched only once the player's own is played (plan S2): the course is everyone's
       if (day !== undefined) this.boardPop.open(this.gate.label, this.askBoard(day, BOARD_FULL), !this.gate.pending);
@@ -455,7 +466,7 @@ export class App {
       this.pad.menuBtn.setAttribute('aria-label', 'diagnostics');
     }
     this.welcome = new WelcomeUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), tutorial: () => this.firstTutorial(), play: () => this.releaseDay() });
-    this.ready = new ReadyUI(doc, { play: () => this.releaseDay() });
+    this.ready = new ReadyUI(doc, { play: () => this.releaseDay(), tutorial: () => this.watchFirst() });
     this.playedPop = new PlayedUI(doc, { play: () => this.releasePlayed(), logIn: () => this.logIn() });
     this.practicePop = new PracticeUI(doc, { logIn: () => this.logIn(), play: () => this.releasePractice() });
     const herd = $<HTMLInputElement>(doc, 'herd-size');
@@ -568,6 +579,8 @@ export class App {
    * a day; every other game is a course nobody has seen. `sheep`: a flock of that size, with a named seed.
    */
   startMode(mode: Mode, seed?: number, sheep?: number): void {
+    this.dropLesson(); // a game of the player's own: no tutorials' popup over it
+    this.dropHold(); // a new course is laid: a hold was the old one's
     const days = seed === undefined ? this.dailyOnce(mode) : null;
     if (days) [seed, sheep] = [days.seed, days.sheep];
     seed ??= freshSeed();
@@ -593,6 +606,7 @@ export class App {
     if (days && this.loggedOut) return this.tellPractice(mode);
     // the day's run does not begin until the player says so (owner 2026-11-27): held from here, before its first tick
     const days1 = this.dayUp();
+    if (days1) this.dayOwed = false; // it is up: asked for here
     if (days1) this.holdDay();
     if (!this.welcomed) {
       this.welcomed = true;
@@ -644,10 +658,94 @@ export class App {
     this.dayHeld = true;
   }
 
+  /**
+   * `watch tutorial` (owner 2026-11-29; ready.ts, the one popup before the day's run): the first tutorial is played
+   * and the day's run is owed. The library and the tutorials are open from here until the page is loaded again
+   * (`syncGate`). When the tutorial is over the play button pulses green and `play today's run` floats up from it
+   * once (`oweDay`); it and P then lay the day's course again, which asks the question again (`startDay`), as `+` does.
+   * Not while the tutorial plays: there the button that pulses is the command to press, and the pause is a pause.
+   */
+  private dayOwed = false;
+  private dayNudge = false;
+  private lookRound = false;
+  /** This page load is a first visit: its tutorial ends with the note that the tutorials are always there. */
+  private firstVisit = false;
+
+  private watchFirst(): void {
+    if (!this.dayHeld) return;
+    void this.loadReplay().then(() => {
+      if (!this.dayHeld) return;
+      this.lookRound = true;
+      this.gateShown = null; // drawn again: the library and the tutorials come back
+      if (!this.firstTutorial(this.firstVisit ? 'first' : 'again')) return this.ready.open(this.gate.label); // none to play: the question stands
+      this.firstVisit = false;
+      this.dayOwed = true;
+      console.info("[daily] today's run: a tutorial first. The library and the tutorials are open; play asks again");
+    });
+  }
+
+  /**
+   * The tutorials' popup was closed with none begun (owner 2026-11-29): where the day's run is still to play and its
+   * course is not the one up (a tutorial's end), the day's course is laid, which asks for it (`startDay`, ready.ts).
+   * Its course up and held: the question again. Its run being played: nothing.
+   */
+  private tutorialsClosed(): void {
+    if (!this.gate.pending || this.s.playing) return;
+    if (!this.dayUp()) return this.startDay();
+    if (this.dayHeld) this.ready.open(this.gate.label);
+  }
+
+  /** A recorded game is over and the day's run is owed: the play button says so. */
+  private oweDay(): void {
+    if (!this.dayOwed || this.dayNudge) return;
+    this.dayNudge = true;
+    this.nudgePlay(true);
+    this.floatPlay();
+  }
+
+  /** The play button once a tutorial watched before the day's run is over: it pulses green and says what it does now, `play today's run`, and not that it pauses. */
+  private pauseTitle: string | null = null;
+  private nudgePlay(on: boolean): void {
+    const b = $(this.doc, 'pause-btn');
+    if (on === b.classList.contains('nudge')) return;
+    b.classList.toggle('nudge', on);
+    if (on) this.pauseTitle = b.title;
+    b.title = on ? PLAY_SAID : (this.pauseTitle ?? b.title);
+    b.setAttribute('aria-label', on ? PLAY_SAID : this.s.paused ? 'resume' : 'pause');
+  }
+
+  /** `play today's run`, over the play button: it floats up and is gone (game.css `play-float`). */
+  private floatPlay(): void {
+    const at = $(this.doc, 'pause-btn').getBoundingClientRect();
+    this.doc.getElementById('play-float')?.remove();
+    const say = this.doc.createElement('div');
+    say.id = 'play-float';
+    say.textContent = PLAY_SAID;
+    say.style.left = `${at.left + at.width / 2}px`;
+    say.style.top = `${at.top}px`;
+    say.addEventListener('animationend', () => say.remove());
+    this.doc.body.appendChild(say);
+  }
+
+  /** The pause button, the pad's and P: while the play button says `play today's run` they lay the day's course, which asks; else they pause and resume. */
+  private pressPause(): void {
+    if (this.dayNudge) return this.startDay();
+    this.togglePause();
+  }
+
+  /** The held run is no longer up (another course, a recorded game): the hold and the play button's pulse go with it. It is asked for again when the day's course is laid again. */
+  private dropHold(): void {
+    this.liftRest();
+    this.dayHeld = false;
+    this.dayNudge = false;
+    this.nudgePlay(false);
+    this.doc.getElementById('play-float')?.remove();
+  }
+
   /** The player's word (`yes, play today's run`, or the welcome's `no, just play game`): the held run begins. */
   private releaseDay(): void {
     if (!this.dayHeld) return;
-    this.dayHeld = false;
+    this.dropHold();
     if (this.s.paused) this.togglePause();
     console.info("[daily] today's run begins");
   }
@@ -821,7 +919,7 @@ export class App {
   private syncGate(): void {
     const state = gateState(this.gate, { mode: this.s.mode, seed: this.s.seed, sheep: this.s.flock }, this.s.playing);
     if (state === this.gateShown) return;
-    const first = this.gateShown === null;
+    const first = this.gateShown === null && !this.lookRound;
     this.gateShown = state;
     if (first && state === 'open') return; // nothing was ever held back: the page's own titles stand
     const set = (id: string, off: boolean, why: string, was: string): void => {
@@ -829,11 +927,13 @@ export class App {
       b.disabled = off;
       b.title = off || (id === 'reseed-btn' && state === 'before') ? why : was;
     };
+    const early = this.lookRound; // `watch tutorial`: the library and the tutorials are open before the day's run
     set('reseed-btn', state === 'day', state === 'day' ? GATE_WHY.new : GATE_WHY.today, 'new game: draw a new course and start again');
-    set('sheep-btn', state !== 'open', GATE_WHY.library, 'library: every recorded game, its result, your best, and tutorial, demo, watch and play');
+    set('sheep-btn', state !== 'open' && !early, GATE_WHY.library, 'library: every recorded game, its result, your best, and analysis, demo, watch and play');
+    set('tutorials-btn', state !== 'open' && !early, GATE_WHY.tutorials, 'tutorials: short games that stop at each command for you to press it');
     this.overNew.textContent = state === 'open' ? 'new run' : "today's game";
     this.overNew.title = state === 'open' ? 'a brand-new random course' : GATE_WHY.today;
-    console.info(`[daily] ${state === 'open' ? "today's run is finished: nothing is held back" : state === 'day' ? "today's run: new game and the library are off until it is finished" : "today's run is still to come"}`);
+    console.info(`[daily] ${state === 'open' ? "today's run is finished: nothing is held back" : state === 'day' ? (early ? "today's run: new game is off until it is finished" : "today's run: new game, the library and the tutorials are off until it is finished") : "today's run is still to come"}`);
   }
 
   /**
@@ -846,6 +946,12 @@ export class App {
     const ready = (): void => {
       if (this.dayHeld && this.dayUp()) this.ready.open(this.gate.label);
     };
+    // where the day's run is held there is one popup (owner 2026-11-29; ready.ts): it offers the tutorial itself, on every visit
+    if (this.dayHeld && this.dayUp()) {
+      this.firstVisit = this.demo.newHere();
+      if (this.firstVisit) this.demo.seen();
+      return ready();
+    }
     if (!this.demo.newHere()) return ready();
     void this.loadReplay().then((replay) => {
       if (!replay || this.startOpen || this.s.mode !== mode || this.s.playing || !this.demo.newHere() || !replay.tutorialFor(FIRST_TUTORIAL, mode)) return ready();
@@ -854,27 +960,58 @@ export class App {
     });
   }
 
-  /** `yes, play tutorial`: the first visit's tutorial. It is a recorded game, so it is nobody's run and never the day's. */
-  private firstTutorial(): void {
+  /** `yes, play tutorial`, and the ready popup's `watch tutorial`: the first tutorial. It is a recorded game, so it is nobody's run and never the day's. True: it is playing. */
+  private firstTutorial(lesson: 'first' | 'again' = 'first'): boolean {
     const game = this.replay?.tutorialFor(FIRST_TUTORIAL, this.s.mode);
     const no = game ? this.replay!.playTutorial(game) : 'no tutorial on this page';
     if (no) console.info(`[ui] tutorial not played: ${no}`);
-    else this.tourOwed = true; // (after `playRecording`, which takes it back for any other recorded game)
+    else this.lesson = lesson; // (after `playRecording`, which takes it back for any other recorded game)
+    return !no;
   }
 
-  /** The first visit's tutorial is being played: when it has been played to its end the library is shown (`recordingOver`). */
-  private tourOwed = false;
+  /**
+   * A tutorial is being played, the first visit's or one begun from the tutorials button's popup: when it has been
+   * played to its end the tutorials are shown (`recordingOver`). Never a library game's `analysis`, which stops alike.
+   */
+  private lesson: 'first' | 'again' | null = null;
+  /** A tutorial has been played to its end: the tutorials' popup is owed once its score has been counted up (`showResult`). */
+  private lessonOver: 'first' | 'again' | null = null;
+  /** The wait between the end of a tutorial's score and the tutorials' popup (`TUTORIALS_AFTER_MS`); 0 for none. */
+  private lessonTimer = 0;
+
+  /** No tutorial is being played and no popup is owed for one: another game has begun. */
+  private dropLesson(): void {
+    this.lesson = null;
+    this.lessonOver = null;
+    if (this.lessonTimer) clearTimeout(this.lessonTimer);
+    this.lessonTimer = 0;
+  }
 
   /**
-   * A recorded game is over (replay.ts `over`). The first visit's tutorial, played to its end (owner 2026-11-28): the
-   * library opens with every `tutorial` button pulsing and a note that the tutorials are always there (library.ts
-   * `TOUR_SAID`). Not when the player took the dog part-way: they are playing.
+   * A recorded game is over (replay.ts `over`). A tutorial, played to its end (owner 2026-11-29): once its score has
+   * been counted up on the end overlay, and `TUTORIALS_AFTER_MS` more, the tutorials button's popup opens again. After the
+   * first visit's (owner 2026-11-28) it opens with a note that the tutorials are always there (tutorials.ts
+   * `TOUR_SAID`; until 2026-11-29 the library, its `tutorial` buttons pulsing). Not when the player took the dog
+   * part-way: they are playing. Nor when another game begins meanwhile (`dropLesson`).
    */
   private recordingOver(watch: Watch, taken: boolean): void {
-    const owed = this.tourOwed;
-    this.tourOwed = false;
-    if (!owed || taken || watch !== 'tutorial' || !this.replay) return;
-    this.library.open(this.replay.library(), ($(this.doc, 'sheep-btn') as HTMLButtonElement).disabled ? 'gated' : 'open');
+    const lesson = this.lesson;
+    this.dropLesson();
+    this.oweDay();
+    if (lesson && !taken && watch === 'tutorial') this.lessonOver = lesson; // (the end overlay comes next: `showResult`)
+  }
+
+  /** A tutorial's score has been counted up on the end overlay: the tutorials' popup, `TUTORIALS_AFTER_MS` from now. */
+  private lessonScored(): void {
+    const lesson = this.lessonOver;
+    if (!lesson || this.lessonTimer) return;
+    this.lessonOver = null;
+    this.lessonTimer = window.setTimeout(() => {
+      this.lessonTimer = 0;
+      if (!this.replay) return;
+      const gated = ($(this.doc, 'tutorials-btn') as HTMLButtonElement).disabled;
+      this.tutorials.open(this.replay.tutorials(), lesson === 'first' ? (gated ? 'gated' : 'open') : null);
+    }, TUTORIALS_AFTER_MS);
   }
 
   /**
@@ -895,8 +1032,8 @@ export class App {
     this.demo.set(false);
     const no = start(); // (Playback.start: refused, nothing has changed)
     if (no) return no;
-    this.tourOwed = false;
-    this.dayHeld = false; // the day's run is no longer up: it is asked for again when it is laid again
+    this.dropLesson();
+    this.dropHold(); // the day's run is no longer up: it is asked for again when it is laid again
     this.ready.close();
     this.playedHeld = false;
     this.playedPop.close();
@@ -1083,7 +1220,7 @@ export class App {
   special(shift = false): void {
     const up = this.specialsUp.filter((id) => id !== 'pause'); // the big pause button is P's, never space's
     const press: Record<SpecialId, () => void> = {
-      pause: () => this.togglePause(),
+      pause: () => this.pressPause(),
       turn: () => this.turn(),
       nip: () => this.heelNip(),
       takeThis: () => this.takeThis(),
@@ -1355,6 +1492,7 @@ export class App {
       cause.hidden = !why;
     }
     this.overTotal!.classList.toggle('done', done);
+    if (done) this.lessonScored();
     this.overScore!.disabled = !done;
     this.overScore!.title = done ? 'show the scoring for the run you just finished' : 'scoring detail: once the score has been counted up';
     // a game played on a recorded game's course (the recorded games' popup, `play`): that game's title and score under the
@@ -1390,14 +1528,17 @@ export class App {
 
   /** A new course of the game being played: plain (the `+` popup's answer) or as an easter egg (the library popup's). */
   private beginNew(egg: Egg | null): void {
+    this.dropHold(); // a new course: a hold was the old one's
     const seed = freshSeed();
     if (!egg) return this.setSeed(seed);
     this.s.upright = this.upright;
-    this.s.setMode(this.s.mode, seed); // the mode's own params…
+    this.s.setMode(this.ownMode, seed); // the mode's own params…
     Object.assign(this.s.params, EGG_PARAMS[egg]); // …but for the egg's, on a new sim
     this.s.respawn();
     this.setEgg(egg);
     this.s.issue('that_ll_do');
+    this.syncMode();
+    this.score.setPage(PAGE_KEY[this.s.mode]);
     this.score.hide();
     this.game.view.startIntro();
     this.pad.flash(EGG_NAME[egg]);
@@ -1405,13 +1546,24 @@ export class App {
   }
 
   restartRun(): void {
+    this.liftRest();
     this.s.restart();
     if (this.egg) this.setEgg(this.egg); // the same egg again
     this.score.hide();
     this.game.view.startIntro();
   }
 
+  /**
+   * The game a new course is laid for: the one being played, unless that is none of the host's (the Training Paddock,
+   * which a tutorial left up: tutorials.ts), and then the host's own first game, as the page opened on (host.ts `hostMode`).
+   */
+  private get ownMode(): Mode {
+    return this.modes.includes(this.s.mode) ? this.s.mode : this.modes.includes('pasture') ? 'pasture' : this.modes[0]!;
+  }
+
   setSeed(seed: number): void {
+    this.liftRest();
+    if (this.ownMode !== this.s.mode) return this.startMode(this.ownMode, seed); // after a tutorial on a board that is no game of this host's
     const egg = this.egg;
     if (egg) this.setEgg(null);
     const days = this.s.flock !== null;
@@ -1431,7 +1583,35 @@ export class App {
     this.flipPause();
   }
 
+  /**
+   * The field is empty and the dog is back at heel (owner 2026-11-29): the game pauses, in every game on every host,
+   * once a run, so the play button shows play and the player's own resume stands. `rested`: the pause is this rule's,
+   * and the next game to begin lifts it (`liftRest`).
+   */
+  private rested = false;
+  /** One of the tutorials is playing (replay.ts `inLesson`), as of the last frame. */
+  private lessonOn = false;
+  private restedRun: unknown = null;
+
+  private restWhenDone(sim: { run: unknown; dog: { command: string; vel: { x: number; y: number } }; sheep: { through?: boolean; lost?: boolean }[] }): void {
+    if (this.s.paused || this.startOpen || sim.run === this.restedRun) return;
+    const d = sim.dog;
+    if (d.command !== 'that_ll_do' || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
+    if (!sim.sheep.length || sim.sheep.some((sh) => !sh.through && !sh.lost)) return; // one is still out there (a downed sheep too)
+    this.restedRun = sim.run;
+    this.flipPause();
+    this.rested = true;
+    console.info("[ui] the field is empty and the dog is at heel: paused");
+  }
+
+  /** A game begins: a pause the empty field made (`restWhenDone`) is lifted. */
+  private liftRest(): void {
+    if (this.rested && this.s.paused) this.flipPause();
+    this.rested = false;
+  }
+
   private flipPause(): void {
+    this.rested = false; // (any other flip: the pause is no longer the rest's to lift)
     this.s.paused = !this.s.paused;
     const b = $(this.doc, 'pause-btn');
     b.setAttribute('aria-label', this.s.paused ? 'resume' : 'pause');
@@ -1514,7 +1694,7 @@ export class App {
         f: () => this.s.finishRun(),
         r: () => void (this.gateShown === 'day' || this.restartRun()), // not the day's run: it is played once (the server's rule is M5's)
         d: () => this.toggleDrawer(),
-        p: () => this.togglePause(),
+        p: () => this.pressPause(),
         m: () => this.settings.toggleMute(),
         // the special buttons have no letter of their own (owner 2026-11-21): space, and shift-space for the left-hand one of two (special())
         // bark and shove (owner 2026-11-19) are game inventions, not shepherd's commands: no button and no key since 2026-11-20
@@ -1721,11 +1901,15 @@ export class App {
     const b = this.bench;
     this.score.recordedTicks = this.replay?.recordedTicks ?? (b && b.mode === s.mode && b.seed === s.seed && b.upright === s.upright && b.flock === s.flock ? b.ticks : null);
     this.score.frame(sim);
+    this.restWhenDone(sim as unknown as Parameters<App['restWhenDone']>[0]);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();
     this.talkFrame();
     this.demo.frame();
     this.replay?.frame();
+    // while a tutorial plays the library and the day's board are off (owner 2026-11-29; game.css `body.lesson-on`)
+    const lessonOn = !!this.replay?.inLesson;
+    if (lessonOn !== this.lessonOn) this.doc.body.classList.toggle('lesson-on', (this.lessonOn = lessonOn));
     this.sound.frame(delta);
   }
 

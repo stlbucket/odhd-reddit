@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commandLabel } from '../ui/format';
 import { commandKey } from './audio/rules';
-import { MODES, modeParams, parseMode, SMALL_FIELD } from './modes';
+import { MODES, modeParams, parseMode, SMALL_FIELD, TUTORIAL2_GAP } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
 import { dogCamPose, dogEyeDir, handlerCamPose, homePose } from './view/camera';
@@ -197,7 +197,8 @@ describe('view maths', () => {
     for (const mode of MODES) {
       const p = modeParams(mode, 1) as { canvasW: number; canvasH: number };
       const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
-      if (!SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; }
+      if (mode === 'tutorial') { expect(share, mode).toBe(0.25); continue; } // the Training Paddock: a quarter (below)
+      if (mode !== 'tutorial2' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field: half, as theirs is
       expect(share, mode).toBeGreaterThan(0.45);
       expect(share, mode).toBeLessThan(0.55);
       expect(p.canvasW / p.canvasH, mode).toBeCloseTo(full.canvasW / full.canvasH, 1); // the same shape
@@ -205,6 +206,43 @@ describe('view maths', () => {
       expect(near.pos[1] / far.pos[1], mode).toBeCloseTo(p.canvasH / full.canvasH, 1); // the camera's height follows the field
       const sim = new Session(mode, 3).sim, r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
       for (const q of sim.sheep as { pos: { x: number; y: number } }[]) expect(q.pos.x >= r.x0 && q.pos.x <= r.x1 && q.pos.y >= r.y0 && q.pos.y <= r.y1, mode).toBe(true);
+    }
+  });
+  it('the Training Paddock: a quarter of the field, five plain ewes in the middle of it, no obstacle and no bull, on either field and any seed', () => {
+    for (const upright of [false, true]) {
+      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
+      for (const seed of [1, 2, 3, 99, 568224]) {
+        const sim = new Session('tutorial', seed, upright).sim;
+        const p = sim.p as { canvasW: number; canvasH: number };
+        expect((p.canvasW * p.canvasH) / (full.canvasW * full.canvasH)).toBeCloseTo(0.25, 1);
+        const sheep = sim.sheep as { kind: string; group: number; pos: { x: number; y: number } }[];
+        expect(sheep.map((q) => q.kind)).toEqual(['ewe', 'ewe', 'ewe', 'ewe', 'ewe']);
+        expect(new Set(sheep.map((q) => q.group)).size).toBe(1);
+        const r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
+        for (const q of sheep) expect(Math.hypot(q.pos.x - (r.x0 + r.x1) / 2, q.pos.y - (r.y0 + r.y1) / 2)).toBeLessThan(60);
+        expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
+      }
+    }
+  });
+  it('the Training Field: half of the field, two groups of five plain ewes in the middle of it and apart, side by side as the gate sees them, no obstacle and no bull', () => {
+    for (const upright of [false, true]) {
+      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
+      for (const seed of [1, 2, 3, 99, 568224]) {
+        const sim = new Session('tutorial2', seed, upright).sim;
+        const p = sim.p as { canvasW: number; canvasH: number };
+        expect((p.canvasW * p.canvasH) / (full.canvasW * full.canvasH)).toBeCloseTo(0.5, 1);
+        const sheep = sim.sheep as { kind: string; group: number; pos: { x: number; y: number } }[];
+        expect(sheep.map((q) => q.kind)).toEqual(Array(10).fill('ewe'));
+        expect(sheep.map((q) => q.group)).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+        const r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
+        const mid = (g: number) => { const of = sheep.filter((q) => q.group === g); return { x: of.reduce((a, q) => a + q.pos.x, 0) / 5, y: of.reduce((a, q) => a + q.pos.y, 0) / 5 }; };
+        const a = mid(0), b = mid(1), gate = sim.gate as { tx: number; ty: number };
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(TUTORIAL2_GAP - 40); // apart: no sheep of one within reach of the other
+        expect(Math.abs((b.x - a.x) * gate.tx + (b.y - a.y) * gate.ty)).toBeGreaterThan(TUTORIAL2_GAP - 40); // along the gate's wall
+        expect(Math.hypot((a.x + b.x) / 2 - (r.x0 + r.x1) / 2, (a.y + b.y) / 2 - (r.y0 + r.y1) / 2)).toBeLessThan(30); // about the middle
+        for (const q of sheep) expect(q.pos.x > r.x0 + 60 && q.pos.x < r.x1 - 60 && q.pos.y > r.y0 + 60 && q.pos.y < r.y1 - 60).toBe(true);
+        expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
+      }
     }
   });
   it('frames the field from the south, wider screens closer', () => {

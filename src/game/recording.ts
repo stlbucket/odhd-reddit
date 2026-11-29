@@ -23,16 +23,22 @@ export interface Recording {
 /** A name as a recording carries it: one line, no longer than a dropdown shows. */
 export const cleanTitle = (title: unknown): string => (typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
 
-/** How hard a recorded game's course is, as the list says it (owner 2026-11-29): not part of its name, shown beside it. */
-export const DIFFICULTIES = ['easy', 'medium', 'difficult'] as const;
+/**
+ * How hard a recorded game's course is, as the list says it (owner 2026-11-29): not part of its name, shown beside it.
+ * `tutorial` is not a degree of it: it says the game is a tutorial, which keeps it out of the library and puts it in
+ * the tutorials button's popup (src/ui/tutorials.ts).
+ */
+export const DIFFICULTIES = ['easy', 'medium', 'difficult', 'tutorial'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export const isDifficulty = (d: unknown): d is Difficulty => (DIFFICULTIES as readonly unknown[]).includes(d);
+/** A recorded game that is a tutorial: listed by the tutorials button, never in the library. */
+export const isTutorial = (r: { difficulty?: unknown }): boolean => r.difficulty === 'tutorial';
 
 /** A recording as the list has it (src/game/recordings/index.json gives the title, the difficulty and the order). */
 export interface ListedRecording extends Recording {
   id: string;
   title: string;
-  /** From the capture popup or `--difficulty` when it is filed; a game with none says none. */
+  /** From the capture popup or `--difficulty` when it is filed; a game with none says none. `tutorial`: it is a tutorial (`isTutorial`). */
   difficulty?: Difficulty;
 }
 
