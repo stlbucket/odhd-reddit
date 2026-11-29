@@ -252,7 +252,7 @@ export function guideHtml(p: P, game?: { title: string; count: number }): string
   if (g && game) {
     const e = g.target;
     return (
-      `<div class="box game" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">${esc(game.title)}: how to play</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="box game" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">${esc(game.title)}: How to Play</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="how"><article class="kind ${esc(e.id)}">${sheepSvg(e)}<div><h3>${esc(e.name)}${e.worth ? ` <b>${esc(e.worth)}</b>` : ''}</h3>` +
       `<p>${esc(e.text)}</p></div></article>` +
       `<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`
@@ -264,7 +264,7 @@ export function guideHtml(p: P, game?: { title: string; count: number }): string
   // the cast, then the gate friends in a section of their own at the end (owner 2026-11-21), when they are shown at all
   const cards = [...CAST, ...sheepGuide(p), ...beastGuide(p)].map(card).join('') + (FRIENDS_SHOWN ? `<h3 class="sect">At the gate</h3>` + FRIEND_CAST.map(card).join('') : '');
   return (
-    `<div class="box" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">Who is on the field</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+    `<div class="box" role="dialog" aria-modal="true" aria-labelledby="sheep-h"><div class="head"><h2 id="sheep-h">Who Is on the Field</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
     `<div class="kinds">${cards}</div></div>`
   );
 }

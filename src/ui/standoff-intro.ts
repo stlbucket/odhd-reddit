@@ -19,7 +19,7 @@ export function countAt(ms: number): number | null {
 
 /** What the card says. */
 export const RAM_HELP = {
-  title: 'a ram stands his ground',
+  title: 'A Ram Stands His Ground',
   lines: [
     'A ram will not move for the dog. He turns to face him, and the only way past is a nip at his heel.',
     'After a count of 3-2-1 a marker sweeps the bar. Press <b>nip</b> (or space) while it is on the <b class="g">green</b>: the dog bites and the ram runs, for points.',

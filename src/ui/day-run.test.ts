@@ -255,13 +255,18 @@ describe("the first visit's tutorial never spends the day's attempt", () => {
     expect(game?.log.mode).toBe('tutorial');
     expect(game?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'away', 'stay_there', 'easy']); // away, stay there behind the flock, easy
     expect(tutorials(RECORDINGS, true, DEFAULT_HOST.modes).some((r) => r.id === FIRST_TUTORIAL)).toBe(true); // the website's own games
-    expect(tutorials(RECORDINGS, false, DEFAULT_HOST.modes).map((r) => r.title)).toEqual(['Tutorial - Away & Easy', 'Tutorial - Come By & Walk On']);
+    expect(tutorials(RECORDINGS, false, DEFAULT_HOST.modes).map((r) => r.title)).toEqual(['Tutorial - Away & Easy', 'Tutorial - Come By & Walk On', 'Tutorial - Easy Does It']);
     // the second (owner 2026-11-29), on the Training Field, each field its own: come by, stay there as the two groups close, walk on
     for (const field of [true, false]) {
       const second = tutorials(RECORDINGS, field, ['pasture'])[1];
       expect([second?.title, second?.log.mode]).toEqual(['Tutorial - Come By & Walk On', 'tutorial2']);
       expect(second?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'come_by', 'stay_there', 'walk_on']);
       expect([second?.log.claimed.won, second?.log.claimed.penned]).toEqual([true, 10]);
+      // the third (owner 2026-11-29), on the Training Corners: come by at full pace, the arcade pad's Easy before the second group, walk on
+      const third = tutorials(RECORDINGS, field, ['pasture'])[2];
+      expect([third?.title, third?.log.mode]).toEqual(['Tutorial - Easy Does It', 'tutorial3']);
+      expect(third?.log.inputs.map((i) => (i[1] === 'cmd' ? [i[2], i[3] ?? null] : i))).toEqual([['that_ll_do', null], ['come_by', null], ['come_by', { easy: true, pace: 1 }], ['walk_on', null]]);
+      expect([third?.log.claimed.won, third?.log.claimed.penned]).toEqual([true, 20]);
     }
     expect(playable(RECORDINGS, true, MODES).some((r) => r.difficulty === 'tutorial')).toBe(false); // never in the library, whatever the host's games
   });

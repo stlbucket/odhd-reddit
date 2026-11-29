@@ -8,7 +8,7 @@ import { RECORDINGS } from '../src/game/recordings';
 import { SIM_VERSION, type RunLog } from '../src/game/runlog';
 import { Session } from '../src/game/session';
 import { boardOpen } from '../src/ui/board';
-import { cardSaid, isPractice, LIBRARY_SAID } from '../src/ui/library';
+import { cardSaid, LIBRARY_SAID, LIBRARY_SCORED } from '../src/ui/library';
 import { libraryPlaceSaid } from '../src/ui/result';
 
 /**
@@ -282,12 +282,9 @@ describe('what the page says of the boards', () => {
     expect(cardSaid({ today: false, score: null, rank: null, of: 0, leader: null, you: null }, false)).toEqual({ count: 'no runs yet', lines: [], note: '' });
   });
 
-  it('`play` is practice once today is spent on that game, and for a visitor who is not logged in', () => {
-    const games = { a: { today: true, score: null, rank: null, of: 0, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } };
-    expect(isPractice({ loggedOut: false, games }, 'a')).toBe(true);
-    expect(isPractice({ loggedOut: false, games }, 'b')).toBe(false);
-    expect(isPractice({ loggedOut: true, games }, 'b')).toBe(true);
-    expect(isPractice(null, 'a')).toBe(false); // no boards (the website): play is play
+  it('every library game is practice (owner 2026-11-29): the page begins no scored run on one', () => {
+    expect(LIBRARY_SCORED).toBe(false);
+    expect(LIBRARY_SAID.rule).toBe('Every game here is practice: nothing you play is added to its board.');
   });
 
   it('the end overlay: the place of a scored run, and nothing for practice', () => {

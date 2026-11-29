@@ -1,6 +1,7 @@
 /**
  * The title at the head of a popup a button of the icon row opens (owner 2026-11-29): that button's icon, and the
- * popup's name beside it as plain words, nothing that looks like a button. The library's, the tutorials', the day's
+ * popup's name beside it as plain words, nothing that looks like a button. Every popup's title is in capitals, as a
+ * title is (owner 2026-11-29): `Leader Boards`, `Ready to Play Today's Run?`. The library's, the tutorials', the day's
  * board's and the settings'. The drawings are the buttons' own (index.html `sheep-btn`, `tutorials-btn`, `trophy-btn`,
  * `settings-btn`): change them together.
  */

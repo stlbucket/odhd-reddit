@@ -40,7 +40,7 @@ describe('the library popup’s easter eggs', () => {
     new LibraryUI(doc, {} as CourseBests, host).open([]);
     const head = pop.innerHTML.slice(pop.innerHTML.indexOf('class="head"'), pop.innerHTML.indexOf('library-close'));
     const foot = pop.innerHTML.slice(pop.innerHTML.indexOf('class="foot"'));
-    expect(head).toMatch(/<h2 class="pop-title"><svg [^>]*>.+<\/svg>library<\/h2>/);
+    expect(head).toMatch(/<h2 class="pop-title"><svg [^>]*>.+<\/svg>Library<\/h2>/);
     expect(head).not.toContain('data-tab'); // plain words: nothing in the head that looks like a button but close
     expect(foot.indexOf('data-tab="cast"')).toBeGreaterThan(-1);
     expect(foot.indexOf('data-tab="cast"')).toBeLessThan(foot.indexOf('data-tab="credits"'));
@@ -55,7 +55,7 @@ describe('the library popup’s easter eggs', () => {
     const ui = new LibraryUI(doc, {} as CourseBests, host);
     const tabButton = (tab: string): unknown => ({ id: '', closest: (sel: string) => (sel === 'button[data-tab]' ? { dataset: { tab } } : null) });
     ui.open([]);
-    expect(pop.innerHTML).toContain('</svg>library</h2>');
+    expect(pop.innerHTML).toContain('</svg>Library</h2>');
     expect(pop.innerHTML).toContain('<table>');
     click(tabButton('cast'));
     expect(pop.innerHTML).toContain('data-tab="cast" aria-pressed="true"');
@@ -143,15 +143,17 @@ describe("the library popup's boards (plan M21)", () => {
   }
   const press = (sel: string, dataset: Record<string, string> = {}): unknown => ({ id: '', closest: (s: string) => (s.includes(sel) ? { dataset } : null) });
 
-  it('where the host has no boards (the website) the table is as it was: no board cell, no rule, `play`', async () => {
+  it('where the host has no boards (the website) the table is as it was, with `practice` where `play` was: no board cell, no rule', async () => {
     const t = await opened(null);
     expect(t.pop.innerHTML).toContain('<table>');
     expect(t.pop.innerHTML).not.toContain('data-board');
     expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.rule);
-    expect(t.pop.innerHTML).toContain('title="play this course yourself">play</button>');
+    expect(t.pop.innerHTML).toContain(`title="${LIBRARY_SAID.practice}">practice</button>`);
+    expect(t.pop.innerHTML).not.toContain('>play</button>'); // no game has `play` (owner 2026-11-29)
+    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['tutorial', 'demo', 'replay', 'play']); // analysis, demo, watch, practice
   });
 
-  it("says the rule, each game's card with its leader and the player's row, and `practice` where today's run is spent", async () => {
+  it("says the rule, each game's card with its leader and the player's row, and `practice` on every game, whether or not today's run on it is spent", async () => {
     const top = { rank: 1, username: 'shep', title: 'Shepherd', score: 9000, ticks: 3000, verified: false, you: false };
     const t = await opened({ loggedOut: false, games: { a: { today: true, score: 1234, rank: 3, of: 41, leader: top, you: { ...top, rank: 3, username: 'me', score: 1234, you: true } }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
     expect(t.pop.innerHTML).toContain(`<p class="rule">${LIBRARY_SAID.rule}</p>`);
@@ -164,13 +166,16 @@ describe("the library popup's boards (plan M21)", () => {
     expect(t.pop.innerHTML.match(/data-as="replay"/g)).toHaveLength(2); // one `watch` a game: the recorded game's
     expect(t.pop.innerHTML).not.toContain('data-watch');
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
-    expect(t.pop.innerHTML).toContain(`data-as="play" data-id="b" title="${LIBRARY_SAID.play}">play</button>`);
+    expect(t.pop.innerHTML).toContain(`data-as="play" data-id="b" title="${LIBRARY_SAID.practice}">practice</button>`);
+    expect(t.pop.innerHTML).not.toContain('>play</button>');
+    expect(t.pop.innerHTML).toContain('<div class="top"><h3>game a<small>41 on the board</small></h3></div>'); // nothing beside the name
+    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['tutorial', 'demo', 'replay', 'play']);
   });
 
-  it('a visitor who is not logged in is told to log in, and every `play` is practice', async () => {
+  it('a visitor who is not logged in is told the same rule, and has `practice` too', async () => {
     const t = await opened({ loggedOut: true, games: { a: { today: false, score: null, rank: null, of: 2, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
-    expect(t.pop.innerHTML).toContain(LIBRARY_SAID.loggedOut);
-    expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practiceOut}">practice</button>`);
+    expect(t.pop.innerHTML).toContain(LIBRARY_SAID.rule);
+    expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).toContain('<small>2 on the board</small>');
     expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.notOn);
   });

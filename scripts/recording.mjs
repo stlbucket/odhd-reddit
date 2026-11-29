@@ -8,10 +8,11 @@
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
-//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
+//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on|easy-does-it] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
 //                                                           a tutorial, made here on its own board by its handler (`LESSONS`):
 //                                                           away-easy on the Training Paddock, come-by-walk-on on the
-//                                                           Training Field. `--seeds 1-40 --dry-run` says how each seed goes
+//                                                           Training Field, easy-does-it on the Training Corners.
+//                                                           `--seeds 1-40 --dry-run` says how each seed goes
 //   pnpm recording:list                                     what is in the list
 //
 // A block is added only when it is a recording of the current SIM_VERSION whose replay, made here in Node, comes to
@@ -168,6 +169,9 @@ const middle = (sheep) => {
   return left.length ? { x: left.reduce((a, q) => a + q.pos.x, 0) / left.length, y: left.reduce((a, q) => a + q.pos.y, 0) / left.length } : null;
 };
 
+/** A run's strikes and panics so far. */
+const tally = (sim) => ({ strikes: sim.run.strikes, panics: sim.run.panics });
+
 /**
  * The tutorials' handlers (owner 2026-11-29), each on its own board, each a short list of commands and when to give them.
  * A handler is asked before every tick, `next(s, t)`, and answers the command to give now, or nothing; `t` is its own
@@ -180,6 +184,10 @@ const middle = (sheep) => {
  *                     distance between their middles has closed by `--closed` px and is still closing) and the dog is
  *                     most of the way round them (within `--behind` degrees, 60, of behind: from his post by the gate
  *                     his first strides already close them a little); walk on, which pushes them to the gate.
+ *   easy-does-it      the Training Corners: come by, at full pace, which panics the group he goes by first into a
+ *                     strike; the arcade pad's Easy (the gentle come by at half pace) once he is within `--near` px
+ *                     of the other group, which he goes by without a panic; walk on (`--push`) once he is behind the
+ *                     whole flock, within `--behind` degrees, 30. `shows` refuses a seed that does not go that way.
  */
 const LESSONS = {
   'away-easy': {
@@ -221,6 +229,36 @@ const LESSONS = {
       } else if (t.step === 2 && s.runTick >= t.at) return (t.step = 3), 'walk_on';
     },
   },
+  'easy-does-it': {
+    mode: 'tutorial3',
+    title: 'Tutorial - Easy Does It',
+    note: 'made by pnpm recording:tutorial: come by at full pace past the first group, easy before the second, then round behind them and walk on',
+    next(s, t, args) {
+      const sim = s.sim;
+      // the two groups as they stood at the start: sheep 0-9 and 10-19
+      const mids = [middle(sim.sheep.slice(0, 10)), middle(sim.sheep.slice(10))];
+      const far = (m) => (m ? Math.hypot(sim.dog.pos.x - m.x, sim.dog.pos.y - m.y) : Infinity);
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), 'come_by';
+      if (t.step === 1) {
+        // the group he goes by first: the one he is first within `--pass` px of
+        if (t.first === undefined) { const g = [0, 1].find((i) => far(mids[i]) <= Number(args.pass ?? 150)); if (g !== undefined) t.first = g; return; }
+        // …and the easy as he gets to the other, the arcade pad's Easy on a come by: the gentle flank at half pace
+        if (far(mids[1 - t.first]) <= Number(args.near ?? 260)) return (t.step = 2), (t.atEasy = { ...tally(sim) }), ['come_by_easy', undefined, 1];
+      } else if (t.step === 2) {
+        // round the second group too and behind the whole flock (within `--behind` degrees of the line from the gate through it): the push
+        const c = middle(sim.sheep);
+        if (!c) return;
+        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
+        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 30) * Math.PI) / 180)) return (t.step = 3), (t.atPush = { ...tally(sim) }), String(args.push ?? 'walk_on');
+      }
+    },
+    /** What the lesson is there to show: the first group's strike, and the second group left calm. A run that does not show it is no tutorial. */
+    shows(s, t) {
+      const end = tally(s.sim);
+      const said = `${t.atEasy?.strikes} strike and ${t.atEasy?.panics} panics before the easy, ${t.atPush?.panics - t.atEasy?.panics} panics from the easy to the push, ${end.strikes} strikes and ${end.panics} panics at the end`;
+      return { ok: t.atEasy?.strikes === 1 && t.atPush?.panics === t.atEasy.panics && end.strikes === 1, said };
+    },
+  },
 };
 
 async function tutorial(args) {
@@ -239,7 +277,12 @@ async function tutorial(args) {
     s.issue('that_ll_do'); // as the page gives when a game opens (src/ui/app.ts `startMode`)
     while (!s.lastRun && s.runTick < max) {
       const cmd = lesson.next(s, t, args);
-      if (cmd) s.issue(cmd);
+      if (cmd) s.issue(...[cmd].flat()); // a command, or [command, flavour, pace] as the arcade pad's Easy sends it
+      if (args.trace && s.runTick % 30 === 0) {
+        const at = (m) => (m ? `${Math.round(m.x)},${Math.round(m.y)}` : 'out');
+        const n = s.sim.sheep.length / 2;
+        console.log(`${(s.runTick / 60).toFixed(1)}s dog ${at(s.sim.dog.pos)} ${s.sim.dog.command}${s.sim.dog.pace ? ` pace ${s.sim.dog.pace}` : ''} | a ${at(middle(s.sim.sheep.slice(0, n)))} b ${at(middle(s.sim.sheep.slice(n)))} | strikes ${s.sim.run.strikes} panics ${s.sim.run.panics} panicking ${s.sim.sheep.filter((q) => q.panic).length} out ${s.sim.sheep.filter((q) => q.through).length} step ${t.step}`);
+      }
       s.runTicks(1);
     }
     if (!s.lastRun) {
@@ -248,7 +291,9 @@ async function tutorial(args) {
     }
     const r = g.recording.recordingOf(s.lastRun, lesson.note);
     const c = r.log.claimed;
-    if (args['dry-run']) { console.log(`${describe(g, r)}, ${c.penned} out, ${c.won ? 'won' : c.bust ? 'BUST' : 'not won'}: ${JSON.stringify(r.log.inputs)}`); continue; }
+    const shows = lesson.shows ? lesson.shows(s, t) : { ok: true, said: '' };
+    if (args['dry-run']) { console.log(`${describe(g, r)}, ${c.penned} out, ${c.won ? 'won' : c.bust ? 'BUST' : 'not won'}${shows.said ? `, ${shows.ok ? 'shows it' : 'DOES NOT SHOW IT'} (${shows.said})` : ''}: ${JSON.stringify(r.log.inputs)}`); continue; }
+    if (!shows.ok) throw new Error(`${lesson.mode} seed ${seed} does not show the lesson (${shows.said}): try another seed`);
     if (!c.won) throw new Error(`${lesson.mode} seed ${seed} was not won (${c.penned} out${c.bust ? ', bust' : ''}): try another seed`);
     const checked = g.recording.checkBlock(JSON.parse(JSON.stringify(r)));
     if (!checked.ok) throw new Error(`refused: ${checked.message}`);

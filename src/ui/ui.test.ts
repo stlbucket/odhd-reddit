@@ -415,14 +415,14 @@ describe('sheep guide', () => {
       expect(g.rules[2]).toMatch(/^To get a .* own, take (her|it)\.$/);
       expect(g.rules.length).toBe(kind === 'golden' ? 3 : 4); // the three rules, and a word on the kind where there is one
       const html = guideHtml(p, { title: 'The Game', count: 5 });
-      expect(html).toContain('The Game: how to play');
+      expect(html).toContain('The Game: How to Play');
       expect(html.match(/<article/g)).toHaveLength(1); // the sheep it is after, and nobody else
       expect(html).not.toContain('The Shepherd');
       expect(html.match(/<li>/g)!.length).toBe(g.rules.length);
     }
     expect(gameGuide(modeParams('pasture', 1), 5)).toBeNull();
-    expect(guideHtml(modeParams('pasture', 1), { title: 'Pasture', count: 0 })).toContain('Who is on the field');
-    expect(guideHtml(modeParams('bell', 1), { title: 'Bell Town', count: 20 })).toContain('Who is on the field');
+    expect(guideHtml(modeParams('pasture', 1), { title: 'Pasture', count: 0 })).toContain('Who Is on the Field');
+    expect(guideHtml(modeParams('bell', 1), { title: 'Bell Town', count: 20 })).toContain('Who Is on the Field');
   });
   it('shows the shepherd and his dog Doug before any sheep', () => {
     const html = guideHtml(modeParams('competition', 1));

@@ -15,9 +15,11 @@ import { buildParams, SETTINGS } from './sim';
  *                in one group in the middle of it, and nothing else: no obstacle, no bull. No host's start menu offers it but `?dev-mode=1`'s, where a tutorial is recorded.
  *   tutorial2    the Training Field (owner 2026-11-29): the second tutorial's board. Half of the pasture's area, two groups of five ewes
  *                in the middle of it, apart from one another, and nothing else. Offered as the Training Paddock is.
+ *   tutorial3    the Training Corners (owner 2026-11-29): the third tutorial's board. Half of the pasture's area, two groups of ten ewes,
+ *                one in each corner of the wall opposite the gate, close to the fence, and nothing else. Offered as the Training Paddock is.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
-export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2'] as const;
+export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2', 'tutorial3'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function isMode(v: unknown): v is Mode {
@@ -43,6 +45,7 @@ export const PAGE_KEY: Record<Mode, string> = {
   yearling: 'yearling-3d',
   tutorial: 'tutorial-3d',
   tutorial2: 'tutorial2-3d',
+  tutorial3: 'tutorial3-3d',
 };
 
 export interface ModeInfo {
@@ -144,6 +147,12 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     blurb: 'The board the second tutorial is played on: half a pasture, two groups of five ewes in the middle of it, apart from one another, no obstacles and no bulls.',
     go: 'play Training Field →',
   },
+  tutorial3: {
+    icon: '🎓',
+    title: 'Training Corners',
+    blurb: 'The board the third tutorial is played on: half a pasture, two groups of ten ewes, one in each far corner, close to the fence, no obstacles and no bulls.',
+    go: 'play Training Corners →',
+  },
 };
 
 /**
@@ -167,7 +176,10 @@ export const TUTORIAL_FLOCK = 5;
 export const TUTORIAL2_GROUPS = 2;
 export const TUTORIAL2_GAP = 220;
 /** The boards the tutorials are recorded on: games of no host's start menu, whose tutorials every host lists (src/ui/replay.ts `tutorials`). */
-export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2'];
+/** The Training Corners (owner 2026-11-29): half of the pasture's area too, and two groups of ten, each this far in from both fences of a far corner. */
+export const TUTORIAL3_FLOCK = 10;
+export const TUTORIAL3_INSET = 40;
+export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2', 'tutorial3'];
 
 export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
 
@@ -182,20 +194,24 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
   if (upright) Object.assign(p, UPRIGHT_FIELD);
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
   if (mode !== 'pasture' || upright) p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now; 2026-11-23: and not on Reddit (no popup, no score block there yet)
-  const scale = mode === 'tutorial' ? TUTORIAL_FIELD_SCALE : mode === 'tutorial2' || SMALL_FIELD.includes(mode) ? SMALL_FIELD_SCALE : 1;
+  const scale = mode === 'tutorial' ? TUTORIAL_FIELD_SCALE : mode === 'tutorial2' || mode === 'tutorial3' || SMALL_FIELD.includes(mode) ? SMALL_FIELD_SCALE : 1;
   if (scale !== 1) {
     p.canvasW = Math.round((Number(p.canvasW) * scale) / 10) * 10;
     p.canvasH = Math.round((Number(p.canvasH) * scale) / 10) * 10;
   }
   if (TUTORIAL_BOARDS.includes(mode)) {
     // five ewes in one group in the middle of the field, and nothing else on it; the Training Field has two such groups, apart
-    const two = mode === 'tutorial2';
-    p.sheepCount = TUTORIAL_FLOCK * (two ? TUTORIAL2_GROUPS : 1);
+    // the Training Corners has two groups of ten, one in each far corner
+    const corners = mode === 'tutorial3';
+    const two = mode === 'tutorial2' || corners;
+    const each = corners ? TUTORIAL3_FLOCK : TUTORIAL_FLOCK;
+    p.sheepCount = each * (two ? TUTORIAL2_GROUPS : 1);
     p.specials = false; // plain ewes, every one
-    p.spawnGroupLarge = TUTORIAL_FLOCK; // a group's size is given: no draw splits it
-    if (two) p.spawnGroupMedium = TUTORIAL_FLOCK;
-    p.spawnLayout = two ? 'pair' : 'centre';
-    if (two) p.spawnPairGap = TUTORIAL2_GAP;
+    p.spawnGroupLarge = each; // a group's size is given: no draw splits it
+    if (two) p.spawnGroupMedium = each;
+    p.spawnLayout = corners ? 'corners' : two ? 'pair' : 'centre';
+    if (mode === 'tutorial2') p.spawnPairGap = TUTORIAL2_GAP;
+    if (corners) p.spawnCornerInset = TUTORIAL3_INSET;
     p.spawnGateClear = 0; // the middle of so small a field is inside the gate's clearance
     p.wandererFrac = 0; // nobody drifts off before the dog is sent
     p.obstacleFreq = 0;

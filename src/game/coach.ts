@@ -28,10 +28,11 @@ export interface Lesson {
  * A stop that is not at a command (playback.ts `moment`): a ram's or a bellwether's confrontation with the dog is
  * about to play (`confront`, in a demo and in a tutorial), or a bull is turning a sheep aside for the first time
  * (`bull`, in a demo: `sheep` is that sheep, `of` is `bull`). `sheep`: its index in the sim; `of`: its kind (`ram`,
- * `bell`). These are the only places a special sheep is spoken of (owner 2026-11-26).
+ * `bell`). These are the only places a special sheep is spoken of (owner 2026-11-26). And `strike` (owner 2026-11-29,
+ * a tutorial on a tutorials' board only): the dog has just cost the run a strike; `sheep` is -1 and `of` is `strike`.
  */
 export interface Moment {
-  kind: 'confront' | 'bull';
+  kind: 'confront' | 'bull' | 'strike';
   sheep: number;
   of: string;
 }
@@ -284,6 +285,17 @@ export function pressesFor(input: RunInput, dog: { command: string; lieSide?: nu
  * guide and the sheep card have that.
  */
 export function momentLesson(sim: FlockSim, m: Moment): Lesson {
+  if (m.kind === 'strike') {
+    const dog = sim.dog as { command: string; flankEasy?: boolean; pace?: number };
+    const max = Math.round(Number(sim.p.strikeMax) || 0);
+    const flatOut = (dog.command === 'come_by' || dog.command === 'away') && !dog.flankEasy && !dog.pace;
+    return {
+      name: 'Strike',
+      means: `The dog frightened the sheep: several panicked at once, or one ran into the fence. That is bad.${max > 0 ? ` ${max === 3 ? 'Three' : max} strikes end the game, and` : ''} ${max > 0 ? 'f' : 'F'}rightened sheep score less.`,
+      why: `${flatOut ? 'He went by them at full pace, close in.' : 'They were pushed too hard.'} You want the flock to stay calm. Slow him down with Easy before he gets to sheep.`,
+      keys: '',
+    };
+  }
   if (m.kind === 'bull') {
     return {
       name: 'Bull',

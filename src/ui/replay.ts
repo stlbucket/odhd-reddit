@@ -239,7 +239,7 @@ export class ReplayUI {
     this.pop.id = 'replay-choose';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="game library"><h2>game library</h2><div class="watch" role="radiogroup" aria-labelledby="replay-watch-name"><div class="legend" id="replay-watch-name">a recorded game</div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="game library"><h2>Game Library</h2><div class="watch" role="radiogroup" aria-labelledby="replay-watch-name"><div class="legend" id="replay-watch-name">a recorded game</div>` +
       WATCHES.map((w) => `<label><input type="radio" name="replay-watch" value="${w}" /><b>${WATCH_NAME[w]}</b><span>${esc(WATCH_SAYS[w])}</span></label>`).join('') +
       `</div><label class="game">game<select id="replay-pick" aria-label="recorded games"></select></label>` +
       `<div class="btns"><button type="button" id="replay-choose-close">close</button><button type="button" id="replay-choose-controls">commands summary</button><button type="button" id="replay-choose-play">play</button></div></div>`;

@@ -1,4 +1,5 @@
 import { inputKey, type Moment } from './coach';
+import { TUTORIAL_BOARDS } from './modes';
 import { firstCommandAt, isCommand, type Recording } from './recording';
 import { fingerprintOf, SIM_VERSION } from './runlog';
 import type { RunInput } from './runlog';
@@ -22,7 +23,9 @@ import type { Session, TickDriver } from './session';
  * time a bull turns a sheep aside, and each time a ram's or a bellwether's confrontation with the dog begins (the
  * sim's `interaction`), before any of it has played. A special sheep is spoken of nowhere else: there is no stop for
  * one that only comes near the dog (owner 2026-11-26). `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
- * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. `repeat` says the command, or the
+ * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. A game on a tutorials' board
+ * (modes.ts `TUTORIAL_BOARDS`) also stops at each strike, the tick after it is given (owner 2026-11-29: a tutorial may be
+ * there to show one, and says why it is bad), whichever of the two `moments` is. `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
  * It behaves as the demo handler does: any input that is not its own takes the session from it (session.ts), the game
@@ -64,6 +67,8 @@ export class Playback implements TickDriver {
   private readonly near = new Set<string>();
   /** The sim's interaction as last seen: one that is not this one has just begun. */
   private metWith: unknown = null;
+  /** The run's strikes as last seen: one more has just been given. */
+  private strikes = 0;
   /**
    * The opening of a game watched with stops: it holds, nothing more given, until `open` (the page says what the game
    * is for first, and waits for `ok`: src/ui/replay.ts). Real time between two ticks, so nothing of the game changes.
@@ -108,7 +113,7 @@ export class Playback implements TickDriver {
   /** Change the stops at moments while it plays; it lets go of one it is at that it would no longer stop at. */
   set moments(which: Moments) {
     this.withMoments = which;
-    if (this.moment && (which === 'none' || (which === 'confront' && this.moment.kind !== 'confront'))) this.ack();
+    if (this.moment && (which === 'none' || (which === 'confront' && this.moment.kind === 'bull'))) this.ack();
   }
 
   get waiting(): boolean {
@@ -161,10 +166,14 @@ export class Playback implements TickDriver {
     if (this.state !== 'playing' || this.moment) return;
     const sim = this.session.sim;
     const it = (sim.interaction ?? null) as { i: number; kind: string } | null;
+    const strikes = Number((sim.run as { strikes?: number }).strikes ?? 0);
+    const struck = strikes > this.strikes;
+    this.strikes = strikes;
     if (!this.stopping || this.withMoments === 'none') {
       this.metWith = it; // (watched as a replay: nothing to stop at, and no stop later for one already under way)
       return;
     }
+    if (struck && TUTORIAL_BOARDS.includes(this.recording.log.mode)) return this.stopAt({ kind: 'strike', sheep: -1, of: 'strike' });
     if (this.withMoments === 'all') {
       const at = this.met();
       if (at) return this.stopAt(at);

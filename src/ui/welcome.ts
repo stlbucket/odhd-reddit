@@ -33,7 +33,7 @@ export class WelcomeUI {
     this.pop.id = 'welcome-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      '<div class="box" role="dialog" aria-modal="true" aria-label="welcome"><h2>new here?</h2>' +
+      '<div class="box" role="dialog" aria-modal="true" aria-label="welcome"><h2>New Here?</h2>' +
       '<p>New players are encouraged to watch a short tutorial before playing for the first time: it shows the commands, one at a time, on a real game.</p>' +
       '<div class="btns"><button type="button" id="welcome-yes" class="go">yes, play tutorial</button><button type="button" id="welcome-no">no, just play game</button></div></div>';
     doc.body.appendChild(this.pop);
