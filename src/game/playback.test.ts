@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inputKey, lessonFor, momentLesson, pressesFor, readField } from './coach';
 import { LEAD_TICKS, type Moments, Playback } from './playback';
 import { checkBlock, checkRecording, type Recording, recordingOf, whyNotRecorded } from './recording';
+import { RECORDINGS } from './recordings';
 import { fingerprintOf, replayFingerprint, replayRun } from './runlog';
 import { Session } from './session';
 
@@ -347,6 +348,39 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     expect(stops.filter((x) => x.what.startsWith('confront:')).length).toBeGreaterThan(1);
     expect(stops.filter((x) => x.what.startsWith('bull:'))).toEqual([]); // no bull
     expect(stops.map((x) => x.what)).toEqual(demo.stops.filter((x) => !x.what.startsWith('bull:')).map((x) => x.what)); // the demo's, but for those
+  });
+
+  it('a tutorial on a tutorials\' board stops at its strike, after the command that cost it and before the next, and says why it is bad', () => {
+    for (const id of ['tutorial-easy-does-it', 'tutorial-easy-does-it-wide']) {
+      const recording = RECORDINGS.find((r) => r.id === id)!;
+      const s = new Session('pasture', 1, recording.log.upright);
+      const p = new Playback(s, recording, undefined, true);
+      p.moments = 'confront'; // as a tutorial is watched (src/ui/replay.ts `MOMENTS`)
+      expect(p.start()).toBeNull();
+      p.open();
+      const stops: string[] = [];
+      const calm: number[] = [];
+      for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
+        const run = s.sim.run as { strikes: number; panics: number };
+        if (p.moment) {
+          expect([p.moment.kind, run.strikes]).toEqual(['strike', 1]);
+          const lesson = momentLesson(s.sim, p.moment);
+          expect(lesson.name).toBe('Strike');
+          expect(lesson.means).toContain('That is bad');
+          expect(lesson.why).toBe('He went by them at full pace, close in. You want the flock to stay calm. Slow him down with Easy before he gets to sheep.');
+          stops.push('strike');
+          p.ack();
+        } else if (p.pending) {
+          stops.push(lessonFor(s.sim, p.pending).name);
+          if (stops.length > 2) calm.push(run.panics);
+          p.ack();
+        } else s.runTicks(5);
+      }
+      expect(stops, id).toEqual(['Come by', 'strike', 'Come by, easy', 'Walk on']);
+      expect(calm[1], id).toBe(calm[0]); // from the easy to the walk on, round the second group, not one sheep panics
+      expect((s.sim.run as { strikes: number }).strikes, id).toBe(1); // and no strike after the first group's
+      expect(p.state, id).toBe('exact'); // the stop changes nothing of the game
+    }
   });
 
   it('with no stops at moments, stops at the commands only', () => {

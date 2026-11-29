@@ -114,7 +114,7 @@ export function playedResult(title: string, score: number | undefined, bust?: st
   return { title: bust ? 'BUST' : title, score: `${score.toLocaleString('en-US')} points`, cause: bust ?? '' };
 }
 
-const HEAD = "you have played today's run";
+const HEAD = "You Have Played Today's Run";
 const NOTE = "You are now entering free play: play as much as you like, it does not change today's score.";
 const OK = 'free play';
 

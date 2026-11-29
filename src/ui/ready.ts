@@ -27,7 +27,7 @@ export class ReadyUI {
     this.pop.id = 'ready-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      '<div class="box" role="dialog" aria-modal="true" aria-label="ready to play today\'s run?"><h2>ready to play today\'s run?</h2>' +
+      '<div class="box" role="dialog" aria-modal="true" aria-label="ready to play today\'s run?"><h2>Ready to Play Today\'s Run?</h2>' +
       '<p class="day"></p><p>The clock starts when you press play.</p>' +
       '<div class="btns"><button type="button" id="ready-yes" class="go">play today\'s run</button><button type="button" id="ready-tutorial">watch tutorial</button></div></div>';
     this.day = this.pop.querySelector<HTMLElement>('.day')!;

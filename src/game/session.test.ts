@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commandLabel } from '../ui/format';
 import { commandKey } from './audio/rules';
-import { MODES, modeParams, parseMode, SMALL_FIELD, TUTORIAL2_GAP } from './modes';
+import { MODES, modeParams, parseMode, SMALL_FIELD, TUTORIAL2_GAP, TUTORIAL3_INSET } from './modes';
 import { displayCommand, Session } from './session';
 import { assault } from './sim';
 import { dogCamPose, dogEyeDir, handlerCamPose, homePose } from './view/camera';
@@ -198,7 +198,7 @@ describe('view maths', () => {
       const p = modeParams(mode, 1) as { canvasW: number; canvasH: number };
       const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
       if (mode === 'tutorial') { expect(share, mode).toBe(0.25); continue; } // the Training Paddock: a quarter (below)
-      if (mode !== 'tutorial2' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field: half, as theirs is
+      if (mode !== 'tutorial2' && mode !== 'tutorial3' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field and the Training Corners: half, as theirs is
       expect(share, mode).toBeGreaterThan(0.45);
       expect(share, mode).toBeLessThan(0.55);
       expect(p.canvasW / p.canvasH, mode).toBeCloseTo(full.canvasW / full.canvasH, 1); // the same shape
@@ -241,6 +241,33 @@ describe('view maths', () => {
         expect(Math.abs((b.x - a.x) * gate.tx + (b.y - a.y) * gate.ty)).toBeGreaterThan(TUTORIAL2_GAP - 40); // along the gate's wall
         expect(Math.hypot((a.x + b.x) / 2 - (r.x0 + r.x1) / 2, (a.y + b.y) / 2 - (r.y0 + r.y1) / 2)).toBeLessThan(30); // about the middle
         for (const q of sheep) expect(q.pos.x > r.x0 + 60 && q.pos.x < r.x1 - 60 && q.pos.y > r.y0 + 60 && q.pos.y < r.y1 - 60).toBe(true);
+        expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
+      }
+    }
+  });
+  it('the Training Corners: half of the field, a group of ten plain ewes in each corner of the wall opposite the gate, close to the fence, no obstacle and no bull', () => {
+    for (const upright of [false, true]) {
+      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
+      for (const seed of [1, 2, 3, 99, 568224]) {
+        const sim = new Session('tutorial3', seed, upright).sim;
+        const p = sim.p as { canvasW: number; canvasH: number };
+        expect((p.canvasW * p.canvasH) / (full.canvasW * full.canvasH)).toBeCloseTo(0.5, 1);
+        const sheep = sim.sheep as { kind: string; group: number; pos: { x: number; y: number } }[];
+        expect(sheep.map((q) => q.kind)).toEqual(Array(20).fill('ewe'));
+        expect(sheep.map((q) => q.group)).toEqual([...Array(10).fill(0), ...Array(10).fill(1)]);
+        const r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
+        const gate = sim.gate as { x: number; y: number; nx: number; ny: number; tx: number; ty: number };
+        const mid = (g: number) => { const of = sheep.filter((q) => q.group === g); return { x: of.reduce((a, q) => a + q.pos.x, 0) / 10, y: of.reduce((a, q) => a + q.pos.y, 0) / 10 }; };
+        // how far a point is from the nearest fence of each pair: the gate's wall and the one opposite, and the two beside
+        const walls = (q: { x: number; y: number }) => [Math.min(q.x - r.x0, r.x1 - q.x), Math.min(q.y - r.y0, r.y1 - q.y)];
+        for (const g of [0, 1]) {
+          const m = mid(g);
+          for (const d of walls(m)) expect(Math.abs(d - TUTORIAL3_INSET)).toBeLessThan(15); // in a corner, close to both of its fences
+          expect((gate.x - m.x) * gate.nx + (gate.y - m.y) * gate.ny).toBeGreaterThan((gate.nx ? r.x1 - r.x0 : r.y1 - r.y0) - TUTORIAL3_INSET - 20); // the far wall's corner
+        }
+        const a = mid(0), b = mid(1);
+        expect((b.x - a.x) * gate.tx + (b.y - a.y) * gate.ty).toBeGreaterThan(200); // one in each corner, in the gate's own order
+        for (const q of sheep) for (const d of walls(q.pos)) expect(d).toBeGreaterThanOrEqual(0);
         expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
       }
     }

@@ -120,7 +120,6 @@ export function scoredDay(gate: DayGate, now: RunOf, held: boolean): number | nu
 }
 
 export const GATE_WHY = {
-  new: "new game: once today's run is finished",
   library: "library: once today's run is finished",
   tutorials: "tutorials: once today's run is finished",
   today: "play today's game",

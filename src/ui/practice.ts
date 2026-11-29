@@ -7,7 +7,7 @@ export interface PracticeHost {
 
 /** What a visitor who is not logged in is told (plan M14; owner 2026-11-27): the one copy of the words, for the popup, the result and the end overlay. */
 export const PRACTICE_SAID = {
-  head: 'you are not logged in: this is practice',
+  head: 'You Are Not Logged In: This Is Practice',
   why: "Log in to play for today's board: one scored run a day. A practice run is not kept and changes nothing.",
   logIn: 'log in',
   play: 'play as practice',

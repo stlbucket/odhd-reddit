@@ -2274,6 +2274,20 @@ export class FlockSim {
         start: () => null,
       }
     }
+    if (layout === 'corners') {
+      // the third tutorial's board (owner 2026-11-29): a group seed in each corner of the wall opposite the gate,
+      // `spawnCornerInset` in from both fences, the one to the gate's left first. No draw, no rejection.
+      const d = p.spawnCornerInset
+      const far = [{ x: r.x0 + d, y: r.y0 + d }, { x: r.x1 - d, y: r.y0 + d }, { x: r.x1 - d, y: r.y1 - d }, { x: r.x0 + d, y: r.y1 - d }]
+        .sort((a, b) => (a.x * gt.nx + a.y * gt.ny) - (b.x * gt.nx + b.y * gt.ny)).slice(0, 2)
+        .sort((a, b) => (a.x * gt.tx + a.y * gt.ty) - (b.x * gt.tx + b.y * gt.ty))
+      return {
+        sample: (_grow: any, g: any) => ({ x: far[g % 2]!.x, y: far[g % 2]!.y }),
+        ok: () => true,
+        gap: () => 0,
+        start: () => null,
+      }
+    }
     if (layout === 'whole-pasture') {
       // F6: k irregular empty patches, each the union of 1..holeLobes discs —
       // lobe i+1 is centered inside lobe i, so a patch is one connected blob.

@@ -53,5 +53,15 @@
     "id": "tutorial-come-by-walk-on-wide",
     "title": "Tutorial - Come By & Walk On",
     "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-easy-does-it",
+    "title": "Tutorial - Easy Does It",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-easy-does-it-wide",
+    "title": "Tutorial - Easy Does It",
+    "difficulty": "tutorial"
   }
 ]

@@ -14,7 +14,7 @@ import { esc } from './format';
  * back until the day's run is played (day-gate.ts), which the note then says.
  */
 export const TUTORIALS_SAID = {
-  head: 'tutorials',
+  head: 'Tutorials',
   why: 'Each one plays a short game and stops at every command for you to press it.',
   start: 'start tutorial',
   startWhy: 'the recorded game, stopping at each command for you to press it',

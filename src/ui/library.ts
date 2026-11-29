@@ -44,17 +44,22 @@ import type { KV } from './records';
  * the cards says the rule, and `play` reads `practice` once today's run on that game is spent, or to a visitor who is
  * not logged in. The standings are asked for each time the popup opens. Where the host has none (the website) the
  * popup is the table it was.
+ *
+ * Practice only (owner 2026-11-29): no game has `play`. Every one has `analysis`, `demo`, `watch` and `practice`, in
+ * that order in one row, and `practice` is a game of the player's own on the course that no board takes: nothing of
+ * it is sent to the host (`LIBRARY_SCORED`). The boards are to be shown elsewhere; until they are, a card still
+ * shows its board's two rows and `board`, as they stood. `practice` is off until the day's run is played, as `play` was.
  */
+/** Whether a game of the player's own on a library game's course may be its scored run of the day (plan M21). Off, owner 2026-11-29: every one is practice. */
+export const LIBRARY_SCORED: boolean = false;
+
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
 
 /** What the popup says of the library's boards (plan M21). */
 export const LIBRARY_SAID = {
-  rule: 'One scored run a day on each game. Your last score stands on its board, even when it is lower.',
-  loggedOut: 'Each game has a board. Log in to play for them: until then every game is practice.',
-  play: 'play this course yourself: your one scored run on it today, and its score replaces the one that stands',
-  practice: "play this course yourself, as practice: today's scored run on it is played",
-  practiceOut: 'play this course yourself, as practice: you are not logged in',
+  rule: 'Every game here is practice: nothing you play is added to its board.',
+  practice: 'play this course yourself, as practice: it is not scored for any board',
   dayFirst: "play today's run first",
   board: "this game's board: its best runs",
   when: 'all time',
@@ -76,9 +81,6 @@ export function cardSaid(st: LibraryStanding, loggedOut: boolean): { count: stri
 /** A board's line as a row's markup: what `boardRows` (played.ts) builds, as a string. */
 const rowHtml = (l: BoardLine): string =>
   `<div class="row${l.you ? ' you' : ''}"><span class="place">${esc(l.place)}</span><span class="name" title="${esc(l.name)}">${esc(l.name)}</span><span class="rank">${esc(l.title)}</span><span class="points">${esc(l.points)}</span><span class="tick"${l.tick ? ' title="replayed by the server"' : ''}>${esc(l.tick)}</span></div>`;
-
-/** `play` is practice on this game: the visitor is not logged in, or today's scored run on it is spent. */
-export const isPractice = (all: LibraryStandings | null, id: string): boolean => !!all && (all.loggedOut || all.games[id]?.today === true);
 
 type Course = Pick<RunLog, 'simVersion' | 'mode' | 'seed' | 'upright' | 'sheep'>;
 
@@ -333,35 +335,29 @@ export class LibraryUI {
     const all = this.standings;
     const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
     const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
-    const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'analysis', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'play', 'play this course yourself']];
-    // `play` is the day's scored run on a game with a board, and practice once that is spent
-    const act = (r: LibraryRow, as: Watch, name: string, title: string): [string, string] => {
-      if (as !== 'play' || !all?.games[r.id]) return [name, title];
-      return isPractice(all, r.id) ? ['practice', all.loggedOut ? LIBRARY_SAID.practiceOut : LIBRARY_SAID.practice] : [name, LIBRARY_SAID.play];
-    };
+    const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'analysis', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'practice', LIBRARY_SAID.practice]];
     const row = (r: LibraryRow): string =>
       `<tr><th scope="row">${esc(r.title)}<small>${esc(kindSaid(r))}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
       `<td class="res${r.beaten ? ' beaten' : ''}" data-label="your best">${r.best ? `${cell(r.best)}<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : '—'}</td>` +
       `<td class="acts">${acts.map((a) => button(r, a)).join('')}</td></tr>`;
-    const button = (r: LibraryRow, [as, name, title]: (typeof acts)[number]): string => {
-      const [said, why] = act(r, as, name, title);
+    const button = (r: LibraryRow, [as, said, why]: (typeof acts)[number]): string => {
       const off = as === 'play' && !!this.host.dayFirst?.(); // the day's run comes before any game of the player's own
       return `<button type="button" data-as="${as}" data-id="${esc(r.id)}" title="${off ? LIBRARY_SAID.dayFirst : why}"${off ? ' disabled' : ''}>${said}</button>`;
     };
-    // a game with a board (plan M21) is a card: its name and `play`, the leader's row and the player's own, then the rest
+    // a game with a board (plan M21) is a card: its name, the leader's row and the player's own, then the buttons
     const card = (r: LibraryRow): string => {
       const st = all?.games[r.id];
       const said = st ? cardSaid(st, !!all?.loggedOut) : null;
       return (
-        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc([kindSaid(r), said?.count ?? ''].filter(Boolean).join(' · '))}</small></h3>${button(r, acts[3]!)}</div>` +
+        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc([kindSaid(r), said?.count ?? ''].filter(Boolean).join(' · '))}</small></h3></div>` +
         (said?.lines.length ? `<div class="board"><div class="rows">${said.lines.map(rowHtml).join('')}</div></div>` : '') +
         (said?.note ? `<p class="note">${said.note}</p>` : '') +
-        `<div class="acts">${st ? `<button type="button" data-board="${esc(r.id)}" title="${LIBRARY_SAID.board}">board</button>` : ''}${acts.slice(0, 3).map((a) => button(r, a)).join('')}</div></div>`
+        `<div class="acts">${st ? `<button type="button" data-board="${esc(r.id)}" title="${LIBRARY_SAID.board}">board</button>` : ''}${acts.map((a) => button(r, a)).join('')}</div></div>`
       );
     };
     const table = all
-      ? `<p class="rule">${all.loggedOut ? LIBRARY_SAID.loggedOut : LIBRARY_SAID.rule}</p><div class="games">${rows.length ? rows.map(card).join('') : '<p class="none">no recorded games for this page</p>'}</div>`
-      : `<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">analysis, demo, watch and play</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
+      ? `<p class="rule">${LIBRARY_SAID.rule}</p><div class="games">${rows.length ? rows.map(card).join('') : '<p class="none">no recorded games for this page</p>'}</div>`
+      : `<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">analysis, demo, watch and practice</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
     // a game's board in the table's place: its heading, the player's place, the rows (filled below) and the places still open
     const shown = this.tab === 'library' ? this.boardOf : null;
     const said = shown?.board ? boardSaid(shown.board, 'board') : null;
@@ -379,7 +375,7 @@ export class LibraryUI {
       '<div class="eggs"><button type="button" data-egg="corgi" title="the dog is a corgi: he tears about wherever he likes, at the sheep as often as not, whatever he is told, and the sheep are jumpy">corgi mode</button>' +
       '<button type="button" data-egg="pug" title="the dog is a pug: he tears about just the same, and the sheep take no notice">pug mode</button></div></div>';
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="head">${headTitle('library', 'library')}<button type="button" class="x" id="library-close">close</button></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${this.tab}"><div class="head">${headTitle('library', 'Library')}<button type="button" class="x" id="library-close">close</button></div>` +
       (this.tab === 'credits' ? `<div class="scroll credits">${creditsHtml()}</div>` : cast ? `<div class="scroll cast">${castHtml(this.host.params())}</div>` : shown ? `<div class="scroll gameboard">${board}</div>` : `<div class="scroll">${table}</div>`) +
       eggs +
       '</div>';

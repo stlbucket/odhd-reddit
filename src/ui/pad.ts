@@ -217,7 +217,7 @@ export class PadUI {
     const pop = doc.createElement('div');
     pop.id = 'controls-pop';
     pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Commands summary</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-labelledby="controls-h"><div class="head"><h2 id="controls-h">Commands Summary</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>` +
       `<div class="sets"></div><div class="body"><div class="list"></div>` +
       `<div class="detail"><canvas></canvas><div class="none">no animation for this one</div><h3></h3><p class="what"></p><p class="text"></p></div></div></div>`;
     doc.body.appendChild(pop);
