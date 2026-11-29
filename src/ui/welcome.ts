@@ -1,10 +1,11 @@
 /**
  * The recorded game a first visit is offered as its tutorial, by its id in src/game/recordings/index.json
- * (owner 2026-11-27: Nice and Easy for now, to be changed later; kept so on 2026-11-28, plan M12: no gentle course is
- * recorded for it yet. day-run.test.ts plays it and shows it never spends the day's scored attempt). Where the page cannot play it (another field, or it
- * is gone), the first recorded game of the game being played stands in (replay.ts `tutorialFor`).
+ * (owner 2026-11-29: Tutorial - Away & Easy, on the Training Paddock, made by `pnpm recording:tutorial`; Nice and Easy
+ * stood in until then. day-run.test.ts plays it and shows it never spends the day's scored attempt). This is the
+ * upright field's; where the page cannot play it (the landscape field, or it is gone), the first tutorial it can play
+ * stands in, and then the first recorded game of the game being played (replay.ts `tutorialFor`).
  */
-export const FIRST_TUTORIAL = 'nice-and-easy';
+export const FIRST_TUTORIAL = 'tutorial-away-easy';
 
 export interface WelcomeHost {
   isPaused(): boolean;

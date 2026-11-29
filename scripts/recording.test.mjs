@@ -81,5 +81,13 @@ describe('pnpm recording:add', () => {
     expect(run(['add', '--title', 'Cut'], block.slice(0, 200)).stderr).toMatch(/refused: /);
     expect(readdirSync(dir).sort()).toEqual(['a-pasted-game.json', 'altered.txt', 'index.json']);
     expect(execFileSync(process.execPath, [script, 'list', '--dir', dir], { encoding: 'utf8', cwd: root })).toMatch(/a-pasted-game: "A pasted game"/);
+
+    // --replace: only a game of the same course, and not the same game again
+    expect(run(['add', '--replace'], block).stderr).toMatch(/already in the list as "A pasted game"/);
+    expect(run(['add', '--replace', 'nobody'], block).stderr).toMatch(/refused: no game "nobody"/);
+    const elsewhere = readFileSync(join(root, 'src', 'game', 'recordings', 'tutorial-away-easy.json'), 'utf8');
+    expect(run(['add', '--replace'], elsewhere).stderr).toMatch(/refused: no game in the list is on this course/);
+    expect(run(['add', '--replace', 'a-pasted-game'], elsewhere).stderr).toMatch(/is another course/);
+    expect(JSON.parse(readFileSync(join(dir, 'a-pasted-game.json'), 'utf8'))).toEqual(JSON.parse(block));
   }, 60_000);
 });

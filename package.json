@@ -20,6 +20,7 @@
     "gltf:check": "node scripts/gltf-check.mjs",
     "recording:add": "node scripts/recording.mjs add",
     "recording:demo": "node scripts/recording.mjs demo",
+    "recording:tutorial": "node scripts/recording.mjs tutorial",
     "recording:list": "node scripts/recording.mjs list",
     "check": "pnpm manifest:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "reddit:copy": "pnpm build && sh reddit/app/tools/copy-game.sh",

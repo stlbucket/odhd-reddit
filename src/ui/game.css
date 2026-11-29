@@ -488,6 +488,19 @@ html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; tran
 @media (pointer: coarse) and (max-height: 600px) {
   #pad-name { top: 2px; margin-left: 4px; font-size: 9px; }
 }
+/* a tutorial watched before the day's run is over (ready.ts; app.ts `oweDay`): the play button pulses green until the day's course is laid again, and `play today's run` floats up from it once */
+#center-stack #pause-btn.nudge { animation: play-nudge 1.2s ease-in-out infinite; }
+@keyframes play-nudge {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(77, 220, 120, 0); border-color: var(--grass-line); background-color: var(--grass-deep); color: var(--grass-ink); }
+  50% { box-shadow: 0 0 0 3px rgba(77, 220, 120, 0.55), 0 0 16px 4px rgba(77, 220, 120, 0.75); border-color: #8df0ad; background-color: var(--grass); color: #fff; }
+}
+#play-float { position: fixed; z-index: 55; transform: translate(-50%, -100%); padding: 4px 10px; border: 1px solid var(--grass-line); border-radius: 999px; background: var(--grass); color: #fff; font: 600 13px var(--sans); white-space: nowrap; pointer-events: none; animation: play-float 2.4s ease-out forwards; }
+@keyframes play-float {
+  0% { opacity: 0; transform: translate(-50%, -100%); }
+  12%, 55% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, calc(-100% - 56px)); }
+}
+/* (a pulse of colour, not of place: it plays with reduced motion too, as the demo and controls buttons' hints do) */
 /* the controls button: the demo button's hint and burst, in green, half a beat after it so the two take turns */
 #controls-btn.hint { animation: controls-hint 5s ease-in-out -2.5s infinite; }
 @keyframes controls-hint {
@@ -605,8 +618,7 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; max-height: 100%; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
 /* the tabs on the left, `close` top right, as the settings popup has it */
 #library-pop .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#library-pop .tabs { display: flex; gap: 4px; }
-#library-pop .tabs button[aria-selected="true"] { background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); }
+#library-pop .more button[aria-pressed="true"] { background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); }
 #library-pop .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #library-pop table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #library-pop thead th { position: sticky; top: 0; padding: 0 6px 6px; background: var(--sheet); color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: right; white-space: nowrap; }
@@ -624,7 +636,6 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* the easter eggs, at the foot of the popup on every tab */
 /* the library's boards (plan M21): the rule over the table, a game's place in its row, and a game's board in the table's place */
-#library-pop button.main { display: block; width: 100%; max-width: 460px; margin: 0 auto 10px; }
 #library-pop p.rule { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
 /* a game with a board is a card (owner 2026-11-28): its name and `play`, two rows of its board, then the rest */
 #library-pop .games { display: flex; flex-direction: column; gap: 8px; max-width: 460px; margin: 0 auto; }
@@ -645,16 +656,32 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 #library-pop .gameboard p { margin: 0; color: var(--dim); font-size: 13px; }
 #library-pop .gameboard p.open { color: var(--faint); }
 #library-pop .gameboard p.open:empty { display: none; }
-#library-pop .eggs { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
-/* the tour after the first visit's tutorial (library.ts `TOUR_SAID`): a note over the foot of the popup, the `tutorial`
-   buttons pulsing above it (`.coach-press`), and nothing but `got it` takes a press */
-#library-pop .box { position: relative; }
-#library-pop.touring .box > :not(.tour) { pointer-events: none; }
-#library-pop.touring .eggs { visibility: hidden; }
-#library-pop .tour { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 12px; background: #171c21; border: 1px solid var(--sheet-line); box-shadow: 0 -10px 30px 6px rgba(8, 12, 15, 0.85); }
-#library-pop .tour h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
-#library-pop .tour p { margin: 0; color: var(--dim); font-size: 13px; }
-#library-pop .tour button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+/* the foot: cast and credits on the left, the easter eggs opposite (owner 2026-11-29) */
+#library-pop .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
+#library-pop :is(.more, .eggs) { display: flex; align-items: center; gap: 6px; }
+/* the tutorials (tutorials.ts, the tutorials button): one box, a row a tutorial, each with `start tutorial`; after the first visit's tutorial a note over the rows says they are always here */
+#tutorials-pop[hidden] { display: none; }
+#tutorials-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
+#tutorials-pop .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+#tutorials-pop .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#tutorials-pop h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+/* a popup an icon-row button opens (popup-head.ts): that button's icon and the popup's name, plain words */
+.pop-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+.pop-title svg { flex: none; width: 18px; height: 18px; fill: currentColor; color: var(--dim); }
+#tutorials-pop p { margin: 0; color: var(--dim); font-size: 13px; }
+#tutorials-pop .tour { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--grass-edge); border-radius: 12px; background: var(--grass-deep); }
+#tutorials-pop .tour h3 { margin: 0; color: var(--grass-ink); font-size: 15px; font-weight: 700; }
+#tutorials-pop .tour p { color: var(--grass-ink); }
+#tutorials-pop .lessons { display: flex; flex-direction: column; }
+#tutorials-pop .lesson { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--hair); }
+#tutorials-pop .lesson:first-child { border-top: 0; padding-top: 0; }
+#tutorials-pop .lesson h3 { min-width: 0; margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.25; }
+#tutorials-pop .lesson h3 small { display: block; color: var(--faint); font-size: 12.5px; font-weight: 400; }
+/* tinted, not filled: there is a `start tutorial` on every row */
+#tutorials-pop .lesson button.go, #tutorials-pop .lesson button.go:hover { flex: none; height: 36px; padding: 0 14px; background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); font-size: 14px; font-weight: 600; }
+#tutorials-pop .lesson button.go:disabled { opacity: 0.5; }
+#library-pop button:disabled { opacity: 0.5; }
+#tutorials-pop p.none { color: var(--faint); text-align: center; }
 /* the upright page (owner 2026-11-27): no room for four columns, so each game is a block of its own: its name across
    the top, the two results side by side under it, each under its column's name, and the buttons along the bottom.
    Blocks are rows with a hairline between, not cards (owner 2026-11-28: one box a screen) */
@@ -734,12 +761,14 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 :is(#played-pop, #board-pop, #library-pop) .board .row.below { margin-top: 6px; }
 /* the day's run comes first (app.ts `syncGate`): what is held back shows greyed, in its place */
 #cam-bar button:disabled, #reseed-btn:disabled { opacity: 0.35; cursor: default; }
+/* while a tutorial plays the library and the day's board are off (app.ts `lessonOn`) */
+body.lesson-on :is(#sheep-btn, #trophy-btn) { opacity: 0.35; cursor: default; pointer-events: none; }
 /* the buttons of every popup: plain; `.go`, the one next thing, filled green and across the foot; `.x`, close, small and top right */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) button.go:hover { background: var(--grass-hi); }
-:is(#board-pop, #library-pop) button.x, #library-pop :is(.tabs, .eggs) button { height: 32px; padding: 0 12px; font-size: 13px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button.go:hover { background: var(--grass-hi); }
+:is(#board-pop, #library-pop, #tutorials-pop) button.x, #library-pop :is(.tabs, .more, .eggs) button { height: 32px; padding: 0 12px; font-size: 13px; }
 #library-pop td.acts button { padding: 0 12px; }
 #library-pop td.acts button + button { margin-left: 6px; }
 html.upright #library-pop td.acts button + button { margin-left: 0; }
@@ -1003,7 +1032,8 @@ html.upright:not(#_) #score-banner.strike small { margin-top: 1px; font-size: 11
 #foot-bar { flex: 0 0 auto; }
 html.upright:not(#_) #foot-bar { padding: 5px 8px; border-top: 1px solid #2c353d; }
 html.upright:not(#_) #center-stack { position: static; transform: none; flex-direction: row; width: 100%; }
-html.upright:not(#_) #cam-bar { flex: 1 1 auto; justify-content: space-between; }
+/* no wider than the command pad over it (owner 2026-11-29): on a wide screen the buttons keep the spacing a phone gives them */
+html.upright:not(#_) #cam-bar { flex: 1 1 auto; justify-content: space-between; max-width: 440px; margin: 0 auto; }
 html.upright:not(#_) #cam-bar button { flex: 1 1 0; width: auto; min-width: 0; max-width: 58px; height: 36px; }
 /* the scoring card: the command pad makes way for it, and it fills the pasture's box without scrolling (score.ts
    `fit` draws it smaller when it is too tall). It opens from the pad's `scoring detail` button. */

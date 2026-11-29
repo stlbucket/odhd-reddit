@@ -38,7 +38,7 @@ export interface CommandOpts {
   impulse?: Flavor;
   /** False: a walk on given on easy is the full drive, not the short push. */
   push?: boolean;
-  /** The arcade pad's Easy: 1 two thirds of full pace, 2 one third (sim `PACE_FRAC`). On an easy or a gentle flank. */
+  /** The arcade pad's Easy: 1 half of full pace, 2 a quarter (sim `PACE_FRAC`). On an easy or a gentle flank. */
   pace?: number;
   /** Run off (the easter eggs): the way the dog runs, radians… */
   angle?: number;

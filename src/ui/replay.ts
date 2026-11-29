@@ -1,7 +1,7 @@
 import { goalOf, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
-import { MODE_INFO, type Mode } from '../game/modes';
+import { MODE_INFO, TUTORIAL_BOARDS, type Mode } from '../game/modes';
 import { type Moments, Playback } from '../game/playback';
-import { DIFFICULTIES, lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
+import { DIFFICULTIES, isTutorial, lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import type { RunInput } from '../game/runlog';
 import type { KeptRun, Session } from '../game/session';
@@ -131,9 +131,18 @@ export function tutorialLine(name: string, hasButton: boolean): string {
   return hasButton ? `Press ${name.toUpperCase()}.` : `No ${name.toUpperCase()} button on this pad. Press ok.`;
 }
 
-/** What the dropdown lists: the recordings of this page's field and of the games it offers, in the list's order. */
+/** What the library lists: the recordings of this page's field and of the games it offers, in the list's order. Never a tutorial (owner 2026-11-29: `tutorials`). */
 export function playable(list: readonly ListedRecording[], upright: boolean, modes: readonly Mode[]): ListedRecording[] {
-  return list.filter((r) => r.log.upright === upright && modes.includes(r.log.mode));
+  return list.filter((r) => !isTutorial(r) && r.log.upright === upright && modes.includes(r.log.mode));
+}
+
+/**
+ * What the tutorials button lists (owner 2026-11-29; tutorials.ts): the recorded games the list calls a tutorial, of
+ * this page's field, in the list's order. One on a tutorials' board (the Training Paddock, the Training Field) is every
+ * host's, whatever games it offers: those boards are no game of any start menu. One recorded on another game is only for a host that offers that game.
+ */
+export function tutorials(list: readonly ListedRecording[], upright: boolean, modes: readonly Mode[]): ListedRecording[] {
+  return list.filter((r) => isTutorial(r) && r.log.upright === upright && (TUTORIAL_BOARDS.includes(r.log.mode) || modes.includes(r.log.mode)));
 }
 
 /** `named`: the game's name is one somebody gave it. A name the page made (a game of the player's own) does not say which game it is (owner 2026-11-27). */
@@ -177,6 +186,13 @@ export class ReplayUI {
   private readonly captureBtn: HTMLButtonElement;
   private readonly sayEl: HTMLElement;
   private readonly takeBtn: HTMLButtonElement;
+  /** The recorded game playing is one of the tutorials (owner 2026-11-29): `take the dog` is not offered in it, by button or Esc. A library game's `analysis` keeps it. */
+  private lesson = false;
+
+  /** One of the tutorials is playing now: the page keeps the library and the day's board shut meanwhile (app.ts `lessonOn`). */
+  get inLesson(): boolean {
+    return this.lesson && this.playback?.state === 'playing';
+  }
   /** The popup of a demo's or a tutorial's stop, over the pasture. */
   private readonly coach: HTMLElement;
   /** What the popup is up for (the playback's opening, its `pending` command or its `moment`), and how it was being watched when it went up. */
@@ -186,6 +202,7 @@ export class ReplayUI {
    * A command's or a moment's first time in a game is told in two popups, one after the other (owner 2026-11-25):
    * what it means in herding (a moment: what it is), and after `ok` why it comes now. True while the first is up.
    * One told before has only the second.
+   * A tutorial's command is never two steps (owner 2026-11-29): both are said at once and the press gives it (`showStop`).
    */
   private meaning = false;
   /** Tutorial: the press that carries on, and its button; null when `ok` does. */
@@ -307,7 +324,7 @@ export class ReplayUI {
           if (ok) this.take();
           else this.endAsk();
         } else if (ok) this.carryOn();
-        else this.askTake();
+        else if (!this.lesson) this.askTake();
       },
       true,
     );
@@ -456,10 +473,19 @@ export class ReplayUI {
     return this.lastRunOf !== null && this.lastRunOf === this.host.session.sim.run;
   }
 
-  /** The recorded game a first visit is shown as its tutorial: the one named `id` if this page can play it, else the first of `mode`; or none. */
+  /** The tutorials this page can play (its field): the tutorials button's list (tutorials.ts). */
+  tutorials(): ListedRecording[] {
+    return tutorials(this.list, this.host.upright(), this.host.modes);
+  }
+
+  /**
+   * The recorded game a first visit is shown as its tutorial: the tutorial named `id` if this page can play it, else
+   * the first tutorial it can (the landscape page's is another recording of the same lesson), else the first recorded
+   * game of `mode`; or none.
+   */
   tutorialFor(id: string, mode: Mode): ListedRecording | null {
-    const games = playable(this.list, this.host.upright(), this.host.modes);
-    return games.find((r) => r.id === id) ?? firstGame(games, mode);
+    const lessons = this.tutorials();
+    return lessons.find((r) => r.id === id) ?? lessons[0] ?? firstGame(this.library(), mode);
   }
 
   /** Start `r` as a tutorial, with no popup of this page's own (welcome.ts). Why not, or null. */
@@ -484,6 +510,7 @@ export class ReplayUI {
     }
     this.playback = p;
     this.watching = watch;
+    this.lesson = isTutorial(r);
     this.title = r.title;
     this.note = '';
     console.info(`[replay] playing ${r.id} as ${watch}: ${r.log.mode} seed ${r.log.seed}, ${r.log.ticks} ticks, ${r.log.inputs.length} inputs`);
@@ -551,7 +578,11 @@ export class ReplayUI {
     const sim = this.host.session.sim;
     const cmd = p.pending;
     const lesson = cmd ? lessonFor(sim, cmd) : momentLesson(sim, p.moment!);
-    if (as === 'tutorial' && cmd && !this.meaning) {
+    // a tutorial's command is one step (owner 2026-11-29): what it means and why now together, and the press gives it.
+    // No `ok` before the press. A demo's, and a moment's (nothing to press), are two: what it means, ok, then why.
+    const first = this.meaning;
+    if (as === 'tutorial' && cmd) this.meaning = false;
+    if (as === 'tutorial' && cmd) {
       for (const name of pressesFor(cmd, sim.dog as { command: string; lieSide?: number })) {
         const el = this.button(name);
         if (!el) continue;
@@ -565,7 +596,7 @@ export class ReplayUI {
     const ok = this.want ? '' : '<button type="button" data-coach="ok">ok</button>';
     const count = cmd ? `${n.at} of ${n.of}` : '';
     // a command or a moment told before in this game: only why it comes now. Its first time: what it means, then (after ok) why
-    const means = this.meaning ? `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>` : '';
+    const means = first ? `<p><i>${cmd ? 'In herding' : 'What it is'}</i>${esc(lesson.means)}</p>` : '';
     const why = this.meaning ? '' : `<p><i>Why now</i>${esc(lesson.why)}</p>`;
     const line = as === 'tutorial' && cmd && !this.meaning ? `<p class="do">${esc(tutorialLine(lesson.name, !!this.want))}</p>` : '';
     this.coach.className = `on ${as}`;
@@ -574,7 +605,8 @@ export class ReplayUI {
       `${means}${why}${line}` +
       (ok ? `<div class="btns">${ok}</div>` : '');
     this.placeStop();
-    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : ', why now'}`);
+    console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : first ? ', what it means and why now' : ', why now'}`);
+    if (as === 'tutorial' && cmd) this.meaning = first; // (kept: the popup drawn again, after `take the dog` is asked, says the same)
   }
 
   /** `take the dog` was pressed: the popup asks whether the recorded game is to end (owner 2026-11-25). The game stays stopped. */
@@ -634,8 +666,8 @@ export class ReplayUI {
   private carryOn(): void {
     const p = this.playback;
     if (!p?.opening && !p?.pending && !p?.moment) return;
-    if (this.meaning) {
-      // the first step of a command's first time is answered: now why it comes
+    if (this.meaning && !(this.stopAs === 'tutorial' && p.pending)) {
+      // the first step of a command's first time is answered: now why it comes (never a tutorial's command: one step)
       this.meaning = false;
       return this.showStop(this.stopAt, this.stopAs);
     }
@@ -774,7 +806,7 @@ export class ReplayUI {
     const p = this.playback;
     if (p && p.state !== 'playing' && s.playbackRun !== s.sim.run) this.playback = null; // a new run began: the verdict was the last one's
     this.syncStop();
-    const out = !!this.playback && this.playback.state === 'playing'; // a recorded game plays: the bar has its way out
+    const out = !!this.playback && this.playback.state === 'playing' && !this.lesson; // a recorded game plays: the bar has its way out (a tutorial has none)
     if (this.takeBtn.hidden === out) this.takeBtn.hidden = !out;
     let html = '';
     if (this.note && performance.now() < this.noteUntil) html = esc(this.note);

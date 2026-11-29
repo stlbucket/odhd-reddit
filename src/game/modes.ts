@@ -11,9 +11,13 @@ import { buildParams, SETTINGS } from './sim';
  *   lamb, black, bell, yearling
  *                the same shape as standoff for every other special sheep (owner 2026-11-21): the pasture with twenty of that kind and nothing else
  *                (lamb: ten ewes, a lamb beside each; black and yearling: five of the kind mixed into a flock of thirty, KIND_MIXED). Each is to get a game of its own, as the rams have the stand-off.
+ *   tutorial     the Training Paddock (owner 2026-11-29): the board a tutorial is recorded on. A quarter of the pasture's area, five ewes
+ *                in one group in the middle of it, and nothing else: no obstacle, no bull. No host's start menu offers it but `?dev-mode=1`'s, where a tutorial is recorded.
+ *   tutorial2    the Training Field (owner 2026-11-29): the second tutorial's board. Half of the pasture's area, two groups of five ewes
+ *                in the middle of it, apart from one another, and nothing else. Offered as the Training Paddock is.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
-export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling'] as const;
+export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function isMode(v: unknown): v is Mode {
@@ -37,6 +41,8 @@ export const PAGE_KEY: Record<Mode, string> = {
   black: 'black-3d',
   bell: 'bell-3d',
   yearling: 'yearling-3d',
+  tutorial: 'tutorial-3d',
+  tutorial2: 'tutorial2-3d',
 };
 
 export interface ModeInfo {
@@ -126,6 +132,18 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     blurb: 'Five yearlings among twenty-five ewes, bolting from much further off than the rest. They only pay if they go out calm. Take This on one and hit the Turn four times running to take her: 200,000. Take the five out of the pasture and the game is over; every ewe that goes out costs 10,000.',
     go: 'play Skittish Flats →',
   },
+  tutorial: {
+    icon: '🎓',
+    title: 'Training Paddock',
+    blurb: 'The board the tutorials are played on: a small field, five ewes in the middle of it, no obstacles and no bulls.',
+    go: 'play Training Paddock →',
+  },
+  tutorial2: {
+    icon: '🎓',
+    title: 'Training Field',
+    blurb: 'The board the second tutorial is played on: half a pasture, two groups of five ewes in the middle of it, apart from one another, no obstacles and no bulls.',
+    go: 'play Training Field →',
+  },
 };
 
 /**
@@ -142,6 +160,15 @@ export const SMALL_FIELD_SCALE = 0.7;
  * top camera, the view the game opens in there). The gate is on any side, as on the pasture. The special sheep games
  * scale the field down like the pasture's (SMALL_FIELD_SCALE).
  */
+/** The Training Paddock (owner 2026-11-29): a quarter of the pasture's area, so half its width and half its height, and a flock of five. */
+export const TUTORIAL_FIELD_SCALE = 0.5;
+export const TUTORIAL_FLOCK = 5;
+/** The Training Field (owner 2026-11-29): half of the pasture's area, as the special sheep games' field is, and two groups of five, this far apart. */
+export const TUTORIAL2_GROUPS = 2;
+export const TUTORIAL2_GAP = 220;
+/** The boards the tutorials are recorded on: games of no host's start menu, whose tutorials every host lists (src/ui/replay.ts `tutorials`). */
+export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2'];
+
 export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
 
 /**
@@ -155,9 +182,25 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
   if (upright) Object.assign(p, UPRIGHT_FIELD);
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
   if (mode !== 'pasture' || upright) p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now; 2026-11-23: and not on Reddit (no popup, no score block there yet)
-  if (SMALL_FIELD.includes(mode)) {
-    p.canvasW = Math.round((Number(p.canvasW) * SMALL_FIELD_SCALE) / 10) * 10;
-    p.canvasH = Math.round((Number(p.canvasH) * SMALL_FIELD_SCALE) / 10) * 10;
+  const scale = mode === 'tutorial' ? TUTORIAL_FIELD_SCALE : mode === 'tutorial2' || SMALL_FIELD.includes(mode) ? SMALL_FIELD_SCALE : 1;
+  if (scale !== 1) {
+    p.canvasW = Math.round((Number(p.canvasW) * scale) / 10) * 10;
+    p.canvasH = Math.round((Number(p.canvasH) * scale) / 10) * 10;
+  }
+  if (TUTORIAL_BOARDS.includes(mode)) {
+    // five ewes in one group in the middle of the field, and nothing else on it; the Training Field has two such groups, apart
+    const two = mode === 'tutorial2';
+    p.sheepCount = TUTORIAL_FLOCK * (two ? TUTORIAL2_GROUPS : 1);
+    p.specials = false; // plain ewes, every one
+    p.spawnGroupLarge = TUTORIAL_FLOCK; // a group's size is given: no draw splits it
+    if (two) p.spawnGroupMedium = TUTORIAL_FLOCK;
+    p.spawnLayout = two ? 'pair' : 'centre';
+    if (two) p.spawnPairGap = TUTORIAL2_GAP;
+    p.spawnGateClear = 0; // the middle of so small a field is inside the gate's clearance
+    p.wandererFrac = 0; // nobody drifts off before the dog is sent
+    p.obstacleFreq = 0;
+    p.obstacleRandom = false;
+    p.bullMax = 0;
   }
   if (MODE_TARGET[mode]) p.targetKind = MODE_TARGET[mode];
   const kind = MODE_KIND[mode];

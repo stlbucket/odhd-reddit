@@ -186,7 +186,7 @@ function why(key: string, r: Reading, opts: CommandOpts): string {
       return flankWhy(r, opts);
     case 'walk_on':
       if (deg <= o.steerDegFar) return `He is behind the flock, facing ${r.what}. Now he pushes.`;
-      return 'He is not quite behind them, so this push drifts wide. A flank will fix it.';
+      return `He is not behind the flock yet. He comes in behind it, then pushes it to ${r.what}.`; // (the sim's walk on trails the flock opposite the goal)
     case 'easy':
       if (atPen) return 'Rushed sheep split round the gate. At a walk they go through.';
       if (r.panics > 0 || r.stress > 0.4) return 'The sheep are worked up. Less pressure lets them settle.';
@@ -203,6 +203,8 @@ function why(key: string, r: Reading, opts: CommandOpts): string {
       if (opts.side) text += ` His eye is to the ${opts.side < 0 ? 'left' : 'right'}, to shut that side.`;
       return text;
     }
+    case 'stay_there':
+      return flanking ? 'He has gone far enough round. He stops there, on his feet, and the sheep draw together.' : 'He holds his place, on his feet, and the sheep settle.';
     case 'stand':
       return atPen ? 'One step more would scatter them. His eye moves the last ones through.' : 'He holds them where they are without moving them on.';
     case 'that_ll_do':

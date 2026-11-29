@@ -1,3 +1,4 @@
+import { headTitle } from './popup-head';
 import { isPad, PADS, type PadId } from './controls';
 import { esc } from './format';
 import type { KV } from './records';
@@ -276,7 +277,7 @@ export class SettingsUI {
     pop.id = 'settings-pop';
     pop.innerHTML =
       '<div class="box" role="dialog" aria-modal="true" aria-label="settings">' +
-      '<div class="head"><h2>settings</h2><button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>' +
+      `<div class="head">${headTitle('settings', 'settings')}` + '<button type="button" class="x" data-x>close <kbd>esc</kbd></button></div>' +
       '<div class="rows">' +
       '<h3>Sound</h3>' +
       SLIDERS.map((s) => `<label class="line" title="${esc(s.title)}"><span>${s.label}</span><input type="range" min="0" max="100" step="1" data-vol="${s.key}" aria-label="${s.label}" /><span class="out"></span></label>`).join('') +

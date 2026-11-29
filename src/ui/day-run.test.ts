@@ -8,7 +8,8 @@ import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
 import { DayGate, scoredDay } from './day-gate';
 import { DayRunSender } from './day-run';
-import { MOMENTS, playable } from './replay';
+import { MODES } from '../game/modes';
+import { MOMENTS, playable, tutorials } from './replay';
 import { FIRST_TUTORIAL } from './welcome';
 
 /** The day's scored run, from the page's side (reddit/docs/plan.md, M5): when the host is told what. */
@@ -196,7 +197,7 @@ describe("the day's scored run", () => {
  * the page's own rule for whose run is up (day-gate.ts `scoredDay`). It must never spend the day's scored attempt.
  */
 describe("the first visit's tutorial never spends the day's attempt", () => {
-  const upright = playable(RECORDINGS, true, ['pasture']); // Reddit's page, and the website's on a phone held upright
+  const upright = tutorials(RECORDINGS, true, ['pasture']); // Reddit's page, and the website's on a phone held upright
 
   function page() {
     const s = new Session('pasture', DAY.pasture.seed, true, DAY.pasture.sheep);
@@ -247,12 +248,22 @@ describe("the first visit's tutorial never spends the day's attempt", () => {
     return Object.assign(t, { gate, sender, tutorial, watch, frames, nothingSent });
   }
 
-  it('is Nice and Easy, on the upright page of Reddit and of the website', () => {
-    expect(FIRST_TUTORIAL).toBe('nice-and-easy');
+  it('is Tutorial - Away & Easy on the Training Paddock, on the upright page of Reddit and of the website, and the landscape page has its own', () => {
+    expect(FIRST_TUTORIAL).toBe('tutorial-away-easy');
     const game = upright.find((r) => r.id === FIRST_TUTORIAL);
-    expect(game?.title).toBe('Nice and Easy');
-    expect(game?.log.mode).toBe('pasture');
-    expect(playable(RECORDINGS, true, DEFAULT_HOST.modes).some((r) => r.id === FIRST_TUTORIAL)).toBe(true); // the website's own games
+    expect(game?.title).toBe('Tutorial - Away & Easy');
+    expect(game?.log.mode).toBe('tutorial');
+    expect(game?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'away', 'stay_there', 'easy']); // away, stay there behind the flock, easy
+    expect(tutorials(RECORDINGS, true, DEFAULT_HOST.modes).some((r) => r.id === FIRST_TUTORIAL)).toBe(true); // the website's own games
+    expect(tutorials(RECORDINGS, false, DEFAULT_HOST.modes).map((r) => r.title)).toEqual(['Tutorial - Away & Easy', 'Tutorial - Come By & Walk On']);
+    // the second (owner 2026-11-29), on the Training Field, each field its own: come by, stay there as the two groups close, walk on
+    for (const field of [true, false]) {
+      const second = tutorials(RECORDINGS, field, ['pasture'])[1];
+      expect([second?.title, second?.log.mode]).toEqual(['Tutorial - Come By & Walk On', 'tutorial2']);
+      expect(second?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'come_by', 'stay_there', 'walk_on']);
+      expect([second?.log.claimed.won, second?.log.claimed.penned]).toEqual([true, 10]);
+    }
+    expect(playable(RECORDINGS, true, MODES).some((r) => r.difficulty === 'tutorial')).toBe(false); // never in the library, whatever the host's games
   });
 
   it('watched to its end, every lit button pressed: nothing is told to the host, and the day is still to play', async () => {

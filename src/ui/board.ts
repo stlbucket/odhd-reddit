@@ -1,3 +1,4 @@
+import { headTitle } from './popup-head';
 import { BOARD_FULL, type Board } from '../game/day-run';
 import { type BoardLine, boardRows, boardSaid, WATCH_SAID, watchAsked } from './played';
 
@@ -58,7 +59,7 @@ export class BoardUI {
     this.pop.id = 'board-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
-      `<div class="box" role="dialog" aria-modal="true" aria-label="${BOARD_SAID.head}"><div class="head"><h2>${BOARD_SAID.head}</h2><button type="button" class="x" id="board-close">close</button></div>` +
+      `<div class="box" role="dialog" aria-modal="true" aria-label="${BOARD_SAID.head}"><div class="head">${headTitle('board', BOARD_SAID.head)}<button type="button" class="x" id="board-close">close</button></div>` +
       '<div class="sub"><p class="day"></p><p class="where" aria-live="polite"></p></div>' +
       '<div class="board"><div class="rows"></div><p class="open"></p></div></div>';
     doc.body.appendChild(this.pop);

@@ -224,7 +224,7 @@ const ARCADE: Pad = {
     {
       cmd: 'easy', html: 'easy', name: 'Easy, steady', keys: '⇧↑',
       what: 'one button: slower, then slower still',
-      text: 'Slows whatever he is doing to two thirds pace. The button then reads steady: press again for one third.',
+      text: 'Slows whatever he is doing to half pace. The button then reads steady: press again for a quarter.',
       scene: { dog: 'home', steps: [[0.4, 'come_by'], [2.2, 'come_by_pace_1', 'EASY'], [5.2, 'come_by_pace_2', 'STEADY']], secs: 12 },
     },
     {

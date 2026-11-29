@@ -71,8 +71,8 @@ export function arcadeCommand(cmd: string, dog: { command: string; lieSide?: num
 }
 
 /**
- * Where the arcade pad's Easy button stands (owner 2026-11-25): 0 it reads `easy`, 1 he is on its easy (two thirds
- * of full pace) and it reads `steady`, 2 he is on its steady (one third) and it still reads `steady`. Any other
+ * Where the arcade pad's Easy button stands (owner 2026-11-25): 0 it reads `easy`, 1 he is on its easy (half
+ * of full pace) and it reads `steady`, 2 he is on its steady (a quarter) and it still reads `steady`. Any other
  * command, stay there among them, puts it back to 0 (the sim clears `pace`).
  */
 export function arcadeLevel(dog: { command: string; pace?: number }): 0 | 1 | 2 {

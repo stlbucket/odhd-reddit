@@ -33,5 +33,25 @@
     "id": "ewe-too-much-difficult",
     "title": "Ewe Too Much",
     "difficulty": "difficult"
+  },
+  {
+    "id": "tutorial-away-easy",
+    "title": "Tutorial - Away & Easy",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-away-easy-wide",
+    "title": "Tutorial - Away & Easy",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-come-by-walk-on",
+    "title": "Tutorial - Come By & Walk On",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-come-by-walk-on-wide",
+    "title": "Tutorial - Come By & Walk On",
+    "difficulty": "tutorial"
   }
 ]
