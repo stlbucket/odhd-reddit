@@ -110,7 +110,7 @@ The two things named, daily games and the leaderboard, need more than themselves
 | M21 | Built 2026-11-28; seen on Reddit that day (owner) | The library's boards (owner 2026-11-28, section 12): every recorded game of the library has an all-time board of its own. One scored run a day on each, begun by the library's `play`; only the last one is kept, so its score stands even when it is lower, and a bust takes the place away. Each row of the library shows the player's place and points with a `board` button for the game's best ten; `play` reads `practice` once today's run on that game is spent; the end overlay says `all time · 3 of 41`. Checked on bounds and the leaders replayed, as M5. Seen working on Reddit (owner, 2026-11-28) |
 | Spike B | Done | Nothing; issue #44 is closed |
 | Spike D | Half done | The server is measured. The phone's frame rate by flock size is not |
-| S2 | Built 2026-11-28, wider than planned (owner: every board, every row); not yet seen on Reddit | `watch` on every row of the trophy button's popup (the day's best ten) and of a library game's board: the run's stored log is fetched (`Host.boardRun`, `GET /api/board/run`, `GET /api/library/board/run`) and played as a replay. On the day's board only once the player's own run of the day is played; a visitor who is not logged in may watch. A run of another `SIM_VERSION` is not given. Not built: `watch` on the board page and the splash, which load no game code, and in the "you have played today's run" popup. Left: to see it on Reddit |
+| S2 | Done 2026-11-28, wider than planned (owner: every board, every row); seen on Reddit that day (owner) | `watch` on every row of the trophy button's popup (the day's best ten) and of a library game's board: the run's stored log is fetched (`Host.boardRun`, `GET /api/board/run`, `GET /api/library/board/run`) and played as a replay. On the day's board only once the player's own run of the day is played; a visitor who is not logged in may watch. A run of another `SIM_VERSION` is not given. Not built: `watch` on the board page and the splash, which load no game code, and in the "you have played today's run" popup |
 | S1, S3 to S8 | Not started | All of each |
 
 ### Must (the entry does not qualify or reads as broken without it)
@@ -306,7 +306,7 @@ Two spikes decide how much of layer 2 survives, and they come first this week:
 | A. Foundations and spikes | Mon 23 – Wed 25 Nov | **Over.** Done: M0, M3, M4, Spike B, M20, the server half of Spike D, most of M7, and (unplanned) recorded games with demo and tutorial. Carried into B1: `src/game/daily.ts`, M10's second half. Owner, not recorded: Devpost registration, the public subreddit (M16) | Met: a phone's run replays on the server to the same score |
 | B1. The day | Thu 26 – Sat 28 Nov | **Over, a day early (27 Nov).** `src/game/daily.ts`; M1 the day's two courses from the server, in the post's data; M2 the scheduler, the install trigger and "post today's now"; M10 the splash's button opens the day's game with no start menu. Q21 was answered on Fri 27. Carried on: M16, the owner's | **Met (owner, 2026-11-27):** a post made by the scheduler on the dev subreddit opens the same Pasture course, with the same flock, on two devices |
 | B2. The board | Sun 29 Nov – Tue 1 Dec | **Built and merged on 27 Nov, ahead of its dates; uploaded as version 0.0.60 and seen working on the dev subreddit that day (owner).** M5 run submission (start, checkpoint, run, every run on bounds; a replay of the leaders only, and of one run on request from the allow-list, Q21; delete the spike); M6 today's boards; M11 streaks; M7's Reddit half; M8 the real splash. "Pasture as the second daily" is no longer a step: Pasture is the only daily (owner 2026-11-27). The five were uploaded and seen on a phone on 27 Nov (owner). Left: M16, the app installed on the public subreddit by Sun 29 Nov ([public-subreddit.md](public-subreddit.md)) | **Minimum cut reached, 1 Dec.** Mon 30 Nov's post is made by the scheduler on the public subreddit; scores are on the board from 1 Dec, eight days before the deadline |
-| C. Onboarding and Reddit features | Wed 2 – Fri 4 Dec | **Built by 28 Nov, ahead of its dates:** M15, M12 (the Nice and Easy tutorial stands in, owner 2026-11-28), M13, M14, M19, M21 and the board page, all seen on Reddit on 28 Nov (owner); M13's join is off there (section 3). S2 was built on 28 Nov (to be seen on Reddit). Left: S1 | A first-time tester gets the flock out on the first daily without being told anything |
+| C. Onboarding and Reddit features | Wed 2 – Fri 4 Dec | **Built by 28 Nov, ahead of its dates:** M15, M12 (the Nice and Easy tutorial stands in, owner 2026-11-28), M13, M14, M19, M21 and the board page, all seen on Reddit on 28 Nov (owner); M13's join is off there (section 3). S2 was built on 28 Nov and seen on Reddit that day (owner). Left: S1 | A first-time tester gets the flock out on the first daily without being told anything |
 | D. Polish | Sat 5 – Sun 6 Dec | M18 device matrix with the phone's frame rate by flock size (Spike D's other half); visual pass on splash and cards; M17 README and Devpost text; S8 video. S3 to S7 only if C finished early | Section 11 checklist is green |
 | E. Freeze and submit | Mon 7 Dec | `pnpm reddit:upload` the final version; submit on Devpost a day early | Submitted |
 | Buffer | Tue 8 Dec until 6:00 pm Pacific | Fixes only | — |
@@ -464,12 +464,12 @@ Done, and seen on Reddit:
 
 - 2026-11-27: M5 run submission (#92), M6 the day's board (#94), M11 streaks (#95), M8 the real splash (#96), M7 the result card's Reddit half (#97) and M15 settings and flags, uploaded as version 0.0.60 and seen on the dev subreddit (owner, 2026-11-27). B2 is built; the minimum cut waits only on M16.
 
-- 2026-11-28: phase C's steps, seen on Reddit (owner): the board page opened by the splash's `full board`, M14 logged-out play, M12 the first visit's tutorial spending no attempt, M21 the library's boards. M13's join is off on Reddit and stays so until a subscribe is seen to work.
+- 2026-11-28: phase C's steps, seen on Reddit (owner): the board page opened by the splash's `full board`, M14 logged-out play, M12 the first visit's tutorial spending no attempt, M21 the library's boards, S2 watch a board's run. M13's join is off on Reddit and stays so until a subscribe is seen to work.
 
 Next, in this order:
 
 1. **Owner: the public demo subreddit (M16)**, by its runbook ([public-subreddit.md](public-subreddit.md)): the uploaded app installed by Sun 29 Nov 23:59 UTC, so that Day #4's post on Mon 30 Nov is the scheduler's own (the install's post, Day #2 or #3, stays). The app is uploaded, never published ([contest.md](contest.md)).
-2. **The rest of phase C** (section 9): S2 watch a board's run is built (2026-11-28), to be seen on Reddit; then S1 Journeys.
+2. **The rest of phase C** (section 9): S1 Journeys. S2 watch a board's run is done and seen on Reddit (owner, 2026-11-28).
 3. **Phase D** (section 9).
 
 Known and left:
@@ -519,7 +519,7 @@ flowchart TD
     M19["M19 · Clean-up"]
     M21["M21 · The library's boards (built 28 Nov)"]
     BOARD["The board page"]
-    S2["S2 · Watch the best run (the player exists)"]
+    S2["S2 · Watch a board's run (done 28 Nov)"]
     S1["S1 · Devvit Journeys events"]
   end
   subgraph D["D. Polish · 5–6 Dec"]
@@ -609,7 +609,7 @@ flowchart TD
   BUF --> RUN
 
   classDef done fill:#cfe8cf,stroke:#3a7a3a,color:#123;
-  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8,M9,M12,M14,M15,M19,M21,BOARD done;
+  class M0,M3,M4,SB,M20,REC,DAILY,M1,M2,M10,M5,M6,M11,M7,M8,M9,M12,M14,M15,M19,M21,BOARD,S2 done;
 ```
 
 Green is done, which for M5, M6, M11, M7, M8 and M9 means built and merged: seeing them on Reddit is the step `Upload`. M16 is not green: its runbook is written, the subreddit is not made. M2 no longer waits on M16 (it runs on the dev subreddit); the minimum cut does. M17 and M19 depend on nothing and can be done at any point in their phase.

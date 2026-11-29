@@ -35,6 +35,7 @@ import { PlayedUI, streakSaid, WATCH_SAID } from './played';
 import { libraryPlaceSaid, placeSaid } from './result';
 import { PRACTICE_SAID, PracticeUI } from './practice';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
+import { RAM_HELP_KEY, StandoffIntroUI } from './standoff-intro';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
 import { FRIENDS, FRIENDS_SHOWN } from '../game/sim/friends';
@@ -114,6 +115,14 @@ export class App {
   private soPhase = '';
   private soSquealed = false;
   private soStompAt = -1;
+  /** A ram's stand-off is the player's own (not a recorded game's): every button but the nip is off (owner 2026-11-28; game.css `body.so-on`). */
+  private soOn = false;
+  /** This stand-off's first bar has been seen: its count (standoff-intro.ts) is given once, not for a bar after a stomp. */
+  private soMet = false;
+  /** The count before a stand-off, and the first one's card. */
+  private readonly soIntro: StandoffIntroUI;
+  /** The card was shown since the page loaded (the fallback when storage is refused). */
+  private ramHelped = false;
   /** The picked sheep's attributes, while paused (sheep-card.ts). */
   private readonly sheepCard: SheepCard;
   /** What the gate friends and the shepherd say to each other (talk.ts). */
@@ -180,6 +189,27 @@ export class App {
     const stage = $(doc, 'stage');
     this.gate = new DayGate(kv, host.dayFirst);
 
+    this.soIntro = new StandoffIntroUI(doc, stage, {
+      isPaused: () => session.paused,
+      flipPause: () => this.flipPause(),
+      seen: () => {
+        if (this.ramHelped) return true;
+        try {
+          return !!kv?.getItem(RAM_HELP_KEY);
+        } catch {
+          return false; // storage refused: once per page load
+        }
+      },
+      see: () => {
+        this.ramHelped = true;
+        try {
+          kv?.setItem(RAM_HELP_KEY, '1');
+        } catch {
+          /* storage refused */
+        }
+      },
+      buzz: (ms) => this.settings.buzz(ms),
+    });
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
@@ -353,7 +383,7 @@ export class App {
     canvas.addEventListener('pointerup', (ev) => {
       const from = press;
       press = null;
-      if (!from || from.id !== ev.pointerId || !session.paused || this.startOpen) return;
+      if (!from || from.id !== ev.pointerId || !session.paused || this.startOpen || this.soIntro.on) return;
       if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 8) return; // a drag
       const r = canvas.getBoundingClientRect();
       const i = game.view.pickSheep(((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2, ev.pointerType === 'mouse' ? 6 : 20, r.height);
@@ -1015,6 +1045,7 @@ export class App {
 
   issue(cmd: string, flavor?: 'bark' | 'lean'): void {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
+    if (this.soOn) return; // a ram's stand-off: nothing but the nip (owner 2026-11-28)
     if (this.stopped(cmd)) return;
     // the shepherd pad's Easy and Lie Down follow the flank he is on, and so do the arcade pad's; the arcold pad's are what they say
     // …and the arcade pad's Easy goes on to steady (format.ts arcadePress)
@@ -1039,6 +1070,7 @@ export class App {
 
   heelNip(): void {
     if (this.stopped('nip')) return;
+    if (this.soIntro.on) return; // the count is still running: the bar is not live yet
     this.s.heelNip(); // only in the stand-off game, which says what the press was (standoffFrame)
   }
 
@@ -1163,6 +1195,22 @@ export class App {
     const el = $(this.doc, 'standoff');
     const on = !!so && !this.startOpen;
     if (el.hidden === on) el.hidden = !on;
+    // the player's own stand-off (owner 2026-11-28): every button but the nip is off for as long as it lasts, and its
+    // first bar is held for a 3-2-1 count (the first one ever, behind a card that says what is coming). Not while a
+    // recorded game or the demo handler plays: nobody is to press anything there.
+    const mine = on && !this.s.playing && !this.s.demo && !this.over;
+    if (mine !== this.soOn) {
+      this.soOn = mine;
+      this.doc.body.classList.toggle('so-on', mine);
+    }
+    if (!so) {
+      this.soMet = false;
+      this.soIntro.end(); // the game behind a count was replaced
+    } else if (so.phase === 'bar' && !this.soMet) {
+      this.soMet = true;
+      if (mine) this.soIntro.begin(performance.now());
+    }
+    this.soIntro.frame(performance.now());
     const gt = sim.goldTurn as { i: number; phase: 'ring' | 'turn' | 'bolt'; cycle: number; cycles: number } | null;
     const dog = sim.dog as { take: number; these: boolean; takeLost?: number };
     const lost = dog.takeLost ?? 0;
@@ -1190,7 +1238,8 @@ export class App {
       }
     }
     // a confrontation's game (the turn, the stand-off bar): a big pause button on the far side of its button from the pad
-    if ((gt || so) && (up[0] === 'turn' || up[0] === 'nip')) up.push('pause');
+    // (not beside the nip of the player's own stand-off: nothing but the nip is up there, owner 2026-11-28)
+    if ((gt || so) && !mine && (up[0] === 'turn' || up[0] === 'nip')) up.push('pause');
     const pb = this.pad.bigPauseBtn;
     const label = this.s.paused ? 'resume' : 'pause';
     if (pb.dataset.label !== label) { pb.dataset.label = label; pb.textContent = label; pb.classList.toggle('paused', this.s.paused); }
@@ -1378,6 +1427,11 @@ export class App {
   }
 
   togglePause(): void {
+    if (this.soIntro.on) return; // the count before a stand-off holds the game, and that hold is its own to lift (in the stand-off itself P and the pause buttons are off: `soOn`)
+    this.flipPause();
+  }
+
+  private flipPause(): void {
     this.s.paused = !this.s.paused;
     const b = $(this.doc, 'pause-btn');
     b.setAttribute('aria-label', this.s.paused ? 'resume' : 'pause');
@@ -1448,6 +1502,7 @@ export class App {
       if (!ev.repeat) this.special(ev.shiftKey); // a held key is one press; with two buttons up, shift is the left-hand one
       return;
     }
+    if (this.soOn) return; // a ram's stand-off: space is the nip's, and no other key does anything (owner 2026-11-28)
     // battle stations: ⌘⇧B (Ctrl⇧B off the Mac); a browser may keep that chord, so plain B works too
     if (this.s.mode === 'assault' && k === 'b' && !ev.altKey && (ev.metaKey || ev.ctrlKey ? ev.shiftKey : true)) {
       ev.preventDefault();
