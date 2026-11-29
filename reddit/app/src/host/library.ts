@@ -1,5 +1,6 @@
 import type { BoardRow, LibraryBoard, LibraryBody, LibraryStanding, LibraryStandings, RunPlaced } from '../../../../src/game/day-run';
 import type { RunLog } from '../../../../src/game/runlog';
+import { parseLog } from './board';
 
 /**
  * The library's boards on Reddit (reddit/docs/plan.md, M21; the game's src/ui/host.ts `libraryStandings`,
@@ -81,6 +82,16 @@ export async function libraryBoard(game: string, top?: number, fetcher: Fetcher 
     const rows = best.map(parseRow);
     if (rows.some((r) => r === null)) return null;
     return { game, of, top: rows as BoardRow[], you: parseRow(you) };
+  } catch {
+    return null;
+  }
+}
+
+/** The log of the run at `rank` of a game's board, to be watched (plan S2; the game's host.ts `boardRun`), or null. */
+export async function libraryRun(game: string, rank: number, username: string, fetcher: Fetcher = fetchIt): Promise<RunLog | null> {
+  try {
+    const res = await fetcher(`${LIBRARY_BOARD_URL}/run?game=${encodeURIComponent(game)}&rank=${rank}&name=${encodeURIComponent(username)}`, { cache: 'no-store' });
+    return res.ok ? parseLog(await res.json()) : null;
   } catch {
     return null;
   }

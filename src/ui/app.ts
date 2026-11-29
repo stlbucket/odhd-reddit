@@ -22,7 +22,7 @@ import type { ReplayUI } from './replay';
 import { Rng } from '../core/rng';
 import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
-import { BOARD_FULL, type Board, type DayRun, type LibraryStandings, type RunPlaced, type Streak } from '../game/day-run';
+import { BOARD_FULL, type Board, type BoardOf, type DayRun, type LibraryStandings, type RunPlaced, type Streak } from '../game/day-run';
 import { BoardUI, TROPHY_TITLE } from './board';
 import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
@@ -31,7 +31,7 @@ import { DayGate, GATE_WHY, gateState, scoredDay, type GateState } from './day-g
 import { DayRunSender } from './day-run';
 import { ReadyUI } from './ready';
 import { JoinUI } from './join';
-import { PlayedUI, streakSaid } from './played';
+import { PlayedUI, streakSaid, WATCH_SAID } from './played';
 import { libraryPlaceSaid, placeSaid } from './result';
 import { PRACTICE_SAID, PracticeUI } from './practice';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
@@ -145,6 +145,7 @@ export class App {
     this.dayFirst = host.dayFirst;
     this.startMenu = host.startMenu;
     this.askBoard = host.board;
+    this.askBoardRun = host.boardRun;
     this.askStreak = host.streak;
     this.logIn = host.logIn;
     // the day's run, once the player has said they are ready, is the scored run; a recorded game played back is nobody's
@@ -182,7 +183,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top) });
+    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top), watchBoard: (game, rank, name, go) => this.watchBoardRun({ game: game.id }, rank, name, `${name} on ${game.title}`, go) });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
       {
@@ -376,12 +377,13 @@ export class App {
       void this.loadReplay().then((replay) => replay && this.library.open(replay.library()));
     });
     // the day's board (owner 2026-11-27): the best ten runs of the day, where the host has a day; off where it has none (`setDaily`)
-    this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause() });
+    this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), watch: (rank, name, go) => { const day = this.daily?.day; return day === undefined ? Promise.resolve(WATCH_SAID.none) : this.watchBoardRun({ day }, rank, name, `${name} on today's board`, go); } });
     this.syncTrophy();
     $(doc, 'trophy-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
       const day = this.daily?.day;
-      if (day !== undefined) this.boardPop.open(this.gate.label, this.askBoard(day, BOARD_FULL));
+      // a run of the day's board is watched only once the player's own is played (plan S2): the course is everyone's
+      if (day !== undefined) this.boardPop.open(this.gate.label, this.askBoard(day, BOARD_FULL), !this.gate.pending);
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -670,6 +672,25 @@ export class App {
   }
 
   private readonly askBoard: Host['board'];
+  private readonly askBoardRun: Host['boardRun'];
+
+  /**
+   * `watch` on a row of a board (plan S2, owner 2026-11-28): the run's log is asked of the host and played as a
+   * replay, as the library's `watch` of the player's own best is (replay.ts `watchRun`). `go`: the popup's leave to
+   * begin, asked once the log is here. Why it was not played, or null.
+   */
+  private async watchBoardRun(of: BoardOf, rank: number, name: string, title: string, go: () => boolean): Promise<string | null> {
+    const log = await this.askBoardRun(of, rank, name).catch(() => null);
+    const replay = log ? await this.loadReplay() : null;
+    if (!log || !replay) {
+      console.info(`[ui] a board's run not watched: place ${rank}: none was given`);
+      return WATCH_SAID.none;
+    }
+    if (!go()) return null;
+    const no = replay.watchRun({ log, fingerprint: '' }, title);
+    console.info(`[ui] a board's run ${no ? `not watched: ${no}` : `watched: place ${rank}, ${log.ticks} ticks`}`);
+    return no;
+  }
 
   /** The day's board for the played popup (plan M6), asked once `after` settles: the run just finished is on it by then. */
   private dayBoard(after: Promise<void>): Promise<Board | null> | undefined {

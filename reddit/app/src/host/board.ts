@@ -1,4 +1,5 @@
 import type { Board, BoardRow } from '../../../../src/game/day-run';
+import type { RunLog } from '../../../../src/game/runlog';
 
 /**
  * The day's board on Reddit (reddit/docs/plan.md, M6; the game's src/ui/host.ts `board`): asked of this app's server
@@ -38,6 +39,25 @@ export async function board(day: number, fetcher: Fetcher = fetchIt, best?: numb
     const rows = top.map(parseRow);
     if (rows.some((r) => r === null)) return null;
     return { day, of, top: rows as BoardRow[], you: parseRow(you) };
+  } catch {
+    return null;
+  }
+}
+
+/** A run's log as a server answers it (`{ log }`), or null for anything that is not one. */
+export function parseLog(body: unknown): RunLog | null {
+  const log = body !== null && typeof body === 'object' ? (body as { log?: unknown }).log : null;
+  if (log === null || typeof log !== 'object') return null;
+  const l = log as Partial<RunLog>;
+  if (!Array.isArray(l.inputs) || typeof l.ticks !== 'number' || typeof l.seed !== 'number' || typeof l.mode !== 'string') return null;
+  return l.claimed !== null && typeof l.claimed === 'object' ? (log as RunLog) : null;
+}
+
+/** The log of the run at `rank` of the day's board, to be watched (plan S2; the game's host.ts `boardRun`), or null. */
+export async function boardRun(rank: number, username: string, fetcher: Fetcher = fetchIt): Promise<RunLog | null> {
+  try {
+    const res = await fetcher(`${BOARD_URL}/run?rank=${rank}&name=${encodeURIComponent(username)}`, { cache: 'no-store' });
+    return res.ok ? parseLog(await res.json()) : null;
   } catch {
     return null;
   }

@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { board as askBoard, BOARD_URL } from '../reddit/app/src/host/board';
-import { boardOf, titlesOf, topAsked } from '../reddit/app/src/server/core/board';
+import { board as askBoard, boardRun as askBoardRun, BOARD_URL } from '../reddit/app/src/host/board';
+import { boardOf, boardRunAt, dayBoardRun, titlesOf, topAsked } from '../reddit/app/src/server/core/board';
 import { boardKey, boardScore, memoryStore, runKey, type RunStore, type StoredRun } from '../reddit/app/src/server/core/runs';
 import { dailyCourse } from '../src/game/daily';
 import { BOARD_FULL, BOARD_PAGE, BOARD_TOP, type Board } from '../src/game/day-run';
 import { courseTitles, rankName } from '../src/game/rank';
+import { SIM_VERSION, type RunLog } from '../src/game/runlog';
 import { Session } from '../src/game/session';
 import { RANKS } from '../src/game/sim/settings';
 
@@ -142,5 +143,62 @@ describe("Reddit's host asks for the board", () => {
     expect(await askBoard(4, answering({ board }, false))).toBeNull();
     expect(await askBoard(4, answering({ board: { ...board, top: [{ rank: 'first' }] } }))).toBeNull();
     expect(await askBoard(4, vi.fn(() => Promise.reject(new Error('down'))))).toBeNull();
+  });
+});
+
+/** Watch a run of a board (plan S2, owner 2026-11-28): the log of the run at a place, asked with the row's name. */
+describe("a board's run, to watch it", () => {
+  const log = (seed: number): RunLog => ({ ...new Session('pasture', seed).runLog(), simVersion: SIM_VERSION });
+
+  /** Three runs with logs, `a` the best; `t2_me` has played the day's run when `played`. */
+  async function withLogs(played = true) {
+    const store = await listed([['a', 900], ['b', 500], ['c', 0]]);
+    for (const [name, seed] of [['a', 1], ['b', 2], ['c', 3]] as const) {
+      const key = runKey(DAY.day, `t2_${name}`);
+      await store.set(key, JSON.stringify({ ...(JSON.parse((await store.get(key))!) as StoredRun), log: log(seed) }));
+    }
+    if (played) await store.set(runKey(DAY.day, 't2_me'), JSON.stringify({ state: 'finished', userId: 't2_me', username: 'me', startedAt: 0, verified: false } satisfies StoredRun));
+    return store;
+  }
+  const at = (store: RunStore, rank: unknown, name: unknown) => boardRunAt(store, boardKey(DAY.day), (m) => runKey(DAY.day, m), rank, name);
+
+  it('gives the log of the run at a place, to its own name only', async () => {
+    const store = await withLogs();
+    expect((await at(store, 1, 'a'))?.seed).toBe(1);
+    expect((await at(store, 2, 'b'))?.seed).toBe(2);
+    expect(await at(store, 1, 'b')).toBeNull(); // the board moved since it was read
+    expect(await at(store, 3, 'c')).toBeNull(); // a run of no points is on no board
+    for (const rank of [0, 4, 1.5, '1', undefined]) expect(await at(store, rank, 'a')).toBeNull();
+    expect(await at(store, 1, undefined)).toBeNull();
+  });
+
+  it('gives none of another version of the sim, and none with no log', async () => {
+    const store = await withLogs();
+    const key = runKey(DAY.day, 't2_a');
+    const run = JSON.parse((await store.get(key))!) as StoredRun;
+    await store.set(key, JSON.stringify({ ...run, log: { ...run.log, simVersion: SIM_VERSION - 1 } }));
+    expect(await at(store, 1, 'a')).toBeNull();
+    await store.set(key, JSON.stringify({ ...run, log: undefined }));
+    expect(await at(store, 1, 'a')).toBeNull();
+  });
+
+  it("the day's: only once the asker's own run is played; a visitor who is not logged in may watch", async () => {
+    expect(await dayBoardRun(await withLogs(false), DAY.day, 't2_me', 1, 'a')).toBeNull();
+    const store = await withLogs();
+    expect((await dayBoardRun(store, DAY.day, 't2_me', 1, 'a'))?.seed).toBe(1);
+    expect((await dayBoardRun(store, DAY.day, undefined, 1, 'a'))?.seed).toBe(1);
+    await store.set(runKey(DAY.day, 't2_me'), JSON.stringify({ state: 'started', userId: 't2_me', username: 'me', startedAt: 0, verified: false } satisfies StoredRun));
+    expect(await dayBoardRun(store, DAY.day, 't2_me', 1, 'a')).toBeNull(); // under way
+  });
+
+  it('the host asks /api/board/run, and anything but a log is none', async () => {
+    const answering = (body: unknown, ok = true) => vi.fn(() => Promise.resolve({ ok, json: () => Promise.resolve(body) }));
+    const fetcher = answering({ log: log(7) });
+    expect((await askBoardRun(2, 'a b', fetcher))?.seed).toBe(7);
+    expect(fetcher).toHaveBeenCalledWith(`${BOARD_URL}/run?rank=2&name=a%20b`, { cache: 'no-store' });
+    expect(await askBoardRun(2, 'a', answering({ log: null }))).toBeNull();
+    expect(await askBoardRun(2, 'a', answering({ log: { ticks: 3 } }))).toBeNull();
+    expect(await askBoardRun(2, 'a', answering({ log: log(7) }, false))).toBeNull();
+    expect(await askBoardRun(2, 'a', vi.fn(() => Promise.reject(new Error('down'))))).toBeNull();
   });
 });

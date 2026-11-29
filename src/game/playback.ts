@@ -286,8 +286,12 @@ export class Playback implements TickDriver {
   private finish(): void {
     const s = this.session;
     this.give(this.recording.log.ticks);
-    this.endedAt = fingerprintOf(s.bodies(), s.runLog().claimed);
-    this.state = this.endedAt === this.recording.fingerprint ? 'exact' : 'differs';
+    const ended = s.runLog().claimed;
+    this.endedAt = fingerprintOf(s.bodies(), ended);
+    // a run fetched from a board (host.ts `boardRun`) has no fingerprint: it is held to the result its log claims
+    const claimed = this.recording.log.claimed;
+    const same = this.recording.fingerprint ? this.endedAt === this.recording.fingerprint : ended.score === claimed.score && ended.penned === claimed.penned;
+    this.state = same ? 'exact' : 'differs';
     s.endPlayback(this);
     this.onChange(this);
   }

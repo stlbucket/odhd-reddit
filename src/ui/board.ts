@@ -1,9 +1,15 @@
 import { BOARD_FULL, type Board } from '../game/day-run';
-import { type BoardLine, boardRows, boardSaid } from './played';
+import { type BoardLine, boardRows, boardSaid, WATCH_SAID, watchAsked } from './played';
 
 export interface BoardHost {
   isPaused(): boolean;
   togglePause(): void;
+  /**
+   * `watch` on a row (plan S2): fetch the run at `rank`, `name`'s, and play it as a replay. `go` is called once it is
+   * fetched and before it plays: it closes the popup, and answers false when the popup was closed meanwhile, which
+   * calls the watching off. Why it was not played, or null.
+   */
+  watch(rank: number, name: string, go: () => boolean): Promise<string | null>;
 }
 
 /** What the popup says while the board is asked for, and when none came. */
@@ -33,7 +39,8 @@ export const boardWhere = (head: string): string => head.replace(/^today's board
  * runs (`BOARD_FULL`), each with its place, name, title, points and a tick where the server replayed it, and the
  * player's own row under them when it is not among them: the rows the "you have played today's run" popup shows
  * (played.ts `boardSaid`, `boardRows`), only more of them; the places nobody has yet are one line under them
- * (`boardOpen`). `close` is top right. It is asked for each time the popup opens. The game is held
+ * (`boardOpen`). Each row has a `watch` button for its run once the player's own run of the day is played (plan S2,
+ * owner 2026-11-28); until then a line says so. `close` is top right. It is asked for each time the popup opens. The game is held
  * while it is up. Where there is no day the button is off (app.ts `setDaily`).
  */
 export class BoardUI {
@@ -57,7 +64,9 @@ export class BoardUI {
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
-      if (el === this.pop || el.id === 'board-close') this.close();
+      if (el === this.pop || el.id === 'board-close') return this.close();
+      const run = watchAsked(el);
+      if (run) this.watch(run.rank, run.name);
     });
   }
 
@@ -70,8 +79,34 @@ export class BoardUI {
     if (ev.key === 'Escape') this.close();
   };
 
-  /** `day`: the day's name (`Day #1 · Fri 27 Nov`). `board`: the day's best ten, as the host answers (host.ts `board`). */
-  open(day: string | null, board: Promise<Board | null>): void {
+  /** A row's `watch`: the popup says it is fetching, then closes for the replay, or says why there is none. */
+  private watch(rank: number, name: string): void {
+    const head = this.pop.querySelector<HTMLElement>('.where')!;
+    const was = head.textContent;
+    const asked = this.asked;
+    const live = (): boolean => asked === this.asked && this.isOpen;
+    const buttons = (off: boolean): void => this.pop.querySelectorAll<HTMLButtonElement>('button[data-run]').forEach((b) => (b.disabled = off));
+    head.textContent = WATCH_SAID.asking;
+    buttons(true);
+    void this.host
+      .watch(rank, name, () => {
+        if (!live()) return false;
+        this.close(true);
+        return true;
+      })
+      .catch(() => WATCH_SAID.none)
+      .then((no) => {
+        if (!no || !live()) return;
+        head.textContent = `${no} · ${was ?? ''}`.replace(/ · $/, '');
+        buttons(false);
+      });
+  }
+
+  /**
+   * `day`: the day's name (`Day #1 · Fri 27 Nov`). `board`: the day's best ten, as the host answers (host.ts `board`).
+   * `mayWatch`: the rows have their `watch` buttons; false while the player's own run of the day is still to play.
+   */
+  open(day: string | null, board: Promise<Board | null>, mayWatch = false): void {
     if (this.isOpen) return;
     const dayEl = this.pop.querySelector<HTMLElement>('.day')!;
     dayEl.textContent = day ?? '';
@@ -81,9 +116,10 @@ export class BoardUI {
     const open = this.pop.querySelector<HTMLElement>('.open')!;
     head.textContent = BOARD_SAID.asking;
     const fill = (lines: readonly BoardLine[] | null): void => {
-      rows.replaceChildren(...boardRows(this.pop.ownerDocument, lines ?? []));
+      rows.replaceChildren(...boardRows(this.pop.ownerDocument, lines ?? [], mayWatch));
       rows.hidden = !lines?.length;
-      open.textContent = lines ? boardOpen(lines) : ''; // nothing is said of the places until the board answers
+      // nothing is said of the places until the board answers; nor, with runs on it, of why none can be watched yet
+      open.textContent = lines ? [boardOpen(lines), !mayWatch && lines.length ? WATCH_SAID.first : ''].filter(Boolean).join(' ') : '';
     };
     fill(null);
     this.held = !this.host.isPaused();
@@ -105,12 +141,13 @@ export class BoardUI {
     });
   }
 
-  close(): void {
+  /** `playing`: a run is about to be watched, which sees to the pause itself. */
+  close(playing = false): void {
     if (!this.isOpen) return;
     this.pop.hidden = true;
     this.asked++;
     window.removeEventListener('keydown', this.key, true);
-    if (this.held && this.host.isPaused()) this.host.togglePause();
+    if (this.held && !playing && this.host.isPaused()) this.host.togglePause();
     this.held = false;
   }
 }

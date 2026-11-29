@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { context, redis } from '@devvit/web/server';
-import { boardOf, titlesOf, topAsked } from '../core/board';
-import { parseDaily, type Board, type Daily } from '../core/sim';
+import { boardOf, dayBoardRun, titlesOf, topAsked } from '../core/board';
+import { parseDaily, type Board, type Daily, type RunLog } from '../core/sim';
 
 /**
  * GET /api/board (reddit/docs/plan.md, M6): the board of the post's own day, Pasture's: `{ board }`, the best five
@@ -10,6 +10,31 @@ import { parseDaily, type Board, type Daily } from '../core/sim';
  * One game, one day. `?top=10` asks for the best ten (the game's trophy button) and `?top=25` the board page's, the most there is (`topAsked`). Never logs a handle or a user id.
  */
 export const board = new Hono();
+
+/**
+ * GET /api/board/run?rank=&name= (plan S2, owner 2026-11-28): the log of the run at that place of the post's day's
+ * board, to be watched: `{ log }`, or `{ log: null }` (../core/board.ts `dayBoardRun` says when). `name` is the row's
+ * username as the asker read it. Never logs a handle or a user id.
+ */
+board.get('/board/run', async (c) => {
+  c.header('cache-control', 'no-store');
+  try {
+    let daily: Daily | null = null;
+    try {
+      daily = parseDaily(context.postData);
+    } catch {
+      /* outside a post */
+    }
+    if (!daily) return c.json<{ log: RunLog | null }>({ log: null });
+    const rank = Number(c.req.query('rank'));
+    const log = await dayBoardRun(redis, daily.day, context.userId, rank, c.req.query('name'));
+    console.info(`[board] day ${daily.day}: the run at place ${rank} asked for, to watch: ${log ? `${log.ticks} ticks` : 'none given'}`);
+    return c.json<{ log: RunLog | null }>({ log });
+  } catch (error) {
+    console.error(`[board] run failed: ${error instanceof Error ? error.message : String(error)}`);
+    return c.json<{ log: RunLog | null }>({ log: null }, 500);
+  }
+});
 
 board.get('/board', async (c) => {
   c.header('cache-control', 'no-store');

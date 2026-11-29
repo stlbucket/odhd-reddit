@@ -1,6 +1,6 @@
 import type { Course } from './run-check';
 import { boardKey, runKey, type RunStore, type StoredRun } from './runs';
-import { BOARD_PAGE, BOARD_TOP, courseTitles, type Board, type BoardRow } from './sim';
+import { BOARD_PAGE, BOARD_TOP, courseTitles, SIM_VERSION, type Board, type BoardRow, type RunLog } from './sim';
 
 /**
  * The day's board (reddit/docs/plan.md, M6): the best runs of a day and the asker's own place, read from what M5
@@ -87,6 +87,47 @@ export async function boardRead(
     }
   }
   return { of, top: rows, you };
+}
+
+/**
+ * The log of the run at place `rank` of a board, to be watched (plan S2, owner 2026-11-28), or null: no such place,
+ * the place is no longer `username`'s (the board moved since the asker read it), the run has no log, or its log is
+ * of another version of the sim and would not play. A run closed mid-way is watched as far as its last checkpoint.
+ */
+export async function boardRunAt(
+  store: RunStore,
+  key: string,
+  runKeyOf: (userId: string) => string,
+  rank: unknown,
+  username: unknown
+): Promise<RunLog | null> {
+  if (typeof rank !== 'number' || !Number.isInteger(rank) || rank < 1 || typeof username !== 'string') return null;
+  const n = await store.zCard(key);
+  if (rank > n) return null;
+  const m = (await at(store, key, n - rank, n - rank))[0];
+  if (!m || m.score < LISTED) return null;
+  const run = await stored(store, runKeyOf(m.member));
+  if (!run?.log || run.username !== username || run.state === 'started' || run.state === 'refused') return null;
+  return run.log.simVersion === SIM_VERSION ? run.log : null;
+}
+
+/**
+ * A run of the day's board, to be watched. A player whose own run of the day is still to play, or under way, is
+ * given none: the day's course is the same for everyone, and the run comes first (as the library waits for it,
+ * plan M10). A visitor who is not logged in has no run to play and may watch.
+ */
+export async function dayBoardRun(
+  store: RunStore,
+  day: number,
+  userId: string | undefined,
+  rank: unknown,
+  username: unknown
+): Promise<RunLog | null> {
+  if (userId) {
+    const own = await stored(store, runKey(day, userId));
+    if (!own || own.state === 'started') return null;
+  }
+  return boardRunAt(store, boardKey(day), (member) => runKey(day, member), rank, username);
 }
 
 /**
