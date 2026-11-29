@@ -159,14 +159,17 @@ export interface Host {
 /** What an embedding page sets on `window.__sheepHost`: only the entries it changes. */
 export type HostOverride = Partial<Host>;
 
-/** The two main games: all a player is offered, on the website and on Reddit (owner 2026-11-25). */
+/** The two main games (owner 2026-11-25). */
 export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
+
+/** The website's games (owner 2026-11-28): the two main ones, and Standoff City under the start menu's `more games`. Reddit names its own. */
+export const WEBSITE_MODES: readonly Mode[] = [...MAIN_MODES, 'standoff'];
 
 /** Every game there is: what `?dev-mode=1` offers on a page with no config (main.ts). */
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: MAIN_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
+export const DEFAULT_HOST: Readonly<Host> = { modes: WEBSITE_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
