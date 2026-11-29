@@ -91,9 +91,9 @@ for (const [k, n] of Object.entries(SFX)) FILES[k] = Array.from({ length: n }, (
 /** The pad's words (src/ui/format.ts commandLabel) → the line the shepherd says. */
 export const COMMAND_LINES: Record<string, string> = {
   'COME BY': 'ComeBy',
-  'COME EASY': 'ComeEasy',
+  'COME EASY': 'Easy', // a gentle flank is said as `easy` and nothing else (owner 2026-11-29): the flank he is on is not named again
   AWAY: 'Away',
-  'AWAY EASY': 'AwayEasy',
+  'AWAY EASY': 'Easy',
   'WALK ON': 'WalkOn',
   EASY: 'Easy',
   'LIE DOWN': 'LieDown',

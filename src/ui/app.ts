@@ -24,7 +24,7 @@ import { EGG_NAME, EGG_PARAMS, eggIgnores, eggRuns, type Egg } from './eggs';
 import { DAILY_GAMES, type Daily, type DailyGame } from '../game/daily';
 import { BOARD_FULL, LIBRARY_TOP, type Board, type BoardOf, type DayRun, type LibraryStandings, type RunPlaced, type Streak } from '../game/day-run';
 import { BOARD_SAID, BOARDS_SAID, type BoardSlide, BoardUI, TROPHY_TITLE } from './board';
-import { courseKey, CourseBests, LIBRARY_SCORED, LibraryUI } from './library';
+import { courseKey, CourseBests, LibraryUI } from './library';
 import type { RunLog } from '../game/runlog';
 import { DayGate, GATE_WHY, gateState, scoredDay, type GateState } from './day-gate';
 import { DayRunSender } from './day-run';
@@ -65,6 +65,9 @@ export function freshSeed(): number {
 }
 
 const setting = (key: string) => SETTINGS.find((e: { key: string }) => e.key === key) as { min: number; max: number; step: number };
+
+/** How long after the dog is home from today's run the leader boards open by themselves. */
+export const BOARDS_AFTER_MS = 1500;
 
 export class App {
   readonly score: ScoreUI;
@@ -130,7 +133,7 @@ export class App {
   private readonly talk: TalkUI;
   /** The day's scored run (plan M5): tells the host when it begins, as it goes and when it ends. */
   private readonly dayRunSender: DayRunSender;
-  /** A library game's scored run (plan M21): one a day on each game, begun by the library's `play`. None since 2026-11-29 (owner): every library game is practice, library.ts `LIBRARY_SCORED`. */
+  /** A library game's scored run (plan M21): one a day on each game. Since 2026-11-29 (owner) it is begun by `play` under the game's board in the trophy button's popup (`openBoards`), never by the library, whose `practice` no board takes. */
   private readonly libRunSender: DayRunSender<string>;
   /** The player's standings on the library's boards, as the host last answered; null: it has none (the website). */
   private libStandings: LibraryStandings | null = null;
@@ -168,7 +171,7 @@ export class App {
       () => {
         const b = this.bench;
         const all = this.libStandings;
-        if (!LIBRARY_SCORED || !b?.game || !all || all.loggedOut || this.gate.pending || session.playing || session.playbackRun === session.sim.run) return null;
+        if (!b?.scored || !b.game || !all || all.loggedOut || this.gate.pending || session.playing || session.playbackRun === session.sim.run) return null;
         const st = all.games[b.game];
         if (!st || st.today) return null;
         return b.mode === session.mode && b.seed === session.seed && b.upright === session.upright && b.flock === session.flock ? b.game : null;
@@ -214,7 +217,7 @@ export class App {
     // the pad UI first: its command flash goes in the centre stack above the score banners
     this.runs = new RunHistory(kv);
     this.bests = new CourseBests(kv);
-    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), dayFirst: () => this.gate.pending, standings: () => this.askStandings(host), board: (game, top) => host.libraryBoard(game, top), watchBoard: (game, rank, name, go) => this.watchBoardRun({ game: game.id }, rank, name, `${name} on ${game.title}`, go) });
+    this.library = new LibraryUI(doc, this.bests, { params: () => session.params as Record<string, unknown>, isPaused: () => session.paused, togglePause: () => this.togglePause(), playAs: (game, as) => this.replay?.playAs(game, as), rank: (log, score) => this.rankOn(log, score), watch: (run, title) => { const no = this.replay?.watchRun(run, title); if (no) console.info(`[ui] best run not watched: ${no}`); }, begin: (egg) => this.beginNew(egg), dayFirst: () => this.gate.pending, standings: () => this.askStandings(host) });
     this.tutorials = new TutorialsUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause(), start: (game) => { const no = this.replay ? this.replay.playTutorial(game) : 'no tutorial on this page'; if (no) console.info(`[ui] tutorial not played: ${no}`); else this.lesson = 'again'; }, closed: () => this.tutorialsClosed() });
     this.pad = new PadUI(doc, kv, padsOffered(host.pad), { home: () => (host.startMenu ? this.openStart() : doc.getElementById('diag-btn')?.click()), isPaused: () => session.paused, togglePause: () => this.togglePause(), assault: () => session.mode === 'assault', target: () => !!MODE_TARGET[session.mode], rams: () => (session.sim as unknown as { sheep: { kind: string }[] }).sheep.some((sh) => sh.kind === 'ram') });
     this.score = new ScoreUI(
@@ -408,22 +411,12 @@ export class App {
       void this.loadReplay().then((replay) => replay && this.tutorials.open(replay.tutorials()));
     });
     // the day's board (owner 2026-11-27): the best ten runs of the day, where the host has a day; off where it has none (`setDaily`)
+    this.boardsHost = host;
     this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause() }, this.kv);
     this.syncTrophy();
     $(doc, 'trophy-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();
-      if (this.lessonOn) return;
-      const day = this.daily?.day;
-      if (day === undefined) return;
-      // a run of the day's board is watched only once the player's own is played (plan S2): the course is everyone's
-      const today: BoardSlide = { name: BOARD_SAID.head, when: this.gate.label ?? '', board: () => this.askBoard(day, BOARD_FULL), mayWatch: !this.gate.pending, first: WATCH_SAID.first, watch: (rank, name, go) => this.watchBoardRun({ day }, rank, name, `${name} on today's board`, go) };
-      // …then the all-time board of every library game the host has one for (plan M21, owner 2026-11-29: the popup goes round them)
-      const rest = Promise.all([this.loadReplay(), this.askStandings(host)]).then(([replay, all]) =>
-        replay && all
-          ? replay.library().filter((g) => all.games[g.id]).map((g): BoardSlide => ({ name: g.title, when: BOARDS_SAID.allTime, board: () => host.libraryBoard(g.id, LIBRARY_TOP), mayWatch: true, watch: (rank, name, go) => this.watchBoardRun({ game: g.id }, rank, name, `${name} on ${g.title}`, go) }))
-          : [],
-      );
-      this.boardPop.open([today], rest);
+      if (!this.lessonOn) this.openBoards();
     });
     $(doc, 'drawer-btn').addEventListener('click', () => this.toggleDrawer());
     $(doc, 'capture-btn').addEventListener('click', () => this.capture());
@@ -631,6 +624,71 @@ export class App {
   private dayRun: unknown = null;
   private overNew!: HTMLButtonElement;
   private gateShown: GateState | null = null;
+
+  /**
+   * The trophy button's popup (board.ts): the day's board, then the all-time board of every library game the host has
+   * one for (plan M21, owner 2026-11-29: the popup goes round them), each with its button: `play`, which begins that
+   * board's scored run of the day, or `already played today`. A library game's `play` is off until the day's run is
+   * played, and reads `practice` to a visitor who is not logged in, who has no scored run.
+   */
+  private openBoards(): void {
+    const host = this.boardsHost;
+    const day = this.daily?.day;
+    if (day === undefined) return;
+    const S = BOARDS_SAID;
+    const pending = this.gate.pending;
+    const dayPlay: BoardSlide['play'] = this.loggedOut
+      ? { said: S.practice, title: S.practiceTitle, off: false, go: () => this.playDay() }
+      : pending
+        ? { said: S.play, title: S.playDay, off: false, go: () => this.playDay() }
+        : { said: S.played, title: S.playedTitle, off: true, go: () => {} };
+    // a run of the day's board is watched only once the player's own is played (plan S2): the course is everyone's
+    const today: BoardSlide = { name: BOARD_SAID.head, when: this.gate.label ?? '', board: () => this.dayRunSender.sent.then(() => this.askBoard(day, BOARD_FULL)), mayWatch: !pending, first: WATCH_SAID.first, play: dayPlay, watch: (rank, name, go) => this.watchBoardRun({ day }, rank, name, `${name} on today's board`, go) };
+    const rest = Promise.all([this.loadReplay(), this.askStandings(host)]).then(([replay, all]) =>
+      replay && all
+        ? replay.library().filter((g) => all.games[g.id]).map((g): BoardSlide => {
+            const play: BoardSlide['play'] = all.loggedOut
+              ? { said: S.practice, title: S.practiceTitle, off: false, go: () => replay.playOwn(g) }
+              : all.games[g.id]!.today
+                ? { said: S.played, title: S.playedTitle, off: true, go: () => {} }
+                : { said: S.play, title: pending ? S.dayFirst : S.playGame, off: pending, go: () => replay.playOwn(g, true) };
+            return { name: g.title, when: S.allTime, board: () => host.libraryBoard(g.id, LIBRARY_TOP), mayWatch: true, play, watch: (rank, name, go) => this.watchBoardRun({ game: g.id }, rank, name, `${name} on ${g.title}`, go) };
+          })
+        : [],
+    );
+    this.boardPop.open([today], rest);
+  }
+
+  private boardsHost!: Pick<Host, 'libraryStandings' | 'libraryBoard'>;
+  /** The day's run that has just finished: the leader boards are to open after it. */
+  private boardsAfter: unknown = null;
+  /** When they open, by the page's clock; 0 until the dog is home. */
+  private boardsDue = 0;
+
+  /**
+   * After today's run (owner 2026-11-29): 1.5 s after the dog is back at heel and still, the trophy button's popup
+   * opens by itself, on the day's board. Once, for the run that was the day's: not when another game has begun
+   * meanwhile, and it waits while another popup is up or a recorded game plays.
+   */
+  private boardsWhenHome(sim: { run: unknown; dog: { command: string; vel: { x: number; y: number } } }): void {
+    if (!this.boardsAfter) return;
+    if (sim.run !== this.boardsAfter) return void (this.boardsAfter = null);
+    const d = sim.dog;
+    if (d.command !== 'that_ll_do' || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
+    const now = performance.now();
+    if (!this.boardsDue) this.boardsDue = now + BOARDS_AFTER_MS;
+    if (now < this.boardsDue || this.s.playing || this.boardPop.isOpen || this.library.isOpen || this.tutorials.isOpen || this.playedPop.isOpen || this.practicePop.isOpen || this.ready.isOpen) return;
+    this.boardsAfter = null;
+    console.info("[ui] today's run is over and the dog is home: the leader boards open");
+    this.openBoards();
+  }
+
+  /** `play` under the day's board: the day's course if it is not the one up, which asks for it; its question again if it is held; nothing more if it is being played. */
+  private playDay(): void {
+    if (!this.dayUp() && !(this.loggedOut && this.gate.isDay({ mode: this.s.mode, seed: this.s.seed, sheep: this.s.flock }))) return this.startDay();
+    if (this.dayHeld) this.ready.open(this.gate.label);
+    else if (this.s.paused) this.togglePause();
+  }
 
   /** The day's course, from wherever the page is (a tutorial, its end): the run that comes first. */
   private startDay(): void {
@@ -1066,7 +1124,7 @@ export class App {
    * begins one, but with no input of the page's own: every input is the recording's. Returns why not, if not.
    */
   /** The recorded games' popup, `play`: a game of the player's own on a recorded game's course. */
-  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number; game?: string }, sheep?: number): void {
+  playCourse(mode: Mode, seed: number, bench: { score: number; bust: boolean; ticks: number; game?: string; scored?: boolean }, sheep?: number): void {
     this.bench = { mode, seed, upright: this.upright, flock: sheep ?? null, ...bench };
     this.demo.set(false);
     if (this.s.paused) this.togglePause();
@@ -1525,7 +1583,7 @@ export class App {
   /** The overlay's title and score (score.ts `ScoreHost.result`): the score counts up, and is marked once it has stopped; `scoring detail` cannot be pressed until then (owner 2026-11-25). */
   /** The recorded game whose course is being played (`playCourse`): its score is the benchmark on the end overlay. */
   /** `game`: the recorded game's id, where it is one of the library's: its board is what a scored run there is for (plan M21). */
-  private bench: { mode: Mode; seed: number; upright: boolean; flock: number | null; score: number; bust: boolean; ticks: number; game?: string } | null = null;
+  private bench: { mode: Mode; seed: number; upright: boolean; flock: number | null; score: number; bust: boolean; ticks: number; game?: string; scored?: boolean } | null = null;
 
   private showResult(title: string, total: string, done: boolean): void {
     if (!this.overTitle) return; // a run can end before the overlay is built
@@ -1854,13 +1912,14 @@ export class App {
         if (this.bests.add(s.lastRun)) console.info('[ui] best time on this course');
         if (days) {
           this.gate.finish(); // the day's run is done: the page is as it always was
-          // and the player is told at once what it came to, and that free play follows (owner 2026-11-27): the same popup a later visit gets
-          const score = s.lastRun.log.claimed.score;
           this.played = null;
           const board = this.dayBoard(this.dayRunSender.sent);
           const streak = this.dayStreak(this.dayRunSender.sent);
-          this.playedPop.open(this.gate.label, rankName(sim as unknown as { p: Record<string, number>; run: { reference: number } }, score), score, board, streak, this.score.bustCause(sim) || undefined);
-          this.showOverDay(sim.run, board, streak); // and on the end overlay, seen once the popup is closed (plan M7)
+          // no popup at the finish (owner 2026-11-29; until then the "you have played today's run" popup, at once): the end overlay says what it
+          // came to (plan M7), and the leader boards open 1.5 s after the dog is home (`boardsWhenHome`)
+          this.showOverDay(sim.run, board, streak);
+          this.boardsAfter = sim.run;
+          this.boardsDue = 0;
         } else if (this.loggedOut && this.gate.isDay(s.lastRun.log)) {
           // a visitor who is not logged in finished a run on the day's course (plan M14): practice, said with the login.
           // The popup once per page load, with the day's best runs; the end overlay's line every time
@@ -1950,6 +2009,7 @@ export class App {
     this.score.recordedTicks = this.replay?.recordedTicks ?? (b && b.mode === s.mode && b.seed === s.seed && b.upright === s.upright && b.flock === s.flock ? b.ticks : null);
     this.score.frame(sim);
     this.restWhenDone(sim as unknown as Parameters<App['restWhenDone']>[0]);
+    this.boardsWhenHome(sim as unknown as Parameters<App['boardsWhenHome']>[0]);
     if (this.sheepCard.isOpen && (!s.paused || this.startOpen)) this.sheepCard.close(); // anything else that resumed the game
     this.sheepCard.frame();
     this.talkFrame();
