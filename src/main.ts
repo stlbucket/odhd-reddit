@@ -41,7 +41,7 @@ async function start(): Promise<void> {
   document.body.classList.toggle('dev-mode', params.get('dev-mode') === '1'); // settings + capture: src/ui/game.css
   // What the surroundings decide (src/ui/host.ts): the website's values, unless the page was given a config (Reddit's is)
   const hosted = window.__sheepHost !== undefined;
-  // the website offers the two main games; with ?dev-mode=1 and no config, every game (host.ts `DEV_HOST`)
+  // the website offers the two main games and Standoff City (host.ts `WEBSITE_MODES`); with ?dev-mode=1 and no config, every game (host.ts `DEV_HOST`)
   const host = resolveHost(window.__sheepHost ?? (params.get('dev-mode') === '1' ? DEV_HOST : undefined));
   // a host may hold the page upright, and so may a phone: the upright layout and field (game.css `html.upright`)
   const upright = isUpright(host, (q) => matchMedia(q).matches);
