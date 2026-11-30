@@ -731,6 +731,8 @@ html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 @keyframes so-count { from { transform: scale(1.5); opacity: 0.2; } 25% { transform: scale(1); opacity: 1; } to { transform: scale(0.9); opacity: 0.75; } }
 /* a ram's stand-off of the player's own (owner 2026-11-28): nothing but the nip takes a press. The capture and speaker buttons (#replay-bar) lie under the nip on the upright page: a press of the nip must never reach them */
 body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay-bar button) { opacity: 0.25; pointer-events: none; }
+/* and in a stand-off a recorded game plays, a tutorial's heel nip: the nip answers on the press and is gone, and a phone's click then lands on what lay under it. Capture and the speaker take no press for as long as the stand-off's bar is up */
+body:has(#standoff:not([hidden])) :is(#replay-capture, #replay-bar #mute-btn) { pointer-events: none; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
 #welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button { grid-column: 1 / -1; }
 #played-pop .btns button[hidden] { display: none; }
