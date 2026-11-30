@@ -139,10 +139,10 @@ export function creditsHtml(all: Readonly<Record<string, AssetEntry>> = assets):
   const paper = (p: Paper): string => `<li><b>${esc(p.what)}</b><span>${esc(p.cite)}</span></li>`;
   return (
     '<section><h3>A Flock to Talk About</h3><p>by Function Bucket</p></section>' +
+    `<section><h3>the science</h3><p>The flock's code is the game's own; the ideas it is built on are from these papers.</p><ul>${PAPERS.map(paper).join('')}</ul></section>` +
     `<section><h3>models and pictures</h3><p>None of the art is hand-made: every model and picture is built by code, and an AI model wrote that code.</p><ul>${art}</ul><p>${esc(ICON_CREDIT)}</p></section>` +
     `<section><h3>voice</h3><ul>${SOUNDS.filter((s) => s.aiGenerated).map(sound).join('')}</ul></section>` +
     `<section><h3>sound effects</h3><p>Recordings from Pixabay, cut and levelled for the game. None is AI-made.</p><ul>${SOUNDS.filter((s) => !s.aiGenerated).map(sound).join('')}</ul></section>` +
-    `<section><h3>the science</h3><p>The flock's code is the game's own; the ideas it is built on are from these papers.</p><ul>${PAPERS.map(paper).join('')}</ul></section>` +
     `<section><h3>code</h3><ul>${LIBRARIES.map(lib).join('')}</ul><p><a href="${NOTICES_FILE}" target="_blank" rel="noopener">their licences in full</a></p></section>`
   );
 }
