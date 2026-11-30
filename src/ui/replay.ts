@@ -528,6 +528,9 @@ export class ReplayUI {
 
   /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
   private begin(r: ListedRecording, watch: Watch): string | null {
+    // however the last recorded game was watched, this one is watched as it is begun (owner 2026-11-30: a tutorial begun
+    // after a library game's `watch` or `demo` was shown with `ok` cards, as a demo is, and no button to press)
+    if (this.host.watch() !== watch) this.host.setWatch(watch);
     const p = new Playback(this.host.session, r, () => this.changed(), stopsAs(watch));
     p.moments = MOMENTS[watch];
     const no = this.host.play(() => p.start());
