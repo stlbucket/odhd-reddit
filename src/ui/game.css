@@ -832,6 +832,8 @@ html.upright #replay-coach .head kbd { display: none; }
 @keyframes coach-press { 0%, 100% { background: #9fd0ff; border-color: #9fd0ff; color: #0d1a24; text-shadow: none; box-shadow: 0 0 0 0 rgba(159, 208, 255, 0); } 50% { background: rgba(159, 208, 255, 0.25); border-color: rgba(159, 208, 255, 0.25); color: #fff; text-shadow: none; box-shadow: 0 0 18px 4px rgba(159, 208, 255, 0.55); } }
 #replay-say { display: none; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 11; max-width: 92%; padding: 5px 12px; border-radius: 14px; background: rgba(20, 26, 31, 0.86); border: 1px solid #4c8a5e; color: #eafaef; font: 13px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #replay-say.on { display: block; }
+/* over the stand-off's bar, not on it (owner 2026-11-30): the wide page has both at the foot of the stage, in the middle */
+html:not(.upright) body:has(#standoff:not([hidden])) #replay-say { bottom: 104px; }
 #replay-say b { color: #7fd79a; letter-spacing: 0.06em; margin-right: 8px; }
 #replay-say b.bad { color: #ff8a7a; }
 #replay-say .t { color: #9fb0c0; margin-left: 6px; }

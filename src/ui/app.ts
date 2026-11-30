@@ -1223,7 +1223,7 @@ export class App {
   private faceOffFrame(): void {
     const el = $(this.doc, 'face-off');
     const it = this.s.sim.interaction as { i: number } | null;
-    const on = !!it && !this.startOpen;
+    const on = !!it && !this.startOpen && !this.lessonOn; // (not in a tutorial, owner 2026-11-30: its popup is the one thing to read)
     if (el.hidden === on) el.hidden = !on;
     if (!on) { this.faceOffHtml = ''; return; }
     const t = performance.now();
@@ -1468,7 +1468,9 @@ export class App {
       this.soIntro.end(); // the game behind a count was replaced
     } else if (so.phase === 'bar' && !this.soMet) {
       this.soMet = true;
+      // a tutorial's stand-off has the 3-2-1 count too (owner 2026-11-30), and no card: its heel nip's popup says what one is
       if (mine) this.soIntro.begin(performance.now());
+      else if (on && this.lessonOn) this.soIntro.begin(performance.now(), false);
     }
     this.soIntro.frame(performance.now());
     const gt = sim.goldTurn as { i: number; phase: 'ring' | 'turn' | 'bolt'; cycle: number; cycles: number } | null;
@@ -1499,7 +1501,8 @@ export class App {
     }
     // a confrontation's game (the turn, the stand-off bar): a big pause button on the far side of its button from the pad
     // (not beside the nip of the player's own stand-off: nothing but the nip is up there, owner 2026-11-28)
-    if ((gt || so) && !mine && (up[0] === 'turn' || up[0] === 'nip')) up.push('pause');
+    // (nor in a tutorial, owner 2026-11-30: the game stops by itself there, and the lit button is the one to press)
+    if ((gt || so) && !mine && !this.lessonOn && (up[0] === 'turn' || up[0] === 'nip')) up.push('pause');
     const pb = this.pad.bigPauseBtn;
     const label = this.s.paused ? 'resume' : 'pause';
     if (pb.dataset.label !== label) { pb.dataset.label = label; pb.textContent = label; pb.classList.toggle('paused', this.s.paused); }

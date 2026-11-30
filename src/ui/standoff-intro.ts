@@ -82,11 +82,15 @@ export class StandoffIntroUI {
     }
   };
 
-  /** A stand-off's first bar is up: hold the game; the card the first time, then the count. */
-  begin(now: number): void {
+  /**
+   * A stand-off's first bar is up: hold the game; the card the first time, then the count. `card` false: the count
+   * alone, and the card is still to come (a tutorial's stand-off, owner 2026-11-30: its popup says what the card would,
+   * and nothing in a tutorial is answered with a button of a popup's own).
+   */
+  begin(now: number, card = true): void {
     if (this.on) return;
     if (!this.host.isPaused()) this.host.flipPause();
-    if (this.host.seen()) return this.count(now);
+    if (!card || this.host.seen()) return this.count(now);
     this.host.see();
     this.state = 'card';
     this.pop.hidden = false;
