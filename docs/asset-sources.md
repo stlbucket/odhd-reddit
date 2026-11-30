@@ -6,14 +6,14 @@ How it was checked: each row was read from the repo's own records (`public/asset
 
 ## Verdict
 
-No copied art, code or sound was found, and nothing in the game is presented as hand-made when it is not. Plan step M19 (2026-11-28) cleared two of the open items: the dog's bark, which had no recorded source, is out of the build, and the game now shows credits and ships its licence notices. Still open: the ElevenLabs plan the voice was made on is not known, and the game's name leans on a common phrase.
+No copied art, code or sound was found, and nothing in the game is presented as hand-made when it is not. Plan step M19 (2026-11-28) cleared two of the open items: the dog's bark, which had no recorded source, is out of the build, and the game now shows credits and ships its licence notices. The ElevenLabs question is cleared too: Jason's account is a paid one (Kevin, 2026-11-30). Still open: the game's name leans on a common phrase.
 
 ## Open items
 
 | # | Item | Why it matters | What clears it |
 |---|---|---|---|
 | 1 | `Dog.Bark` (4 files, `public/audio/Dog/Bark/`) has no recorded source | `Audio/Dog/Bark/v1/version.toml` says only "Bark command: first pass", approved 2026-11-20 by Kevin's Weld user; its two takes are not in the repo and `SOURCES.md` does not list it. The bark is not reachable by a player today (no button or key since 2026-11-20), but the files ship | **Cleared 2026-11-28 (Kevin):** the four files are removed from `public/audio/Dog/Bark/` and `game-audio.json` lists none, so the build ships no bark; the sim's bark verb stays and is silent. `Audio/Dog/Bark/v1/` (the source exports, not shipped) is still in the repo |
-| 2 | The shepherd's voice: which ElevenLabs plan Jason made it on | ElevenLabs' terms (read 2026-11-27, "Last Updated: 09 October 2026", section 1(c)): a free user "may only use the Services for non-commercial purposes"; a paid user "may use the Services for commercial purposes". A contest entry with prizes is safest treated as commercial | **Not known (Kevin, 2026-11-28).** Ask Jason. Jason confirms the recordings of 2026-11-19 were made on a paid plan; record the plan here. If it was the free plan, make them again on a paid one |
+| 2 | The shepherd's voice: which ElevenLabs plan Jason made it on | ElevenLabs' terms (read 2026-11-27, "Last Updated: 09 October 2026", section 1(c)): a free user "may only use the Services for non-commercial purposes"; a paid user "may use the Services for commercial purposes". A contest entry with prizes is safest treated as commercial | **Cleared 2026-11-30:** Jason's ElevenLabs account is a paid one (Kevin's word; which plan, and that it was paid on 2026-11-19 when the lines were made, is not recorded here). Not known until then (Kevin, 2026-11-28) |
 | 3 | No credits or licence notices in the game | Apache-2.0 (Rapier, stdlib, Draco, Basis Universal) asks that its licence text and notices travel with the code; the build strips comments. AGENTS.md asks that AI-made assets be shown as such in credits. Already recorded in `docs/third-party.md` as plan step M19 | **Cleared 2026-11-28 (M19):** the library popup's `credits` tab (`src/ui/credits.ts`) names the libraries, Pixabay's contributors, ElevenLabs for the voice and that an AI model made the art; the build writes `THIRD-PARTY-NOTICES.txt` beside the bundle |
 | 4 | The handler's look and the game's name | See "Names and likenesses" below. `reddit/docs/plan.md` section 10 already rates it "Low while it stays a nod" | Keep to that row's rule: no film name, quotes, music or likeness anywhere |
 | 5 | The repo holds the Pixabay files unmodified in part | Pixabay forbids distributing its content "on a Standalone basis" and "bulk, large-scale or systematic copying". The repo is private today and the files in it are all cut, mixed and levelled, so this is fine as it stands | Before the repo is ever made public, take the sound files out of it or ask Pixabay |
@@ -83,7 +83,7 @@ Four short barks with no recorded source. Out of the build since 2026-11-28 (ope
 
 All of the shepherd's commands (`Shepherd.Command.*`: Away, Away easy, Bark, Come by, Come easy, Easy, Hold, Hump away, Stand, Left down, Lie down, Right down, Shove, That'll do, Walk on) are AI-generated speech made by Jason with ElevenLabs on 2026-11-19: model v4, library voice "Graeme - Professional Scottish Male", stability 0.5, similarity 0.75. Each was trimmed, made mono 48 kHz and levelled. It is not a recording of a person and must not be presented as one; `PROTO_CREDITS` already says so.
 
-- ElevenLabs' terms leave the output with the user ("you retain all rights in and to your Output") and allow commercial use to paid users only. See open item 2.
+- ElevenLabs' terms leave the output with the user ("you retain all rights in and to your Output") and allow commercial use to paid users only. Jason's account is paid (Kevin, 2026-11-30): item 2, cleared.
 - The words are the traditional sheepdog commands, which belong to nobody.
 - The prototype's swearing (`shepherd/MessUp.*`) is in the repo but never served or copied into a build.
 
