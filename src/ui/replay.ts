@@ -193,6 +193,10 @@ export class ReplayUI {
   private readonly playBtn: HTMLButtonElement;
   private readonly captureBtn: HTMLButtonElement;
   private readonly sayEl: HTMLElement;
+  /** A tutorial has begun with no popup for its opening: its first command's popup is to say the goal. */
+  private goalDue = false;
+  /** The command whose popup says the goal: a tutorial's first. */
+  private goalAt: RunInput | null = null;
   private readonly takeBtn: HTMLButtonElement;
   /** The recorded game playing is one of the tutorials (owner 2026-11-29): `take the dog` is not offered in it, by button or Esc. A library game's `analysis` keeps it. */
   private lesson = false;
@@ -552,8 +556,15 @@ export class ReplayUI {
   /** Put the popup up for the command the playback is stopped at, or take it down: once per frame and after each answer. */
   private syncStop(): void {
     const p = this.playback;
-    const at = p && p.state === 'playing' ? (p.opening ? 'opening' : (p.pending ?? p.moment)) : null;
     const as = this.host.watch();
+    // a tutorial has no popup for its opening (owner 2026-11-30: it had `ok`, and nothing in a tutorial is answered with
+    // a button of a popup's own): the game goes on to its first command, whose popup says the goal over the command
+    if (p && p.state === 'playing' && p.opening && as === 'tutorial') {
+      this.goalDue = true;
+      p.open();
+      console.info(`[replay] tutorial of ${p.recording.log.mode}: no opening popup, the goal is said with the first command`);
+    }
+    const at = p && p.state === 'playing' ? (p.opening ? 'opening' : (p.pending ?? p.moment)) : null;
     if (at === this.stopAt && (!at || as === this.stopAs)) return;
     this.meaning = !!at && at !== 'opening' && !p?.repeat && (at !== this.stopAt || this.meaning); // (a change of how it is watched keeps the step)
     this.showStop(at, as);
@@ -590,6 +601,11 @@ export class ReplayUI {
     // No `ok` before the press. A demo's, and a moment's (nothing to press), are two: what it means, ok, then why.
     const first = this.meaning;
     if (as === 'tutorial' && cmd) this.meaning = false;
+    if (as === 'tutorial' && cmd && this.goalDue) {
+      this.goalDue = false;
+      this.goalAt = cmd; // (kept: the popup drawn again says it again)
+    }
+    const goal = as === 'tutorial' && cmd && cmd === this.goalAt ? `<p><i>The goal</i>${esc(goalOf(p.recording.log.mode))}</p>` : '';
     if (as === 'tutorial' && cmd) {
       for (const name of pressesFor(cmd, sim.dog as { command: string; lieSide?: number })) {
         const el = this.button(name);
@@ -610,7 +626,7 @@ export class ReplayUI {
     this.coach.className = `on ${as}`;
     this.coach.innerHTML =
       `<p class="head"><span class="cmd">${esc(lesson.name)}${lesson.keys ? `<kbd title="its key on a keyboard">${esc(lesson.keys)}</kbd>` : ''}</span><span class="n">${count}</span></p>` +
-      `${means}${why}${line}` +
+      `${goal}${means}${why}${line}` +
       (ok ? `<div class="btns">${ok}</div>` : '');
     this.placeStop();
     console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : first ? ', what it means and why now' : ', why now'}`);
@@ -653,7 +669,7 @@ export class ReplayUI {
     this.host.session.stopPlayback();
   }
 
-  /** Put the popup where the dog and the sheep are not, and off the pad (`placePopup`). The game is stopped, so they stay where they are. */
+  /** Put the popup where the dog and the sheep are not, and off the pad and a stand-off's bar, which is to be seen whole, owner 2026-11-30 (`placePopup`). The game is stopped, so they stay where they are. */
   private placeStop(): void {
     const stage = this.doc.getElementById('stage');
     if (!stage) return;
@@ -662,7 +678,7 @@ export class ReplayUI {
       const r = this.doc.getElementById(id)?.getBoundingClientRect();
       return r && r.width > 0 && r.height > 0 ? { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height } : null;
     };
-    const avoid = ['side', 'center-stack', 'replay-bar', ...Object.values(SPECIAL_BUTTONS)].map(rel).filter((b): b is Box => !!b);
+    const avoid = ['side', 'center-stack', 'replay-bar', 'standoff', ...Object.values(SPECIAL_BUTTONS)].map(rel).filter((b): b is Box => !!b);
     const sim = this.host.session.sim as unknown as { dog: { pos: { x: number; y: number } }; sheep: { pos: { x: number; y: number } }[] };
     const sheep = sim.sheep.map((sh) => this.host.project(sh.pos.x, sh.pos.y)).filter((q): q is { x: number; y: number } => !!q && q.x >= 0 && q.x <= s.width && q.y >= 0 && q.y <= s.height);
     const at = placePopup({ w: s.width, h: s.height }, { w: this.coach.offsetWidth, h: this.coach.offsetHeight }, this.host.project(sim.dog.pos.x, sim.dog.pos.y), avoid, 10, 44, sheep);

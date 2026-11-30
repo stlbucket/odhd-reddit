@@ -125,7 +125,7 @@ const MEANS: Record<string, string> = {
   bark: 'A burst of pressure for sheep that will not move.',
   shove: 'A short hard push at sheep standing their ground.',
   battle_stations: 'The dog runs to a fence gun and shoots at the wolves.',
-  nip: 'A nip at the heel of a ram that faces the dog and will not move.',
+  nip: 'A ram that faces the dog will not move for him: a nip at his heel moves him. Too early and he stamps or trots off, and you lose points.',
   takeThis: 'The dog goes in on one sheep to split her off.',
   turn: 'The dog turns her away from her group.',
   leaveIt: 'The dog drops the single sheep and works the whole flock.',

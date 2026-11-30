@@ -383,7 +383,7 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     }
   });
 
-  it('Nip and Tuck: the come by, the stand-off the ram makes of it, the heel nip, and the commands that take them out', () => {
+  it('Nip and Tuck: a stop at each command and none for the stand-off itself: the come by, the heel nip, and the commands that take them out', () => {
     for (const id of ['tutorial-nip-and-tuck', 'tutorial-nip-and-tuck-wide']) {
       const recording = RECORDINGS.find((r) => r.id === id)!;
       const s = new Session('pasture', 1, recording.log.upright);
@@ -401,7 +401,9 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
           p.ack();
         } else s.runTicks(5);
       }
-      expect(stops, id).toEqual(['Come by', 'Stand-off', 'Heel nip', 'Come by', 'Walk on']);
+      // no stop of its own for the stand-off (owner 2026-11-30): the heel nip's stop says what it is, one popup and no `ok`
+      expect(stops, id).toEqual(['Come by', 'Heel nip', 'Come by', 'Walk on']);
+      expect(lessonFor(s.sim, [0, 'nip']).means, id).toContain('Too early and he stamps or trots off'); // what the stand-off's own stop said
       expect((s.sim.run as { strikes: number }).strikes, id).toBe(0);
       expect(p.state, id).toBe('exact');
     }

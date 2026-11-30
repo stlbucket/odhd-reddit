@@ -25,7 +25,8 @@ import type { Session, TickDriver } from './session';
  * one that only comes near the dog (owner 2026-11-26). `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
  * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. A game on a tutorials' board
  * (modes.ts `TUTORIAL_BOARDS`) also stops at each strike, the tick after it is given (owner 2026-11-29: a tutorial may be
- * there to show one, and says why it is bad), whichever of the two `moments` is. `repeat` says the command, or the
+ * there to show one, and says why it is bad), whichever of the two `moments` is; and, watched as a tutorial, it has no
+ * stop for a confrontation (owner 2026-11-30): the heel nip's own stop says what a stand-off is. `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
  * It behaves as the demo handler does: any input that is not its own takes the session from it (session.ts), the game
@@ -180,6 +181,10 @@ export class Playback implements TickDriver {
     }
     const begun = it && it !== this.metWith;
     this.metWith = it;
+    // a tutorial on a tutorials' board has no stop of its own for a confrontation (owner 2026-11-30): its one stop is
+    // at the command that answers it, the heel nip, which says what the stand-off is too (coach.ts), as every command
+    // of a tutorial is one popup with a button to press and no `ok`
+    if (this.withMoments === 'confront' && TUTORIAL_BOARDS.includes(this.recording.log.mode)) return;
     if (begun && (it.kind === 'ram' || it.kind === 'bell')) this.stopAt({ kind: 'confront', sheep: it.i, of: it.kind });
   }
 
