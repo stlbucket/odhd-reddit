@@ -17,9 +17,12 @@ import { buildParams, SETTINGS } from './sim';
  *                in the middle of it, apart from one another, and nothing else. Offered as the Training Paddock is.
  *   tutorial3    the Training Corners (owner 2026-11-29): the third tutorial's board. Half of the pasture's area, two groups of ten ewes,
  *                one in each corner of the wall opposite the gate, close to the fence, and nothing else. Offered as the Training Paddock is.
+ *   tutorial4    the Ram's Paddock (owner 2026-11-30): the fourth tutorial's board. The Training Paddock, a quarter of the pasture's area,
+ *                with six ewes and one ram in one group in the middle of it, and nothing else. The ram stands the dog off as readily as
+ *                Standoff City's do. Offered as the Training Paddock is.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
-export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2', 'tutorial3'] as const;
+export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2', 'tutorial3', 'tutorial4'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function isMode(v: unknown): v is Mode {
@@ -46,6 +49,7 @@ export const PAGE_KEY: Record<Mode, string> = {
   tutorial: 'tutorial-3d',
   tutorial2: 'tutorial2-3d',
   tutorial3: 'tutorial3-3d',
+  tutorial4: 'tutorial4-3d',
 };
 
 export interface ModeInfo {
@@ -153,6 +157,12 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     blurb: 'The board the third tutorial is played on: half a pasture, two groups of ten ewes, one in each far corner, close to the fence, no obstacles and no bulls.',
     go: 'play Training Corners →',
   },
+  tutorial4: {
+    icon: '🎓',
+    title: "Ram's Paddock",
+    blurb: 'The board the fourth tutorial is played on: the small field of the Training Paddock, six ewes and one ram in the middle of it, no obstacles and no bulls.',
+    go: "play Ram's Paddock →",
+  },
 };
 
 /**
@@ -179,7 +189,9 @@ export const TUTORIAL2_GAP = 220;
 /** The Training Corners (owner 2026-11-29): half of the pasture's area too, and two groups of ten, each this far in from both fences of a far corner. */
 export const TUTORIAL3_FLOCK = 10;
 export const TUTORIAL3_INSET = 40;
-export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2', 'tutorial3'];
+/** The Ram's Paddock (owner 2026-11-30): the Training Paddock's field, and a flock of seven, one of them a ram. */
+export const TUTORIAL4_FLOCK = 7;
+export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2', 'tutorial3', 'tutorial4'];
 
 export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
 
@@ -194,7 +206,7 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
   if (upright) Object.assign(p, UPRIGHT_FIELD);
   if (mode !== 'competition' && mode !== 'assault') p.driveGateMax = 0;
   if (mode !== 'pasture' || upright) p.sideObjectiveCount = 0; // owner 2026-11-21: only the pasture has side objectives for now; 2026-11-23: and not on Reddit (no popup, no score block there yet)
-  const scale = mode === 'tutorial' ? TUTORIAL_FIELD_SCALE : mode === 'tutorial2' || mode === 'tutorial3' || SMALL_FIELD.includes(mode) ? SMALL_FIELD_SCALE : 1;
+  const scale = mode === 'tutorial' || mode === 'tutorial4' ? TUTORIAL_FIELD_SCALE : mode === 'tutorial2' || mode === 'tutorial3' || SMALL_FIELD.includes(mode) ? SMALL_FIELD_SCALE : 1;
   if (scale !== 1) {
     p.canvasW = Math.round((Number(p.canvasW) * scale) / 10) * 10;
     p.canvasH = Math.round((Number(p.canvasH) * scale) / 10) * 10;
@@ -204,7 +216,8 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
     // the Training Corners has two groups of ten, one in each far corner
     const corners = mode === 'tutorial3';
     const two = mode === 'tutorial2' || corners;
-    const each = corners ? TUTORIAL3_FLOCK : TUTORIAL_FLOCK;
+    const ram = mode === 'tutorial4';
+    const each = corners ? TUTORIAL3_FLOCK : ram ? TUTORIAL4_FLOCK : TUTORIAL_FLOCK;
     p.sheepCount = each * (two ? TUTORIAL2_GROUPS : 1);
     p.specials = false; // plain ewes, every one
     p.spawnGroupLarge = each; // a group's size is given: no draw splits it
@@ -212,6 +225,13 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
     p.spawnLayout = corners ? 'corners' : two ? 'pair' : 'centre';
     if (mode === 'tutorial2') p.spawnPairGap = TUTORIAL2_GAP;
     if (corners) p.spawnCornerInset = TUTORIAL3_INSET;
+    if (ram) {
+      // one of the seven is a ram, who stands the dog off as readily as Standoff City's do: from anywhere inside his pressure zone
+      p.flockKind = 'ram';
+      p.flockKindCount = 1;
+      p.ramStandDist = 120;
+      p.ramStandRelease = 200;
+    }
     p.spawnGateClear = 0; // the middle of so small a field is inside the gate's clearance
     p.wandererFrac = 0; // nobody drifts off before the dog is sent
     p.obstacleFreq = 0;

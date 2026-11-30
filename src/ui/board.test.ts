@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS_SAID, BOARD_TURN_KEY, BOARD_TURN_MS, boardOpen, boardSlots, boardTint, boardWhere, swipeOf, turned } from './board';
+import { BOARDS_SAID, BOARD_TURN_MS, boardOpen, boardSlots, boardTint, boardWhere, swipeOf, turned } from './board';
 import type { BoardLine } from './played';
 
 const line = (place: number, below = false): BoardLine => ({ place: String(place), name: `p${place}`, title: 'Drover', points: '9', tick: '', you: below, below });
@@ -35,7 +35,6 @@ describe("the trophy button's popup: ten slots a board, and the boards going rou
     expect(BOARD_TURN_MS).toBe(8000);
     expect([turned(0, 1, 8), turned(7, 1, 8), turned(0, -1, 8), turned(3, -1, 8)]).toEqual([1, 0, 7, 2]);
     expect([turned(0, 1, 1), turned(0, -1, 1), turned(0, 1, 0)]).toEqual([0, 0, 0]); // one board, or none: nowhere to go
-    expect(BOARD_TURN_KEY).toBe('odhd.boards.turn.v1');
   });
 
   it("each board has a background of its own: the day's the sheet, the library games' five tints in turn", () => {

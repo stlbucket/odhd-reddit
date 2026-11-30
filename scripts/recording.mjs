@@ -8,10 +8,10 @@
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
-//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on|easy-does-it] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
+//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on|easy-does-it|nip-and-tuck] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
 //                                                           a tutorial, made here on its own board by its handler (`LESSONS`):
 //                                                           away-easy on the Training Paddock, come-by-walk-on on the
-//                                                           Training Field, easy-does-it on the Training Corners.
+//                                                           Training Field, easy-does-it on the Training Corners, nip-and-tuck on the Ram's Paddock.
 //                                                           `--seeds 1-40 --dry-run` says how each seed goes
 //   pnpm recording:list                                     what is in the list
 //
@@ -188,6 +188,9 @@ const tally = (sim) => ({ strikes: sim.run.strikes, panics: sim.run.panics });
  *                     strike; he stays on it until the other group starts to move (`--moved` px), then the arcade
  *                     pad's Easy (the gentle come by at half pace), and he goes by it without a panic; walk on (`--push`) once he is behind the
  *                     whole flock, within `--behind` degrees, 30. `shows` refuses a seed that does not go that way.
+ *   nip-and-tuck      the Ram's Paddock: come by, which the ram makes a stand-off of; the heel nip once the bar is
+ *                     well into the nip zone; come by again a moment after it is over, to go on round them; walk on
+ *                     once he is behind the whole flock. `shows` refuses a seed with more than the one nip, or a strike.
  */
 const LESSONS = {
   'away-easy': {
@@ -262,6 +265,33 @@ const LESSONS = {
       return { ok: t.atEasy?.strikes === 1 && t.atPush?.panics === t.atEasy.panics && end.strikes === 1, said };
     },
   },
+  'nip-and-tuck': {
+    mode: 'tutorial4',
+    title: 'Tutorial - Nip and Tuck',
+    note: 'made by pnpm recording:tutorial: come by into the ram, the heel nip on the green, come by again round behind them, walk on',
+    next(s, t, args) {
+      const sim = s.sim;
+      const so = sim.standoff;
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), 'come_by';
+      // the ram faces him: the heel nip once the bar is well into the nip zone, as the demo handler gives it (sim/auto.ts)
+      if (so && so.phase === 'bar' && !t.nipped?.has(so) && sim.standoffValue() >= (sim.p.standoffNipAt + 100) / 2) return (t.nipped ??= new Set()).add(so), (t.nips = (t.nips ?? 0) + 1), 'nip';
+      // the stand-off is over and the dog is left standing where he bit: come by again, a moment later, to go on round them
+      if (t.step === 1 && t.nips && !so) return (t.step = 2), (t.at = s.runTick + t.wait), undefined;
+      if (t.step === 2 && !so && s.runTick >= t.at) return (t.step = 3), 'come_by';
+      if (t.step === 3 && !so) {
+        // …and once he is behind the whole flock (within `--behind` degrees of the line from the gate through it), the push
+        const c = middle(sim.sheep);
+        if (!c) return;
+        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
+        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 30) * Math.PI) / 180)) return (t.step = 4), String(args.push ?? 'walk_on');
+      }
+    },
+    /** What the lesson is there to show: one stand-off, met on the come by, and won with the nip. */
+    shows(s, t) {
+      const end = tally(s.sim);
+      return { ok: t.nips === 1 && end.strikes === 0, said: `${t.nips ?? 0} nips, ${end.strikes} strikes and ${end.panics} panics at the end` };
+    },
+  },
 };
 
 async function tutorial(args) {
@@ -280,11 +310,12 @@ async function tutorial(args) {
     s.issue('that_ll_do'); // as the page gives when a game opens (src/ui/app.ts `startMode`)
     while (!s.lastRun && s.runTick < max) {
       const cmd = lesson.next(s, t, args);
-      if (cmd) s.issue(...[cmd].flat()); // a command, or [command, flavour, pace] as the arcade pad's Easy sends it
+      if (cmd === 'nip') s.heelNip(); // the nip is a button of its own, not a command
+      else if (cmd) s.issue(...[cmd].flat()); // a command, or [command, flavour, pace] as the arcade pad's Easy sends it
       if (args.trace && s.runTick % 30 === 0) {
         const at = (m) => (m ? `${Math.round(m.x)},${Math.round(m.y)}` : 'out');
         const n = s.sim.sheep.length / 2;
-        console.log(`${(s.runTick / 60).toFixed(1)}s dog ${at(s.sim.dog.pos)} ${s.sim.dog.command}${s.sim.dog.pace ? ` pace ${s.sim.dog.pace}` : ''} | a ${at(middle(s.sim.sheep.slice(0, n)))} b ${at(middle(s.sim.sheep.slice(n)))} | strikes ${s.sim.run.strikes} panics ${s.sim.run.panics} panicking ${s.sim.sheep.filter((q) => q.panic).length} out ${s.sim.sheep.filter((q) => q.through).length} step ${t.step}`);
+        console.log(`${(s.runTick / 60).toFixed(1)}s dog ${at(s.sim.dog.pos)} ${s.sim.dog.command}${s.sim.dog.pace ? ` pace ${s.sim.dog.pace}` : ''}${s.sim.standoff ? ` STANDOFF ${s.sim.standoff.phase} ${Math.round(s.sim.standoffValue())}` : ''} | a ${at(middle(s.sim.sheep.slice(0, n)))} b ${at(middle(s.sim.sheep.slice(n)))} | strikes ${s.sim.run.strikes} panics ${s.sim.run.panics} panicking ${s.sim.sheep.filter((q) => q.panic).length} out ${s.sim.sheep.filter((q) => q.through).length} step ${t.step}`);
       }
       s.runTicks(1);
     }

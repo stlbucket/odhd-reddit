@@ -63,5 +63,15 @@
     "id": "tutorial-easy-does-it-wide",
     "title": "Tutorial - Easy Does It",
     "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-nip-and-tuck",
+    "title": "Tutorial - Nip and Tuck",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-nip-and-tuck-wide",
+    "title": "Tutorial - Nip and Tuck",
+    "difficulty": "tutorial"
   }
 ]

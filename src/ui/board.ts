@@ -1,6 +1,5 @@
 import { headTitle } from './popup-head';
 import { BOARD_FULL, type Board, type LibraryBoard } from '../game/day-run';
-import type { KV } from './records';
 import { type BoardLine, boardRows, boardSaid, WATCH_SAID, watchAsked } from './played';
 
 export interface BoardHost {
@@ -66,17 +65,12 @@ export const BOARDS_SAID = {
   dayFirst: "play today's run first",
   practice: 'practice',
   practiceTitle: 'play this course as practice: you are not logged in',
-  turn: 'rotate',
-  turnTitle: 'on: the next board every 8 seconds. off: this board stays up',
   prev: 'the board before',
   next: 'the next board',
 };
 
 /** How long a board is up before the next takes its place, while the popup rotates. */
 export const BOARD_TURN_MS = 8000;
-/** Where the popup keeps whether it rotates, on the device: `0` is stable. Nothing kept: it rotates. */
-export const BOARD_TURN_KEY = 'odhd.boards.turn.v1';
-
 /** The board `by` on from `at`, of `count`, going round at either end. */
 export const turned = (at: number, by: number, count: number): number => (count > 0 ? (((at + by) % count) + count) % count : 0);
 
@@ -116,15 +110,17 @@ export function boardSlots(lines: readonly BoardLine[], n = BOARD_FULL): (BoardL
  * the player's own row is under them when it is not among them. The popup has one height whatever is on a board,
  * and its foot is always in sight: the board between scrolls when it needs more room (game.css). The rows are the ones the "you have played today's run" popup shows (played.ts `boardSaid`, `boardRows`).
  *
- * It rotates: the next board every 8 seconds (`BOARD_TURN_MS`), unless its `rotate` switch is off, which is kept on
- * the device (`BOARD_TURN_KEY`). The arrows beside the board's name, the left and right arrow keys and a swipe across
- * the popup go to the next board or the one before, and the 8 seconds begin again. Nothing rotates while a run is
- * being fetched or the page is hidden. A board turned to slides in from its side and fades up, a fifth of a second
+ * It rotates: the next board every 8 seconds (`BOARD_TURN_MS`), from the moment it opens. There is no switch (owner
+ * 2026-11-30; there was a `rotate` checkbox for a day): the arrows beside the board's name, the left and right arrow
+ * keys and a swipe across the popup go to the next board or the one before, and a turn of the player's own stops the
+ * rotation until the popup is opened again, so the board they went to stays up. Nothing rotates while a run is being
+ * fetched or the page is hidden. A board turned to slides in from its side and fades up, a fifth of a second
  * (owner 2026-11-29), and not at all for a player who has asked for less motion. Each board has a background colour
  * of its own (`boardTint`): the day's is the popups' dark sheet, a library game's one of five dark tints in turn.
  *
  * Each row has a `watch` button for its run (plan S2, owner 2026-11-28): on the day's board once the player's own run
- * of the day is played, and until then a line says so. Under each board is its button (owner 2026-11-29): `play`,
+ * of the day is played, and until then a line says so. Over each board's rows, at the end of the line that says
+ * whose it is, is its button (owner 2026-11-29; at the popup's foot until 2026-11-30): `play`,
  * which closes the popup and begins that board's scored run of the day, or `already played today`, greyed. `close` is top right. A board is asked for the first time it
  * is shown, each time the popup opens. The game is held while it is up. Where there is no day the button is off
  * (app.ts `setDaily`).
@@ -149,22 +145,15 @@ export class BoardUI {
   constructor(
     private readonly doc: Document,
     private readonly host: BoardHost,
-    private readonly kv: KV | null = null,
   ) {
-    try {
-      this.rotating = kv?.getItem(BOARD_TURN_KEY) !== '0';
-    } catch {
-      /* storage refused: it rotates */
-    }
     this.pop = doc.createElement('div');
     this.pop.id = 'board-pop';
     this.pop.hidden = true;
     this.pop.innerHTML =
       `<div class="box" role="dialog" aria-modal="true" aria-label="${BOARDS_SAID.head}"><div class="head">${headTitle('board', BOARDS_SAID.head)}<button type="button" class="x" id="board-close">close</button></div>` +
       `<div class="nav"><button type="button" data-turn="-1" title="${BOARDS_SAID.prev}" aria-label="${BOARDS_SAID.prev}">‹</button><div class="what"><h3 class="name"></h3></div><button type="button" data-turn="1" title="${BOARDS_SAID.next}" aria-label="${BOARDS_SAID.next}">›</button></div>` +
-      '<div class="sub"><p class="day"></p><p class="where" aria-live="polite"></p></div>' +
-      '<div class="board"><div class="rows"></div><p class="open"></p></div>' +
-      `<div class="foot"><button type="button" id="board-play"></button><label class="turn" title="${BOARDS_SAID.turnTitle}"><input type="checkbox" role="switch" id="board-turn"><span>${BOARDS_SAID.turn}</span></label></div></div>`;
+      '<div class="sub"><div class="said"><p class="day"></p><p class="where" aria-live="polite"></p></div><button type="button" id="board-play"></button></div>' +
+      '<div class="board"><div class="rows"></div><p class="open"></p></div></div>';
     doc.body.appendChild(this.pop);
     this.pop.addEventListener('click', (ev) => {
       const el = ev.target as HTMLElement;
@@ -179,10 +168,6 @@ export class BoardUI {
       if (by) return this.turn(by);
       const run = watchAsked(el);
       if (run) this.watch(run.rank, run.name);
-    });
-    this.pop.addEventListener('change', (ev) => {
-      const el = ev.target as HTMLInputElement;
-      if (el.id === 'board-turn') this.setRotating(el.checked);
     });
     this.pop.addEventListener('pointerdown', (ev) => (this.down = { x: ev.clientX, y: ev.clientY }));
     this.pop.addEventListener('pointercancel', () => (this.down = null));
@@ -211,29 +196,21 @@ export class BoardUI {
     else if (ev.key === 'ArrowRight') this.turn(1);
   };
 
-  /** The switch: it rotates, or the board that is up stays up. Kept on the device. */
-  setRotating(on: boolean): void {
-    this.rotating = on;
-    try {
-      this.kv?.setItem(BOARD_TURN_KEY, on ? '1' : '0');
-    } catch {
-      /* storage refused: for this page load only */
-    }
-    this.wind();
-    console.info(`[ui] boards: ${on ? 'rotating' : 'stable'}`);
-  }
-
   /** Begin the 8 seconds again, or stop them: nothing turns while it is closed, stable, alone, fetching a run or hidden. */
   private wind(): void {
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     if (!this.isOpen || !this.rotating || this.slides.length < 2 || this.fetching || this.doc.visibilityState === 'hidden') return;
-    this.timer = setTimeout(() => this.turn(1), BOARD_TURN_MS);
+    this.timer = setTimeout(() => this.turn(1, false), BOARD_TURN_MS);
   }
 
-  /** The next board (`by` 1) or the one before (-1): an arrow, a key, a swipe, or the 8 seconds. */
-  turn(by: number): void {
+  /**
+   * The next board (`by` 1) or the one before (-1): an arrow, a key, a swipe, or the 8 seconds. `own`: the player's own
+   * turn, which stops the rotation until the popup is opened again: the board they went to stays up to be read.
+   */
+  turn(by: number, own = true): void {
     if (!this.isOpen || this.slides.length < 2 || this.fetching) return;
+    if (own) this.rotating = false;
     this.at = turned(this.at, by, this.slides.length);
     this.show(by);
   }
@@ -285,8 +262,7 @@ export class BoardUI {
     const q = <T extends HTMLElement>(sel: string): T => this.pop.querySelector<T>(sel)!;
     const many = this.slides.length > 1;
     q('.name').textContent = slide.name;
-    for (const b of this.pop.querySelectorAll<HTMLElement>('button[data-turn], label.turn')) b.hidden = !many;
-    q<HTMLInputElement>('#board-turn').checked = this.rotating;
+    for (const b of this.pop.querySelectorAll<HTMLElement>('button[data-turn]')) b.hidden = !many;
     q('.day').textContent = slide.when;
     const play = q<HTMLButtonElement>('#board-play');
     play.hidden = !slide.play;
@@ -330,13 +306,14 @@ export class BoardUI {
 
   /**
    * `slides`: the boards known as it opens, the day's first. `more`: those that follow once they are known (the
-   * library games', which the host is asked for): the arrows and the switch come up with them.
+   * library games', which the host is asked for): the arrows come up with them.
    */
   open(slides: readonly BoardSlide[], more?: Promise<readonly BoardSlide[]>): void {
     if (this.isOpen || !slides.length) return;
     this.slides = [...slides];
     this.answers = [];
     this.at = 0;
+    this.rotating = true;
     this.held = !this.host.isPaused();
     if (this.held) this.host.togglePause(); // the game is held while the popup is up
     this.pop.hidden = false;
@@ -347,7 +324,7 @@ export class BoardUI {
     void more?.catch(() => []).then((rest) => {
       if (!this.isOpen || this.slides !== opened || !rest.length) return;
       opened.push(...rest);
-      for (const b of this.pop.querySelectorAll<HTMLElement>('button[data-turn], label.turn')) b.hidden = false;
+      for (const b of this.pop.querySelectorAll<HTMLElement>('button[data-turn]')) b.hidden = false;
       this.wind();
     });
   }

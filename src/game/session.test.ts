@@ -197,7 +197,7 @@ describe('view maths', () => {
     for (const mode of MODES) {
       const p = modeParams(mode, 1) as { canvasW: number; canvasH: number };
       const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
-      if (mode === 'tutorial') { expect(share, mode).toBe(0.25); continue; } // the Training Paddock: a quarter (below)
+      if (mode === 'tutorial' || mode === 'tutorial4') { expect(share, mode).toBe(0.25); continue; } // the Training Paddock: a quarter (below)
       if (mode !== 'tutorial2' && mode !== 'tutorial3' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field and the Training Corners: half, as theirs is
       expect(share, mode).toBeGreaterThan(0.45);
       expect(share, mode).toBeLessThan(0.55);
@@ -241,6 +241,22 @@ describe('view maths', () => {
         expect(Math.abs((b.x - a.x) * gate.tx + (b.y - a.y) * gate.ty)).toBeGreaterThan(TUTORIAL2_GAP - 40); // along the gate's wall
         expect(Math.hypot((a.x + b.x) / 2 - (r.x0 + r.x1) / 2, (a.y + b.y) / 2 - (r.y0 + r.y1) / 2)).toBeLessThan(30); // about the middle
         for (const q of sheep) expect(q.pos.x > r.x0 + 60 && q.pos.x < r.x1 - 60 && q.pos.y > r.y0 + 60 && q.pos.y < r.y1 - 60).toBe(true);
+        expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
+      }
+    }
+  });
+  it("the Ram's Paddock: a quarter of the field, six plain ewes and one ram in one group in the middle of it, no obstacle and no bull", () => {
+    for (const upright of [false, true]) {
+      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
+      for (const seed of [1, 2, 3, 99, 568224]) {
+        const sim = new Session('tutorial4', seed, upright).sim;
+        const p = sim.p as { canvasW: number; canvasH: number };
+        expect((p.canvasW * p.canvasH) / (full.canvasW * full.canvasH)).toBeCloseTo(0.25, 1);
+        const sheep = sim.sheep as { kind: string; group: number; pos: { x: number; y: number } }[];
+        expect(sheep.map((q) => q.kind).sort()).toEqual(['ewe', 'ewe', 'ewe', 'ewe', 'ewe', 'ewe', 'ram']);
+        expect(new Set(sheep.map((q) => q.group)).size).toBe(1);
+        const r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
+        for (const q of sheep) expect(Math.hypot(q.pos.x - (r.x0 + r.x1) / 2, q.pos.y - (r.y0 + r.y1) / 2)).toBeLessThan(60);
         expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
       }
     }
