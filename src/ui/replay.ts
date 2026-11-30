@@ -157,6 +157,14 @@ export const firstGame = (shown: readonly ListedRecording[], mode: Mode): Listed
 /** The name the capture popup offers for a game (owner 2026-11-25): the title it earned, and how long it ran. */
 export const captureName = (earned: string, mode: Mode, ticks: number): string => `${earned.trim() || MODE_INFO[mode].title}-${lengthOf(ticks)}`;
 
+/**
+ * The listed game whose course a log is on (its game, seed, field and flock), or none: a game played on a library
+ * game's course, its `practice` or its scored `play`, is that game played again (owner 2026-11-30), so the capture
+ * popup offers that game's own name and difficulty, ready for `pnpm recording:add --replace`.
+ */
+export const listedOn = (list: readonly ListedRecording[], log: { mode: Mode; seed: number; upright: boolean; sheep?: number }): ListedRecording | null =>
+  list.find((r) => r.log.mode === log.mode && r.log.seed === log.seed && r.log.upright === log.upright && r.log.sheep === log.sheep) ?? null;
+
 /** What the capture button says, always (owner 2026-11-25): its colour and its title say when the game cannot be captured. */
 export const CAPTURE_LABEL = 'Capture';
 
@@ -730,9 +738,11 @@ export class ReplayUI {
       console.info(`[replay] not captured: ${why}`);
       return this.say(`not captured: this game ${why}`);
     }
-    const name = captureName(this.host.earned(), run.log.mode, run.log.ticks);
-    console.info(`[replay] ${JSON.stringify(recordingOf(run, '', name))}`);
-    this.showBlock((title, difficulty) => JSON.stringify(recordingOf(run, '', title, difficulty)), name, `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}${run.log.claimed.finished ? '' : ', not finished'}`);
+    // a game on a listed game's course goes by that game's name, and is as hard as it is said to be; any other by the title it earned and its length
+    const of = listedOn(this.list, run.log);
+    const name = of ? of.title : captureName(this.host.earned(), run.log.mode, run.log.ticks);
+    console.info(`[replay] ${JSON.stringify(recordingOf(run, '', name, of?.difficulty ?? ''))}`);
+    this.showBlock((title, difficulty) => JSON.stringify(recordingOf(run, '', title, difficulty)), name, of?.difficulty ?? '', `${MODE_INFO[run.log.mode].title}, seed ${run.log.seed}, ${lengthOf(run.log.ticks)}, ${run.log.inputs.length} commands, score ${run.log.claimed.score}${run.log.claimed.finished ? '' : ', not finished'}`);
   }
 
   /**
@@ -740,15 +750,17 @@ export class ReplayUI {
    * recording.ts `title`). Copied if the page may: a phone inside an app's web view may refuse, and then it is copied
    * by hand. A changed name is in the box at once, and `copy` copies it. Under the name, how hard the game is (owner
    * 2026-11-29): not said until the player picks one of the three, and then the block carries that too (`difficulty`).
+   * `hard`: the one picked as it opens, a listed game's own when the game is on its course; none otherwise.
    */
-  private showBlock(block: (title: string, difficulty: string) => string, name: string, what: string): void {
+  private showBlock(block: (title: string, difficulty: string) => string, name: string, hard: string, what: string): void {
     const doc = this.doc;
+    const first = (DIFFICULTIES as readonly string[]).includes(hard) ? hard : ''; // (none, or none the popup knows: not said)
     doc.getElementById('replay-pop')?.remove();
     const pop = doc.createElement('div');
     pop.id = 'replay-pop';
     pop.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="captured game"><p class="what"><b>captured:</b> ${esc(what)}</p>
       <label class="name"><span>name</span><input type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="the game's name" /></label>
-      <div class="name hard" role="radiogroup" aria-label="how hard the game is"><span>difficulty</span>${['', ...DIFFICULTIES].map((d) => `<label><input type="radio" name="replay-pop-hard" value="${d}"${d ? '' : ' checked'} />${d || 'not said'}</label>`).join('')}</div>
+      <div class="name hard" role="radiogroup" aria-label="how hard the game is"><span>difficulty</span>${['', ...DIFFICULTIES].map((d) => `<label><input type="radio" name="replay-pop-hard" value="${d}"${d === first ? ' checked' : ''} />${d || 'not said'}</label>`).join('')}</div>
       <textarea readonly spellcheck="false" aria-label="the recording"></textarea>
       <p class="state" aria-live="polite"></p>
       <div class="btns"><button type="button" id="replay-pop-close">close</button><button type="button" id="replay-pop-copy">copy</button></div></div>`;
@@ -759,7 +771,7 @@ export class ReplayUI {
     const radios = [...pop.querySelectorAll<HTMLInputElement>('.hard input')];
     const picked = () => radios.find((r) => r.checked)?.value ?? '';
     named.value = name;
-    out.value = block(name, '');
+    out.value = block(name, picked());
     const changed = (said: string) => {
       out.value = block(named.value.trim() ? named.value : name, picked()); // (an emptied box: the name it was offered)
       state.textContent = said;
