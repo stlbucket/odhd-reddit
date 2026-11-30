@@ -600,7 +600,8 @@ export class ReplayUI {
     // a tutorial's command is one step (owner 2026-11-29): what it means and why now together, and the press gives it.
     // No `ok` before the press. A demo's, and a moment's (nothing to press), are two: what it means, ok, then why.
     const first = this.meaning;
-    if (as === 'tutorial' && cmd) this.meaning = false;
+    // (and a tutorial's moment, a strike or a bull, is one step too, owner 2026-11-30: what it is and why now, and one `ok`)
+    if (as === 'tutorial') this.meaning = false;
     if (as === 'tutorial' && cmd && this.goalDue) {
       this.goalDue = false;
       this.goalAt = cmd; // (kept: the popup drawn again says it again)
@@ -630,7 +631,7 @@ export class ReplayUI {
       (ok ? `<div class="btns">${ok}</div>` : '');
     this.placeStop();
     console.info(`[replay] stopped at tick ${this.host.session.runTick} for ${lesson.name}${cmd ? ` (${count})` : ''}${this.meaning ? ', what it means' : first ? ', what it means and why now' : ', why now'}`);
-    if (as === 'tutorial' && cmd) this.meaning = first; // (kept: the popup drawn again, after `take the dog` is asked, says the same)
+    if (as === 'tutorial') this.meaning = first; // (kept: the popup drawn again, after `take the dog` is asked, says the same)
   }
 
   /** `take the dog` was pressed: the popup asks whether the recorded game is to end (owner 2026-11-25). The game stays stopped. */
@@ -690,8 +691,8 @@ export class ReplayUI {
   private carryOn(): void {
     const p = this.playback;
     if (!p?.opening && !p?.pending && !p?.moment) return;
-    if (this.meaning && !(this.stopAs === 'tutorial' && p.pending)) {
-      // the first step of a command's first time is answered: now why it comes (never a tutorial's command: one step)
+    if (this.meaning && this.stopAs !== 'tutorial') {
+      // the first step of a command's first time is answered: now why it comes (never in a tutorial: one step)
       this.meaning = false;
       return this.showStop(this.stopAt, this.stopAs);
     }

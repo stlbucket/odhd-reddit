@@ -255,7 +255,7 @@ describe("the first visit's tutorial never spends the day's attempt", () => {
     expect(game?.log.mode).toBe('tutorial');
     expect(game?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'away', 'stay_there', 'easy']); // away, stay there behind the flock, easy
     expect(tutorials(RECORDINGS, true, DEFAULT_HOST.modes).some((r) => r.id === FIRST_TUTORIAL)).toBe(true); // the website's own games
-    expect(tutorials(RECORDINGS, false, DEFAULT_HOST.modes).map((r) => r.title)).toEqual(['Tutorial - Away & Easy', 'Tutorial - Come By & Walk On', 'Tutorial - Easy Does It', 'Tutorial - Nip and Tuck']);
+    expect(tutorials(RECORDINGS, false, DEFAULT_HOST.modes).map((r) => r.title)).toEqual(['Tutorial - Away & Easy', 'Tutorial - Come By & Walk On', 'Tutorial - Easy Does It', 'Tutorial - Nip and Tuck', 'Tutorial - Bull Stuff']);
     // the second (owner 2026-11-29), on the Training Field, each field its own: come by, stay there as the two groups close, walk on
     for (const field of [true, false]) {
       const second = tutorials(RECORDINGS, field, ['pasture'])[1];
@@ -272,6 +272,11 @@ describe("the first visit's tutorial never spends the day's attempt", () => {
       expect([fourth?.title, fourth?.log.mode]).toEqual(['Tutorial - Nip and Tuck', 'tutorial4']);
       expect(fourth?.log.inputs.map((i) => (i[1] === 'cmd' ? i[2] : i[1]))).toEqual(['that_ll_do', 'come_by', 'nip', 'come_by', 'walk_on']);
       expect([fourth?.log.claimed.won, fourth?.log.claimed.penned]).toEqual([true, 7]);
+      // the fifth (owner 2026-11-30), on the Bulls' Field: away round behind them, walk on, and the sheep go round a bull on their way out
+      const fifth = tutorials(RECORDINGS, field, ['pasture'])[4];
+      expect([fifth?.title, fifth?.log.mode]).toEqual(['Tutorial - Bull Stuff', 'tutorial5']);
+      expect(fifth?.log.inputs.map((i) => (i[1] === 'cmd' ? i[2] : i[1]))).toEqual(['that_ll_do', 'away', 'walk_on']);
+      expect([fifth?.log.claimed.won, fifth?.log.claimed.penned]).toEqual([true, 30]);
     }
     expect(playable(RECORDINGS, true, MODES).some((r) => r.difficulty === 'tutorial')).toBe(false); // never in the library, whatever the host's games
   });

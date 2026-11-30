@@ -73,5 +73,15 @@
     "id": "tutorial-nip-and-tuck-wide",
     "title": "Tutorial - Nip and Tuck",
     "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-bull-stuff",
+    "title": "Tutorial - Bull Stuff",
+    "difficulty": "tutorial"
+  },
+  {
+    "id": "tutorial-bull-stuff-wide",
+    "title": "Tutorial - Bull Stuff",
+    "difficulty": "tutorial"
   }
 ]

@@ -409,6 +409,32 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     }
   });
 
+  it('Bull Stuff: away, walk on, and one stop between or after them where a bull turns his first sheep aside', () => {
+    for (const id of ['tutorial-bull-stuff', 'tutorial-bull-stuff-wide']) {
+      const recording = RECORDINGS.find((r) => r.id === id)!;
+      const s = new Session('pasture', 1, recording.log.upright);
+      const p = new Playback(s, recording, undefined, true);
+      p.moments = 'confront'; // as a tutorial is watched
+      expect(p.start()).toBeNull();
+      p.open();
+      const stops: string[] = [];
+      for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
+        if (p.moment) {
+          const l = momentLesson(s.sim, p.moment);
+          stops.push(l.name);
+          expect(l.means, id).toContain('sheep steer round him');
+          p.ack();
+        } else if (p.pending) {
+          stops.push(lessonFor(s.sim, p.pending).name);
+          p.ack();
+        } else s.runTicks(5);
+      }
+      expect(stops, id).toEqual(['Away', 'Walk on', 'Bull']); // the bull is met on the push, not before it
+      expect((s.sim.run as { strikes: number }).strikes, id).toBe(0);
+      expect(p.state, id).toBe('exact');
+    }
+  });
+
   it('with no stops at moments, stops at the commands only', () => {
     const recording = handled('standoff', 3, 60 * 60);
     const demo = watch(recording);
