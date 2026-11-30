@@ -43,7 +43,7 @@ Daniel Strömbom, Richard P. Mann, Alan M. Wilson, Stephen Hailes, A. Jennifer M
 
 - **No code was copied.** The flock code is the project's own, written for it. It contains no code from Reynolds, from the Strömbom paper's authors or from any boids library, and the repo depends on no flocking package (`package.json`).
 - **Ideas are free to use.** Copyright protects a paper's text and figures and a program's code, not the method they describe. A flocking rule or a formula from a published paper may be implemented by anyone. No patent on boids is known to apply, and one filed in 1987 would have run out long ago.
-- **Plagiarism is about credit, not permission.** It would be plagiarism to pass these ideas off as the project's invention. The fix is to say where they came from: this file does, and the game's credits (plan step M19) should carry one line for each paper.
+- **Plagiarism is about credit, not permission.** It would be plagiarism to pass these ideas off as the project's invention. The fix is to say where they came from: this file does, and the game's credits carry one line for each paper (`PAPERS` in `src/ui/credits.ts`, since 2026-11-30).
 - **Nothing else is owed.** Neither paper asks for a fee, a notice in the product or permission. If the Strömbom paper's text or figures were ever reproduced (they are not), its open-access licence would ask for attribution.
 
 ## For the credits

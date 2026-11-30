@@ -33,6 +33,13 @@ describe('the credits (plan M19)', () => {
     for (const assault of ['wolf', 'mortar', 'laser gun', 'star']) expect(creditsHtml()).not.toContain(assault);
   });
 
+  it('names the original boids publication (owner 2026-11-30)', () => {
+    const html = creditsHtml();
+    expect(html).toContain('Craig W. Reynolds');
+    expect(html).toContain('Flocks, Herds, and Schools: A Distributed Behavioral Model');
+    expect(html).toContain('doi:10.1145/37402.37406');
+  });
+
   it('never presents AI-made art as hand-made', () => {
     for (const g of artGroups()) {
       if (g.aiGenerated) expect(g.label).toMatch(/AI/);
