@@ -858,13 +858,14 @@ export class App {
 
   /**
    * While a game is being played (owner 2026-11-30) the trophy, library and tutorials buttons give their place to one
-   * long `that'll do` (game.css `body.game-on`). Being played: the run on the field has had an input of the player's
-   * and is not over, and no recorded game or demo handler is giving the inputs. Before the first command, and once
-   * the game is over, the three buttons are there.
+   * long `that'll do` (game.css `body.game-on`). Being played: a course is laid and its run is not over, and no
+   * recorded game or demo handler is giving the inputs; the day's scored run, only once it has had an input of the
+   * player's. Once the game is over the three buttons are there again.
    *
    * And that'll do ends a game: the player's own (this button, the shepherd pad's, the key), given in a game being
    * played, once the dog has come to rest at heel. Ended as F ends it, an input of the run, so its log replays.
-   * Any other command before he is home and the game goes on.
+   * Any other command before he is home and the game goes on. Given before any other command, he is home already
+   * and the game is over at once: how to get back to the three buttons from a game not begun.
    */
   private gameOn = false;
   private recallOf: unknown = null;
@@ -878,7 +879,9 @@ export class App {
       this.seenInputs = s.inputCount;
       this.recallOf = null;
     }
-    const on = !over && !this.startOpen && !s.playing && s.demoRun !== sim.run && s.inputCount > this.seenInputs;
+    // from the moment a game is laid (owner 2026-11-30: "just started a new game. that'll do button not showing"), but for the day's
+    // scored run, which keeps the three buttons until its first command: its boards are to be seen before it, and a press at heel would spend it
+    const on = !over && !this.startOpen && !s.playing && s.demoRun !== sim.run && (this.gateShown !== 'day' || s.inputCount > this.seenInputs);
     if (on !== this.gameOn) {
       this.gameOn = on;
       this.doc.body.classList.toggle('game-on', on);
@@ -890,6 +893,7 @@ export class App {
     if (s.paused || !d.atHeel || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
     this.recallOf = null;
     console.info("[ui] that'll do, and the dog is home: the game is over");
+    this.calledOff = sim.run; // he was called off already, by the player: the call-off a game's end gives is not said a second time
     s.finishRun();
   }
 

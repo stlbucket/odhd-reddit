@@ -81,8 +81,8 @@ export function protoAudio(): Plugin {
 /**
  * The 2D page (owner 2026-11-30): the original canvas page, web/sheep/2d.html, with the scripts it loads, at `2d/`
  * beside the game, without a second copy in git: the dev server serves it from web/sheep/, the build copies it into
- * dist/2d/. The start menu's `more games` has a card that links to it (src/game/modes.ts `PAGE_2D`). Two lines are
- * changed on the way: its home link goes to this game's start menu, and its sounds are the ones at `audio-proto/`
+ * dist/2d/. The start menu's `more games` has a card that links to it (src/game/modes.ts `PAGE_2D`). Three lines are
+ * changed on the way: its home link and its pad's `home` button go to this game's start menu, and its sounds are the ones at `audio-proto/`
  * (so the prototype's swearing, which is not there, is silent). Reddit's copy of the build leaves it out (copy-game.sh).
  */
 const PROTO_2D = join(root, 'web', 'sheep');
@@ -99,6 +99,12 @@ export function proto2dFiles(): Map<string, string> {
       const base = "new URL('../audio/', document.currentScript.src)";
       if (!text.includes(base)) throw new Error('web/sheep/lib/sheep-audio.js: the sounds\' folder is not where it was');
       text = text.replace(base, "new URL('../../audio-proto/', document.currentScript.src)");
+    }
+    if (m[1] === 'lib/sheep-pad-ui.js') {
+      // its `home` button, the one a phone shows: to this game's start menu, not to the 2D page itself
+      const menu = "menu.href = 'index.html'";
+      if (!text.includes(menu)) throw new Error('web/sheep/lib/sheep-pad-ui.js: the home button is not where it was');
+      text = text.replace(menu, "menu.href = '../index.html'");
     }
     files.set(m[1]!, text);
   }
