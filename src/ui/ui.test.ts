@@ -450,9 +450,10 @@ describe('sheep guide', () => {
     expect(beastGuide(modeParams('pasture', 1))[0]!.often).toBe('up to 3 on a field');
     expect(beastGuide(modeParams('competition', 1))[0]!.often).toBe('not on this course');
   });
-  it('offers every mode but Assault, which is coming soon', () => {
-    expect(MODES.filter((m) => MODE_INFO[m].soon)).toEqual(['assault']);
-    expect(MODE_INFO.assault.go).toBe('coming soon');
+  it('offers every mode, Assault too, and only Pasture on top', () => {
+    expect(MODES.filter((m) => MODE_INFO[m].soon)).toEqual([]);
+    expect(MODE_INFO.assault.go).toBe('play Assault →');
+    expect(MODES.filter((m) => MODE_INFO[m].main)).toEqual(['pasture']);
     expect(MODE_INFO.pasture.blurb).not.toMatch(/camera/i);
   });
   it('says how many each mode carries', () => {

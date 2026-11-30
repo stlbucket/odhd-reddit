@@ -72,6 +72,12 @@ html:not(.upright) body[data-cam="top"]:not(.pad-left) #score-banner { top: 50px
 body[data-cam="top"] #score-hud { top: auto; left: auto; right: 8px; bottom: calc(44px + 20%); }
 /* the row's buttons: icons */
 #cam-bar button { display: inline-flex; align-items: center; justify-content: center; width: calc(var(--cs2-h) * 1.75); }
+/* while a game is being played (owner 2026-11-30; app.ts `syncRecall`) the trophy, library and tutorials buttons give their place to one long
+   `that'll do`, as wide as the three and the gaps between them */
+body.game-on #cam-bar :is(#trophy-btn, #sheep-btn, #tutorials-btn) { display: none; }
+#cam-bar #recall-btn { width: calc(var(--cs2-h) * 1.75 * 3 + var(--cs-g) * 2); font-weight: 600; }
+#cam-bar #recall-btn[hidden] { display: none; }
+html:not(.upright) body[data-cam="top"]:not(.pad-left) #cam-bar #recall-btn { grid-column: span 2; width: auto; }
 #cam-bar svg { width: calc(var(--cs2-h) * 0.6); height: calc(var(--cs2-h) * 0.6); fill: currentColor; }
 #pause-btn .i-play, #pause-btn.active .i-pause, #pause-btn .i-new { display: none; }
 #pause-btn.active .i-play { display: block; }
@@ -498,6 +504,12 @@ html:not(.upright) #demo-exit { top: var(--cs-top); right: auto; left: 50%; tran
   0%, 100% { box-shadow: 0 0 0 0 rgba(77, 220, 120, 0); border-color: var(--grass-line); background-color: var(--grass-deep); color: var(--grass-ink); }
   50% { box-shadow: 0 0 0 3px rgba(77, 220, 120, 0.55), 0 0 16px 4px rgba(77, 220, 120, 0.75); border-color: #8df0ad; background-color: var(--grass); color: #fff; }
 }
+/* a popup's own button pulses green for as long as the popup is open (owner 2026-11-30): settings, the trophy's boards, the library, the tutorials.
+   It is behind the popup's dimmed backdrop, so it is the play button's pulse, as bright as that one, seen through it */
+body:has(#settings-pop) #center-stack #settings-btn,
+body:has(#board-pop:not([hidden])) #center-stack #trophy-btn,
+body:has(#library-pop:not([hidden])) #center-stack #sheep-btn,
+body:has(#tutorials-pop:not([hidden])) #center-stack #tutorials-btn { animation: play-nudge 1.2s ease-in-out infinite; }
 #play-float { position: fixed; z-index: 55; transform: translate(-50%, -100%); padding: 4px 10px; border: 1px solid var(--grass-line); border-radius: 999px; background: var(--grass); color: #fff; font: 600 13px var(--sans); white-space: nowrap; pointer-events: none; animation: play-float 2.4s ease-out forwards; }
 @keyframes play-float {
   0% { opacity: 0; transform: translate(-50%, -100%); }
@@ -761,6 +773,11 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 #board-pop .nav h3 { margin: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 #board-pop .nav button { flex: none; width: 36px; padding: 0; font-size: 20px; line-height: 1; }
 #board-pop .nav button[hidden] { display: block; visibility: hidden; }
+/* the next board's arrow pulses blue every 10 seconds (owner 2026-11-30), from the moment the popup opens: the one blue
+   the theme has, the coach's (`coach-press`), to say there are more boards than the one that is up */
+@keyframes board-next-pulse { 0%, 88%, 100% { box-shadow: 0 0 0 0 rgba(159, 208, 255, 0); } 94% { background: #9fd0ff; border-color: #9fd0ff; color: #0d1a24; box-shadow: 0 0 14px 4px rgba(159, 208, 255, 0.6); } }
+#board-pop .nav button[data-turn='1'] { animation: board-next-pulse 10s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #board-pop .nav button[data-turn='1'] { animation: none; } }
 #board-pop #board-play { flex: none; height: 36px; font-size: 14px; }
 #board-pop #board-play[hidden] { display: block; visibility: hidden; }
 #board-pop #board-play:disabled { opacity: 0.5; cursor: default; }
@@ -844,15 +861,11 @@ html:not(.upright) body:has(#standoff:not([hidden])) #replay-say { bottom: 104px
 #replay-say b.bad { color: #ff8a7a; }
 #replay-say .t { color: #9fb0c0; margin-left: 6px; }
 #start-menu > * { flex: 0 0 auto; }
-#start-menu .versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 760px; }
-/* everything but the two main games: its own section further down the page, three to a row, smaller cards */
+#start-menu .versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 760px; }
+/* Pasture is the top game, alone (owner 2026-11-30); everything else has its own section further down the page, two to a row on cards of the same size */
 #start-menu .more-title { margin: 30px 0 12px; width: 100%; max-width: 760px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #7b8894; text-align: center; border-top: 1px solid #232b32; padding-top: 18px; box-sizing: border-box; }
-#start-menu .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 760px; }
-#start-menu .more .card { padding: 12px; gap: 4px; }
-#start-menu .more .card .icon { font-size: 22px; }
-#start-menu .more .card h2 { margin: 2px 0 0; font-size: 14px; }
-#start-menu .more .card p { font-size: 11.5px; line-height: 1.4; }
-#start-menu .more .card .go { margin-top: 4px; font-size: 11.5px; }
+#start-menu .more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 760px; }
+#start-menu a.card { text-decoration: none; box-sizing: border-box; }
 #start-menu .card { display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left; background: #101418; border: 1px solid #232b32; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
 #start-menu .card:hover, #start-menu .card:focus-visible { border-color: #7fd79a; transform: translateY(-2px); outline: none; }
 #start-menu .card .icon { font-size: 34px; line-height: 1; }
@@ -869,10 +882,9 @@ html:not(.upright) body:has(#standoff:not([hidden])) #replay-say { bottom: 104px
   #install-btn { top: max(6px, env(safe-area-inset-top)); padding: 3px 9px; font-size: 11px; }
   #start-menu .versions { gap: 8px; } #start-menu .card { padding: 10px; gap: 4px; } #start-menu .card .icon { font-size: 24px; }
   #start-menu .card h2 { font-size: 14px; } #start-menu .card p { font-size: 11px; line-height: 1.35; }
-  #start-menu .more-title { margin: 14px 0 8px; padding-top: 10px; } #start-menu .more { gap: 6px; } #start-menu .more .card { padding: 8px; }
-  #start-menu .more .card .icon { font-size: 18px; } #start-menu .more .card h2 { font-size: 12px; } #start-menu .more .card p, #start-menu .more .card .go { font-size: 10px; }
+  #start-menu .more-title { margin: 14px 0 8px; padding-top: 10px; } #start-menu .more { gap: 8px; }
 }
-@media (max-width: 640px) and (orientation: portrait) { #start-menu .versions { grid-template-columns: 1fr; } }
+@media (max-width: 640px) and (orientation: portrait) { #start-menu .more { grid-template-columns: 1fr; } }
 
 /* ---- the controls popup (pad.ts): pick a pad, read what every button does, watch it ---- */
 #controls-pop, #sheep-pop, #settings-pop { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px max(16px, var(--ir)) 16px max(16px, var(--il)); box-sizing: border-box; background: rgba(8, 12, 15, 0.6); font: 13px/1.45 var(--sans); color: #cdd6df; }
@@ -1077,6 +1089,7 @@ html.upright:not(#_) #center-stack { position: static; transform: none; flex-dir
 /* no wider than the command pad over it (owner 2026-11-29): on a wide screen the buttons keep the spacing a phone gives them */
 html.upright:not(#_) #cam-bar { flex: 1 1 auto; justify-content: space-between; max-width: 440px; margin: 0 auto; }
 html.upright:not(#_) #cam-bar button { flex: 1 1 0; width: auto; min-width: 0; max-width: 58px; height: 36px; }
+html.upright:not(#_) #cam-bar #recall-btn { flex: 3 1 0; max-width: calc(58px * 3 + var(--cs-g) * 2); }
 /* the scoring card: the command pad makes way for it, and it fills the pasture's box without scrolling (score.ts
    `fit` draws it smaller when it is too tall). It opens from the pad's `scoring detail` button. */
 html.upright:not(#_) body.score-open #side { display: none; }

@@ -162,8 +162,8 @@ export type HostOverride = Partial<Host>;
 /** The two main games (owner 2026-11-25). */
 export const MAIN_MODES: readonly Mode[] = ['pasture', 'competition'];
 
-/** The website's games (owner 2026-11-28): the two main ones, and Standoff City under the start menu's `more games`. Reddit names its own. */
-export const WEBSITE_MODES: readonly Mode[] = [...MAIN_MODES, 'standoff'];
+/** The website's games (owner 2026-11-28; Assault since 2026-11-30): Pasture on top, and Competition, Assault and Standoff City under the start menu's `more games`. Reddit names its own. */
+export const WEBSITE_MODES: readonly Mode[] = [...MAIN_MODES, 'assault', 'standoff'];
 
 /** Every game there is: what `?dev-mode=1` offers on a page with no config (main.ts). */
 export const DEV_HOST: HostOverride = { modes: MODES };

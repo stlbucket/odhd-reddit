@@ -63,7 +63,7 @@ export interface ModeInfo {
   go: string;
   /** Not playable yet: its start-menu card is greyed out and cannot be picked (`?mode=` still opens it, for development). */
   soon?: boolean;
-  /** One of the two main games: a big card at the top of the start menu. The rest sit below, three to a row. */
+  /** The top game: the card at the top of the start menu. Pasture alone (owner 2026-11-30); the rest sit below, under `more games`. */
   main?: boolean;
 }
 
@@ -78,7 +78,13 @@ export const KIND_MIXED: Partial<Record<Mode, { flock: number; few: number }>> =
 /** Gold Rush: the sizes of its three groups, large, medium and small. Each has one golden ewe in it. */
 export const GOLD_RUSH_GROUPS = [24, 12, 6] as const;
 
-/** The start menu's cards (web/sheep/index.html, without the 2D page). */
+/** The start menu's cards (web/sheep/index.html; the 2D page's card is `PAGE_2D`, it is no mode of this game). */
+/**
+ * The 2D page (owner 2026-11-30): the original top-down canvas page, web/sheep/2d.html, which the build ships as it is
+ * at `2d/` (vite.config.ts `proto2d`). A card of the start menu's `more games`, a link and not a mode.
+ */
+export const PAGE_2D = { href: '2d/index.html', icon: '🗺️', title: '2D', blurb: 'The original top-down field, with every debug overlay and the tuning levers.', go: 'play 2D →' } as const;
+
 export const MODE_INFO: Record<Mode, ModeInfo> = {
   pasture: {
     icon: '🏞️',
@@ -92,14 +98,12 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
     title: 'Competition',
     blurb: 'A clean trial field: take a small flock through four to six numbered gates, in order, then out of the field. Press the demo button to watch the dog run it.',
     go: 'play Competition →',
-    main: true,
   },
   assault: {
     icon: '🐺',
     title: 'Assault',
     blurb: 'The wolves are on the hunt.',
-    go: 'coming soon',
-    soon: true,
+    go: 'play Assault →',
   },
   jerky: {
     icon: '🥩',

@@ -4,7 +4,7 @@ import type { AudioSim } from '../game/audio/rules';
 import { SheepAudio } from '../game/audio/sheep-audio';
 import type { Game } from '../game/game';
 import { DOG_PICK } from '../game/view';
-import { MODE_INFO, MODE_TARGET, MODES, PAGE_KEY, type Mode } from '../game/modes';
+import { MODE_INFO, MODE_TARGET, MODES, PAGE_2D, PAGE_KEY, type Mode } from '../game/modes';
 import { Session } from '../game/session';
 import { SETTINGS, SPECIAL_KINDS } from '../game/sim';
 import { sound } from '../game/sound';
@@ -371,6 +371,10 @@ export class App {
       this.heelNip();
     });
     $(doc, 'pause-btn').addEventListener('click', () => this.pressSlot());
+    $(doc, 'recall-btn').addEventListener('click', (ev) => {
+      (ev.currentTarget as HTMLElement).blur();
+      this.issue('that_ll_do');
+    });
 
     // ---- paused: a click on a sheep or on the dog opens its card (a drag is still the camera's) ----------------
     this.sheepCard = new SheepCard(stage, {
@@ -496,12 +500,14 @@ export class App {
     const card = (m: Mode): string =>
       `<button type="button" class="card ${m}${MODE_INFO[m].soon ? ' soon' : ''}" data-mode="${m}"${MODE_INFO[m].soon ? ' disabled' : ''}><div class="icon">${MODE_INFO[m].icon}</div><h2>${esc(MODE_INFO[m].title)}</h2>` +
       `<p>${esc(MODE_INFO[m].blurb)}</p><div class="go">${esc(MODE_INFO[m].go)}</div></button>`;
-    // the two main games on top; the rest below them, three to a row on smaller cards (what is not playable yet goes last)
+    // Pasture on top; the rest below it under `more games`, on cards of the same size (owner 2026-11-30; what is not playable yet goes last),
+    // and after them the 2D page's card, a link to the original canvas page the build ships beside this one
+    const page2d = `<a class="card page-2d" href="${PAGE_2D.href}"><div class="icon">${PAGE_2D.icon}</div><h2>${esc(PAGE_2D.title)}</h2><p>${esc(PAGE_2D.blurb)}</p><div class="go">${esc(PAGE_2D.go)}</div></a>`;
     const offered = MODES.filter((m) => host.modes.includes(m)); // the host's games (Reddit has only the two main ones), in the menu's order
     const more = offered.filter((m) => !MODE_INFO[m].main);
     menu.querySelector<HTMLElement>('.more-title')!.hidden = more.length === 0;
     menu.querySelector('.versions')!.innerHTML = offered.filter((m) => MODE_INFO[m].main).map(card).join('');
-    menu.querySelector('.more')!.innerHTML = [...more.filter((m) => !MODE_INFO[m].soon), ...more.filter((m) => MODE_INFO[m].soon)].map(card).join('');
+    menu.querySelector('.more')!.innerHTML = [...more.filter((m) => !MODE_INFO[m].soon), ...more.filter((m) => MODE_INFO[m].soon)].map(card).join('') + page2d;
     menu.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-mode]');
       if (b && !MODE_INFO[b.dataset.mode as Mode].soon) this.startMode(b.dataset.mode as Mode);
@@ -848,6 +854,43 @@ export class App {
     if (on) this.slotTitle = b.title;
     b.title = on ? App.NEW_SAID : this.slotTitle || b.title;
     b.setAttribute('aria-label', on ? 'new game' : this.s.paused ? 'resume' : 'pause');
+  }
+
+  /**
+   * While a game is being played (owner 2026-11-30) the trophy, library and tutorials buttons give their place to one
+   * long `that'll do` (game.css `body.game-on`). Being played: the run on the field has had an input of the player's
+   * and is not over, and no recorded game or demo handler is giving the inputs. Before the first command, and once
+   * the game is over, the three buttons are there.
+   *
+   * And that'll do ends a game: the player's own (this button, the shepherd pad's, the key), given in a game being
+   * played, once the dog has come to rest at heel. Ended as F ends it, an input of the run, so its log replays.
+   * Any other command before he is home and the game goes on.
+   */
+  private gameOn = false;
+  private recallOf: unknown = null;
+  private seenRun: unknown = null;
+  private seenInputs = 0;
+  private syncRecall(sim: { run: unknown; dog: { command: string; atHeel?: boolean; vel: { x: number; y: number } } }, over: boolean): void {
+    const s = this.s;
+    if (sim.run !== this.seenRun) {
+      // a new run: what it has been given so far (the recall a course starts with) is nobody's
+      this.seenRun = sim.run;
+      this.seenInputs = s.inputCount;
+      this.recallOf = null;
+    }
+    const on = !over && !this.startOpen && !s.playing && s.demoRun !== sim.run && s.inputCount > this.seenInputs;
+    if (on !== this.gameOn) {
+      this.gameOn = on;
+      this.doc.body.classList.toggle('game-on', on);
+      $(this.doc, 'recall-btn').hidden = !on;
+    }
+    if (this.recallOf === null) return;
+    const d = sim.dog;
+    if (!on || this.recallOf !== sim.run || d.command !== 'that_ll_do' || s.battle) return void (this.recallOf = null);
+    if (s.paused || !d.atHeel || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
+    this.recallOf = null;
+    console.info("[ui] that'll do, and the dog is home: the game is over");
+    s.finishRun();
   }
 
   private pressSlot(): void {
@@ -1322,6 +1365,7 @@ export class App {
     this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
     const ok = this.s.issue(sent, flavor, press?.pace);
     this.sayAs = null;
+    if (ok) this.recallOf = cmd === 'that_ll_do' && this.gameOn ? this.s.sim.run : null; // any other command: the game goes on (`syncRecall`)
     const refused = ok ? undefined : REFUSED[cmd];
     if (refused) this.pad.flash(refused);
     if (cmd === 'battle_stations' && !ok) this.game.view.assault.flashNote('battle stations — no wolves in any gun’s sights');
@@ -1970,6 +2014,7 @@ export class App {
     const over = !!(sim.run as { finished?: boolean }).finished;
     if (over !== this.over) this.setOver(over);
     this.syncSlot(over);
+    this.syncRecall(sim as unknown as Parameters<App['syncRecall']>[0], over);
     // the easter eggs: the dog is never still, and it is never the player's doing. One run ends, he draws the next (eggs.ts)
     if (this.corgi && !over && !s.paused && !s.playing && !(sim.dog as { runOff?: unknown }).runOff) {
       const on = (sim.sheep as { pos: { x: number; y: number }; down?: boolean; through?: boolean; lost?: boolean }[]).filter((a) => !a.down && !a.through && !a.lost).map((a) => a.pos);

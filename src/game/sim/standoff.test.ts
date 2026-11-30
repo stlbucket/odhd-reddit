@@ -1031,8 +1031,8 @@ describe('the one-kind games', () => {
     expect(modeParams('pasture', 7)).toMatchObject({ spawnGroupLarge: 0, spawnGroupMedium: 0, spawnGroupSmall: 0, goldenPerGroup: 0 });
   });
 
-  it('the start menu has two main games', () => {
-    expect(MODES.filter((m) => MODE_INFO[m].main)).toEqual(['pasture', 'competition']);
+  it('the start menu has one top game, Pasture (owner 2026-11-30)', () => {
+    expect(MODES.filter((m) => MODE_INFO[m].main)).toEqual(['pasture']);
   });
 });
 

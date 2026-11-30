@@ -97,8 +97,8 @@ export const COMMAND_LINES: Record<string, string> = {
   'WALK ON': 'WalkOn',
   EASY: 'Easy',
   'LIE DOWN': 'LieDown',
-  'LEFT DOWN': 'LeftDown',
-  'RIGHT DOWN': 'RightDown',
+  'LEFT DOWN': 'LieDown', // a lie down turned to a side is said as `lie down` and nothing else (owner 2026-11-30), as a gentle flank is `easy`
+  'RIGHT DOWN': 'LieDown',
   "THAT'LL DO": 'ThatllDo',
   SHOVE: 'Shove',
   BARK: 'Bark',

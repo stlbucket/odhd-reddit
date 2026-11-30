@@ -119,6 +119,7 @@ export function boardSlots(lines: readonly BoardLine[], n = BOARD_FULL): (BoardL
  * fetched or the page is hidden. A board turned to slides in from its side and fades up, a fifth of a second
  * (owner 2026-11-29), and not at all for a player who has asked for less motion. Each board has a background colour
  * of its own (`boardTint`): the day's is the popups' dark sheet, a library game's one of five dark tints in turn.
+ * The next board's arrow pulses blue every 10 seconds (owner 2026-11-30; game.css `board-next-pulse`).
  *
  * Each row has a `watch` button for its run (plan S2, owner 2026-11-28): on the day's board once the player's own run
  * of the day is played, and until then a line says so. Over each board's rows, at the end of the line that says
