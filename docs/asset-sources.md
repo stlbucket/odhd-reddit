@@ -52,6 +52,8 @@ Every model is built by code: none is downloaded, scanned, bought or traced from
 
 Two places hold the same recordings: `public/audio/` (Opus and AAC, the ones the game plays by slot key) and `web/sheep/audio/` (the prototype's MP3s, served at `audio-proto/` for any key `public/audio/` has no file for; the build writes a `CREDITS` note beside them, `vite.config.ts` `PROTO_CREDITS`).
 
+The files in `public/audio/` are encoded for a small download (2026-11-30): mono Opus at 40 kbit/s (`ffmpeg -c:a libopus -b:a 40k -vbr on`) and mono AAC at 64 kbit/s (`-c:a aac -b:a 64k`), each from its WAV under `Audio/<Slot>/v<n>/`. The prototype's MP3s those WAVs came from are 80 kbit/s, so nothing is gained above that. `Pasture/Bed` is the exception: it has no WAV of its own length (24 s), so it is left as it was, stereo Opus at 70 kbit/s and AAC at 160.
+
 ### Sound effects: Pixabay
 
 Downloaded from Pixabay by Jason on 2026-11-19 (the pasture bed by Kevin on 2026-11-20). None is AI-made. Each was cut, mixed down, resampled and levelled. The full table with the edits is `web/sheep/audio/sfx/SOURCES.md`.
