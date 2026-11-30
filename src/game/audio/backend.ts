@@ -110,7 +110,7 @@ export class SoundBackend {
   ) {}
 
   /**
-   * Make the audio context and start loading every file (about 2.5 MB), before any tap: the
+   * Make the audio context and start loading every file (about 1.2 MB), before any tap: the
    * browser keeps the context suspended until the first one, and then the background is ready.
    */
   boot(): void {
