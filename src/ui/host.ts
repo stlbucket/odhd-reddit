@@ -58,6 +58,12 @@ export interface Host {
    */
   mayDiagnose: () => Promise<boolean>;
   /**
+   * The version of what the host has installed, for the diagnostics popup's report (owner 2026-11-30; src/ui/diag.ts),
+   * or null where there is none: the website has only its build's name. Reddit's is the Devvit app's, `0.0.100`,
+   * asked of its server the first time the popup is opened.
+   */
+  version: () => Promise<string | null>;
+  /**
    * The day's course (plan M1; src/game/daily.ts), or null where there is none: the website has no daily, and neither
    * has a Reddit post made before there were any. Asked once, as the page loads. Reddit asks its server, which reads
    * it from the post's own data, so everyone in a post gets the same course and no device's clock is asked. With one,
@@ -169,7 +175,7 @@ export const WEBSITE_MODES: readonly Mode[] = [...MAIN_MODES, 'assault', 'stando
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: WEBSITE_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
+export const DEFAULT_HOST: Readonly<Host> = { modes: WEBSITE_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), version: () => Promise.resolve(null), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -207,6 +213,7 @@ const HOST_CHECKS: Checks<Host> = {
   startMenu: (v) => typeof v === 'boolean',
   dayFirst: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',
+  version: (v) => typeof v === 'function',
   daily: (v) => typeof v === 'function',
   dayRun: (v) => typeof v === 'function',
   runStart: (v) => typeof v === 'function',

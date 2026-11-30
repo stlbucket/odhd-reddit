@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mayDiagnose } from '../reddit/app/src/host/diagnostics';
+import { appVersion, mayDiagnose } from '../reddit/app/src/host/diagnostics';
 import { REDDIT_HOST } from '../reddit/app/src/host/reddit-host';
 import { DIAGNOSTICS_URL, isAllowed, parseHandles } from '../reddit/app/src/shared/allow-list';
 import { gateDiag } from '../src/ui/diag';
@@ -62,6 +62,19 @@ describe('who may see diagnostics', () => {
     expect(await mayDiagnose(answer(false, { allowed: true }))).toBe(false); // an error status
     expect(await mayDiagnose(() => Promise.reject(new Error('offline')))).toBe(false);
     expect(await mayDiagnose(() => Promise.resolve({ ok: true, json: () => Promise.reject(new Error('not json')) }))).toBe(false);
+  });
+
+  it("the installed version: none on the website, on Reddit what the server's answer carries", async () => {
+    expect(await DEFAULT_HOST.version()).toBe(null);
+    expect(resolveHost(REDDIT_HOST).version).toBe(REDDIT_HOST.version);
+    const answer = (ok: boolean, body: unknown) => () => Promise.resolve({ ok, json: () => Promise.resolve(body) });
+    expect(await appVersion(answer(true, { allowed: false, version: '0.0.100' }))).toBe('0.0.100');
+    expect(await appVersion(answer(true, { allowed: true }))).toBe(null);
+    expect(await appVersion(answer(true, { allowed: true, version: 100 }))).toBe(null);
+    expect(await appVersion(answer(true, { allowed: true, version: '' }))).toBe(null);
+    expect(await appVersion(answer(true, null))).toBe(null);
+    expect(await appVersion(answer(false, { version: '0.0.100' }))).toBe(null);
+    expect(await appVersion(() => Promise.reject(new Error('offline')))).toBe(null);
   });
 
   it("Reddit's page: the button is hidden while the server is asked, and stays hidden on a no and on a failed request", async () => {

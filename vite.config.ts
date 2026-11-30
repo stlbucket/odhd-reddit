@@ -329,7 +329,7 @@ export function previewApi(): Plugin {
       server.middlewares.use('/api/diagnostics/allowed', (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
-        res.end(JSON.stringify({ allowed: process.env.ODHD_DIAGNOSTICS !== 'no' }));
+        res.end(JSON.stringify({ allowed: process.env.ODHD_DIAGNOSTICS !== 'no', version: 'preview' })); // Reddit's says the installed app's, `0.0.100`
       });
       // the day's course, as a post made today would carry it (reddit/app/src/server/routes/day.ts): this machine's
       // clock stands in for Reddit's server

@@ -50,7 +50,8 @@ function graphics(doc: Document): string[] {
   }
 }
 
-export function diagnostics(doc: Document, win: Window = window): string {
+/** `version`: what the host has installed (src/ui/host.ts `version`; Reddit: the app's, `0.0.100`), a line under the build's name when there is one. */
+export function diagnostics(doc: Document, win: Window = window, version: string | null = null): string {
   const nav = win.navigator as Navigator & { standalone?: boolean; deviceMemory?: number };
   const scr = win.screen;
   const mq = (q: string): boolean => win.matchMedia(q).matches;
@@ -81,6 +82,7 @@ export function diagnostics(doc: Document, win: Window = window): string {
     'ODHD diagnostics',
     `time: ${new Date().toISOString()} (page open ${(performance.now() / 1000).toFixed(1)}s)`,
     `build: ${bundle}`,
+    ...(version ? [`version: ${version}`] : []),
     `url: ${win.location.pathname}${win.location.search}`,
     '',
     '-- device and browser',
@@ -201,7 +203,8 @@ export async function gateDiag(btn: { hidden: boolean | string } | null, ask: ()
   return ok;
 }
 
-export function installDiag(doc: Document, win: Window = window): void {
+/** `askVersion`: the host's `version`, asked the first time the popup is opened; the report is written again when it answers. */
+export function installDiag(doc: Document, win: Window = window, askVersion: () => Promise<string | null> = () => Promise.resolve(null)): void {
   const btn = doc.getElementById('diag-btn');
   const pop = doc.getElementById('diag-pop');
   const out = pop?.querySelector<HTMLTextAreaElement>('textarea');
@@ -210,10 +213,21 @@ export function installDiag(doc: Document, win: Window = window): void {
   const close = pop?.querySelector<HTMLButtonElement>('#diag-close');
   if (!btn || !pop || !out || !copy || !refresh || !close) return;
 
+  let version: string | null = null;
+  let asked = false;
   const fill = () => {
     pop.hidden = true; // measure the page as the player sees it, not with this on top
-    out.value = diagnostics(doc, win);
+    out.value = diagnostics(doc, win, version);
     pop.hidden = false;
+    if (asked) return;
+    asked = true;
+    void askVersion()
+      .catch(() => null)
+      .then((v) => {
+        if (typeof v !== 'string' || v === '') return;
+        version = v;
+        if (!pop.hidden) fill();
+      });
   };
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
