@@ -412,7 +412,7 @@ export class App {
     });
     // the day's board (owner 2026-11-27): the best ten runs of the day, where the host has a day; off where it has none (`setDaily`)
     this.boardsHost = host;
-    this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause() }, this.kv);
+    this.boardPop = new BoardUI(doc, { isPaused: () => session.paused, togglePause: () => this.togglePause() });
     this.syncTrophy();
     $(doc, 'trophy-btn').addEventListener('click', (ev) => {
       (ev.currentTarget as HTMLElement).blur();

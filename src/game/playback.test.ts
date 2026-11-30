@@ -383,6 +383,30 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     }
   });
 
+  it('Nip and Tuck: the come by, the stand-off the ram makes of it, the heel nip, and the commands that take them out', () => {
+    for (const id of ['tutorial-nip-and-tuck', 'tutorial-nip-and-tuck-wide']) {
+      const recording = RECORDINGS.find((r) => r.id === id)!;
+      const s = new Session('pasture', 1, recording.log.upright);
+      const p = new Playback(s, recording, undefined, true);
+      p.moments = 'confront';
+      expect(p.start()).toBeNull();
+      p.open();
+      const stops: string[] = [];
+      for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
+        if (p.moment) {
+          stops.push(momentLesson(s.sim, p.moment).name);
+          p.ack();
+        } else if (p.pending) {
+          stops.push(lessonFor(s.sim, p.pending).name);
+          p.ack();
+        } else s.runTicks(5);
+      }
+      expect(stops, id).toEqual(['Come by', 'Stand-off', 'Heel nip', 'Come by', 'Walk on']);
+      expect((s.sim.run as { strikes: number }).strikes, id).toBe(0);
+      expect(p.state, id).toBe('exact');
+    }
+  });
+
   it('with no stops at moments, stops at the commands only', () => {
     const recording = handled('standoff', 3, 60 * 60);
     const demo = watch(recording);
