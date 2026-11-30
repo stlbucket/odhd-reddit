@@ -3,7 +3,7 @@ import { MODES } from '../game/modes';
 import type { ListedRecording } from '../game/recording';
 import { RECORDINGS } from '../game/recordings';
 import { DEFAULT_HOST } from './host';
-import { CAPTURE_LABEL, captureName, firstGame, optionLabel, placePopup, playable, stopsAs, tutorials, WATCH_NAME, WATCH_SAYS } from './replay';
+import { CAPTURE_LABEL, captureName, firstGame, listedOn, optionLabel, placePopup, playable, stopsAs, tutorials, WATCH_NAME, WATCH_SAYS } from './replay';
 import { PREFS_DEFAULTS, PREFS_KEY, readPrefs, WATCHES, writePrefs } from './settings';
 
 class MemKV {
@@ -67,8 +67,8 @@ describe('replay mode', () => {
     const reddit = playable(RECORDINGS, true, ['pasture', 'competition']);
     expect(new Set(reddit.map((r) => r.log.mode))).toEqual(new Set(['pasture']));
     expect(playable(RECORDINGS, false, DEFAULT_HOST.modes)).toEqual([]); // (the landscape page: its dropdown says so)
-    expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:00');
-    expect(optionLabel(reddit[0]!, false)).toBe('Nice and Easy · 0:00'); // (0:00 until it is played and captured again on sim version 6) a name the page made does not say which game
+    expect(optionLabel(reddit[0]!)).toBe('Nice and Easy · Pasture · 0:16');
+    expect(optionLabel(reddit[0]!, false)).toBe('Nice and Easy · 0:16'); // (0:00 until it is played and captured again on sim version 6) a name the page made does not say which game
   });
 
   it('watches a recorded game as the radio of the popup says: a tutorial at first, and whatever was last chosen', () => {
@@ -123,5 +123,13 @@ describe('the name the capture popup offers', () => {
   it('is the title the game earned and how long it ran, or the game\'s own title when it earned none', () => {
     expect(captureName('Trial Champion', 'competition', 33 * 60)).toBe('Trial Champion-0:33');
     expect(captureName('', 'pasture', 75 * 60)).toBe('Pasture-1:15');
+  });
+
+  it("is a library game's own name when the game is on its course, as its practice is (owner 2026-11-30)", () => {
+    const nice = RECORDINGS.find((r) => r.id === 'nice-and-easy')!;
+    expect(listedOn(RECORDINGS, nice.log)).toMatchObject({ id: 'nice-and-easy', title: 'Nice and Easy', difficulty: 'easy' });
+    expect(listedOn(RECORDINGS, { ...nice.log, seed: nice.log.seed + 1 })).toBeNull(); // another course: the title it earned
+    expect(listedOn(RECORDINGS, { ...nice.log, upright: !nice.log.upright })).toBeNull(); // the other field is another course
+    expect(listedOn(RECORDINGS, { ...nice.log, sheep: 12 })).toBeNull(); // and so is another flock
   });
 });
