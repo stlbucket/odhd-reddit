@@ -79,6 +79,59 @@ export function protoAudio(): Plugin {
 }
 
 /**
+ * The 2D page (owner 2026-11-30): the original canvas page, web/sheep/2d.html, with the scripts it loads, at `2d/`
+ * beside the game, without a second copy in git: the dev server serves it from web/sheep/, the build copies it into
+ * dist/2d/. The start menu's `more games` has a card that links to it (src/game/modes.ts `PAGE_2D`). Two lines are
+ * changed on the way: its home link goes to this game's start menu, and its sounds are the ones at `audio-proto/`
+ * (so the prototype's swearing, which is not there, is silent). Reddit's copy of the build leaves it out (copy-game.sh).
+ */
+const PROTO_2D = join(root, 'web', 'sheep');
+const PROTO_2D_TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+/** Every file of the 2D page, by its path under `2d/`. */
+export function proto2dFiles(): Map<string, string> {
+  const html = readFileSync(join(PROTO_2D, '2d.html'), 'utf8');
+  const home = 'href="index.html"';
+  if (!html.includes(home)) throw new Error('web/sheep/2d.html has no home link to rewrite');
+  const files = new Map<string, string>([['index.html', html.replace(home, 'href="../index.html"')]]);
+  for (const m of html.matchAll(/<script src="((?:lib\/)?[\w.-]+\.js)(?:\?[^"]*)?"/g)) {
+    let text = readFileSync(join(PROTO_2D, m[1]!), 'utf8');
+    if (m[1] === 'lib/sheep-audio.js') {
+      const base = "new URL('../audio/', document.currentScript.src)";
+      if (!text.includes(base)) throw new Error('web/sheep/lib/sheep-audio.js: the sounds\' folder is not where it was');
+      text = text.replace(base, "new URL('../../audio-proto/', document.currentScript.src)");
+    }
+    files.set(m[1]!, text);
+  }
+  return files;
+}
+
+export function proto2d(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'sheep-proto-2d',
+    configResolved: (c) => {
+      outDir = c.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use('/2d', (req, res, next) => {
+        const rel = decodeURIComponent((req.url ?? '/').split('?')[0]!).replace(/^\/+/, '') || 'index.html';
+        const text = proto2dFiles().get(rel);
+        if (text === undefined) return next();
+        res.setHeader('Content-Type', PROTO_2D_TYPES[extname(rel)] ?? 'text/plain; charset=utf-8');
+        res.end(text);
+      });
+    },
+    writeBundle() {
+      const dest = join(resolve(root, outDir), '2d');
+      for (const [rel, text] of proto2dFiles()) {
+        mkdirSync(dirname(join(dest, rel)), { recursive: true });
+        writeFileSync(join(dest, rel), text);
+      }
+    },
+  };
+}
+
+/**
  * The licences of the code that is not ours and ships in the game (plan M19; docs/third-party.md), as one text file
  * beside the page: the build strips comments, and Apache-2.0 asks that its text and notices travel with the code.
  * The texts are read from the pinned packages themselves, never typed out here. The credits tab links to it
@@ -452,7 +505,7 @@ export default defineConfig(() => {
     base: './',
     define: { __GAME_AUDIO_FILES__: JSON.stringify(gameAudioFiles()) },
     // protoAudio(): the prototype's sound files at audio-proto/ (dev: served; build: copied).
-    plugins: [decoders(), protoAudio(), notices(), previewApi()],
+    plugins: [decoders(), protoAudio(), proto2d(), notices(), previewApi()],
     build: {
       target: 'es2022',
       // Bundled JS/CSS go to dist/bundle/, so they never mix with public/assets/ (dist/assets/).

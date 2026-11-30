@@ -10,6 +10,8 @@ dist="$here/../../dist"
 rm -rf "$here/public/game"
 mkdir -p "$here/public/game"
 cp -R "$dist/." "$here/public/game/"
+# the 2D page is the website's alone (the start menu links to it, and Reddit has no start menu)
+rm -rf "$here/public/game/2d"
 cp "$here/tools/error-box/error-box.css" "$here/tools/error-box/error-box.js" "$here/public/game/"
 (cd "$here" && npx vite build --config tools/vite.host.config.ts --logLevel warn)
 [ -s "$here/public/game/host.js" ] || { echo "the host config was not built: public/game/host.js is missing" >&2; exit 1; }

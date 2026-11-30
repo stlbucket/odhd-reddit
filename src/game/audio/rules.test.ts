@@ -63,6 +63,8 @@ describe('files and lines', () => {
     expect(commandKey("THAT'LL DO")).toBe('Shepherd.Command.ThatllDo');
     // a gentle flank is said as `easy` and nothing else (owner 2026-11-29), whichever flank it is
     expect([commandKey('COME EASY'), commandKey('AWAY EASY'), commandKey('EASY')]).toEqual(['Shepherd.Command.Easy', 'Shepherd.Command.Easy', 'Shepherd.Command.Easy']);
+    // and a lie down is `lie down`, whichever side he drops turned to (owner 2026-11-30)
+    expect([commandKey('LEFT DOWN'), commandKey('RIGHT DOWN'), commandKey('LIE DOWN')]).toEqual(['Shepherd.Command.LieDown', 'Shepherd.Command.LieDown', 'Shepherd.Command.LieDown']);
     expect(commandKey('SHOVE')).toBe('Shepherd.Command.Shove');
     expect(commandKey('TAKE THIS')).toBe('Shepherd.Command.TakeThis');
     expect(commandKey('LEAVE IT')).toBe('Shepherd.Command.LeaveIt');
