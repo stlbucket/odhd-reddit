@@ -152,6 +152,13 @@ const GOALS: Partial<Record<Mode, string>> = {
 };
 export const goalOf = (mode: Mode): string => GOALS[mode] ?? GOALS.pasture!;
 
+/**
+ * A tutorial's stop at a bull (owner 2026-11-30, in his words): the popup, whose `ok` ends the tutorial where it
+ * stands, and what then flashes three times over the field: the player has the dog from there (src/ui/replay.ts).
+ */
+export const BULL_SAID = "Bulls be bullin'. Deal with it.";
+export const HANDOVER_SAID = 'YOU HAVE THE DOG';
+
 /** What the opening says about how the game will be watched. */
 export const watchSays = (tutorial: boolean): string =>
   tutorial ? 'The game stops before each command and explains it. Press the lit button to give it.' : 'The game stops before each command and explains it. Press ok to carry on.';

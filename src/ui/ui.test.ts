@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMMON, keyCommand, litFor, PADS, pressureOf } from './controls';
+import { flankIcon } from './pad';
 import { Preview } from './preview';
 import { arcadeCommand, arcadeLevel, arcadePress, clock, commandLabel, dailySeed, esc, fmt, hotkey, litButtons, padCommand, pct, stressBar } from './format';
 import { freshUrl } from './diag';
@@ -239,6 +240,16 @@ describe('records', () => {
 });
 
 describe('the two pads', () => {
+  it('only a flank has a mark on its pad button: an arrow round the way the dog goes, come by clockwise and away the other way', () => {
+    for (const pad of Object.values(PADS)) {
+      for (const c of pad.controls) {
+        const icon = flankIcon(c.cmd);
+        if (c.cmd.startsWith('come_by')) expect(icon, c.cmd).toContain('class="flank cw"');
+        else if (c.cmd.startsWith('away')) expect(icon, c.cmd).toContain('class="flank ccw"');
+        else expect(icon, c.cmd).toBe('');
+      }
+    }
+  });
   it('arcold is the three rows of three; shepherd carries every traditional command', () => {
     expect(PADS.arcold.controls.map((c) => c.cmd)).toEqual(['come_by', 'walk_on', 'away', 'come_by_easy', 'easy', 'away_easy', 'lie_down_left', 'lie_down', 'lie_down_right']);
     const shepherd = PADS.shepherd.controls.map((c) => c.cmd).concat(COMMON.map((c) => c.cmd));

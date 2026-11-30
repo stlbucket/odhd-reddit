@@ -262,21 +262,22 @@ describe("the first visit's tutorial never spends the day's attempt", () => {
       expect([second?.title, second?.log.mode]).toEqual(['Tutorial - Come By & Walk On', 'tutorial2']);
       expect(second?.log.inputs.map((i) => i[2])).toEqual(['that_ll_do', 'come_by', 'stay_there', 'walk_on']);
       expect([second?.log.claimed.won, second?.log.claimed.penned]).toEqual([true, 10]);
-      // the third (owner 2026-11-29), on the Training Corners: come by at full pace, the arcade pad's Easy before the second group, walk on
+      // the third (owner 2026-11-29), on the Training Corners: come by at full pace, the arcade pad's Easy before the second group, stay there once round behind them, walk on two seconds later
       const third = tutorials(RECORDINGS, field, ['pasture'])[2];
       expect([third?.title, third?.log.mode]).toEqual(['Tutorial - Easy Does It', 'tutorial3']);
-      expect(third?.log.inputs.map((i) => (i[1] === 'cmd' ? [i[2], i[3] ?? null] : i))).toEqual([['that_ll_do', null], ['come_by', null], ['come_by', { easy: true, pace: 1 }], ['walk_on', null]]);
+      expect(third?.log.inputs.map((i) => (i[1] === 'cmd' ? [i[2], i[3] ?? null] : i))).toEqual([['that_ll_do', null], ['come_by', null], ['come_by', { easy: true, pace: 1 }], ['stay_there', null], ['walk_on', null]]);
       expect([third?.log.claimed.won, third?.log.claimed.penned]).toEqual([true, 20]);
       // the fourth (owner 2026-11-30), on the Ram's Paddock: come by into the ram, the heel nip, come by again round behind them, walk on
       const fourth = tutorials(RECORDINGS, field, ['pasture'])[3];
       expect([fourth?.title, fourth?.log.mode]).toEqual(['Tutorial - Nip and Tuck', 'tutorial4']);
       expect(fourth?.log.inputs.map((i) => (i[1] === 'cmd' ? i[2] : i[1]))).toEqual(['that_ll_do', 'come_by', 'nip', 'come_by', 'walk_on']);
       expect([fourth?.log.claimed.won, fourth?.log.claimed.penned]).toEqual([true, 7]);
-      // the fifth (owner 2026-11-30), on the Bulls' Field: away round behind them, walk on, and the sheep go round a bull on their way out
+      // the fifth (owner 2026-11-30), on the Bulls' Field: come by, easy at the first group, come by again past its corner, easy at the second, no walk on;
+      // the recording ends a few seconds after a bull turns a sheep aside, the game not played out
       const fifth = tutorials(RECORDINGS, field, ['pasture'])[4];
       expect([fifth?.title, fifth?.log.mode]).toEqual(['Tutorial - Bull Stuff', 'tutorial5']);
-      expect(fifth?.log.inputs.map((i) => (i[1] === 'cmd' ? i[2] : i[1]))).toEqual(['that_ll_do', 'away', 'walk_on']);
-      expect([fifth?.log.claimed.won, fifth?.log.claimed.penned]).toEqual([true, 30]);
+      expect(fifth?.log.inputs.map((i) => (i[1] === 'cmd' ? [i[2], !!i[3]?.easy] : i[1]))).toEqual([['that_ll_do', false], ['come_by', false], ['come_by', true], ['come_by', false], ['come_by', true]]);
+      expect([fifth?.log.claimed.finished, fifth?.log.claimed.bust]).toEqual([false, false]);
     }
     expect(playable(RECORDINGS, true, MODES).some((r) => r.difficulty === 'tutorial')).toBe(false); // never in the library, whatever the host's games
   });

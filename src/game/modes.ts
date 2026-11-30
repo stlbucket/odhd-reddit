@@ -20,8 +20,9 @@ import { buildParams, SETTINGS } from './sim';
  *   tutorial4    the Ram's Paddock (owner 2026-11-30): the fourth tutorial's board. The Training Paddock, a quarter of the pasture's area,
  *                with six ewes and one ram in one group in the middle of it, and nothing else. The ram stands the dog off as readily as
  *                Standoff City's do. Offered as the Training Paddock is.
- *   tutorial5    the Bulls' Field (owner 2026-11-30): the fifth tutorial's board. Half of the pasture's area, thirty ewes in one group in
- *                the middle of it, and two bulls wandering it; no obstacle. Offered as the Training Paddock is.
+ *   tutorial5    the Bulls' Field (owner 2026-11-30): the fifth tutorial's board. The Training Corners, half of the pasture's area with a
+ *                group of ten ewes in each far corner, and two bulls who cross the field, each on a walk of his own (sim/flock.ts
+ *                CROSS_BULLS), a little quicker than a bull ambles elsewhere; no obstacle. Offered as the Training Paddock is.
  * Pasture and Competition are the two main games; the start menu sets the rest apart below them (`main`).
  */
 export const MODES = ['pasture', 'competition', 'assault', 'jerky', 'standoff', 'golden', 'lamb', 'black', 'bell', 'yearling', 'tutorial', 'tutorial2', 'tutorial3', 'tutorial4', 'tutorial5'] as const;
@@ -169,7 +170,7 @@ export const MODE_INFO: Record<Mode, ModeInfo> = {
   tutorial5: {
     icon: '🎓',
     title: "Bulls' Field",
-    blurb: 'The board the fifth tutorial is played on: half a pasture, thirty ewes in the middle of it and two bulls wandering it, no obstacles.',
+    blurb: 'The board the fifth tutorial is played on: the Training Corners, two groups of ten ewes, one in each far corner, and two bulls crossing the field, no obstacles.',
     go: "play Bulls' Field →",
   },
 };
@@ -200,9 +201,12 @@ export const TUTORIAL3_FLOCK = 10;
 export const TUTORIAL3_INSET = 40;
 /** The Ram's Paddock (owner 2026-11-30): the Training Paddock's field, and a flock of seven, one of them a ram. */
 export const TUTORIAL4_FLOCK = 7;
-/** The Bulls' Field (owner 2026-11-30): half of the pasture's area, a flock of thirty, and this many bulls, always. */
-export const TUTORIAL5_FLOCK = 30;
+/** The Bulls' Field (owner 2026-11-30): the Training Corners' field and flock, and this many bulls, always, crossing it. */
 export const TUTORIAL5_BULLS = 2;
+/** …and their pace there, px a second (16 everywhere else): quick enough that the first is in the flock's way shortly after the dog has moved both groups (owner 2026-11-30). */
+export const TUTORIAL5_BULL_PACE = 24;
+/** The tutorials' boards whose tutorial has no stop at a strike (owner 2026-11-30: Bull Stuff is not there to show one). */
+export const NO_STRIKE_STOP: readonly Mode[] = ['tutorial5'];
 export const TUTORIAL_BOARDS: readonly Mode[] = ['tutorial', 'tutorial2', 'tutorial3', 'tutorial4', 'tutorial5'];
 
 export const UPRIGHT_FIELD = { canvasW: 790, canvasH: 850 } as const;
@@ -226,11 +230,12 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
   if (TUTORIAL_BOARDS.includes(mode)) {
     // five ewes in one group in the middle of the field, and nothing else on it; the Training Field has two such groups, apart
     // the Training Corners has two groups of ten, one in each far corner
-    const corners = mode === 'tutorial3';
+    // the Bulls' Field is the Training Corners with two bulls crossing it
+    const bulls = mode === 'tutorial5';
+    const corners = mode === 'tutorial3' || bulls;
     const two = mode === 'tutorial2' || corners;
     const ram = mode === 'tutorial4';
-    const bulls = mode === 'tutorial5';
-    const each = corners ? TUTORIAL3_FLOCK : ram ? TUTORIAL4_FLOCK : bulls ? TUTORIAL5_FLOCK : TUTORIAL_FLOCK;
+    const each = corners ? TUTORIAL3_FLOCK : ram ? TUTORIAL4_FLOCK : TUTORIAL_FLOCK;
     p.sheepCount = each * (two ? TUTORIAL2_GROUPS : 1);
     p.specials = false; // plain ewes, every one
     p.spawnGroupLarge = each; // a group's size is given: no draw splits it
@@ -250,7 +255,11 @@ export function modeParams(mode: Mode, seed: number, upright = false, sheep?: nu
     p.obstacleFreq = 0;
     p.obstacleRandom = false;
     p.bullMax = bulls ? TUTORIAL5_BULLS : 0;
-    if (bulls) p.bullChance = 1; // both of them, on every course
+    if (bulls) {
+      p.bullChance = 1; // both of them, on every course
+      p.bullLayout = 'cross'; // each on a walk of his own across the field and back (sim/flock.ts CROSS_BULLS)
+      p.bullSpeed = TUTORIAL5_BULL_PACE;
+    }
   }
   if (MODE_TARGET[mode]) p.targetKind = MODE_TARGET[mode];
   const kind = MODE_KIND[mode];

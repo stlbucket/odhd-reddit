@@ -1,4 +1,4 @@
-import { goalOf, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
+import { BULL_SAID, goalOf, HANDOVER_SAID, lessonFor, type Moment, momentLesson, pressesFor, watchSays } from '../game/coach';
 import { MODE_INFO, TUTORIAL_BOARDS, type Mode } from '../game/modes';
 import { type Moments, Playback } from '../game/playback';
 import { DIFFICULTIES, isTutorial, lengthOf, type ListedRecording, recordingOf, whyNotRecorded } from '../game/recording';
@@ -510,6 +510,22 @@ export class ReplayUI {
     return this.begin({ ...recordingOf(run), id: 'best-run', title }, 'replay');
   }
 
+  /** How many times `YOU HAVE THE DOG` flashes over the field when a tutorial ends at its bull (`handOver`; game.css `#handover`). */
+  static readonly HANDOVER_FLASHES = 3;
+
+  /** The tutorial has ended at its bull: `YOU HAVE THE DOG` flashes over the field, three times, and is gone. The game is going on under it, the player's. */
+  private handOver(): void {
+    this.doc.getElementById('handover')?.remove();
+    const el = this.doc.createElement('div');
+    el.id = 'handover';
+    el.setAttribute('role', 'status');
+    el.textContent = HANDOVER_SAID;
+    el.style.animationIterationCount = String(ReplayUI.HANDOVER_FLASHES);
+    el.addEventListener('animationend', () => el.remove());
+    this.doc.defaultView?.setTimeout(() => el.remove(), 4000); // (no animation played: it still goes)
+    this.doc.getElementById('stage')?.appendChild(el);
+  }
+
   /** Start a recorded game on a new sim, watched as `watch`. Why not, or null. */
   private begin(r: ListedRecording, watch: Watch): string | null {
     const p = new Playback(this.host.session, r, () => this.changed(), stopsAs(watch));
@@ -596,6 +612,16 @@ export class ReplayUI {
     }
     const sim = this.host.session.sim;
     const cmd = p.pending;
+    if (as === 'tutorial' && !cmd && p.moment?.kind === 'bull') {
+      // a tutorial's bull (owner 2026-11-30): one line and `ok`, which ends the tutorial where it stands (`carryOn`)
+      const said = BULL_SAID;
+      this.meaning = false;
+      this.coach.className = `on ${as}`;
+      this.coach.innerHTML = `<p class="head"><span class="cmd">${esc(said)}</span></p><div class="btns"><button type="button" data-coach="ok">ok</button></div>`;
+      this.placeStop();
+      console.info(`[replay] stopped at tick ${this.host.session.runTick} for a bull: "${said}"`);
+      return;
+    }
     const lesson = cmd ? lessonFor(sim, cmd) : momentLesson(sim, p.moment!);
     // a tutorial's command is one step (owner 2026-11-29): what it means and why now together, and the press gives it.
     // No `ok` before the press. A demo's, and a moment's (nothing to press), are two: what it means, ok, then why.
@@ -695,6 +721,13 @@ export class ReplayUI {
       // the first step of a command's first time is answered: now why it comes (never in a tutorial: one step)
       this.meaning = false;
       return this.showStop(this.stopAt, this.stopAs);
+    }
+    if (this.stopAs === 'tutorial' && p.moment?.kind === 'bull') {
+      // a tutorial's bull: its `ok` ends the tutorial, the dog is the player's, and the page says so in three flashes
+      console.info(`[replay] the tutorial ends at its bull, tick ${this.host.session.runTick}: the player has the dog`);
+      this.host.session.stopPlayback();
+      this.syncStop(); // the popup comes down and the game goes on, the player's
+      return this.handOver();
     }
     if (this.holding) this.host.hold((this.holding = false)); // first: the command is spoken as it lands
     if (p.opening) p.open();

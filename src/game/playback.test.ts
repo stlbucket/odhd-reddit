@@ -376,7 +376,7 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
           p.ack();
         } else s.runTicks(5);
       }
-      expect(stops, id).toEqual(['Come by', 'strike', 'Come by, easy', 'Walk on']);
+      expect(stops, id).toEqual(['Come by', 'strike', 'Come by, easy', 'Stay there', 'Walk on']);
       expect(calm[1], id).toBe(calm[0]); // from the easy to the walk on, round the second group, not one sheep panics
       expect((s.sim.run as { strikes: number }).strikes, id).toBe(1); // and no strike after the first group's
       expect(p.state, id).toBe('exact'); // the stop changes nothing of the game
@@ -409,7 +409,7 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
     }
   });
 
-  it('Bull Stuff: away, walk on, and one stop between or after them where a bull turns his first sheep aside', () => {
+  it('Bull Stuff: come by, easy, come by, easy, no walk on, then one stop where a bull turns his first sheep aside, and no stop at a strike', () => {
     for (const id of ['tutorial-bull-stuff', 'tutorial-bull-stuff-wide']) {
       const recording = RECORDINGS.find((r) => r.id === id)!;
       const s = new Session('pasture', 1, recording.log.upright);
@@ -420,16 +420,14 @@ describe('a moment of a recorded game watched as a demo or a tutorial', () => {
       const stops: string[] = [];
       for (let guard = 0; p.state === 'playing' && guard < 100000; guard++) {
         if (p.moment) {
-          const l = momentLesson(s.sim, p.moment);
-          stops.push(l.name);
-          expect(l.means, id).toContain('sheep steer round him');
+          stops.push(p.moment.kind);
           p.ack();
         } else if (p.pending) {
           stops.push(lessonFor(s.sim, p.pending).name);
           p.ack();
         } else s.runTicks(5);
       }
-      expect(stops, id).toEqual(['Away', 'Walk on', 'Bull']); // the bull is met on the push, not before it
+      expect(stops, id).toEqual(['Come by', 'Come by, easy', 'Come by', 'Come by, easy', 'bull']); // the bull is met after the last command, not before it (the page ends the tutorial there: src/ui/replay.ts)
       expect((s.sim.run as { strikes: number }).strikes, id).toBe(0);
       expect(p.state, id).toBe('exact');
     }

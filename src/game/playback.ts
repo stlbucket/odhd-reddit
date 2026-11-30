@@ -1,5 +1,5 @@
 import { inputKey, type Moment } from './coach';
-import { TUTORIAL_BOARDS } from './modes';
+import { NO_STRIKE_STOP, TUTORIAL_BOARDS } from './modes';
 import { firstCommandAt, isCommand, type Recording } from './recording';
 import { fingerprintOf, SIM_VERSION } from './runlog';
 import type { RunInput } from './runlog';
@@ -25,9 +25,10 @@ import type { Session, TickDriver } from './session';
  * one that only comes near the dog (owner 2026-11-26). `'confront'` (the tutorial, owner 2026-11-25): the confrontations only. It sees them
  * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. A game on a tutorials' board
  * (modes.ts `TUTORIAL_BOARDS`) also stops at each strike, the tick after it is given (owner 2026-11-29: a tutorial may be
- * there to show one, and says why it is bad), whichever of the two `moments` is; and, watched as a tutorial, it has no
+ * there to show one, and says why it is bad; never on the Bulls' Field, `NO_STRIKE_STOP`), whichever of the two `moments` is; and, watched as a tutorial, it has no
  * stop for a confrontation (owner 2026-11-30): the heel nip's own stop says what a stand-off is. And it stops, as a
- * demo does, the first time a bull turns a sheep aside (owner 2026-11-30: the Bulls' Field). `repeat` says the command, or the
+ * demo does, the first time a bull turns a sheep aside (owner 2026-11-30: the Bulls' Field; there the page ends the
+ * tutorial at that stop and the player has the dog, src/ui/replay.ts). `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
  * It behaves as the demo handler does: any input that is not its own takes the session from it (session.ts), the game
@@ -175,7 +176,7 @@ export class Playback implements TickDriver {
       this.metWith = it; // (watched as a replay: nothing to stop at, and no stop later for one already under way)
       return;
     }
-    if (struck && TUTORIAL_BOARDS.includes(this.recording.log.mode)) return this.stopAt({ kind: 'strike', sheep: -1, of: 'strike' });
+    if (struck && TUTORIAL_BOARDS.includes(this.recording.log.mode) && !NO_STRIKE_STOP.includes(this.recording.log.mode)) return this.stopAt({ kind: 'strike', sheep: -1, of: 'strike' });
     // a bull turning his first sheep aside: in a demo, and in a tutorial on a tutorials' board (owner 2026-11-30: Bull
     // Stuff is there to show it)
     if (this.withMoments === 'all' || TUTORIAL_BOARDS.includes(this.recording.log.mode)) {

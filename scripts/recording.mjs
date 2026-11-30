@@ -187,15 +187,21 @@ const tally = (sim) => ({ strikes: sim.run.strikes, panics: sim.run.panics });
  *                     his first strides already close them a little); walk on, which pushes them to the gate.
  *   easy-does-it      the Training Corners: come by, at full pace, which panics the group he goes by first into a
  *                     strike; he stays on it until the other group starts to move (`--moved` px), then the arcade
- *                     pad's Easy (the gentle come by at half pace), and he goes by it without a panic; walk on (`--push`) once he is behind the
- *                     whole flock, within `--behind` degrees, 30. `shows` refuses a seed that does not go that way.
+ *                     pad's Easy (the gentle come by at half pace), and he goes by it without a panic; stay there once he has gone
+ *                     the whole way round, behind the whole flock, within `--behind` degrees, 12; walk on (`--push`)
+ *                     `wait` seconds, 2, later. `shows` refuses a seed that does not go that way.
  *   nip-and-tuck      the Ram's Paddock: come by, which the ram makes a stand-off of; the heel nip once the bar is
  *                     well into the nip zone; come by again a moment after it is over, to go on round them; walk on
  *                     once he is behind the whole flock. `shows` refuses a seed with more than the one nip, or a strike.
- *   bull-stuff        the Bulls' Field: away (`--round`), round behind the flock; walk on (`--push`) once he is behind
- *                     it, within `--behind` degrees, 30; then nothing, while the sheep go round a bull and out of the
- *                     gate. `shows` refuses a seed where no sheep comes into a bull's room on the drive, where one
- *                     does before it, or with a strike.
+ *   bull-stuff        the Bulls' Field: come by (`--round`) at full pace; the arcade pad's Easy once he is close to the
+ *                     first group (`--near` px, 150) and it has been moving (`--moved` px, 10) for `--hold` seconds,
+ *                     0.75; come by again, full pace, once that corner is rounded (`--past` px, 10, beyond the group
+ *                     along the far fence); Easy again once he is close to the second group and it has been moving
+ *                     that long; then nothing, and no walk on at
+ *                     all, until a bull turns a sheep aside. The recording ends `--after` seconds, 6, after that
+ *                     (`until`: the game is not played out), and watched as a tutorial it ends at the bull and the
+ *                     player has the dog (src/ui/replay.ts). `shows` refuses a seed where no bull is met after the
+ *                     last easy, where one is met before it, or with a strike.
  */
 const LESSONS = {
   'away-easy': {
@@ -240,7 +246,7 @@ const LESSONS = {
   'easy-does-it': {
     mode: 'tutorial3',
     title: 'Tutorial - Easy Does It',
-    note: 'made by pnpm recording:tutorial: come by at full pace past the first group, easy before the second, then round behind them and walk on',
+    note: 'made by pnpm recording:tutorial: come by at full pace past the first group, easy before the second, stay there once round behind them, and walk on two seconds later',
     next(s, t, args) {
       const sim = s.sim;
       // the two groups as they stood at the start: sheep 0-9 and 10-19
@@ -256,12 +262,12 @@ const LESSONS = {
         const other = mids[1 - t.first];
         if (other && Math.hypot(other.x - t.stood[1 - t.first].x, other.y - t.stood[1 - t.first].y) >= Number(args.moved ?? 10) && sim.run.strikes > 0) return (t.step = 2), (t.atEasy = { ...tally(sim) }), ['come_by_easy', undefined, 1];
       } else if (t.step === 2) {
-        // round the second group too and behind the whole flock (within `--behind` degrees of the line from the gate through it): the push
+        // round the second group too, the whole of the come by, to behind the whole flock (within `--behind` degrees of the line from the gate through it): stay there
         const c = middle(sim.sheep);
         if (!c) return;
         const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
-        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 30) * Math.PI) / 180)) return (t.step = 3), (t.atPush = { ...tally(sim) }), String(args.push ?? 'walk_on');
-      }
+        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 12) * Math.PI) / 180)) return (t.step = 3), (t.atPush = { ...tally(sim) }), (t.at = s.runTick + t.wait), 'stay_there';
+      } else if (t.step === 3 && s.runTick >= t.at) return (t.step = 4), String(args.push ?? 'walk_on'); // …and `wait` seconds, 2, later, the push
     },
     /** What the lesson is there to show: the first group's strike, and the second group left calm. A run that does not show it is no tutorial. */
     shows(s, t) {
@@ -300,26 +306,49 @@ const LESSONS = {
   'bull-stuff': {
     mode: 'tutorial5',
     title: 'Tutorial - Bull Stuff',
-    note: 'made by pnpm recording:tutorial: away round behind the flock, walk on, and the sheep go round a bull on their way out',
+    note: 'made by pnpm recording:tutorial: come by, easy once the first group moves, come by again past its corner, easy once the second group moves, and then nothing until a bull turns a sheep aside',
     next(s, t, args) {
       const sim = s.sim;
       // a sheep is inside the room the flock gives a bull, where he turns it aside (playback.ts `met`): what the lesson is there to show
       const room = sim.p.r_obstacle + sim.p.bullBerth;
-      if (t.step === 2 && !t.met && sim.sheep.some((q) => !q.through && !q.down && sim.bulls.some((b) => Math.hypot(q.pos.x - b.x, q.pos.y - b.y) < b.r + room))) t.met = s.runTick;
-      if (!t.met && t.step < 2 && sim.sheep.some((q) => sim.bulls.some((b) => Math.hypot(q.pos.x - b.x, q.pos.y - b.y) < b.r + room))) t.early = true;
-      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), String(args.round ?? 'away');
+      if (!t.met && sim.sheep.some((q) => !q.through && !q.down && sim.bulls.some((b) => Math.hypot(q.pos.x - b.x, q.pos.y - b.y) < b.r + room))) { t.met = s.runTick; t.metStep = t.step; }
+      // the two groups as they stood at the start: sheep 0-9 and 10-19
+      const mids = [middle(sim.sheep.slice(0, 10)), middle(sim.sheep.slice(10))];
+      const dog = sim.dog.pos;
+      const far = (m) => (m ? Math.hypot(dog.x - m.x, dog.y - m.y) : Infinity);
+      t.stood ??= mids.map((m) => ({ ...m }));
+      const round = String(args.round ?? 'come_by');
+      const easy = [`${round}_easy`, undefined, 1]; // the arcade pad's Easy on the flank he is on: half pace
+      // he is close to group `g` (`--near` px of its middle) and it is moving for him (its middle `--moved` px from where it stood at `from`)
+      const works = (g, from) => mids[g] && far(mids[g]) <= Number(args.near ?? 150) && Math.hypot(mids[g].x - from.x, mids[g].y - from.y) >= Number(args.moved ?? 10);
+      // …and `--hold` seconds, 0.75, more: a bit after they start to move, not the moment they do
+      const held = (now) => { if (now) t.due ??= s.runTick + Math.round(Number(args.hold ?? 0.75) * 60); return t.due !== undefined && s.runTick >= t.due; };
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), round;
       if (t.step === 1) {
-        // once he is behind the whole flock (within `--behind` degrees of the line from the gate through it), the push
-        const c = middle(sim.sheep);
-        if (!c) return;
-        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
-        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 30) * Math.PI) / 180)) return (t.step = 2), (t.pushAt = s.runTick), String(args.push ?? 'walk_on');
+        // the group he comes to first: the one he is first within `--near` px of; easy once it moves
+        if (t.first === undefined) { const g = [0, 1].find((i) => far(mids[i]) <= Number(args.near ?? 150)); if (g !== undefined) t.first = g; }
+        if (t.first !== undefined && held(works(t.first, t.stood[t.first]))) return (t.step = 2), (t.due = undefined), easy;
+      } else if (t.step === 2) {
+        // the first corner is rounded: along the far fence, from where the first group stood toward where the other did, he is `--past` px, 10, beyond the first group
+        const a = t.stood[t.first], b = t.stood[1 - t.first], m = mids[t.first] ?? a;
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        if (((dog.x - m.x) * (b.x - a.x) + (dog.y - m.y) * (b.y - a.y)) / len >= Number(args.past ?? 10)) return (t.step = 3), (t.from = { ...(mids[1 - t.first] ?? b) }), round;
+      } else if (t.step === 3) {
+        // close to the sheep again, the second group, and they are moving: easy
+        if (held(works(1 - t.first, t.from))) return (t.step = 4), (t.atEasy = s.runTick), easy;
       }
     },
-    /** What the lesson is there to show: the flock meets a bull on the drive, not before it, and goes round him with no strike. */
+    /** The recording ends `--after` seconds, 6, after the bull is met: watched as a tutorial it ends at the bull (src/ui/replay.ts), and nothing after it is seen. */
+    until(s, t, args) {
+      return !!t.met && s.runTick >= t.met + Math.round(Number(args.after ?? 6) * 60);
+    },
+    /** What the lesson is there to show: a bull turns a sheep aside after the last command, not before it. A strike has no stop here, but a seed with one is refused. */
     shows(s, t) {
       const end = tally(s.sim);
-      return { ok: !!t.met && !t.early && end.strikes === 0, said: `${t.met ? `met a bull ${((t.met - t.pushAt) / 60).toFixed(1)} s into the push` : 'met no bull'}${t.early ? ', and one before the push' : ''}, ${end.strikes} strikes and ${end.panics} panics at the end` };
+      // the bulls are laid for a come by: the group he comes to second stands diagonally opposite the first bull's corner (flock.ts CROSS_BULLS)
+      const gt = s.sim.gate, side = (m) => (m.x - gt.x) * gt.tx + (m.y - gt.y) * gt.ty;
+      const laid = t.first !== undefined && side(t.stood[t.first]) > side(t.stood[1 - t.first]);
+      return { ok: !!t.met && t.metStep === 4 && end.strikes === 0 && laid, said: `${laid ? '' : 'THE BULLS ARE LAID FOR THE OTHER WAY ROUND, '}${t.met ? (t.metStep === 4 ? `met a bull ${((t.met - t.atEasy) / 60).toFixed(1)} s after the last easy` : `met a bull at step ${t.metStep}, ${(t.met / 60).toFixed(1)} s in`) : 'met no bull'}, ${end.strikes} strikes and ${end.panics} panics at the end` };
     },
   },
 };
@@ -338,7 +367,8 @@ async function tutorial(args) {
     const s = new g.session.Session(lesson.mode, seed, !!args.upright);
     const t = { step: 0, wait: Math.round(Number(args.wait ?? 2) * 60) };
     s.issue('that_ll_do'); // as the page gives when a game opens (src/ui/app.ts `startMode`)
-    while (!s.lastRun && s.runTick < max) {
+    // a lesson with an `until` ends its recording there, the game not played out
+    while (!s.lastRun && s.runTick < max && !lesson.until?.(s, t, args)) {
       const cmd = lesson.next(s, t, args);
       if (cmd === 'nip') s.heelNip(); // the nip is a button of its own, not a command
       else if (cmd) s.issue(...[cmd].flat()); // a command, or [command, flavour, pace] as the arcade pad's Easy sends it
@@ -349,16 +379,17 @@ async function tutorial(args) {
       }
       s.runTicks(1);
     }
-    if (!s.lastRun) {
-      if (range) { console.log(`seed ${seed}: not out in ${max / 60} s (step ${t.step})`); continue; }
-      throw new Error(`the sheep were not out of ${lesson.mode} seed ${seed} in ${max / 60} s (step ${t.step}): try another seed`);
+    const run = s.lastRun ?? (lesson.until?.(s, t, args) ? s.runNow() : null);
+    if (!run) {
+      if (range) { console.log(`seed ${seed}: not ${lesson.until ? 'there' : 'out'} in ${max / 60} s (step ${t.step})`); continue; }
+      throw new Error(`${lesson.until ? 'the lesson was not shown on' : 'the sheep were not out of'} ${lesson.mode} seed ${seed} in ${max / 60} s (step ${t.step}): try another seed`);
     }
-    const r = g.recording.recordingOf(s.lastRun, lesson.note);
+    const r = g.recording.recordingOf(run, lesson.note);
     const c = r.log.claimed;
     const shows = lesson.shows ? lesson.shows(s, t) : { ok: true, said: '' };
     if (args['dry-run']) { console.log(`${describe(g, r)}, ${c.penned} out, ${c.won ? 'won' : c.bust ? 'BUST' : 'not won'}${shows.said ? `, ${shows.ok ? 'shows it' : 'DOES NOT SHOW IT'} (${shows.said})` : ''}: ${JSON.stringify(r.log.inputs)}`); continue; }
     if (!shows.ok) throw new Error(`${lesson.mode} seed ${seed} does not show the lesson (${shows.said}): try another seed`);
-    if (!c.won) throw new Error(`${lesson.mode} seed ${seed} was not won (${c.penned} out${c.bust ? ', bust' : ''}): try another seed`);
+    if (!c.won && !lesson.until) throw new Error(`${lesson.mode} seed ${seed} was not won (${c.penned} out${c.bust ? ', bust' : ''}): try another seed`);
     const checked = g.recording.checkBlock(JSON.parse(JSON.stringify(r)));
     if (!checked.ok) throw new Error(`refused: ${checked.message}`);
     const title = typeof args.title === 'string' ? args.title : lesson.title;

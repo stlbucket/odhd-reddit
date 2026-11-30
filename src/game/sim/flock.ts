@@ -28,6 +28,17 @@ const RUN_OFF_TIME = 1.5
 
 // FlockSim — owns all sheep state + integration. Pure: receives `params` as data,
 // exposes `sheep`, `ticks`, `step(dt)`. No DOM, no rendering.
+/**
+ * The `cross` bull layout's two walks (owner 2026-11-30, the Bulls' Field; placeBulls has `side` and `up`). The first:
+ * from the corner diagonally opposite the group a come by reaches second, setting off at once for the point three
+ * quarters of the way up the other side fence. The second: from half way up the first one's side fence to the corner
+ * by the gate's wall on the other side, after 9 seconds.
+ */
+const CROSS_BULLS = [
+  { from: { side: 1, up: 0 }, to: { side: -1, up: 0.75 }, wait: 0 },
+  { from: { side: 1, up: 0.5 }, to: { side: -1, up: 0 }, wait: 9 },
+]
+
 export class FlockSim {
   [key: string]: any // the prototype keeps its state in ad-hoc fields (loosely typed in this port)
   constructor(params: any) {
@@ -1940,6 +1951,25 @@ export class FlockSim {
     const rnd = makePRNG((seed ^ 0x2545f491) >>> 0)
     const rad = p.bullRadius, area = this.bullRect(rad)
     if (!area) return
+    if (p.bullLayout === 'cross') {
+      // the Bulls' Field (owner 2026-11-30): two bulls, each on a walk of his own across the field and back (stepBulls),
+      // laid by the field and not by a draw (CROSS_BULLS). `side`: along the gate's wall, +1 the side fence a dog on a
+      // come by from the gate goes up first, so the far corner on side -1 is the one he comes to second. `up`: from
+      // the gate's wall, 0, to the far wall, 1.
+      const gt = this.gate, cx = (area.x0 + area.x1) / 2, cy = (area.y0 + area.y1) / 2
+      const halfT = (Math.abs(gt.tx) * (area.x1 - area.x0) + Math.abs(gt.ty) * (area.y1 - area.y0)) / 2
+      const halfN = (Math.abs(gt.nx) * (area.x1 - area.x0) + Math.abs(gt.ny) * (area.y1 - area.y0)) / 2
+      const far = [{ x: area.x0, y: area.y0 }, { x: area.x1, y: area.y1 }].map((c) => c.x * gt.nx + c.y * gt.ny)
+      const inward = far[0]! + far[1]! > 2 * (gt.x * gt.nx + gt.y * gt.ny) ? 1 : -1 // along the normal, away from the gate
+      const at = (q: any) => ({ x: cx + gt.tx * halfT * q.side + gt.nx * inward * halfN * (2 * q.up - 1), y: cy + gt.ty * halfT * q.side + gt.ny * inward * halfN * (2 * q.up - 1) })
+      for (let k = 0; k < Math.min(max, CROSS_BULLS.length); k++) {
+        const a = at(CROSS_BULLS[k]!.from), b = at(CROSS_BULLS[k]!.to)
+        this.bulls.push({ x: a.x, y: a.y, r: rad, kind: 'bull', group: -1000 - k, seed: Math.floor(rnd() * 4294967296),
+          heading: DMath.atan2(b.y - a.y, b.x - a.x), vx: 0, vy: 0, state: 'graze', wait: CROSS_BULLS[k]!.wait,
+          tx: a.x, ty: a.y, left: 0, lane: [a, b], leg: 0 })
+      }
+      return
+    }
     for (let k = 0; k < max; k++) {
       if (rnd() >= p.bullChance) continue
       for (let tries = 0; tries < 60; tries++) {
@@ -1994,6 +2024,7 @@ export class FlockSim {
         if (b.wait > 0 || p.bullSpeed <= 0) continue
         const from = { x: b.x, y: b.y }
         let to = null
+        if (b.lane) { b.leg = 1 - b.leg; to = b.lane[b.leg] } // `cross`: over to the other end of his lane
         for (let t = 0; t < 12 && !to; t++) {
           const c = { x: area.x0 + rnd() * (area.x1 - area.x0), y: area.y0 + rnd() * (area.y1 - area.y0) }
           if (!this.bullSpotOk(c, b.r, b)) continue
