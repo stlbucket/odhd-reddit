@@ -736,7 +736,7 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 #board-pop .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #board-pop .sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 18px; }
 /* the boards go round (owner 2026-11-29): the board's name between two arrows, and the switch at the foot */
-#board-pop .box { touch-action: pan-y; overflow-x: hidden; transition: background-color 0.22s ease-out, border-color 0.22s ease-out; }
+#board-pop .box { touch-action: pan-y; overflow: hidden; height: min(100%, 610px); transition: background-color 0.22s ease-out, border-color 0.22s ease-out; }
 /* each board has a background of its own as they go round (owner 2026-11-29; board.ts `boardTint`): the day's is the sheet, a library game's
    one of five tints of it, as dark as it, so the theme's ink, gold and green read on every one. The only colours the theme does not name */
 #board-pop .box[data-tint='1'] { background: #12211a; border-color: #2f5140; }
@@ -763,12 +763,15 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 #board-pop label.turn { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; color: var(--dim); font-size: 13px; cursor: pointer; }
 #board-pop label.turn[hidden] { display: flex; visibility: hidden; }
 #board-pop label.turn input { width: 16px; height: 16px; margin: 0; accent-color: var(--grass); }
-/* every board is its ten slots and room for the player's own row under them: the popup is one height whatever is on it */
-#board-pop .board .rows { min-height: calc(11 * 40px + 10 * 2px + 6px); }
-#board-pop .board .row { box-sizing: border-box; height: 40px; padding-top: 2px; padding-bottom: 2px; }
-#board-pop .board .row.w button { height: 28px; }
+/* the popup is one height whatever is on a board, and its foot, the board's button and the switch, is always in sight (owner 2026-11-29: on a
+   phone it was under the fold): the box has a height of its own, the head, the name and the foot keep theirs, and the board takes the rest,
+   its ten slots sized to fit a phone's web view and scrolling only when the player's own row or a note under them needs more */
+#board-pop :is(.head, .nav, .sub, .foot) { flex: none; }
+#board-pop .board { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#board-pop .board .row { box-sizing: border-box; height: 36px; padding-top: 0; padding-bottom: 0; line-height: 1.2; }
+#board-pop .board .row.w button { height: 26px; }
 #board-pop .board .row.none .place { opacity: 0.5; }
-#board-pop p.open { min-height: 34px; }
+#board-pop p.open:empty { display: none; }
 #board-pop p.day[hidden] { display: none; }
 #board-pop p.open { color: var(--faint); }
 :is(#played-pop, #board-pop, #library-pop) .board[hidden], :is(#played-pop, #board-pop, #library-pop) .board .rows[hidden] { display: none; }

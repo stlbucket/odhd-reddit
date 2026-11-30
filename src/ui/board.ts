@@ -113,8 +113,8 @@ export function boardSlots(lines: readonly BoardLine[], n = BOARD_FULL): (BoardL
  * a day (Reddit). It shows one board at a time: the day's best ten runs first (`BOARD_FULL`), then the all-time board
  * of each library game the host has one for (plan M21), going round. Every board is ten slots, each with its place,
  * and a run's name, title, points and a tick where the server replayed it, or nothing where nobody has the place yet;
- * the player's own row is under them when it is not among them. So the popup is the same height whatever is on a
- * board. The rows are the ones the "you have played today's run" popup shows (played.ts `boardSaid`, `boardRows`).
+ * the player's own row is under them when it is not among them. The popup has one height whatever is on a board,
+ * and its foot is always in sight: the board between scrolls when it needs more room (game.css). The rows are the ones the "you have played today's run" popup shows (played.ts `boardSaid`, `boardRows`).
  *
  * It rotates: the next board every 8 seconds (`BOARD_TURN_MS`), unless its `rotate` switch is off, which is kept on
  * the device (`BOARD_TURN_KEY`). The arrows beside the board's name, the left and right arrow keys and a swipe across
