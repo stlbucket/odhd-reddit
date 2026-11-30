@@ -198,7 +198,7 @@ describe('view maths', () => {
       const p = modeParams(mode, 1) as { canvasW: number; canvasH: number };
       const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
       if (mode === 'tutorial' || mode === 'tutorial4') { expect(share, mode).toBe(0.25); continue; } // the Training Paddock: a quarter (below)
-      if (mode !== 'tutorial2' && mode !== 'tutorial3' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field and the Training Corners: half, as theirs is
+      if (mode !== 'tutorial2' && mode !== 'tutorial3' && mode !== 'tutorial5' && !SMALL_FIELD.includes(mode)) { expect(share, mode).toBe(1); continue; } // the Training Field and the Training Corners: half, as theirs is
       expect(share, mode).toBeGreaterThan(0.45);
       expect(share, mode).toBeLessThan(0.55);
       expect(p.canvasW / p.canvasH, mode).toBeCloseTo(full.canvasW / full.canvasH, 1); // the same shape
@@ -258,6 +258,23 @@ describe('view maths', () => {
         const r = sim.playRect() as { x0: number; y0: number; x1: number; y1: number };
         for (const q of sheep) expect(Math.hypot(q.pos.x - (r.x0 + r.x1) / 2, q.pos.y - (r.y0 + r.y1) / 2)).toBeLessThan(60);
         expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 0]);
+      }
+    }
+  });
+  it("the Bulls' Field: half of the field, thirty plain ewes in one group in the middle of it, two bulls and no obstacle", () => {
+    for (const upright of [false, true]) {
+      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
+      for (const seed of [1, 2, 3, 15, 19, 99, 568224]) {
+        const sim = new Session('tutorial5', seed, upright).sim;
+        const p = sim.p as { canvasW: number; canvasH: number };
+        const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
+        expect(share).toBeGreaterThan(0.45);
+        expect(share).toBeLessThan(0.55);
+        const sheep = sim.sheep as { kind: string; group: number }[];
+        expect(sheep).toHaveLength(30);
+        expect(sheep.every((q) => q.kind === 'ewe')).toBe(true);
+        expect(new Set(sheep.map((q) => q.group)).size).toBe(1);
+        expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 2]);
       }
     }
   });

@@ -8,10 +8,11 @@
 //                                                           from a file or from standard input (paste, then Ctrl-D)
 //   pnpm recording:demo --mode pasture --seed 7 [--upright] --title "…" [--max-seconds 240]
 //                                                           a run of the demo handler, made here, added the same way
-//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on|easy-does-it|nip-and-tuck] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
+//   pnpm recording:tutorial [--lesson away-easy|come-by-walk-on|easy-does-it|nip-and-tuck|bull-stuff] --seed 7 [--upright] [--id tutorial-away-easy] [--dry-run]
 //                                                           a tutorial, made here on its own board by its handler (`LESSONS`):
 //                                                           away-easy on the Training Paddock, come-by-walk-on on the
-//                                                           Training Field, easy-does-it on the Training Corners, nip-and-tuck on the Ram's Paddock.
+//                                                           Training Field, easy-does-it on the Training Corners, nip-and-tuck on the Ram's Paddock,
+//                                                           bull-stuff on the Bulls' Field.
 //                                                           `--seeds 1-40 --dry-run` says how each seed goes
 //   pnpm recording:list                                     what is in the list
 //
@@ -191,6 +192,10 @@ const tally = (sim) => ({ strikes: sim.run.strikes, panics: sim.run.panics });
  *   nip-and-tuck      the Ram's Paddock: come by, which the ram makes a stand-off of; the heel nip once the bar is
  *                     well into the nip zone; come by again a moment after it is over, to go on round them; walk on
  *                     once he is behind the whole flock. `shows` refuses a seed with more than the one nip, or a strike.
+ *   bull-stuff        the Bulls' Field: away (`--round`), round behind the flock; walk on (`--push`) once he is behind
+ *                     it, within `--behind` degrees, 30; then nothing, while the sheep go round a bull and out of the
+ *                     gate. `shows` refuses a seed where no sheep comes into a bull's room on the drive, where one
+ *                     does before it, or with a strike.
  */
 const LESSONS = {
   'away-easy': {
@@ -290,6 +295,31 @@ const LESSONS = {
     shows(s, t) {
       const end = tally(s.sim);
       return { ok: t.nips === 1 && end.strikes === 0, said: `${t.nips ?? 0} nips, ${end.strikes} strikes and ${end.panics} panics at the end` };
+    },
+  },
+  'bull-stuff': {
+    mode: 'tutorial5',
+    title: 'Tutorial - Bull Stuff',
+    note: 'made by pnpm recording:tutorial: away round behind the flock, walk on, and the sheep go round a bull on their way out',
+    next(s, t, args) {
+      const sim = s.sim;
+      // a sheep is inside the room the flock gives a bull, where he turns it aside (playback.ts `met`): what the lesson is there to show
+      const room = sim.p.r_obstacle + sim.p.bullBerth;
+      if (t.step === 2 && !t.met && sim.sheep.some((q) => !q.through && !q.down && sim.bulls.some((b) => Math.hypot(q.pos.x - b.x, q.pos.y - b.y) < b.r + room))) t.met = s.runTick;
+      if (!t.met && t.step < 2 && sim.sheep.some((q) => sim.bulls.some((b) => Math.hypot(q.pos.x - b.x, q.pos.y - b.y) < b.r + room))) t.early = true;
+      if (t.step === 0 && s.runTick >= t.wait) return (t.step = 1), String(args.round ?? 'away');
+      if (t.step === 1) {
+        // once he is behind the whole flock (within `--behind` degrees of the line from the gate through it), the push
+        const c = middle(sim.sheep);
+        if (!c) return;
+        const dx = sim.dog.pos.x - c.x, dy = sim.dog.pos.y - c.y, gx = c.x - sim.gate.x, gy = c.y - sim.gate.y;
+        if ((dx * gx + dy * gy) / (Math.hypot(dx, dy) * Math.hypot(gx, gy) || 1) >= Math.cos((Number(args.behind ?? 30) * Math.PI) / 180)) return (t.step = 2), (t.pushAt = s.runTick), String(args.push ?? 'walk_on');
+      }
+    },
+    /** What the lesson is there to show: the flock meets a bull on the drive, not before it, and goes round him with no strike. */
+    shows(s, t) {
+      const end = tally(s.sim);
+      return { ok: !!t.met && !t.early && end.strikes === 0, said: `${t.met ? `met a bull ${((t.met - t.pushAt) / 60).toFixed(1)} s into the push` : 'met no bull'}${t.early ? ', and one before the push' : ''}, ${end.strikes} strikes and ${end.panics} panics at the end` };
     },
   },
 };

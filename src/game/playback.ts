@@ -26,7 +26,8 @@ import type { Session, TickDriver } from './session';
  * after a tick, reading the sim and changing nothing, and `ack` lets the game go on. A game on a tutorials' board
  * (modes.ts `TUTORIAL_BOARDS`) also stops at each strike, the tick after it is given (owner 2026-11-29: a tutorial may be
  * there to show one, and says why it is bad), whichever of the two `moments` is; and, watched as a tutorial, it has no
- * stop for a confrontation (owner 2026-11-30): the heel nip's own stop says what a stand-off is. `repeat` says the command, or the
+ * stop for a confrontation (owner 2026-11-30): the heel nip's own stop says what a stand-off is. And it stops, as a
+ * demo does, the first time a bull turns a sheep aside (owner 2026-11-30: the Bulls' Field). `repeat` says the command, or the
  * moment, the game is stopped at has been explained before in this game: the page then says only why it comes now.
  *
  * It behaves as the demo handler does: any input that is not its own takes the session from it (session.ts), the game
@@ -175,7 +176,9 @@ export class Playback implements TickDriver {
       return;
     }
     if (struck && TUTORIAL_BOARDS.includes(this.recording.log.mode)) return this.stopAt({ kind: 'strike', sheep: -1, of: 'strike' });
-    if (this.withMoments === 'all') {
+    // a bull turning his first sheep aside: in a demo, and in a tutorial on a tutorials' board (owner 2026-11-30: Bull
+    // Stuff is there to show it)
+    if (this.withMoments === 'all' || TUTORIAL_BOARDS.includes(this.recording.log.mode)) {
       const at = this.met();
       if (at) return this.stopAt(at);
     }
