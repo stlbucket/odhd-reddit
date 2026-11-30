@@ -1085,6 +1085,8 @@ html.upright:not(#_) #score-banner.strike small { margin-top: 1px; font-size: 11
 /* the foot bar, outside the pasture: the row of icon buttons (above: ONE ROW OF ICON BUTTONS), across the page's width */
 #foot-bar { flex: 0 0 auto; }
 html.upright:not(#_) #foot-bar { padding: 5px 8px; border-top: 1px solid #2c353d; }
+/* the installed app, upright (owner 2026-11-30): the row is a little higher, half of the phone's home bar's room, so a thumb on it is not on that bar */
+html.installed.upright:not(#_) #foot-bar { padding-bottom: max(5px, calc(env(safe-area-inset-bottom, 0px) * 0.5)); }
 html.upright:not(#_) #center-stack { position: static; transform: none; flex-direction: row; width: 100%; }
 /* no wider than the command pad over it (owner 2026-11-29): on a wide screen the buttons keep the spacing a phone gives them */
 html.upright:not(#_) #cam-bar { flex: 1 1 auto; justify-content: space-between; max-width: 440px; margin: 0 auto; }
