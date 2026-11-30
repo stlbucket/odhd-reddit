@@ -340,7 +340,7 @@ S7 snoovatars → S6 weekly board → S5 rhythm and modifiers → S4 solvability
 | Desktop Reddit and Android behave differently from the iPhone | Medium | M18 early in phase C, not at the end |
 | Journeys events are dropped for an unpublished app | High | Instrument anyway; say so in the Devpost text; ask on Discord |
 | A closed app never sends its run | Medium | Checkpoints every few seconds and on `visibilitychange`; an attempt with no checkpoint scores zero |
-| The sound's source and licence | Low, one item open | Recorded 2026-11-28 (M19): every sound the game can play has its source and licence in `src/ui/credits.ts`, held by a test, and the bark that had none is out of the build. Open: which ElevenLabs plan the shepherd's voice was made on (commercial use needs a paid one); ask Jason, and make the voice again if it was the free plan |
+| The sound's source and licence | Low, nothing open | Recorded 2026-11-28 (M19): every sound the game can play has its source and licence in `src/ui/credits.ts`, held by a test, and the bark that had none is out of the build. Open: which ElevenLabs plan the shepherd's voice was made on (commercial use needs a paid one); ask Jason, and make the voice again if it was the free plan. Cleared 2026-11-30 (Kevin): Jason's account is a paid one |
 | The handler's look and the name's nod to a BBC programme | Low while it stays a nod | Generic bathrobe, shades, beard; no film name, quotes, music or likeness anywhere |
 | Fifteen days, one person, two games, and the special-sheep games still in motion | High | The minimum cut lands on day 7 of 15; the cut order is agreed above; the special-sheep games are not on Reddit (Q19), so work on them cannot hold the entry up |
 
