@@ -26,8 +26,8 @@ export function isAllowed(list: unknown, username: unknown): boolean {
   return name !== '' && parseHandles(list).includes(name);
 }
 
-/** What GET /api/diagnostics/allowed answers. */
-export type DiagnosticsAllowed = { allowed: boolean };
+/** What GET /api/diagnostics/allowed answers: may the player see diagnostics, and the version of the app that is installed (`0.0.100`), for the popup's report. */
+export type DiagnosticsAllowed = { allowed: boolean; version?: string };
 export const DIAGNOSTICS_URL = '/api/diagnostics/allowed';
 /** The subreddit setting's key in devvit.json. */
 export const DIAGNOSTICS_SETTING = 'diagnosticsUsers';

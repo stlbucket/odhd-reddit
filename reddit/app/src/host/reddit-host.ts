@@ -4,7 +4,7 @@ import { daily, dayRun } from './daily';
 import { join, mayJoin } from './join';
 import { libraryBoard, libraryCheckpoint, libraryEnd, libraryRun, libraryStandings, libraryStart } from './library';
 import { logIn } from './login';
-import { mayDiagnose } from './diagnostics';
+import { appVersion, mayDiagnose } from './diagnostics';
 import { runCheckpoint, runEnd, runStart, verifyRun } from './run';
 import { save, saved } from './settings';
 import { streak } from './streak';
@@ -36,6 +36,7 @@ export const REDDIT_HOST: HostOverride = {
   startMenu: false,
   dayFirst: true,
   mayDiagnose: () => mayDiagnose(),
+  version: () => appVersion(),
   daily: () => daily(),
   dayRun: () => dayRun(),
   runStart: (day) => runStart(day),

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { reddit, settings } from '@devvit/web/server';
+import { context, reddit, settings } from '@devvit/web/server';
 import {
   DIAGNOSTICS_SETTING,
   isAllowed,
@@ -15,6 +15,7 @@ import {
  *
  * This decides what the page SHOWS. It is not security: the page's code runs on the player's device and can be
  * changed there, and nothing the menu gives (a device report, a recording of one's own game) is worth guarding.
+ * The answer also carries the installed app's version (`context.appVersion`), which the popup's report shows.
  * Never logs a handle or the list: only how many handles the list has and whether the player is logged in.
  */
 export const diagnostics = new Hono();
@@ -36,6 +37,14 @@ diagnostics.get('/allowed', async (c) => {
       `[diag] the allow-list could not be read, so the answer is no: ${error instanceof Error ? error.message : String(error)}`
     );
   }
+  // the version of the app this subreddit has installed, for the popup's report (owner 2026-11-30)
+  let version: string | undefined;
+  try {
+    const v: unknown = context.appVersion;
+    if (typeof v === 'string' && v !== '') version = v;
+  } catch {
+    // no version to say
+  }
   c.header('cache-control', 'no-store');
-  return c.json<DiagnosticsAllowed>({ allowed });
+  return c.json<DiagnosticsAllowed>(version === undefined ? { allowed } : { allowed, version });
 });

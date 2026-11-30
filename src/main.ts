@@ -53,7 +53,7 @@ async function start(): Promise<void> {
   root.toggle('fixed-pad', padsOffered(host.pad).length === 1);
   installMobile(document);
   installPrompt(document);
-  installDiag(document);
+  installDiag(document, window, host.version);
   // the diagnostics button, and replay mode with it, only for a player the host allows (Reddit: an allow-list)
   const mayDiagnose = gateDiag(document.getElementById('diag-btn'), host.mayDiagnose);
   // the day's course, where the host has one (Reddit: from the post; the website: none), asked while the models load
