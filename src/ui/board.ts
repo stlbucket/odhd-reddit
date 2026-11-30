@@ -17,6 +17,8 @@ export interface BoardHost {
  * watching off. Why it was not played, or null.
  */
 export interface BoardSlide {
+  /** A library game's board: that game's id. None: the day's. */
+  id?: string;
   name: string;
   when: string;
   board(): Promise<Board | LibraryBoard | null>;
@@ -306,14 +308,16 @@ export class BoardUI {
 
   /**
    * `slides`: the boards known as it opens, the day's first. `more`: those that follow once they are known (the
-   * library games', which the host is asked for): the arrows come up with them.
+   * library games', which the host is asked for): the arrows come up with them. `at`: the board it opens on, when
+   * not the first: the one a game was begun from, come back to once that game is over (owner 2026-11-30), which
+   * stays up to be read as a board the player turned to does.
    */
-  open(slides: readonly BoardSlide[], more?: Promise<readonly BoardSlide[]>): void {
+  open(slides: readonly BoardSlide[], more?: Promise<readonly BoardSlide[]>, at = 0): void {
     if (this.isOpen || !slides.length) return;
     this.slides = [...slides];
     this.answers = [];
-    this.at = 0;
-    this.rotating = true;
+    this.at = at > 0 && at < slides.length ? at : 0;
+    this.rotating = this.at === 0;
     this.held = !this.host.isPaused();
     if (this.held) this.host.togglePause(); // the game is held while the popup is up
     this.pop.hidden = false;

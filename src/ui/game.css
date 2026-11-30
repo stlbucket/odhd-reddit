@@ -643,11 +643,12 @@ html.upright:not(#_) #replay-bar button.no { border-color: #7a4a3f; }
 /* every other game on a lighter band (owner 2026-11-28): one game could not be told from the next */
 #library-pop .game { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 12px; }
 #library-pop .game:nth-child(even) { background: rgba(205, 214, 223, 0.07); border-color: transparent; }
-#library-pop .game .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#library-pop .game .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#library-pop .game .hard { flex: none; color: var(--faint); font-size: 12.5px; line-height: 20px; }
 #library-pop .game h3 { min-width: 0; margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.25; }
 #library-pop .game h3 small { display: block; color: var(--faint); font-size: 12.5px; font-weight: 400; }
 #library-pop .game p.note { margin: 0; padding: 0 10px; color: var(--faint); font-size: 12.5px; }
-#library-pop .game .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+#library-pop .game .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 #library-pop .game .acts button { height: 32px; padding: 0 12px; font-size: 13px; }
 #library-pop .games p.none { margin: 0; color: var(--faint); text-align: center; }
 #library-pop .gameboard { display: flex; flex-direction: column; gap: 10px; max-width: 380px; width: 100%; margin: 0 auto; }
@@ -694,7 +695,7 @@ html.upright #library-pop tbody tr:first-child { padding-top: 2px; border-top: 0
 html.upright #library-pop tbody :is(th, td) { padding: 0; border: 0; text-align: left; }
 html.upright #library-pop tbody th { grid-column: 1 / -1; width: auto; font-size: 16px; overflow-wrap: normal; }
 html.upright #library-pop td.res::before { content: attr(data-label); display: block; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-html.upright #library-pop td.acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+html.upright #library-pop td.acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 html.upright #library-pop td.acts button { margin: 0; padding: 0; }
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }

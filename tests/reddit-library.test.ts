@@ -8,7 +8,7 @@ import { RECORDINGS } from '../src/game/recordings';
 import { SIM_VERSION, type RunLog } from '../src/game/runlog';
 import { Session } from '../src/game/session';
 import { boardOpen } from '../src/ui/board';
-import { cardSaid, LIBRARY_SAID } from '../src/ui/library';
+import { cardSaid } from '../src/ui/library';
 import { libraryPlaceSaid } from '../src/ui/result';
 
 /**
@@ -264,22 +264,16 @@ describe("Reddit's host functions for the library", () => {
 });
 
 describe('what the page says of the boards', () => {
-  it("a game's card: how many are on its board, the leader's row and the player's own", () => {
+  it("a game's card: the run at the top of its board alone, and not how many are on it (owner 2026-11-30)", () => {
     const row = { rank: 1, username: 'shep', title: 'Trial Champion', score: 1_234_567, ticks: 900, verified: true, you: false };
     const me = { ...row, rank: 3, username: 'me', title: 'Drover', score: 500, verified: false, you: true };
-    const said = cardSaid({ today: true, score: 500, rank: 3, of: 41, leader: row, you: me }, false);
-    expect(said.count).toBe('41 on the board');
+    const said = cardSaid({ today: true, score: 500, rank: 3, of: 41, leader: row, you: me });
     expect(said.lines).toEqual([
       { place: '1', name: 'shep', title: 'Trial Champion', points: '1,234,567', tick: '✓', you: false, below: false },
-      { place: '3', name: 'me', title: 'Drover', points: '500', tick: '', you: true, below: false },
     ]);
-    expect(said.note).toBe('');
-    // the leader is the player: one row
-    expect(cardSaid({ today: true, score: 500, rank: 1, of: 1, leader: { ...me, rank: 1 }, you: { ...me, rank: 1 } }, false).lines).toHaveLength(1);
-    // no row of the player's: a line says so, but not to a visitor who is not logged in, nor on an empty board
-    expect(cardSaid({ today: false, score: null, rank: null, of: 41, leader: row, you: null }, false).note).toBe(LIBRARY_SAID.notOn);
-    expect(cardSaid({ today: false, score: null, rank: null, of: 41, leader: row, you: null }, true).note).toBe('');
-    expect(cardSaid({ today: false, score: null, rank: null, of: 0, leader: null, you: null }, false)).toEqual({ count: 'no runs yet', lines: [], note: '' });
+    // the leader is the player: the one row, marked as theirs
+    expect(cardSaid({ today: true, score: 500, rank: 1, of: 1, leader: { ...me, rank: 1 }, you: { ...me, rank: 1 } }).lines).toEqual([{ place: '1', name: 'me', title: 'Drover', points: '500', tick: '', you: true, below: false }]);
+    expect(cardSaid({ today: false, score: null, rank: null, of: 0, leader: null, you: null })).toEqual({ lines: [] });
   });
 
 

@@ -8,7 +8,7 @@ import { castHtml } from './cast';
 import { creditsHtml } from './credits';
 import type { Egg } from './eggs';
 import { esc, fmt } from './format';
-import { type BoardLine, boardSaid } from './played';
+import { type BoardLine, boardSaid, WATCH_SAID } from './played';
 import type { Watch } from './settings';
 import type { KV } from './records';
 
@@ -49,6 +49,15 @@ import type { KV } from './records';
  * scored run of the day is begun from its board in the trophy button's popup (board.ts, `play`), which is where the
  * boards are shown: a card here still has its board's two rows, and no `board` button. Over the games, on every host,
  * one line: `Watch, learn, and practice the classic runs`. `practice` is off until the day's run is played.
+ *
+ * Which game each button shows (owner 2026-11-30): where the game has a board, `watch` plays the run at the top of
+ * it, the all-time high, which is the one row the card shows, fetched from the host as a board's row is (`watchTop`);
+ * `demo` plays the recorded game, the reference the owner captured (so did `analysis`, which is gone, owner 2026-11-30:
+ * the buttons are `practice`, `demo` and `watch`, in that order, centred on a card; a card has how hard its game is
+ * top right and does not say how many are on its board). A button with no game to show is
+ * off and says why: `watch` on a board nobody is on, `demo` (and, where there are no boards,
+ * `watch`) of a recorded game that has no run in it, as every one has after a `SIM_VERSION` bump until it is
+ * captured again.
  */
 export const BESTS_KEY = 'sheep.courseBest.v1';
 
@@ -58,17 +67,18 @@ export const LIBRARY_SAID = {
   rule: 'Watch, learn, and practice the classic runs',
   practice: 'play this course yourself, as practice: it is not scored for any board',
   dayFirst: "play today's run first",
-  empty: 'no runs yet',
-  notOn: 'You are not on this board yet.',
+  top: "the board's best run, as it went",
+  noTop: 'no run on this board yet',
+  noGame: 'no library game is recorded for this course yet',
 };
 
 /**
- * What a game's card says of its board: how many are on it, the rows shown (the leader's, then the player's own where
- * it is another), and a line for a player who is logged in and has no row there.
+ * What a game's card says of its board: the one row shown (and not how many are on it, owner 2026-11-30), the run at the top of it, the
+ * all-time high (owner 2026-11-30: the player's own row was under it until then, and a line for a player with none;
+ * their place is the Leader Boards' to say). It is marked as the player's when it is theirs.
  */
-export function cardSaid(st: LibraryStanding, loggedOut: boolean): { count: string; lines: BoardLine[]; note: string } {
-  const lines = boardSaid({ game: '', of: st.of, top: st.leader ? [st.leader] : [], you: st.you }).lines.map((l) => ({ ...l, below: false }));
-  return { count: st.of === 0 ? LIBRARY_SAID.empty : `${st.of} on the board`, lines, note: !loggedOut && st.of > 0 && !st.you ? LIBRARY_SAID.notOn : '' };
+export function cardSaid(st: LibraryStanding): { lines: BoardLine[] } {
+  return { lines: boardSaid({ game: '', of: st.of, top: st.leader ? [st.leader] : [], you: null }).lines };
 }
 
 /** A board's line as a row's markup: what `boardRows` (played.ts) builds, as a string. */
@@ -151,6 +161,8 @@ export interface LibraryRow {
   game: string;
   /** How hard its course is, where the list says: shown after the game's kind, never in the name. */
   difficulty?: Difficulty;
+  /** The recorded game has no run in it (0 ticks): nothing for `demo` or a `watch` of it to show. */
+  none: boolean;
   /** The recorded game's own result. */
   standard: Result;
   /** The player's best game on the course, or null: never scored there. */
@@ -164,7 +176,7 @@ export function libraryRows(games: readonly ListedRecording[], bests: CourseBest
   const result = (log: RunLog): Result => ({ title: log.claimed.bust ? 'BUST' : rank(log, log.claimed.score), score: log.claimed.score, time: lengthOf(log.ticks) });
   return games.map((r) => {
     const best = bests.bestRun(r.log)?.log ?? null;
-    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, ...(r.difficulty ? { difficulty: r.difficulty } : {}), standard: result(r.log), best: best && result(best), beaten: !!best && best.claimed.score >= r.log.claimed.score };
+    return { id: r.id, title: r.title, game: MODE_INFO[r.log.mode].title, ...(r.difficulty ? { difficulty: r.difficulty } : {}), none: !(r.log.ticks > 0), standard: result(r.log), best: best && result(best), beaten: !!best && best.claimed.score >= r.log.claimed.score };
   });
 }
 
@@ -177,6 +189,11 @@ export interface LibraryHost {
   rank(log: RunLog, score: number): string;
   /** Watch the player's best game on a recorded game's course again, as it went. */
   watch(run: KeptRun, title: string): void;
+  /**
+   * Watch the run at the top of a library game's board (owner 2026-11-30): its place and its player's name, as the
+   * standing says them. `go`: the popup's leave to begin, asked once the run is here. Why it was not played, or null.
+   */
+  watchTop?(game: ListedRecording, rank: number, name: string, go: () => boolean): Promise<string | null>;
   /** The day's run is still to be played (owner 2026-11-29): every `play` is off until it is, `LIBRARY_SAID.dayFirst`. */
   dayFirst?(): boolean;
   /** Begin a new game on a new course as an easter egg (eggs.ts). */
@@ -202,6 +219,10 @@ export class LibraryUI {
   /** The game whose board is up in place of the table, and what was answered of it (undefined: still asked for). */
   /** Which asking an answer belongs to: one that comes after the popup closed, or after another was asked, is dropped. */
   private asked = 0;
+  /** The run at the top of a board is being fetched to watch. */
+  private fetching = false;
+  /** The game whose top run could not be watched, and why: said on its card until the popup is opened again. */
+  private failed: { id: string; why: string } | null = null;
 
   constructor(
     doc: Document,
@@ -229,11 +250,35 @@ export class LibraryUI {
       const btn = el.closest<HTMLElement>('button[data-as], button[data-watch]');
       const game = btn && this.games.find((g) => g.id === (btn.dataset.id ?? btn.dataset.watch));
       if (!btn || !game) return;
+      if (btn.dataset.top !== undefined) return this.watchTop(game, btn);
       const run = btn.dataset.watch === undefined ? null : this.bests.bestRun(game.log);
       this.close(true);
       if (run) this.host.watch(run, `your best on ${game.title}`);
       else this.host.playAs(game, btn.dataset.as as Watch);
     });
+  }
+
+  /** A card's `watch`: the run at the top of its board is fetched, and the popup closes for it, or the card says why not. */
+  private watchTop(game: ListedRecording, btn: HTMLElement): void {
+    const top = this.standings?.games[game.id]?.leader;
+    if (!top || !this.host.watchTop || this.fetching) return;
+    const asked = this.asked;
+    const live = (): boolean => asked === this.asked && this.isOpen;
+    this.fetching = true;
+    btn.textContent = WATCH_SAID.asking;
+    void this.host
+      .watchTop(game, top.rank, top.username, () => {
+        if (!live()) return false;
+        this.close(true);
+        return true;
+      })
+      .catch(() => WATCH_SAID.none)
+      .then((no) => {
+        this.fetching = false;
+        if (!no || !live()) return;
+        this.failed = { id: game.id, why: no };
+        if (this.tab === 'library') this.draw();
+      });
   }
 
   get isOpen(): boolean {
@@ -248,6 +293,8 @@ export class LibraryUI {
   open(games: readonly ListedRecording[]): void {
     this.games = games;
     this.tab = 'library';
+    this.failed = null;
+    this.fetching = false;
     this.draw();
     // the boards (plan M21): what stood at the last opening shows until the answer comes, which draws the table again
     const asked = ++this.asked;
@@ -271,30 +318,34 @@ export class LibraryUI {
     const all = this.standings;
     const rows = libraryRows(games, this.bests, (log, score) => this.host.rank(log, score));
     const cell = (r: Result) => `<b>${esc(r.title)}</b><i>${fmt(r.score)}</i><small>${r.time}</small>`;
-    const acts: readonly (readonly [Watch, string, string])[] = [['tutorial', 'analysis', 'the recorded game, stopping at each command for you to press it'], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went'], ['play', 'practice', LIBRARY_SAID.practice]];
+    const acts: readonly (readonly [Watch, string, string])[] = [['play', 'practice', LIBRARY_SAID.practice], ['demo', 'demo', 'the recorded game, stopping at each command to say why: you only watch'], ['replay', 'watch', 'the recorded game as it went']]; // in this order, and no `analysis` (owner 2026-11-30: analysis, demo, watch, practice until then)
     const row = (r: LibraryRow): string =>
       `<tr><th scope="row">${esc(r.title)}<small>${esc(kindSaid(r))}</small></th><td class="res" data-label="library">${cell(r.standard)}</td>` +
       `<td class="res${r.beaten ? ' beaten' : ''}" data-label="your best">${r.best ? `${cell(r.best)}<button type="button" data-watch="${esc(r.id)}" title="watch your best game on this course again">watch</button>` : '—'}</td>` +
       `<td class="acts">${acts.map((a) => button(r, a)).join('')}</td></tr>`;
     const button = (r: LibraryRow, [as, said, why]: (typeof acts)[number]): string => {
-      const off = as === 'play' && !!this.host.dayFirst?.(); // the day's run comes before any game of the player's own
-      return `<button type="button" data-as="${as}" data-id="${esc(r.id)}" title="${off ? LIBRARY_SAID.dayFirst : why}"${off ? ' disabled' : ''}>${said}</button>`;
+      const st = all?.games[r.id];
+      const top = as === 'replay' && !!st; // `watch` of a game with a board: the run at the top of it, not the recorded game
+      // off, and why: the day's run comes before any game of the player's own; and a button with no game to show (owner 2026-11-30)
+      const no = as === 'play' ? (this.host.dayFirst?.() ? LIBRARY_SAID.dayFirst : '') : top ? (st.leader ? '' : LIBRARY_SAID.noTop) : r.none ? LIBRARY_SAID.noGame : '';
+      return `<button type="button" data-as="${as}" data-id="${esc(r.id)}"${top ? ' data-top' : ''} title="${no || (top ? LIBRARY_SAID.top : why)}"${no ? ' disabled' : ''}>${said}</button>`;
     };
     // a game with a board (plan M21) is a card: its name, the leader's row and the player's own, then the buttons
     const card = (r: LibraryRow): string => {
       const st = all?.games[r.id];
-      const said = st ? cardSaid(st, !!all?.loggedOut) : null;
+      const said = st ? cardSaid(st) : null;
       return (
-        `<div class="game"><div class="top"><h3>${esc(r.title)}<small>${esc([kindSaid(r), said?.count ?? ''].filter(Boolean).join(' · '))}</small></h3></div>` +
+        // the game's kind under its name, how hard it is top right, and not how many are on its board (owner 2026-11-30)
+        `<div class="game"><div class="top"><h3>${esc(r.title)}${r.game === MODE_INFO.pasture.title ? '' : `<small>${esc(r.game)}</small>`}</h3>${r.difficulty ? `<span class="hard">${esc(r.difficulty)}</span>` : ''}</div>` +
         (said?.lines.length ? `<div class="board"><div class="rows">${said.lines.map(rowHtml).join('')}</div></div>` : '') +
-        (said?.note ? `<p class="note">${said.note}</p>` : '') +
+        (this.failed?.id === r.id ? `<p class="note">${esc(this.failed.why)}</p>` : '') +
         `<div class="acts">${acts.map((a) => button(r, a)).join('')}</div></div>`
       );
     };
     const rule = `<p class="rule">${LIBRARY_SAID.rule}</p>`;
     const table = all
       ? `${rule}<div class="games">${rows.length ? rows.map(card).join('') : '<p class="none">no recorded games for this page</p>'}</div>`
-      : `${rule}<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">analysis, demo, watch and practice</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
+      : `${rule}<table><thead><tr><th scope="col">game</th><th scope="col">library</th><th scope="col">your best</th><th scope="col"><span class="sr">practice, demo and watch</span></th></tr></thead><tbody>${rows.length ? rows.map(row).join('') : '<tr><td colspan="4" class="none">no recorded games for this page</td></tr>'}</tbody></table>`;
     // the head is the library button's icon and the popup's name, plain words (owner 2026-11-29: it was a tab, which looked like a button)
     // the foot, the same on every page: cast and credits on the left (owner 2026-11-29: they were tabs at the top), the easter eggs opposite;
     // the one that is showing, pressed again, goes back to the library's games

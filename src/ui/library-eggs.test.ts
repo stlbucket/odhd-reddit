@@ -106,13 +106,14 @@ describe('the library popup’s easter eggs', () => {
     }
     const button = (id: string, as?: string): unknown => ({ id, closest: (sel: string) => (as && sel.includes('button[data-as]') ? { dataset: { as, id: 'g' } } : null) });
 
-    it('calls a game\'s stop-at-each-command play `analysis`, not `tutorial` (owner 2026-11-29): the tutorials have a popup of their own, and no tour is given here', () => {
+    it('has no stop-at-each-command play of a game (owner 2026-11-30: `analysis` until then, and `tutorial` before that): practice, demo and watch', () => {
       const t = shown();
-      expect(t.pop.innerHTML).toContain('data-as="tutorial" data-id="g" title="the recorded game, stopping at each command for you to press it">analysis</button>');
+      expect(t.pop.innerHTML).not.toContain('data-as="tutorial"');
+      expect(t.pop.innerHTML).not.toMatch(/>analy[sz]/);
       expect(t.pop.innerHTML).not.toContain('>tutorial</button>');
       expect(t.pop.innerHTML).not.toContain('coach-press');
-      t.click(button('', 'tutorial'));
-      expect(t.played).toEqual(['tutorial']); // played as it always was
+      t.click(button('', 'demo'));
+      expect(t.played).toEqual(['demo']); // played as it always was
       expect(t.ui.isOpen).toBe(false);
     });
   });
@@ -150,34 +151,121 @@ describe("the library popup's boards (plan M21)", () => {
     expect(LIBRARY_SAID.rule).toBe('Watch, learn, and practice the classic runs');
     expect(t.pop.innerHTML).toContain(`title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).not.toContain('>play</button>'); // no game has `play` (owner 2026-11-29)
-    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['tutorial', 'demo', 'replay', 'play']); // analysis, demo, watch, practice
+    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['play', 'demo', 'replay']); // practice, demo, watch (owner 2026-11-30)
   });
 
-  it("says the rule, each game's card with its leader and the player's row, and `practice` on every game, whether or not today's run on it is spent", async () => {
+  it("says the rule, each game's card with the run at the top of its board and no row of the player's own (owner 2026-11-30), and `practice` on every game, whether or not today's run on it is spent", async () => {
     const top = { rank: 1, username: 'shep', title: 'Shepherd', score: 9000, ticks: 3000, verified: false, you: false };
     const t = await opened({ loggedOut: false, games: { a: { today: true, score: 1234, rank: 3, of: 41, leader: top, you: { ...top, rank: 3, username: 'me', score: 1234, you: true } }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
     expect(t.pop.innerHTML).toContain(`<p class="rule">${LIBRARY_SAID.rule}</p>`);
     expect(t.pop.innerHTML).not.toContain('<table');
-    expect(t.pop.innerHTML).toContain('<h3>game a<small>41 on the board</small></h3>');
+    expect(t.pop.innerHTML).not.toContain('on the board'); // not how many are on it (owner 2026-11-30)
     expect(t.pop.innerHTML).toContain('<div class="row"><span class="place">1</span><span class="name" title="shep">shep</span><span class="rank">Shepherd</span><span class="points">9,000</span>');
-    expect(t.pop.innerHTML).toContain('<div class="row you"><span class="place">3</span><span class="name" title="me">me</span><span class="rank">Shepherd</span><span class="points">1,234</span>');
-    expect(t.pop.innerHTML).toContain('<h3>game b<small>no runs yet</small></h3>');
+    expect(t.pop.innerHTML).not.toContain('<div class="row you">');
     expect(t.pop.innerHTML).not.toContain('data-board'); // no `board` button on a card (owner 2026-11-29): the boards are the trophy button's
     expect(t.pop.innerHTML).not.toContain('>board</button>');
-    expect(t.pop.innerHTML.match(/data-as="replay"/g)).toHaveLength(2); // one `watch` a game: the recorded game's
+    expect(t.pop.innerHTML.match(/data-as="replay"/g)).toHaveLength(2); // one `watch` a game: the run at the top of its board
     expect(t.pop.innerHTML).not.toContain('data-watch');
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="b" title="${LIBRARY_SAID.practice}">practice</button>`);
     expect(t.pop.innerHTML).not.toContain('>play</button>');
-    expect(t.pop.innerHTML).toContain('<div class="top"><h3>game a<small>41 on the board</small></h3></div>'); // nothing beside the name
-    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['tutorial', 'demo', 'replay', 'play']);
+    expect(t.pop.innerHTML).toContain('<div class="top"><h3>game a</h3></div>'); // a game the list gives no difficulty has nothing beside its name
+    expect([...t.pop.innerHTML.matchAll(/data-as="(\w+)" data-id="a"/g)].map((m) => m[1])).toEqual(['play', 'demo', 'replay']);
+  });
+
+  it("a card has how hard its game is top right, beside the name (owner 2026-11-30)", async () => {
+    const t = await opened({ loggedOut: false, games: {} });
+    expect(t.pop.innerHTML).toContain('<div class="top"><h3>game a</h3></div>');
+    const ui = t.ui as unknown as { games: ListedRecording[]; draw(): void };
+    ui.games = [{ ...ui.games[0]!, difficulty: 'difficult' }];
+    ui.draw();
+    expect(t.pop.innerHTML).toContain('<div class="top"><h3>game a</h3><span class="hard">difficult</span></div>');
   });
 
   it('a visitor who is not logged in is told the same rule, and has `practice` too', async () => {
     const t = await opened({ loggedOut: true, games: { a: { today: false, score: null, rank: null, of: 2, leader: null, you: null }, b: { today: false, score: null, rank: null, of: 0, leader: null, you: null } } });
     expect(t.pop.innerHTML).toContain(LIBRARY_SAID.rule);
     expect(t.pop.innerHTML).toContain(`data-as="play" data-id="a" title="${LIBRARY_SAID.practice}">practice</button>`);
-    expect(t.pop.innerHTML).toContain('<small>2 on the board</small>');
-    expect(t.pop.innerHTML).not.toContain(LIBRARY_SAID.notOn);
+  });
+
+  describe('which game each button shows (owner 2026-11-30)', () => {
+    const top = { rank: 1, username: 'shep', title: 'Shepherd', score: 9000, ticks: 3000, verified: false, you: false };
+    const none = { today: false, score: null, rank: null, of: 0, leader: null, you: null };
+    /** A recorded game with no run in it, as each is after a `SIM_VERSION` bump until it is captured again. */
+    const blank = (id: string): ListedRecording => ({ ...game(id), log: { ...game(id).log, ticks: 0 } });
+    function shown(standings: LibraryStandings | null, games: ListedRecording[], answer: string | null = null) {
+      const played: string[] = [];
+      const watched: string[] = [];
+      const host = {
+        isPaused: () => true,
+        togglePause: () => {},
+        rank: () => 'Drover',
+        playAs: (g: ListedRecording, as: string) => played.push(`${g.id}:${as}`),
+        standings: () => Promise.resolve(standings),
+        watchTop: (g: ListedRecording, rank: number, name: string, go: () => boolean) => {
+          watched.push(`${g.id}:${rank}:${name}`);
+          if (answer === null) go();
+          return Promise.resolve(answer);
+        },
+      } as unknown as LibraryHost;
+      const { doc, click } = fakeDoc();
+      const pop = doc.createElement('div');
+      const ui = new LibraryUI(doc, new CourseBests(null), host);
+      ui.open(games);
+      const press = (id: string, as: string, onTop = false): void => click({ id: '', closest: (sel: string) => (sel.includes('button[data-as]') ? { dataset: { as, id, ...(onTop ? { top: '' } : {}) }, textContent: '' } : null) });
+      return { ui, pop, press, played, watched };
+    }
+    const btn = (html: string, as: string, id: string): string => html.match(new RegExp(`<button type="button" data-as="${as}" data-id="${id}"[^>]*>`))![0];
+
+    it("`watch` on a game with a board plays the run at the top of it, the card's first row, and not the recorded game", async () => {
+      const t = shown({ loggedOut: false, games: { a: { today: false, score: null, rank: null, of: 41, leader: top, you: null } } }, [game('a')]);
+      await settle();
+      expect(btn(t.pop.innerHTML, 'replay', 'a')).toContain(`data-top title="${LIBRARY_SAID.top}"`);
+      t.press('a', 'replay', true);
+      await settle();
+      expect(t.watched).toEqual(['a:1:shep']);
+      expect(t.played).toEqual([]);
+      expect(t.ui.isOpen).toBe(false);
+    });
+
+    it('a top run that could not be fetched leaves the popup up, and its card says why', async () => {
+      const t = shown({ loggedOut: false, games: { a: { today: false, score: null, rank: null, of: 41, leader: top, you: null } } }, [game('a')], 'gone');
+      await settle();
+      t.press('a', 'replay', true);
+      await settle();
+      expect(t.ui.isOpen).toBe(true);
+      expect(t.pop.innerHTML).toContain('<p class="note">gone</p>');
+    });
+
+    it('`demo` plays the recorded game, board or no board', async () => {
+      const t = shown({ loggedOut: false, games: { a: { today: false, score: null, rank: null, of: 41, leader: top, you: null } } }, [game('a')]);
+      await settle();
+      expect(btn(t.pop.innerHTML, 'demo', 'a')).not.toContain('disabled');
+      t.press('a', 'demo');
+      expect(t.played).toEqual(['a:demo']);
+      expect(t.watched).toEqual([]);
+    });
+
+    it('a button with no game to show is off and says why: `watch` on an empty board, `demo` of a recorded game with no run in it', async () => {
+      const t = shown({ loggedOut: false, games: { a: none, b: { ...none, of: 3, leader: top } } }, [game('a'), blank('b')]);
+      await settle();
+      const html = t.pop.innerHTML;
+      expect(btn(html, 'replay', 'a')).toContain(`title="${LIBRARY_SAID.noTop}" disabled`);
+      expect(btn(html, 'demo', 'a')).not.toContain('disabled'); // its recorded game has a run
+      expect(btn(html, 'demo', 'b')).toContain(`title="${LIBRARY_SAID.noGame}" disabled`);
+      expect(btn(html, 'replay', 'b')).not.toContain('disabled'); // its board has a run, though the recorded game has none
+      expect(btn(html, 'play', 'b')).not.toContain('disabled'); // the course is always there to practise on
+    });
+
+    it('where there are no boards (the website) `watch` is the recorded game, and off with `demo` when it has no run in it', async () => {
+      const t = shown(null, [game('a'), blank('b')]);
+      await settle();
+      const html = t.pop.innerHTML;
+      expect(btn(html, 'replay', 'a')).not.toContain('data-top');
+      expect(btn(html, 'replay', 'a')).not.toContain('disabled');
+      for (const as of ['demo', 'replay']) expect(btn(html, as, 'b')).toContain(`title="${LIBRARY_SAID.noGame}" disabled`);
+      t.press('a', 'replay');
+      expect(t.played).toEqual(['a:replay']);
+    });
   });
 });
