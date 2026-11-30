@@ -170,6 +170,9 @@ body.pad-left[data-pad="arcade"] #controls .pad { grid-template-areas: "c0 c1 c2
 #controls button:hover { background: #2c363f; }
 #controls button.active { background: #2f5d3a; border-color: #4c8a5e; color: #eafaef; }
 #controls button kbd { opacity: 0.55; font-size: 9.9px; margin-left: 3px; text-transform: none; }
+/* a flank's button, come by or away: a small arrow going round the way the dog does (pad.ts `flankIcon`); no other pad button has a mark */
+#controls button svg.flank { width: 1.05em; height: 1.05em; margin-left: 2px; vertical-align: -0.18em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+#controls button svg.flank.ccw { transform: scaleX(-1); }
 /* the arcade pad's easy button once steady has been pressed (pad.ts setEasyFace): a darker green than a lit button's */
 #controls .pad button[data-cmd="easy"][data-level="2"].active, body.drawer-closed #controls .pad button[data-cmd="easy"][data-level="2"].active { background: #173a22; border-color: #2f6b42; color: #cfeeda; }
 /* the shepherd pad's pressure row (controls.ts): easy at 0, steady with a badge at 1, circles alone at 2 and 3 */
@@ -811,6 +814,9 @@ html.upright #library-pop td.acts button + button { margin-left: 0; }
 #library-pop button[data-as="play"], #library-pop button[data-as="play"]:hover { background: var(--grass-deep); border-color: var(--grass-edge); color: var(--grass-ink); }
 #cam-bar #trophy-btn svg { fill: currentColor; }
 /* a demo's or a tutorial's stop at a command (replay.ts `syncStop`): the popup over the foot of the pasture, clear of the pad and of the middle of the picture, and the button the tutorial waits for */
+/* a tutorial ended at its bull (replay.ts `handOver`): YOU HAVE THE DOG, over the middle of the field, on and off three times (the count is set on the element) */
+#handover { position: absolute; left: 50%; top: 38%; z-index: 13; transform: translate(-50%, -50%); width: max-content; max-width: 92%; padding: 10px 18px; border-radius: 12px; background: rgba(16, 21, 25, 0.82); border: 1px solid var(--grass-edge); color: var(--gold); font: 800 clamp(22px, 6.4vw, 44px)/1.1 var(--sans); letter-spacing: 0.04em; text-align: center; pointer-events: none; opacity: 0; animation: handover-flash 0.7s ease-in-out; }
+@keyframes handover-flash { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
 #replay-coach { display: none; position: absolute; left: 0; top: 0; z-index: 12; box-sizing: border-box; width: min(340px, 86%); padding: 9px 11px 8px; border-radius: 12px; background: rgba(16, 21, 25, 0.95); border: 1px solid #4c8a5e; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #dfe7ee; font: 12.5px/1.35 var(--sans); text-align: left; pointer-events: auto; }
 #replay-coach.on { display: block; }
 #replay-coach p { margin: 0 0 6px; }

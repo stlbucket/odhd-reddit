@@ -30,6 +30,17 @@ const SHEPHERD_ONLY = new Set(['shedding', 'take_these', 'get_in', 'leave_these'
 const TAKE_ONE = new Set(['take_this', 'turn', 'leave_it']);
 export { SPECIAL_IDS, type SpecialId };
 /** The longest special label, in characters (LEAVE THESE), and the width of one in em: the page's monospace letter plus the buttons' letter spacing. */
+/**
+ * The one mark a pad button has beside its name (owner 2026-11-30): on a flank, come by or away (and their easy
+ * buttons), a small arrow going round the way the dog goes round the flock, clockwise for come by. No other button
+ * has a mark: a command's key is in its tooltip and in the controls popup.
+ */
+export function flankIcon(cmd: string): string {
+  const way = cmd.startsWith('come_by') ? 'cw' : cmd.startsWith('away') ? 'ccw' : '';
+  if (!way) return '';
+  return ` <svg class="flank ${way}" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.200 11.300A5 5 0 1 1 12.900 9M10.400 7.400l2.500 2.600 2.500-2.600" /></svg>`;
+}
+
 /** A special button's size as a share of two command buttons each way, and the least space between two of them (px). */
 const SPECIAL_SCALE = 0.75;
 const SPECIAL_GAP = 10;
@@ -140,7 +151,7 @@ export class PadUI {
     if (recall) recall.hidden = !!pad.noRecall;
     this.padEl.style.gridTemplateAreas = pad.areas.map((r) => `"${r}"`).join(' ');
     this.padEl.innerHTML = pad.controls
-      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" data-cell="c${c.cell ?? i}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html} <kbd>${esc(c.keys)}</kbd></button>`)
+      .map((c, i) => `<button type="button" data-cmd="${c.cmd}" data-cell="c${c.cell ?? i}" style="grid-area: c${c.cell ?? i}" title="${esc(`${c.name} — ${c.what} — ${c.keys}`)}">${c.html}${flankIcon(c.cmd)}</button>`)
       .join('');
     // on a pad with buttons of more than one row every button fills its area (the stylesheet's height is one row)
     if (pad.tall) for (const b of this.padEl.querySelectorAll<HTMLElement>('button')) b.style.cssText += 'height: auto; align-self: stretch;';
@@ -314,9 +325,8 @@ export class PadUI {
     if (!faces || this.easyFace === level) return;
     this.easyFace = level;
     const btn = this.padEl.querySelector<HTMLElement>('button[data-cmd="easy"]');
-    const kbd = btn?.querySelector('kbd')?.outerHTML ?? '';
     if (btn) {
-      btn.innerHTML = `${faces[level] ?? faces[0]} ${kbd}`;
+      btn.innerHTML = faces[level] ?? faces[0]!;
       btn.dataset.level = String(level); // (game.css: on steady, level 2, its green is darker)
     }
   }

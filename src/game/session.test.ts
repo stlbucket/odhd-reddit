@@ -261,20 +261,51 @@ describe('view maths', () => {
       }
     }
   });
-  it("the Bulls' Field: half of the field, thirty plain ewes in one group in the middle of it, two bulls and no obstacle", () => {
+  it("the Bulls' Field: the Training Corners, and two bulls who cross the field, each on a walk of his own", () => {
     for (const upright of [false, true]) {
-      const full = modeParams('pasture', 1, upright) as { canvasW: number; canvasH: number };
       for (const seed of [1, 2, 3, 15, 19, 99, 568224]) {
-        const sim = new Session('tutorial5', seed, upright).sim;
-        const p = sim.p as { canvasW: number; canvasH: number };
-        const share = (p.canvasW * p.canvasH) / (full.canvasW * full.canvasH);
-        expect(share).toBeGreaterThan(0.45);
-        expect(share).toBeLessThan(0.55);
-        const sheep = sim.sheep as { kind: string; group: number }[];
-        expect(sheep).toHaveLength(30);
-        expect(sheep.every((q) => q.kind === 'ewe')).toBe(true);
-        expect(new Set(sheep.map((q) => q.group)).size).toBe(1);
+        const s = new Session('tutorial5', seed, upright);
+        const sim = s.sim;
+        const corners = new Session('tutorial3', seed, upright).sim;
+        // the same field and the same flock, sheep for sheep
+        expect([sim.p.canvasW, sim.p.canvasH]).toEqual([corners.p.canvasW, corners.p.canvasH]);
+        const at = (q: { pos: { x: number; y: number }; kind: string }) => [q.pos.x, q.pos.y, q.kind];
+        expect((sim.sheep as Parameters<typeof at>[0][]).map(at)).toEqual((corners.sheep as Parameters<typeof at>[0][]).map(at));
+        expect(sim.sheep).toHaveLength(20);
         expect([(sim.obstacles as unknown[]).length, (sim.bulls as unknown[]).length]).toEqual([0, 2]);
+        // the bulls (sim/flock.ts CROSS_BULLS). Along the gate's wall, `side`, and from it toward the far wall, `up`, both from the field's middle
+        const gt = sim.gate as { x: number; y: number; tx: number; ty: number; nx: number; ny: number };
+        const w = sim.p.canvasW as number, h = sim.p.canvasH as number;
+        const inward = (w / 2 - gt.x) * gt.nx + (h / 2 - gt.y) * gt.ny > 0 ? 1 : -1;
+        const where = () => (sim.bulls as { x: number; y: number }[]).map((b) => ({ side: (b.x - w / 2) * gt.tx + (b.y - h / 2) * gt.ty, up: inward * ((b.x - w / 2) * gt.nx + (b.y - h / 2) * gt.ny) }));
+        const sheep = sim.sheep as { pos: { x: number; y: number } }[];
+        const sideOf = (q: { pos: { x: number; y: number } }) => (q.pos.x - w / 2) * gt.tx + (q.pos.y - h / 2) * gt.ty;
+        const first = where();
+        // the first: in the corner by the gate's wall, diagonally opposite the group a come by reaches second (sheep 0-9, on the other side)
+        expect(first[0]!.side, `seed ${seed}`).toBeGreaterThan(100);
+        expect(first[0]!.up, `seed ${seed}`).toBeLessThan(-100);
+        expect(sideOf(sheep[0]!), `seed ${seed}`).toBeLessThan(-100);
+        // the second: on the same side fence, half way up it
+        expect(first[1]!.side, `seed ${seed}`).toBeCloseTo(first[0]!.side, 6);
+        expect(Math.abs(first[1]!.up), `seed ${seed}`).toBeLessThan(1);
+        if (seed > 2) continue; // (the walks are the same on every seed: no draw decides them)
+        // the first sets off at once, the second after 9 seconds
+        s.runTicks(8 * 60);
+        const soon = where();
+        expect(Math.hypot(soon[0]!.side - first[0]!.side, soon[0]!.up - first[0]!.up), `seed ${seed}`).toBeGreaterThan(100);
+        expect(Math.hypot(soon[1]!.side - first[1]!.side, soon[1]!.up - first[1]!.up), `seed ${seed}`).toBe(0);
+        // …and each ends his walk on the other side: the first three quarters of the way up that fence, the second in its corner by the gate's wall
+        // (where each is when he is furthest over: he grazes there and then walks back)
+        const there = where();
+        for (let sec = 0; sec < 50; sec++) {
+          s.runTicks(60);
+          where().forEach((b, k) => { if (b.side < there[k]!.side) there[k] = b; });
+        }
+        const half = { side: first[0]!.side, up: -first[0]!.up };
+        expect(there[0]!.side / half.side, `seed ${seed}`).toBeCloseTo(-1, 1);
+        expect(there[0]!.up / half.up, `seed ${seed}`).toBeCloseTo(0.5, 1);
+        expect(there[1]!.side / half.side, `seed ${seed}`).toBeCloseTo(-1, 1);
+        expect(there[1]!.up / half.up, `seed ${seed}`).toBeCloseTo(-1, 1);
       }
     }
   });
