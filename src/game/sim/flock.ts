@@ -2769,7 +2769,12 @@ export class FlockSim {
         // A come-by from the gate side now runs the whole perimeter.
         if (ptProg < 0) d.flankArmed = true
         if (!d.flankParked && d.flankArmed && ptProg >= 0 && ptProg <= p.flankHandoffDeg * Math.PI / 180) d.flankParked = true
-        if (d.flankParked && ptProg < 0) d.flankAngle = station
+        // A parked point follows only a station that is a little ahead of it (within flankHandoffDeg, the window that
+        // parked it): that is the GCM moving. A station further ahead is the gate line flipping, which it does when the
+        // flock is strung out to the gate: with a hull vertex within the margin of the gate it is the old line, the far
+        // side, and the moment that sheep is through it is the tangent, beside the gate. Followed, that sent a parked
+        // dog straight through the flock to the gate and back again (seed 169848, 2026-12-01). He holds where he parked.
+        if (d.flankParked && ptProg < 0 && ptProg >= -p.flankHandoffDeg * Math.PI / 180) d.flankAngle = station
         if (d.flankParked) d.parkT += dt
         // C8 (POC-v6): the flank point rides the HERD PERIMETER LINE — the
         // hull offset by perimeterMargin, i.e. the dotted outline — at the
