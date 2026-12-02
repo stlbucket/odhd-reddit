@@ -14,14 +14,13 @@ As of 2026-11-20. Read from the code and the file lists, not from listening to t
 | Command | Where it is | Label | State |
 |---|---|---|---|
 | Stand | shepherd pad, ⇧↓ | `STAND` | mapped to `Shepherd.Command.Stand`, which has a slot in `game-audio.json` but no recording |
-| Steady | shepherd pad, ⇧↑ | `STEADY` | not in `COMMAND_LINES`, no slot, no recording |
 | Get out | shepherd pad, J | `GET OUT` | not in `COMMAND_LINES`, no slot, no recording |
 | Get back | shepherd pad, K | `GET BACK` | not in `COMMAND_LINES`, no slot, no recording |
 | Look back | shepherd pad, L | `LOOK BACK` | not in `COMMAND_LINES`, no slot, no recording |
 | Heel nip | nip button, N | `HEEL NIP` | silent by design so far |
 | Battle stations | assault mode, B | `BATTLE STATIONS` | silent by design so far |
 
-`stay_there` is a verb in the sim with the label `STAY THERE`, and it has no line either, but no pad button or key sends it today.
+Steady and Stay there have had lines of their own since 2026-12-02 (`Shepherd.Command.Steady`, `Shepherd.Command.StayThere`, files in `public/audio/Shepherd/Command/`); each was a chime from 2026-11-25 until then.
 
 ## Edge cases
 
@@ -52,4 +51,4 @@ All thirteen use the prototype recordings (none has files in `public/audio/` yet
 
 - Record or generate the line, as an Opus `.webm` plus an AAC `.m4a`, under `public/audio/Shepherd/Command/<Line>/`.
 - Add its entry to `public/audio/game-audio.json` (the Stand slot is already there), with the source and licence.
-- Add the label to `COMMAND_LINES` in `src/game/audio/rules.ts` if it is not there (Steady, Get out, Get back, Look back, Heel nip, Battle stations).
+- Add the label to `COMMAND_LINES` in `src/game/audio/rules.ts` if it is not there (Get out, Get back, Look back, Heel nip, Battle stations).
