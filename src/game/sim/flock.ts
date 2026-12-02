@@ -436,8 +436,8 @@ export class FlockSim {
   gateLineBearing(sign: any, offset: any) {
     const g = this.gcm, p = this.p
     const goal = this.aim(), G = goal === p.goal ? this.gate : goal // CC6: the line is drawn from the current objective
-    const fallback = DMath.atan2(g.y - goal.y, g.x - goal.x)
-    if (this.hull.length === 0) return fallback
+    if (this.hull.length === 0) return DMath.atan2(g.y - goal.y, g.x - goal.x)
+    const fallback = this.oldLine(goal)
     const ref = DMath.atan2(g.y - G.y, g.x - G.x)
     let bestRel = -Infinity, best = null
     for (const v of this.hull) {
@@ -453,6 +453,31 @@ export class FlockSim {
       }
     }
     return DMath.atan2(best!.y - g.y, best!.x - g.x)
+  }
+
+  // The old line, for a flock with a sheep in the gate's mouth: straight behind them as the gate sees them. Behind the
+  // sheep the gate is not drawing, the ones still to be brought: with a main body going out and a group left behind,
+  // the middle of them all is open ground between the two, and a flank from there ended where it began (seed 127316,
+  // 2026-12-02). It is the bearing, from the GCM, of the point behind the furthest of them on the line from the goal
+  // through their middle. None drawn, or all of them: behind the GCM, as it was.
+  oldLine(goal: any) {
+    const g = this.gcm, w = this.dog && this.dog.work
+    const left = []
+    let drawn = false, cx = 0, cy = 0
+    for (const s of this.sheep) {
+      if (s.through || s.down || (w && !w.has(s))) continue
+      if (s.committed || s.gatePull > 0) drawn = true
+      else { left.push(s.pos); cx += s.pos.x; cy += s.pos.y }
+    }
+    if (!drawn || left.length === 0) return DMath.atan2(g.y - goal.y, g.x - goal.x)
+    cx /= left.length; cy /= left.length
+    const L = DMath.hypot(cx - goal.x, cy - goal.y)
+    if (L < 1e-6) return DMath.atan2(g.y - goal.y, g.x - goal.x)
+    const ux = (cx - goal.x) / L, uy = (cy - goal.y) / L
+    let far = 0
+    for (const q of left) far = Math.max(far, (q.x - cx) * ux + (q.y - cy) * uy)
+    far += this.p.perimeterMargin
+    return DMath.atan2(cy + far * uy - g.y, cx + far * ux - g.x)
   }
 
   // F1 (POC-v4): at spawn and on every reseed the dog watches the flock from
