@@ -85,6 +85,8 @@ Four short barks with no recorded source. Out of the build since 2026-11-28 (ope
 
 All of the shepherd's commands (`Shepherd.Command.*`: Away, Away easy, Bark, Come by, Come easy, Easy, Hold, Hump away, Stand, Left down, Lie down, Right down, Shove, That'll do, Walk on) are AI-generated speech made by Jason with ElevenLabs on 2026-11-19: model v4, library voice "Graeme - Professional Scottish Male", stability 0.5, similarity 0.75. Each was trimmed, made mono 48 kHz and levelled. It is not a recording of a person and must not be presented as one; `PROTO_CREDITS` already says so.
 
+Two more were added on 2026-12-02, Stay there and Steady, from files Kevin gave: the same ElevenLabs voice and settings by their file names (`…Graeme_-_Professional_Scottish_Male_pvc_s50_sim75_v4.mp3`, made that day). The takes are `Audio/Takes/2026-12/`, the trimmed and levelled masters `Audio/Shepherd/Command/{StayThere,Steady}/v1/00.wav`, and the game plays the Opus and AAC made from those, `public/audio/Shepherd/Command/`. Whose ElevenLabs account made them is not recorded here.
+
 - ElevenLabs' terms leave the output with the user ("you retain all rights in and to your Output") and allow commercial use to paid users only. Jason's account is paid (Kevin, 2026-11-30): item 2, cleared.
 - The words are the traditional sheepdog commands, which belong to nobody.
 - The prototype's swearing (`shepherd/MessUp.*`) is in the repo but never served or copied into a build.

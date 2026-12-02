@@ -154,9 +154,6 @@ export class SheepAudio {
   command(label: string): void {
     const key = commandKey(label);
     if (key) this.say(key);
-    // no line recorded for these two yet: a chime each, for now (owner 2026-11-25)
-    else if (label === 'STEADY') this.backend.chime('Steady', [660, 523.25]); // two notes going down: slower
-    else if (label === 'STAY THERE') this.backend.chime('StayThere', [392, 392]); // one low note, twice: stop
     if (label === 'BARK') this.bark();
   }
 
