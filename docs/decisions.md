@@ -47,6 +47,7 @@ Agents: add an entry whenever you make a choice a teammate might otherwise undo.
 - Permission (Claude, shown to Kevin): `devvit.json` now has `permissions.reddit.asUser: ["SUBSCRIBE_TO_SUBREDDIT"]`; the upload that carries it shows the new permission.
 - Decision (Claude): the button also shows on the result a recorded game's playback ends on, since that is the same end overlay; and where the asking fails or has not answered, there is no button.
 - The preview: `pnpm reddit:preview` answers the join itself and remembers it until it is stopped; `ODHD_JOIN=fail pnpm reddit:preview` has every join refused.
+- 2026-12-03 (owner): the join is offered on Reddit again. Reddit still refuses every subscribe of an uploaded, unpublished app, so a join that does not go through is no longer an error line (`could not join: try again`) but a popup, `Join From the Subreddit for Now`: joining from inside the game is not possible yet, join the subreddit directly. The subscribe is still tried on every press, so the day Reddit grants it the same press joins; nothing is remembered of a refused one. The server's `SUBSCRIBE_GRANTED` switch is gone.
 - Not checked: on Reddit itself. Whether the press subscribes the player, as themselves, on an unapproved version is unknown until it is tried there.
 
 ## 2026-11-27: The game is A Flock to Talk About; the shepherd is an astronaut, the dog is Doug, the gate friends are shown nowhere
