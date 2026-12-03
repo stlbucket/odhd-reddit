@@ -138,11 +138,10 @@ body.run-over #over-pad { display: flex; position: absolute; inset: 0; z-index: 
 #over-day .practice { color: #cdd6df; }
 #over-login { margin-top: 2px; padding: 3px 10px; border: 1px solid var(--grass-line); border-radius: 12px; background: var(--grass); color: #fff; font: 600 11px/1.3 var(--sans); white-space: nowrap; cursor: pointer; }
 /* `join the community` (plan M13; join.ts): a button of its own under the result, and a line when a join failed */
-#over-join[hidden], #over-join .note[hidden] { display: none; }
+#over-join[hidden] { display: none; }
 #over-join { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #over-join button { padding: 3px 10px; border: 1px solid var(--grass-edge); border-radius: 12px; background: var(--grass-deep); color: var(--grass-ink); font: 600 11px/1.3 var(--sans); white-space: nowrap; cursor: pointer; }
 #over-join button:disabled { background: #3a444e; border-color: #5d6a77; color: #cdd6df; cursor: default; }
-#over-join .note { color: #ffb4a8; font: 600 11px/1.25 var(--sans); text-shadow: 0 1px 3px #000; white-space: nowrap; }
 /* a game on a recorded game's course (app.ts `showResult`): the player's title and score are smaller and sit higher, and under them
    `benchmark` on the left with the recorded game's title and score on the right, smaller again (owner 2026-11-25) */
 #over-bench[hidden] { display: none; }
@@ -715,12 +714,12 @@ html.upright #library-pop td.acts button { margin: 0; padding: 0; }
 html.upright #library-pop td.res button { margin-left: 0; }
 html.upright #library-pop td.none { grid-column: 1 / -1; text-align: center; }
 /* the `+` button's popup (new-game.ts): it asks before a new game, and offers the easter eggs */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop)[hidden] { display: none; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) p { margin: 0; color: var(--dim); font-size: 13px; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop)[hidden] { display: none; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); box-sizing: border-box; background: rgba(8, 12, 15, 0.8); font: 14px/1.45 var(--sans); color: var(--text); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) .box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; padding: 14px 16px 16px; box-sizing: border-box; background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) p { margin: 0; color: var(--dim); font-size: 13px; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #new-pop .btns .go { grid-column: 1 / -1; }
 /* the first stand-off's card and the count before every stand-off (standoff-intro.ts) */
 #ram-pop .btns button { grid-column: 1 / -1; }
@@ -734,9 +733,9 @@ body.so-on :is(#controls, #center-stack button, #cam-group, #replay-bar, #replay
 /* and in a stand-off a recorded game plays, a tutorial's heel nip: the nip answers on the press and is gone, and a phone's click then lands on what lay under it. Capture and the speaker take no press for as long as the stand-off's bar is up */
 body:has(#standoff:not([hidden])) :is(#replay-capture, #replay-bar #mute-btn) { pointer-events: none; }
 #new-pop .btns #new-cancel { grid-column: 1 / -1; }
-#welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button { grid-column: 1 / -1; }
+#welcome-pop .btns button, #ready-pop .btns button, #played-pop .btns button, #practice-pop .btns button, #join-pop .btns button { grid-column: 1 / -1; }
 #played-pop .btns button[hidden] { display: none; }
-:is(#ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop) p.day { color: var(--dim); font-size: 14px; font-weight: 600; }
+:is(#ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop) p.day { color: var(--dim); font-size: 14px; font-weight: 600; }
 #played-pop p.title { color: var(--gold); font-size: 16px; font-weight: 700; }
 #played-pop p.cause { color: #ffb4a8; font-weight: 600; }
 #played-pop p.cause[hidden] { display: none; }
@@ -820,10 +819,10 @@ body:has(#standoff:not([hidden])) :is(#replay-capture, #replay-bar #mute-btn) { 
 /* while a tutorial plays the library and the day's board are off (app.ts `lessonOn`) */
 body.lesson-on :is(#sheep-btn, #trophy-btn) { opacity: 0.35; cursor: default; pointer-events: none; }
 /* the buttons of every popup: plain; `.go`, the one next thing, filled green and across the foot; `.x`, close, small and top right */
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
-:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #board-pop, #ram-pop, #tutorials-pop) button.go:hover { background: var(--grass-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop, #tutorials-pop) button, #library-pop button { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--raise); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-transform: lowercase; white-space: nowrap; cursor: pointer; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop, #tutorials-pop) button:hover, #library-pop button:hover { background: var(--raise-hi); }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop, #tutorials-pop) button.go { height: 44px; background: var(--grass); border-color: var(--grass-line); color: #fff; font-size: 16px; font-weight: 700; }
+:is(#new-pop, #welcome-pop, #ready-pop, #played-pop, #practice-pop, #join-pop, #board-pop, #ram-pop, #tutorials-pop) button.go:hover { background: var(--grass-hi); }
 :is(#board-pop, #library-pop, #tutorials-pop) button.x, #library-pop :is(.tabs, .more, .eggs) button { height: 32px; padding: 0 12px; font-size: 13px; }
 #library-pop td.acts button { padding: 0 12px; }
 #library-pop td.acts button + button { margin-left: 6px; }

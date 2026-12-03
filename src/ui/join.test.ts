@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HOST } from './host';
-import { JoinOffer, type JoinShown } from './join';
+import { JOIN_SAID, JoinOffer, type JoinShown } from './join';
 
 beforeAll(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -30,7 +30,7 @@ describe('join the community on the end overlay (plan M13)', () => {
     const { o, painted } = offer(true);
     expect(o.shown.shown).toBe(false);
     await tick();
-    expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false, note: '' });
+    expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false });
     expect(painted.at(-1)).toEqual(o.shown);
     const failing = new JoinOffer({ mayJoin: () => Promise.reject(new Error('offline')), join: () => Promise.resolve(true) }, () => {});
     await tick();
@@ -42,7 +42,7 @@ describe('join the community on the end overlay (plan M13)', () => {
     await tick();
     for (let run = 0; run < 3; run++) {
       o.result();
-      expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false, note: '' });
+      expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false });
     }
   });
 
@@ -51,11 +51,11 @@ describe('join the community on the end overlay (plan M13)', () => {
     await tick();
     o.result();
     const pressed = o.press();
-    expect(o.shown).toEqual({ shown: true, text: 'joining…', disabled: true, note: '' });
+    expect(o.shown).toEqual({ shown: true, text: 'joining…', disabled: true });
     void o.press(); // a second press while joining asks nothing more
     await pressed;
     expect(asked()).toBe(1);
-    expect(o.shown).toEqual({ shown: true, text: 'joined', disabled: true, note: '' });
+    expect(o.shown).toEqual({ shown: true, text: 'joined', disabled: true });
     expect(painted.at(-1)).toEqual(o.shown);
     o.result();
     expect(o.shown.shown).toBe(false);
@@ -63,23 +63,34 @@ describe('join the community on the end overlay (plan M13)', () => {
     expect(o.shown.shown).toBe(false);
   });
 
-  it('a join that failed says so and can be pressed again; the line goes with the next result', async () => {
-    const { o, asked } = offer(true, [false, true]);
+  it('a join that did not go through is told in a popup, with no error, and can be pressed again', async () => {
+    const painted: JoinShown[] = [];
+    let asked = 0, told = 0;
+    const joins = [false, true];
+    const o = new JoinOffer({ mayJoin: () => Promise.resolve(true), join: () => (asked++, Promise.resolve(joins.shift() ?? false)) }, (s) => painted.push(s), () => told++);
     await tick();
     o.result();
     await o.press();
-    expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false, note: 'could not join: try again' });
+    expect(told).toBe(1);
+    expect(o.shown).toEqual({ shown: true, text: 'join the community', disabled: false });
     o.result();
-    expect(o.shown.note).toBe('');
     await o.press();
-    expect(asked()).toBe(2);
+    expect(asked).toBe(2);
+    expect(told).toBe(1); // a join that went through tells nothing
     expect(o.shown.text).toBe('joined');
   });
 
-  it('a host whose join throws counts as a failed join', async () => {
-    const o = new JoinOffer({ mayJoin: () => Promise.resolve(true), join: () => Promise.reject(new Error('offline')) }, () => {});
+  it('a host whose join throws is told the same way', async () => {
+    let told = 0;
+    const o = new JoinOffer({ mayJoin: () => Promise.resolve(true), join: () => Promise.reject(new Error('offline')) }, () => {}, () => told++);
     await tick();
     await o.press();
-    expect(o.shown.note).toBe('could not join: try again');
+    expect(told).toBe(1);
+    expect(o.shown.text).toBe('join the community');
+  });
+
+  it('the popup says to join the subreddit directly', () => {
+    expect(JOIN_SAID.why).toMatch(/cannot join from inside the game yet/);
+    expect(JOIN_SAID.why).toMatch(/join the subreddit directly/);
   });
 });
