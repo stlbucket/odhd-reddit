@@ -6,6 +6,7 @@
  * No player data: nothing here identifies a person beyond the browser's user agent string.
  */
 import { soundDiag } from '../game/audio/backend';
+import { installMic, micFacts, micLog } from './mic';
 import { islandLog } from './mobile';
 
 const px = (v: number): string => `${Math.round(v * 10) / 10}`;
@@ -135,6 +136,10 @@ export function diagnostics(doc: Document, win: Window = window, version: string
     '',
     '-- graphics',
     ...graphics(doc),
+    '',
+    '-- microphone (src/ui/mic.ts)',
+    ...micFacts(win, doc),
+    ...(micLog.length ? micLog : ['not tested: press `test microphone`']),
   ].join('\n');
 }
 
@@ -234,6 +239,7 @@ export function installDiag(doc: Document, win: Window = window, askVersion: () 
     fill();
   });
   refresh.addEventListener('click', fill);
+  installMic(doc, win, fill);
   const update = pop.querySelector<HTMLButtonElement>('#diag-update');
   update?.addEventListener('click', () => {
     update.disabled = true;
