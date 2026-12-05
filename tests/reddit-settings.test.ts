@@ -38,8 +38,9 @@ describe('what is kept', () => {
 
   it('graphics quality is the device\'s: it is never sent, and the device keeps its own when the server\'s settings arrive', () => {
     const sent = toServer(PREFS_KEY, prefs({ quality: 'low', volume: 40 }))!;
-    expect(JSON.parse(sent)).toEqual({ ...PREFS_DEFAULTS, volume: 40, quality: undefined });
+    expect(JSON.parse(sent)).toEqual({ ...PREFS_DEFAULTS, volume: 40, quality: undefined, listen: undefined });
     expect(sent).not.toContain('quality');
+    expect(sent).not.toContain('listen'); // voice commands are the device's too: the microphone's permission is the browser's
     expect(toServer(PREFS_KEY, sent)).toBe(sent);
     // a phone on low takes the player's volume and stays on low
     const mine = fromServer(PREFS_KEY, sent, prefs({ quality: 'low', volume: 100 }))!;
@@ -137,7 +138,7 @@ describe("the page's storage", () => {
     expect(save).toHaveBeenCalledTimes(1);
     const sent = save.mock.calls[0]![0] as Record<string, string>;
     expect(Object.keys(sent).sort()).toEqual([PREFS_KEY, WELCOMED].sort());
-    expect(JSON.parse(sent[PREFS_KEY]!)).toEqual({ ...PREFS_DEFAULTS, volume: 70, quality: undefined });
+    expect(JSON.parse(sent[PREFS_KEY]!)).toEqual({ ...PREFS_DEFAULTS, volume: 70, quality: undefined, listen: undefined });
     // only the quality changes: the server has nothing new to hear
     writePrefs(page, { ...PREFS_DEFAULTS, volume: 70, quality: 'medium' });
     page.setItem(WELCOMED, '1');

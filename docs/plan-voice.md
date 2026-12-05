@@ -1,6 +1,6 @@
 # Plan: voice commands
 
-Written 2026-12-04. Not started. A plan for letting a player say the shepherd's commands instead of pressing them: `come by`, `away`, `walk on`, `stay there`. Off by default, a setting, and nothing is downloaded until it is switched on.
+Written 2026-12-04. V0 to V3 are built: voice commands can be switched on in the website's settings. A plan for letting a player say the shepherd's commands instead of pressing them: `come by`, `away`, `walk on`, `stay there`. Off by default, a setting, and nothing is downloaded until it is switched on.
 
 ## Why it can work
 
@@ -89,6 +89,16 @@ What was found on the way:
 - `stay` alone is dropped: it is the start of `stay there`.
 - The test is guided: `test recogniser` asks for each command in turn, twice, and counts heard right, missed and wrong for each (`guidedLines`). `listen` takes whatever is said for a minute, for the game's own sound.
 - Boosts for short words, and starting the stream afresh after a pause, were tried before the cutting and are gone: the cutting does better than both.
+
+### V1 to V3 as built (2026-12-04)
+
+The owner's three guided runs of V0, after the cutting into utterances: Firefox on a Mac from the dev server 17 of 18, the same from the live site 17 of 18 (7.6 MB over the network), and the Reddit app on an iPhone (iOS 18.7, app 0.0.107) 18 of 18 with a game of Pasture playing; none wrong in any. Answers 359 to 507 ms, 365 to 465 ms and 390 to 607 ms after the phrase. Reddit sent the 18.1 MB unpacked. On that, V1 to V3 were built in one pull request:
+
+- **V1.** The spotter runs in a worker, `public/voice/kws-worker.js` (plain JavaScript: the runtime wants `importScripts`); the cutting and the resampling stay on the page's thread, being cheap, and each utterance is handed over. `src/voice/listener.ts` is the microphone into it, tested with the browser faked (`Ears`). The sound is still taken by a `ScriptProcessorNode`, not an audio worklet: the probe's `sound that arrived` line says when that is not enough. The diagnostics row measures the same code, and its last line now says the worker's work and how long the page's own thread was held.
+- **V2.** `src/ui/voice.ts`: `voiceCommand` (a phrase is its pad's button or nothing; the arcade pad's `steady` is its Easy button; in a stand-off only the nip, and the nip nowhere else), `Once` (the same command within 700 ms is one), and `App.heard`, which gives it through `App.issue(cmd, undefined, 'voice')`: the shepherd does not say it back. Ignored on the start menu, while paused, under a popup and while a recorded game plays. The shepherd pad's `stand`, `get out`, `get back` and `look back` have no phrase yet (`NO_PHRASE`): their word pieces are to come from the model's tokenizer.
+- **V3.** `Prefs.listen` (not `voice`, which is the shepherd's volume), off, the device's own (`DEVICE_ONLY`); a `Voice commands` section in the settings popup with one switch and a line under it for what it is doing or why it is off again. `Host.voice`: yes on the website, no on Reddit. Switched on at an earlier visit, it starts again with the first tap or key, never as the page loads.
+- **Not as planned.** Reddit's copy keeps `voice/`: the diagnostics row there is still how the Android app, desktop and mobile web are to be tried. It goes when those are in, or stays if V7 is a go.
+- The quiet that ends an utterance is 0.25 s, from 0.3: the same 50 of 52 on the synthesised voices, 50 ms sooner an answer. Whether it cuts a slowly said `that'll do` in two is the owner's voice's to say.
 
 ### V1: the listener
 

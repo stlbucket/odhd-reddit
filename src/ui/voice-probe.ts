@@ -95,16 +95,19 @@ export function downloadLine(entries: readonly { name: string; transferSize?: nu
   return `download: ${mine.length} files, ${mb(sum((e) => e.decodedBodySize))} unpacked, ${sent > 0 ? `${mb(sent)} over the network` : `${mb(sum((e) => e.encodedBodySize))} as stored (from this browser's cache, or sizes hidden)`}`;
 }
 
-/** What the listening cost: the recogniser's work as a share of the time listened, and its slowest stretch. */
-export function costLine(listenedMs: number, workMs: number, worstMs: number, heard: number, rate: number): string {
+/**
+ * What the listening cost: the recogniser's work as a share of the time listened and its slowest utterance, both on
+ * its own thread (V1), and the longest the page's own thread was held by a stretch of sound (the cutting, which stays there).
+ */
+export function costLine(listenedMs: number, workMs: number, worstMs: number, heard: number, rate: number, pageMs: number): string {
   const share = listenedMs > 0 ? (100 * workMs) / listenedMs : 0;
-  return `listened ${(listenedMs / 1000).toFixed(0)} s at ${rate} Hz: ${heard} phrase${heard === 1 ? '' : 's'} heard; the recogniser's work ${share.toFixed(1)}% of the time on the page's own thread, slowest stretch ${worstMs.toFixed(0)} ms`;
+  return `listened ${(listenedMs / 1000).toFixed(0)} s at ${rate} Hz: ${heard} phrase${heard === 1 ? '' : 's'} heard; the recogniser's work ${share.toFixed(1)}% of the time on a thread of its own, slowest utterance ${worstMs.toFixed(0)} ms; the page's own thread held ${pageMs.toFixed(1)} ms at most`;
 }
 
 /**
  * How much of the sound reached the recogniser: a page too busy to take a stretch in time loses it, and a phrase with
- * a hole in it is not heard. V0 takes the sound on the page's own thread, where the game draws; under 100% says a
- * thread of its own is needed (V1).
+ * a hole in it is not heard. The sound is taken on the page's own thread, where the game draws; under 100% says
+ * that wants a thread of its own too (an audio worklet).
  */
 export function arrivedLine(listenedMs: number, samples: number, rate: number): string {
   const share = listenedMs > 0 ? Math.min(100, (100 * samples) / ((listenedMs / 1000) * rate)) : 0;
@@ -140,35 +143,39 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     ctx = new Ctor();
     await ctx.resume().catch(() => undefined);
     const rate = ctx.sampleRate;
-    const listener = recogniser.open();
-    const node = ctx.createScriptProcessor(STRETCH, 1, 1);
-    const mute = ctx.createGain();
-    mute.gain.value = 0; // the node only runs while it leads somewhere: to the speaker, at nothing
-    const began = win.performance.now();
     let lastLoud: number | null = null;
     let work = 0;
     let worst = 0;
     let heard = 0;
     let arrived = 0;
+    let busiest = 0;
     const answers: Answer[] = [];
     let prompt: string | null = null;
+    const began = win.performance.now();
+    // each utterance is answered a moment after it ends, from the recogniser's own thread
+    const listener = recogniser.open((a) => {
+      work += a.workMs;
+      worst = Math.max(worst, a.workMs);
+      if (!a.name) return;
+      const now = win.performance.now();
+      heard++;
+      const phrase = phraseOf(a.name);
+      answers.push({ say: phrase?.say ?? a.name, cmd: phrase?.cmd ?? a.name, at: now - began });
+      const line = heardLine(now - began, phrase?.say ?? a.name, lastLoud === null ? null : now - lastLoud);
+      lines.push(line);
+      said(prompt ? `${prompt}   ·   heard: ${phrase?.say ?? a.name}` : `heard: ${line.trim()}`);
+      console.info(`[voice] ${line.trim()}`);
+    });
+    const node = ctx.createScriptProcessor(STRETCH, 1, 1);
+    const mute = ctx.createGain();
+    mute.gain.value = 0; // the node only runs while it leads somewhere: to the speaker, at nothing
     node.onaudioprocess = (ev) => {
       const samples = new Float32Array(ev.inputBuffer.getChannelData(0));
       arrived += samples.length;
       const t0 = win.performance.now();
-      const names = listener.feed(samples, rate);
+      listener.feed(samples, rate);
       const t1 = win.performance.now();
-      work += t1 - t0;
-      worst = Math.max(worst, t1 - t0);
-      for (const name of names) {
-        heard++;
-        const phrase = phraseOf(name);
-        answers.push({ say: phrase?.say ?? name, cmd: phrase?.cmd ?? name, at: t1 - began });
-        const line = heardLine(t1 - began, phrase?.say ?? name, lastLoud === null ? null : t1 - lastLoud);
-        lines.push(line);
-        said(prompt ? `${prompt}   ·   heard: ${phrase?.say ?? name}` : `heard: ${line.trim()}`);
-        console.info(`[voice] ${line.trim()}`);
-      }
+      busiest = Math.max(busiest, t1 - t0);
       let peak = 0;
       for (const v of samples) peak = Math.max(peak, Math.abs(v));
       if (peak >= LOUD) lastLoud = t1;
@@ -198,7 +205,7 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     const listened = win.performance.now() - began;
     lines.push(cutLine(listener.stats()));
     lines.push(arrivedLine(listened, arrived, rate));
-    lines.push(costLine(listened, work, worst, heard, rate));
+    lines.push(costLine(listened, work, worst, heard, rate, busiest));
   } catch (e) {
     lines.push(`NO RECOGNISER: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
   } finally {

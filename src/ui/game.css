@@ -1104,3 +1104,6 @@ html.no-install #start-menu #install-btn { display: none; }
    pad.ts keeps it on that pad): no pad picker in the controls popup, and no command pad section (which pad, which
    side) in settings */
 html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, .pad-kind, .pad-side) { display: none; }
+
+/* voice commands (src/ui/voice.ts): what the switch is doing, or why it is off again */
+#settings-pop .voice-what { margin: 0 0 0 86px; font-size: 12px; color: var(--grass-line); min-height: 15px; }

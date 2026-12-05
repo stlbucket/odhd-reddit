@@ -33,6 +33,8 @@ export const REDDIT_HOST: HostOverride = {
   pad: 'arcade',
   fullscreen: false,
   install: false,
+  // voice commands are the website's for now (docs/plan-voice.md, V7): no row in the settings
+  voice: false,
   startMenu: false,
   dayFirst: true,
   mayDiagnose: () => mayDiagnose(),
