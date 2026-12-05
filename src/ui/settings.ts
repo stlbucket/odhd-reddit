@@ -278,7 +278,11 @@ export class SettingsUI {
     }
     const checks: Record<string, boolean> = { muted: p.muted, fullscreen: p.fullscreen, vibrate: p.vibrate, listen: p.listen || this.voiceBusy };
     const voiceWhat = pop.querySelector('.voice-what');
-    if (voiceWhat) voiceWhat.textContent = this.voiceSaid;
+    if (voiceWhat) {
+      voiceWhat.textContent = this.voiceSaid;
+      voiceWhat.classList.toggle('busy', this.voiceBusy); // a spinner: the mark over the field is behind this popup while it gets ready
+      voiceWhat.classList.toggle('ready', !this.voiceBusy && p.listen);
+    }
     for (const c of pop.querySelectorAll<HTMLInputElement>('input[data-check]')) c.checked = !!checks[c.dataset.check!];
     const on: Record<string, string> = { pad: this.host.pad(), side: p.padSide, quality: p.quality };
     for (const s of pop.querySelectorAll<HTMLButtonElement>('button[data-set]')) {
