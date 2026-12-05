@@ -149,6 +149,12 @@
           <button type="button" id="diag-mic-go" title="ask for the microphone and listen for 3 seconds: nothing heard is kept or sent">test microphone</button>
           <output id="diag-mic-out" aria-live="polite"></output>
         </div>
+        <div id="diag-voice">
+          <span>recogniser</span>
+          <button type="button" id="diag-voice-go" title="fetch the command recogniser and say each command as it is asked for, twice: nothing heard is kept or sent">test recogniser</button>
+          <button type="button" id="diag-voice-free" title="listen for a minute to whatever is said, or to the game: the popup may be closed meanwhile">listen</button>
+          <output id="diag-voice-out" aria-live="polite"></output>
+        </div>
         <div class="btns">
           <button type="button" id="diag-update" title="load the newest build of the game, past every cache">hard refresh</button>
           <button type="button" id="diag-close">close</button>

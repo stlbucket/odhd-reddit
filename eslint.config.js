@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   // web/, tools/, test/ and reddit/ hold the original prototype (classic scripts) and its node tools: the reference until the port matches.
-  { ignores: ['dist', 'node_modules', 'public/decoders', 'coverage', 'web', 'tools', 'test', 'reddit'] },
+  { ignores: ['dist', 'node_modules', 'public/decoders', 'public/voice', 'coverage', 'web', 'tools', 'test', 'reddit'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.ts'],

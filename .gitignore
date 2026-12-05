@@ -25,3 +25,4 @@ __pycache__/
 
 # The Devvit app: its copy of the game build (reddit/app/tools/copy-game.sh)
 reddit/app/public/game/
+.voice-build/
