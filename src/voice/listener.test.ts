@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startListening, whyNot, type Ears, type MicStream, type Why } from './listener';
+import { soundAs, startListening, whyNot, type Ears, type MicStream, type Why } from './listener';
 import type { Answer, Recogniser } from './recogniser';
 
 /** A stand-in for the browser: a recogniser that answers what it is told to, a microphone, and a tap a test feeds by hand. */
@@ -85,5 +85,30 @@ describe('the listener', () => {
     expect(f.log).toEqual(['tap stopped', 'listener closed', 'track stopped']);
     if (got.ok) got.stop(); // nothing more to stop
     expect(f.log).toHaveLength(3);
+  });
+
+  it('gives the device its sound back once the microphone is let go of, and when it was never had', async () => {
+    const log: string[] = [];
+    const f = fake({ released: () => void log.push('released') });
+    const got = await startListening(f.ears, () => undefined, () => undefined);
+    expect(log).toEqual([]);
+    if (got.ok) got.stop();
+    if (got.ok) got.stop();
+    expect(log).toEqual(['released']);
+    expect(f.log.at(-1)).toBe('track stopped'); // after the tracks: a microphone still open keeps the call's level
+    const refused = fake({ released: () => void log.push('released'), microphone: () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) });
+    await startListening(refused.ears, () => undefined, () => undefined);
+    const silent = fake({ released: () => void log.push('released'), microphone: () => Promise.resolve(null) });
+    await startListening(silent.ears, () => undefined, () => undefined);
+    expect(log).toEqual(['released', 'released', 'released']);
+  });
+
+  it('says how the sound is to play only where the browser has an audio session', () => {
+    const session = { type: 'auto' };
+    soundAs({ navigator: { audioSession: session } } as unknown as Window, 'play-and-record');
+    expect(session.type).toBe('play-and-record');
+    soundAs({ navigator: { audioSession: session } } as unknown as Window, 'playback');
+    expect(session.type).toBe('playback');
+    expect(() => soundAs({ navigator: {} } as unknown as Window, 'playback')).not.toThrow();
   });
 });
