@@ -69,6 +69,27 @@ A `recogniser` row in the diagnostics popup, beside `microphone`: `test recognis
 - Tried by the owner: a Mac, an iPhone and an Android phone, on the website and in the Reddit app; each phrase ten times in a quiet room, then with a demo game playing at full volume. The numbers go in `reddit/docs/platform-notes.md`.
 - Done when: the bar above is met or missed for candidate 1, and for candidate 2 if 1 missed, and the owner says go or stop.
 
+#### V0 as built (2026-12-04)
+
+The row is in the diagnostics popup: `recogniser`, `test recogniser`. Candidate 1 is in `public/voice/` (sherpa-onnx v2.0.3's keyword spotter with the GigaSpeech 3.3M model, 8-bit; `scripts/voice-build.sh` builds it, `public/voice/README.md` says what each file is). What a Mac and synthesised voices say so far; no person and no phone has tried it:
+
+| Measure | The bar | Found |
+|---|---|---|
+| Download | under 10 MB | 18.1 MB unpacked (12.8 MB runtime, 5.3 MB model); 7.5 MB gzipped, so it depends on the host compressing `.wasm` and `.data` |
+| Ready | | 1.5 s on a Mac, files local |
+| Answer after the phrase | under 500 ms | 110 to 510 ms |
+| Cost | | 3.5% of one core on a Mac, on the page's own thread; slowest stretch 43 ms, which is more than two frames |
+| Phrases heard right | nine in ten | each phrase by itself: 46 of 56 over four voices. In one long stream: 31 of 52 |
+| Wrong commands | | none in a 7 s sentence with no command in it; `stay there` heard as `steady` now and then |
+
+Three things found on the way and built in:
+
+- One short word (`away`, `nip`, `down`) is not heard at all at the spotter's own settings: those have a boost and a lower bar (`src/voice/phrases.ts`).
+- `stay` alone is dropped: it answers before `stay there` is finished.
+- The spotter goes stale on sound that never ends (a third of the phrases, against two thirds): it is started afresh after 0.8 s of quiet (`FRESH_AFTER_QUIET_S`).
+
+So on synthesised voices candidate 1 is under the bar for phrases heard. A synthesised voice is not a person's: the owner's own voice on a Mac and two phones decides. If it stays near six in ten, the next try is a small streaming speech model held to our phrases, or candidate 2.
+
 ### V1: the listener
 
 `src/voice/listener.ts`: microphone to recogniser in a worker, phrases out. It owns the stream: asks for it (echo cancellation and noise suppression on), stops every track when it stops, and says why when it cannot start (refused, no microphone, no answer: the words `micErrorLine` already has). Knows nothing of the game.

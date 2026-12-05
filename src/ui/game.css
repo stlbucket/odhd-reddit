@@ -562,12 +562,12 @@ html.booting #start-menu { background: rgb(20, 24, 28); }
 :is(#diag-pop, #replay-pop) .btns { display: flex; justify-content: flex-end; gap: 8px; }
 :is(#diag-pop, #replay-pop) button { padding: 7px 14px; border: 1px solid #3a4650; border-radius: 6px; background: #14181c; color: #9fb0c0; font: inherit; cursor: pointer; }
 #diag-pop #diag-copy { border-color: #7fd79a; color: #7fd79a; }
-:is(#diag-verify, #diag-mic) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+:is(#diag-verify, #diag-mic, #diag-voice) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #diag-verify[hidden] { display: none; }
 #diag-verify input { min-width: 0; padding: 6px 8px; border: 1px solid #232b32; border-radius: 6px; background: #14181c; color: #cdd6df; font: inherit; }
 #diag-verify-user { flex: 1 1 150px; }
 #diag-verify-day { width: 64px; }
-:is(#diag-verify-out, #diag-mic-out) { flex: 1 1 100%; min-height: 1.4em; color: #9fb0c0; font-size: 12px; -webkit-user-select: text; user-select: text; }
+:is(#diag-verify-out, #diag-mic-out, #diag-voice-out) { flex: 1 1 100%; min-height: 1.4em; color: #9fb0c0; font-size: 12px; -webkit-user-select: text; user-select: text; }
 #diag-pop #diag-update { margin-right: auto; border-color: #d9a441; color: #e6c17a; }
 /* replay mode (issue #46; src/ui/replay.ts): the switch in the diagnostics popup, the bar it puts on the page (recorded
    games, capture last game), the captured block's text box, and the line over the foot of the pasture */

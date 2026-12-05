@@ -8,6 +8,7 @@
 import { soundDiag } from '../game/audio/backend';
 import { installMic, micFacts, micLog } from './mic';
 import { islandLog } from './mobile';
+import { installVoiceProbe, voiceLog } from './voice-probe';
 
 const px = (v: number): string => `${Math.round(v * 10) / 10}`;
 
@@ -140,6 +141,9 @@ export function diagnostics(doc: Document, win: Window = window, version: string
     '-- microphone (src/ui/mic.ts)',
     ...micFacts(win, doc),
     ...(micLog.length ? micLog : ['not tested: press `test microphone`']),
+    '',
+    '-- recogniser (src/ui/voice-probe.ts)',
+    ...(voiceLog.length ? voiceLog : ['not tested: press `test recogniser`']),
   ].join('\n');
 }
 
@@ -240,6 +244,7 @@ export function installDiag(doc: Document, win: Window = window, askVersion: () 
   });
   refresh.addEventListener('click', fill);
   installMic(doc, win, fill);
+  installVoiceProbe(doc, win, fill);
   const update = pop.querySelector<HTMLButtonElement>('#diag-update');
   update?.addEventListener('click', () => {
     update.disabled = true;

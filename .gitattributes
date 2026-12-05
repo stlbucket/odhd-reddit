@@ -42,3 +42,7 @@
 pnpm-lock.yaml -diff linguist-generated=true
 Audio/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 Audio/**/*.wav filter=lfs diff=lfs merge=lfs -text
+
+# The command recogniser (public/voice/): the compiled runtime and the model inside it
+public/voice/*.wasm filter=lfs diff=lfs merge=lfs -text
+public/voice/*.data filter=lfs diff=lfs merge=lfs -text
