@@ -46,6 +46,14 @@ export interface Recogniser {
   open(answer: (a: Answer) => void): Listener;
   /** How long it took from asking to being able to listen. */
   readyMs: number;
+  /** The files the worker fetched, as its own thread lists them (the page's list has only the worker's script). */
+  fetched: readonly Fetched[];
+}
+export interface Fetched {
+  name: string;
+  transferSize?: number;
+  encodedBodySize?: number;
+  decodedBodySize?: number;
 }
 
 /** The spotter's settings: the model's files as the runtime's own file system has them, and what to listen for. */
@@ -75,7 +83,7 @@ export function loadRecogniser(doc: Document, win: Window): Promise<Recogniser> 
   }));
 }
 
-type FromWorker = { type: 'ready' } | { type: 'failed'; why: string } | { type: 'log'; line: string } | { type: 'answer'; id: number; keyword: string; tries: number; ms: number };
+type FromWorker = { type: 'ready'; fetched?: Fetched[] } | { type: 'failed'; why: string } | { type: 'log'; line: string } | { type: 'answer'; id: number; keyword: string; tries: number; ms: number };
 
 function load(doc: Document, win: Window): Promise<Recogniser> {
   const base = new URL('voice/', doc.baseURI).href;
@@ -105,7 +113,7 @@ function load(doc: Document, win: Window): Promise<Recogniser> {
       else if (m.type === 'failed') stop(m.why);
       else if (m.type === 'ready') {
         win.clearTimeout(late);
-        done({ readyMs: win.performance.now() - began, open: (answer) => listener(give, answer) });
+        done({ readyMs: win.performance.now() - began, fetched: m.fetched ?? [], open: (answer) => listener(give, answer) });
       } else {
         const answer = waiting.get(m.id);
         waiting.delete(m.id);

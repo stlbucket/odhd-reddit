@@ -1107,3 +1107,16 @@ html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, 
 
 /* voice commands (src/ui/voice.ts): what the switch is doing, or why it is off again */
 #settings-pop .voice-what { margin: 0 0 0 86px; font-size: 12px; color: var(--grass-line); min-height: 15px; }
+
+/* the mark over the field while voice commands get ready and while they listen (src/ui/voice.ts `VoiceMark`) */
+#voice-mark { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 999px; background: var(--sheet); border: 1px solid var(--sheet-line); color: var(--text); font-size: 14px; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+#voice-mark[hidden] { display: none; }
+#voice-mark svg { width: 18px; height: 18px; flex: none; fill: var(--faint); }
+#voice-mark .spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--grass-line); animation: voice-spin 0.8s linear infinite; display: none; }
+#voice-mark.busy .spin { display: block; }
+#voice-mark.busy svg { display: none; }
+#voice-mark.on { border-color: var(--grass-edge); color: var(--grass-ink); }
+#voice-mark.on svg { fill: var(--grass-line); }
+#voice-mark.on.small { padding: 6px; opacity: 0.85; }
+#voice-mark.on.small .said { display: none; }
+@keyframes voice-spin { to { transform: rotate(360deg); } }
