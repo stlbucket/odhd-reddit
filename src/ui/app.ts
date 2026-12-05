@@ -693,11 +693,12 @@ export class App {
    * 2026-11-30), on that game's board. Once, for that run: not when another game has begun
    * meanwhile, and it waits while another popup is up or a recorded game plays.
    */
-  private boardsWhenHome(sim: { run: unknown; dog: { command: string; vel: { x: number; y: number } } }): void {
+  private boardsWhenHome(sim: { run: unknown; dog: { command: string; atHeel?: boolean; vel: { x: number; y: number } } }): void {
     if (!this.boardsAfter) return;
     if (sim.run !== this.boardsAfter.run) return void (this.boardsAfter = null);
     const d = sim.dog;
-    if (d.command !== 'that_ll_do' || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
+    // at heel, not only still: a dog called off while he lay down is still for a moment where he lay
+    if (d.command !== 'that_ll_do' || !d.atHeel || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
     const now = performance.now();
     if (!this.boardsDue) this.boardsDue = now + BOARDS_AFTER_MS;
     if (now < this.boardsDue || this.boardsBusy()) return;
@@ -1767,10 +1768,11 @@ export class App {
   private lessonOn = false;
   private restedRun: unknown = null;
 
-  private restWhenDone(sim: { run: unknown; dog: { command: string; vel: { x: number; y: number } }; sheep: { through?: boolean; lost?: boolean }[] }): void {
+  private restWhenDone(sim: { run: unknown; dog: { command: string; atHeel?: boolean; vel: { x: number; y: number } }; sheep: { through?: boolean; lost?: boolean }[] }): void {
     if (this.s.paused || this.startOpen || sim.run === this.restedRun) return;
     const d = sim.dog;
-    if (d.command !== 'that_ll_do' || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
+    // at heel, not only still (owner 2026-12-04): a game that ended while he lay down paused there, the call-off never seen
+    if (d.command !== 'that_ll_do' || !d.atHeel || Math.abs(d.vel.x) > 0.5 || Math.abs(d.vel.y) > 0.5) return; // still on his way back
     if (!sim.sheep.length || sim.sheep.some((sh) => !sh.through && !sh.lost)) return; // one is still out there (a downed sheep too)
     this.restedRun = sim.run;
     this.flipPause();
