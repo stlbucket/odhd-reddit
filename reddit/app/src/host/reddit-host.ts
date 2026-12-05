@@ -33,8 +33,8 @@ export const REDDIT_HOST: HostOverride = {
   pad: 'arcade',
   fullscreen: false,
   install: false,
-  // voice commands are the website's for now (docs/plan-voice.md, V7): no row in the settings
-  voice: false,
+  // voice commands are offered here too (owner 2026-12-04; docs/plan-voice.md, V7): the Reddit app on an iPhone heard 18 of 18
+  voice: true,
   startMenu: false,
   dayFirst: true,
   mayDiagnose: () => mayDiagnose(),
