@@ -1,7 +1,8 @@
 /**
  * `recogniser`, a row of the diagnostics popup (docs/plan-voice.md, V0; owner 2026-12-04): can this device hear the
  * shepherd's commands? `test recogniser` fetches the recogniser (src/voice/recogniser.ts, loaded here on first use),
- * listens for a minute and writes each phrase it hears, with how long after the sound stopped it answered, then what
+ * asks for each command in turn and counts how often it is heard right (`guidedLines`); `listen` takes whatever is
+ * said for a minute. Both write each phrase heard, with how long after the sound stopped it answered, then what
  * the download weighed and what the listening cost the page. The lines go into the report, to be copied from each
  * device. The popup may be closed while it listens: a game played aloud beside it is the test of false commands.
  * Nothing heard is kept, sent or played: only the phrases' names and the times.
@@ -12,6 +13,59 @@ import { micErrorLine } from './mic';
 export const voiceLog: string[] = [];
 
 const LISTEN_MS = 60000;
+/** The guided test: each command is asked for this often, and this long is given to say it. */
+export const ROUNDS = 2;
+export const PROMPT_MS = 3500;
+/** An answer belongs to the prompt on the page this long before it: nobody reads and says a phrase faster, and a late answer runs this far into the next. */
+const REACTION_MS = 400;
+
+/** One prompt of the guided test: what was asked for, and when (ms into the listening). */
+export interface Prompt {
+  say: string;
+  cmd: string;
+  at: number;
+}
+/** One answer of the recogniser's: the phrase, its command, and when. */
+export interface Answer {
+  say: string;
+  cmd: string;
+  at: number;
+}
+
+/** The commands to ask for: the first phrase of each command, `rounds` times over. */
+export function promptsOf(phrases: readonly { say: string; cmd: string }[], rounds = ROUNDS): { say: string; cmd: string }[] {
+  const first = phrases.filter((p, i) => phrases.findIndex((q) => q.cmd === p.cmd) === i);
+  return Array.from({ length: rounds }, () => first).flat();
+}
+
+/**
+ * What the guided test found: a line a command (how often it was heard when asked for, and what else was heard in
+ * its place), then the total. An answer counts for the prompt that was on the page when it came (`REACTION_MS`).
+ * Another phrase of the same command is right: `away to me` for `away`.
+ */
+export function guidedLines(prompts: readonly Prompt[], answers: readonly Answer[], endMs: number): string[] {
+  const rows = new Map<string, { asked: number; right: number; wrong: string[] }>();
+  let right = 0;
+  let wrong = 0;
+  prompts.forEach((p, i) => {
+    const row = rows.get(p.say) ?? { asked: 0, right: 0, wrong: [] };
+    rows.set(p.say, row);
+    row.asked++;
+    const to = (prompts[i + 1]?.at ?? endMs) + REACTION_MS;
+    const mine = answers.filter((a) => a.at >= p.at + REACTION_MS && a.at < to);
+    if (mine.some((a) => a.cmd === p.cmd)) {
+      row.right++;
+      right++;
+    }
+    for (const a of mine) {
+      if (a.cmd === p.cmd) continue;
+      row.wrong.push(a.say);
+      wrong++;
+    }
+  });
+  const lines = [...rows].map(([say, r]) => `${say.padEnd(11)} ${r.right} of ${r.asked}${r.wrong.length ? `, heard in its place: ${r.wrong.join(', ')}` : ''}`);
+  return [...lines, `GUIDED: ${right} of ${prompts.length} heard right, ${prompts.length - right} missed, ${wrong} wrong`];
+}
 /** A level, 0 to 1, over which a stretch of sound counts as somebody speaking: the lag is counted from the last such stretch. */
 const LOUD = 0.05;
 /** A microphone that shows no prompt leaves the asking unanswered for good (src/ui/mic.ts). */
@@ -57,14 +111,14 @@ const wait = (win: Window, ms: number): Promise<void> => new Promise((done) => w
  * The test. Resolves to its lines, the summary last. `said`: what to show while it runs. `stop.now`: set to end the
  * listening early. It never rejects: every way it can fail is a line.
  */
-export async function voiceTest(doc: Document, win: Window, said: (line: string) => void, stop: { now: boolean }): Promise<string[]> {
-  const lines = [`tested: ${new Date().toISOString()}`];
+export async function voiceTest(doc: Document, win: Window, said: (line: string) => void, stop: { now: boolean }, guided = false): Promise<string[]> {
+  const lines = [`tested: ${new Date().toISOString()}, ${guided ? 'guided: each command asked for in turn' : 'free: whatever is said'}`];
   let ctx: AudioContext | null = null;
   let stream: MediaStream | null = null;
   try {
     said('fetching the recogniser…');
     const { loadRecogniser } = await import('../voice/recogniser');
-    const { phraseOf } = await import('../voice/phrases');
+    const { PHRASES, phraseOf } = await import('../voice/phrases');
     const recogniser = await loadRecogniser(doc, win);
     lines.push(`recogniser: ready in ${(recogniser.readyMs / 1000).toFixed(1)} s`);
     lines.push(downloadLine(win.performance.getEntriesByType('resource') as PerformanceResourceTiming[]));
@@ -90,6 +144,8 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     let worst = 0;
     let heard = 0;
     let arrived = 0;
+    const answers: Answer[] = [];
+    let prompt: string | null = null;
     node.onaudioprocess = (ev) => {
       const samples = new Float32Array(ev.inputBuffer.getChannelData(0));
       arrived += samples.length;
@@ -100,9 +156,11 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
       worst = Math.max(worst, t1 - t0);
       for (const name of names) {
         heard++;
-        const line = heardLine(t1 - began, phraseOf(name)?.say ?? name, lastLoud === null ? null : t1 - lastLoud);
+        const phrase = phraseOf(name);
+        answers.push({ say: phrase?.say ?? name, cmd: phrase?.cmd ?? name, at: t1 - began });
+        const line = heardLine(t1 - began, phrase?.say ?? name, lastLoud === null ? null : t1 - lastLoud);
         lines.push(line);
-        said(`heard: ${line.trim()}`);
+        said(prompt ? `${prompt}   ·   heard: ${phrase?.say ?? name}` : `heard: ${line.trim()}`);
         console.info(`[voice] ${line.trim()}`);
       }
       let peak = 0;
@@ -111,8 +169,23 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     };
     ctx.createMediaStreamSource(stream).connect(node);
     node.connect(mute).connect(ctx.destination);
-    said(`listening for ${LISTEN_MS / 1000} s: say the commands`);
-    while (!stop.now && win.performance.now() - began < LISTEN_MS) await wait(win, 200);
+    if (guided) {
+      const asked: Prompt[] = [];
+      const list = promptsOf(PHRASES);
+      for (const [i, p] of list.entries()) {
+        if (stop.now) break;
+        asked.push({ ...p, at: win.performance.now() - began });
+        prompt = `SAY:  ${p.say}   (${i + 1} of ${list.length})`;
+        said(prompt);
+        for (let t = 0; t < PROMPT_MS && !stop.now; t += 100) await wait(win, 100);
+      }
+      prompt = null;
+      await wait(win, REACTION_MS);
+      lines.push(...guidedLines(asked, answers, win.performance.now() - began - REACTION_MS));
+    } else {
+      said(`listening for ${LISTEN_MS / 1000} s: say the commands`);
+      while (!stop.now && win.performance.now() - began < LISTEN_MS) await wait(win, 200);
+    }
     node.onaudioprocess = null;
     node.disconnect();
     listener.close();
@@ -128,27 +201,39 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
   return lines;
 }
 
-/** Wire the row. `refresh`: writes the report again, with what the test found in it. */
+/** Wire the row: `test recogniser` asks for each command in turn and counts, `listen` takes whatever is said for a minute. `refresh`: writes the report again, with what the test found in it. */
 export function installVoiceProbe(doc: Document, win: Window, refresh: () => void): void {
   const go = doc.querySelector<HTMLButtonElement>('#diag-voice-go');
+  const free = doc.querySelector<HTMLButtonElement>('#diag-voice-free');
   const out = doc.getElementById('diag-voice-out');
   const pop = doc.getElementById('diag-pop');
-  if (!go || !out) return;
+  if (!go || !free || !out) return;
   let stop: { now: boolean } | null = null;
-  go.addEventListener('click', () => {
-    if (stop) {
-      stop.now = true;
-      return;
-    }
-    const mine = (stop = { now: false });
-    go.textContent = 'stop';
-    void voiceTest(doc, win, (line) => (out.textContent = line), mine).then((lines) => {
-      stop = null;
-      go.textContent = 'test recogniser';
-      voiceLog.length = 0;
-      voiceLog.push(...lines);
-      out.textContent = lines[lines.length - 1] ?? '';
-      if (pop && !pop.hidden) refresh(); // closed: the next opening writes the report anyway
+  const wire = (btn: HTMLButtonElement, other: HTMLButtonElement, guided: boolean): void => {
+    const name = btn.textContent ?? '';
+    btn.addEventListener('click', () => {
+      if (stop) {
+        stop.now = true;
+        return;
+      }
+      const mine = (stop = { now: false });
+      btn.textContent = 'stop';
+      other.disabled = true;
+      const show = (line: string): void => {
+        out.textContent = line;
+        out.classList.toggle('say', line.startsWith('SAY:'));
+      };
+      void voiceTest(doc, win, show, mine, guided).then((lines) => {
+        stop = null;
+        btn.textContent = name;
+        other.disabled = false;
+        voiceLog.length = 0;
+        voiceLog.push(...lines);
+        show(lines[lines.length - 1] ?? '');
+        if (pop && !pop.hidden) refresh(); // closed: the next opening writes the report anyway
+      });
     });
-  });
+  };
+  wire(go, free, true);
+  wire(free, go, false);
 }

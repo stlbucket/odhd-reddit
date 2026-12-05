@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedLine, costLine, downloadLine, heardLine } from './voice-probe';
+import { arrivedLine, costLine, downloadLine, guidedLines, heardLine, promptsOf } from './voice-probe';
 
 describe("the diagnostics popup's recogniser row", () => {
   it('a heard phrase: when, what, and how long after the sound stopped', () => {
@@ -16,6 +16,30 @@ describe("the diagnostics popup's recogniser row", () => {
     expect(downloadLine(files)).toBe('download: 2 files, 18.1 MB unpacked, 7.5 MB over the network');
     expect(downloadLine(files.map((f) => ({ ...f, transferSize: 0 })))).toBe("download: 2 files, 18.1 MB unpacked, 7.4 MB as stored (from this browser's cache, or sizes hidden)");
     expect(downloadLine([])).toBe('download: not measured (this browser lists no fetched files)');
+  });
+
+  it('the guided test asks for each command, not each spelling of it, twice', () => {
+    const list = promptsOf([
+      { say: 'come by', cmd: 'come_by' },
+      { say: 'come bye', cmd: 'come_by' },
+      { say: 'away', cmd: 'away' },
+    ]);
+    expect(list.map((p) => p.say)).toEqual(['come by', 'away', 'come by', 'away']);
+  });
+
+  it('counts each command: heard right, missed, and what was heard in its place', () => {
+    const prompts = [
+      { say: 'away', cmd: 'away', at: 0 },
+      { say: 'stay there', cmd: 'stay_there', at: 3500 },
+      { say: 'nip', cmd: 'heel_nip', at: 7000 },
+      { say: 'away', cmd: 'away', at: 10500 },
+    ];
+    const answers = [
+      { say: 'away to me', cmd: 'away', at: 1800 }, // another phrase of the same command: right
+      { say: 'steady', cmd: 'steady', at: 5200 }, // wrong, and stay there is missed
+      { say: 'away', cmd: 'away', at: 10700 }, // 200 ms after the prompt: nobody is that fast, it is the nip's and wrong
+    ];
+    expect(guidedLines(prompts, answers, 14000)).toEqual(['away        1 of 2', 'stay there  0 of 1, heard in its place: steady', 'nip         0 of 1, heard in its place: away', 'GUIDED: 1 of 4 heard right, 3 missed, 2 wrong']);
   });
 
   it('sound the page was too busy to take is said to be lost', () => {
