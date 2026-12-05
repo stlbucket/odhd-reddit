@@ -79,7 +79,7 @@ The row is in the diagnostics popup: `recogniser`, `test recogniser`. Candidate 
 | Ready | | 1.5 s on a Mac, files local |
 | Answer after the phrase | under 500 ms | 110 to 510 ms |
 | Cost | | 3.5% of one core on a Mac, on the page's own thread; slowest stretch 43 ms, which is more than two frames |
-| Phrases heard right | nine in ten | each phrase by itself: 46 of 56 over four voices. In one long stream: 31 of 52 |
+| Phrases heard right | nine in ten | each phrase by itself: 46 of 56 over four voices. In one long stream: 32 of 52 |
 | Wrong commands | | none in a 7 s sentence with no command in it; `stay there` heard as `steady` now and then |
 
 Three things found on the way and built in:
