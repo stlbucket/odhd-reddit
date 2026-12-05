@@ -1120,3 +1120,7 @@ html.fixed-pad #controls-pop .sets, html.fixed-pad #settings-pop :is(.pad-head, 
 #voice-mark.on.small { padding: 6px; opacity: 0.85; }
 #voice-mark.on.small .said { display: none; }
 @keyframes voice-spin { to { transform: rotate(360deg); } }
+#settings-pop .voice-what.busy, #settings-pop .voice-what.ready { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 8px 12px; border-radius: 10px; background: var(--raise); border: 1px solid var(--line); font-size: 14px; color: var(--text); }
+#settings-pop .voice-what.ready { border-color: var(--grass-edge); color: var(--grass-ink); }
+#settings-pop .voice-what.busy::before { content: ''; width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--grass-line); animation: voice-spin 0.8s linear infinite; }
+#settings-pop .voice-what.ready::before { content: ''; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--grass-line); }
