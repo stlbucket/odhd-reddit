@@ -35,8 +35,8 @@ export interface Host {
   /** The start menu offers the home-screen install. */
   install: boolean;
   /**
-   * The settings offer voice commands (docs/plan-voice.md, V3; src/ui/voice.ts). False (Reddit): the row is not
-   * there, and nothing of the recogniser is fetched for a player's game.
+   * The settings offer voice commands (docs/plan-voice.md, V3; src/ui/voice.ts). False: the row is not there, and
+   * nothing of the recogniser is fetched for a player's game. Reddit's is yes too since 2026-12-04 (owner).
    */
   voice: boolean;
   /**
