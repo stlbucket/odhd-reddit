@@ -11,7 +11,7 @@ function fake(over: Partial<Ears> = {}) {
   let fed = 0;
   const stream: MicStream = { getTracks: () => [{ stop: () => void log.push('track stopped'), addEventListener: (_t, fn) => void enders.push(fn) }] };
   const recogniser: Recogniser = {
-    readyMs: 1,
+    readyMs: 1, fetched: [],
     open: (a) => {
       answer = a;
       return { feed: () => void fed++, stats: () => null, close: () => void log.push('listener closed') };

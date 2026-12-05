@@ -130,7 +130,7 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     const { PHRASES, phraseOf } = await import('../voice/phrases');
     const recogniser = await loadRecogniser(doc, win);
     lines.push(`recogniser: ready in ${(recogniser.readyMs / 1000).toFixed(1)} s`);
-    lines.push(downloadLine(win.performance.getEntriesByType('resource') as PerformanceResourceTiming[]));
+    lines.push(downloadLine([...(win.performance.getEntriesByType('resource') as PerformanceResourceTiming[]), ...recogniser.fetched]));
     said('asking for the microphone…');
     try {
       const got = await Promise.race([win.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }), wait(win, ANSWER_MS).then(() => null)]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PADS, type PadId } from './controls';
-import { AGAIN_MS, NIP, NO_PHRASE, Once, VoiceUI, voiceCommand, type VoiceState } from './voice';
+import { AGAIN_MS, NIP, NO_PHRASE, Once, VoiceUI, markOf, voiceCommand, type VoiceState } from './voice';
 import { PHRASES, nameOf } from '../voice/phrases';
 import type { Ears, MicStream } from '../voice/listener';
 import type { Answer } from '../voice/recogniser';
@@ -44,6 +44,15 @@ describe('what a heard phrase means', () => {
   });
 });
 
+describe('the mark over the field', () => {
+  it('a spinner while it gets ready, the microphone once it listens, the reason when it fails, nothing when off', () => {
+    expect(markOf({ on: true, busy: true, said: 'fetching…' })).toEqual({ kind: 'busy', said: 'voice commands: getting ready…' });
+    expect(markOf({ on: true, busy: false, said: 'listening: say come by' })).toEqual({ kind: 'on', said: 'listening' });
+    expect(markOf({ on: false, busy: false, said: 'no microphone was found' })).toEqual({ kind: 'off', said: 'voice commands off: no microphone was found' });
+    expect(markOf({ on: false, busy: false, said: '' }).kind).toBe('none');
+  });
+});
+
 describe('the guard against a command given twice', () => {
   it('the same command again at once is one; later, or another, is given', () => {
     const once = new Once();
@@ -60,7 +69,7 @@ describe('the switch', () => {
     const stopped: string[] = [];
     const stream: MicStream = { getTracks: () => [{ stop: () => void stopped.push('track'), addEventListener: () => undefined }] };
     const ears: Ears = {
-      recogniser: () => Promise.resolve({ readyMs: 1, open: (a) => ((answer = a), { feed: () => undefined, stats: () => null, close: () => undefined }) }),
+      recogniser: () => Promise.resolve({ readyMs: 1, fetched: [], open: (a) => ((answer = a), { feed: () => undefined, stats: () => null, close: () => undefined }) }),
       microphone: () => microphone().then((s) => (s ? stream : s)),
       tap: () => ({ rate: 48000, stop: () => undefined }),
     };

@@ -69,6 +69,48 @@ export interface VoiceHost {
   state(s: VoiceState): void;
 }
 
+/** How long the mark over the field says `listening` in words before it is only its green microphone, and how long a failure's reason stays. */
+export const MARK_WORDS_MS = 3000;
+export const MARK_WHY_MS = 7000;
+
+/** What the mark over the field shows for a state of the switch: nothing, a spinner and a line, the microphone and a word, or why it is off. */
+export function markOf(s: VoiceState): { kind: 'none' | 'busy' | 'on' | 'off'; said: string } {
+  if (s.busy) return { kind: 'busy', said: 'voice commands: getting ready…' };
+  if (s.on) return { kind: 'on', said: 'listening' };
+  return s.said ? { kind: 'off', said: `voice commands off: ${s.said}` } : { kind: 'none', said: '' };
+}
+
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0H4.5a7.5 7.5 0 0 0 6.75 7.46V21.5h1.5v-2.54A7.5 7.5 0 0 0 19.5 11.5Z"/></svg>';
+
+/**
+ * The mark over the field (owner 2026-12-04: commands said while the recogniser was still loading did nothing, and
+ * nothing said so outside the settings popup). A spinner and `getting ready…` from the switch until it listens;
+ * then a green microphone, with `listening` beside it for a moment; a failure's reason for a while; nothing when off.
+ */
+export class VoiceMark {
+  private readonly el: HTMLElement;
+  private timer = 0;
+
+  constructor(doc: Document, stage: HTMLElement, private readonly win: Window) {
+    this.el = doc.createElement('div');
+    this.el.id = 'voice-mark';
+    this.el.hidden = true;
+    this.el.setAttribute('role', 'status');
+    this.el.innerHTML = `<span class="spin"></span>${MIC}<span class="said"></span>`;
+    stage.appendChild(this.el);
+  }
+
+  show(s: VoiceState): void {
+    const mark = markOf(s);
+    this.win.clearTimeout(this.timer);
+    this.el.hidden = mark.kind === 'none';
+    this.el.className = mark.kind;
+    this.el.querySelector('.said')!.textContent = mark.said;
+    if (mark.kind === 'on') this.timer = this.win.setTimeout(() => this.el.classList.add('small'), MARK_WORDS_MS);
+    if (mark.kind === 'off') this.timer = this.win.setTimeout(() => (this.el.hidden = true), MARK_WHY_MS);
+  }
+}
+
 const LISTENING = 'listening: say come by, away, walk on, stay there, easy, lie down';
 
 /**

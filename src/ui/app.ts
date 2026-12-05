@@ -36,7 +36,7 @@ import { PRACTICE_SAID, PracticeUI } from './practice';
 import { TUTORIALS_AFTER_MS, TutorialsUI } from './tutorials';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RAM_HELP_KEY, StandoffIntroUI } from './standoff-intro';
-import { NIP, VoiceUI, voiceCommand } from './voice';
+import { NIP, VoiceMark, VoiceUI, voiceCommand } from './voice';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
 import { FRIENDS, FRIENDS_SHOWN } from '../game/sim/friends';
@@ -260,7 +260,8 @@ export class App {
     this.sound.unlockOn(window);
     this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, pads: () => this.pad.offered, setPad: (id) => this.pad.setPad(id), voice: () => this.voice !== null, setVoice: (on) => void this.voice?.setOn(on) });
     // voice commands (docs/plan-voice.md): where the host offers them. Nothing is fetched and no microphone asked for until the switch is on
-    this.voice = host.voice ? new VoiceUI(doc, window, { heard: (said) => this.heard(said), state: (s) => this.settings.showVoice(s) }) : null;
+    this.voice = host.voice ? new VoiceUI(doc, window, { heard: (said) => this.heard(said), state: (s) => (this.settings.showVoice(s), voiceMark?.show(s)) }) : null;
+    const voiceMark = this.voice ? new VoiceMark(doc, $(doc, 'stage'), window) : null;
     if (this.voice && this.settings.prefs.listen) {
       // switched on at an earlier visit: it starts with the first tap or key, never as the page loads (a microphone asked for by nobody)
       const start = (): void => {
