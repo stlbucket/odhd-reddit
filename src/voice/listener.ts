@@ -21,6 +21,8 @@ export interface Ears {
   microphone(): Promise<MicStream | null>;
   /** Hand every stretch of the stream's sound to `each`. Answers the sound's rate and how to stop. */
   tap(stream: MicStream, each: (samples: Float32Array) => void): { rate: number; stop(): void };
+  /** The microphone is let go of, or was never had: the device's sound goes back to how it plays a game (`soundAs`). */
+  released?(): void;
 }
 
 /** Why it could not start, or stopped by itself: a word for the code and a line for the player. */
@@ -55,8 +57,10 @@ export async function startListening(ears: Ears, heard: (name: string) => void, 
   try {
     stream = await ears.microphone();
   } catch (e) {
+    ears.released?.();
     return { ok: false, why: whyNot(e) };
   }
+  if (!stream) ears.released?.();
   if (!stream) return { ok: false, why: { kind: 'no-answer', said: 'the microphone was not allowed in time' } };
   const mic = stream;
   let on = true;
@@ -72,6 +76,7 @@ export async function startListening(ears: Ears, heard: (name: string) => void, 
     tap.stop();
     listener.close();
     for (const t of mic.getTracks()) t.stop();
+    ears.released?.();
   };
   for (const t of mic.getTracks())
     t.addEventListener('ended', () => {
@@ -87,15 +92,34 @@ const ANSWER_MS = 30000;
 /** Samples a stretch: about 43 ms at 48 kHz. */
 const STRETCH = 2048;
 
+/**
+ * An iPhone plays everything at a call's level, quiet, from the moment a page has the microphone, and goes on doing so
+ * after the page has let go of it, until the page is closed (WebKit bug 236219). What is reported to lift it: say
+ * `play-and-record` before the asking and `playback` once the tracks are stopped. Only WebKit has `audioSession`;
+ * elsewhere this does nothing.
+ */
+export function soundAs(win: Window, type: 'play-and-record' | 'playback'): void {
+  const session = (win.navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    // a browser that refuses the type plays as it did
+  }
+}
+
 /** The browser's own ears. The recogniser is a chunk of its own, fetched on the first asking. */
 export function browserEars(doc: Document, win: Window): Ears {
   return {
     recogniser: () => import('./recogniser').then((m) => m.loadRecogniser(doc, win)),
-    microphone: () =>
-      Promise.race([
+    microphone: () => {
+      soundAs(win, 'play-and-record');
+      return Promise.race([
         win.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }),
         new Promise<null>((done) => win.setTimeout(() => done(null), ANSWER_MS)),
-      ]),
+      ]);
+    },
+    released: () => soundAs(win, 'playback'),
     tap(stream, each) {
       const w = win as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
       const ctx = new (w.AudioContext ?? w.webkitAudioContext!)();
