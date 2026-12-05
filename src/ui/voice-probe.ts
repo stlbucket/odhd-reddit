@@ -75,6 +75,12 @@ const STRETCH = 2048;
 
 const mb = (bytes: number): string => `${(bytes / 1e6).toFixed(1)} MB`;
 
+/** How the sound was cut up: utterances tried, talk dropped as too long for a command, and the levels the cutting went by. */
+export function cutLine(stats: { cut: number; tooLong: number; room: number; loudest: number } | null): string {
+  if (!stats) return 'utterances: no sound came';
+  return `utterances: ${stats.cut} tried, ${stats.tooLong} dropped as too long for a command; the room's level ${stats.room.toFixed(3)}, the loudest sound ${stats.loudest.toFixed(3)}`;
+}
+
 /** One heard phrase: when, what, and how long after the last loud stretch (none: nothing loud was heard before it). */
 export function heardLine(atMs: number, say: string, lagMs: number | null): string {
   return `${(atMs / 1000).toFixed(1).padStart(5)} s  ${say}${lagMs === null ? '' : `  (${Math.round(lagMs)} ms after the sound stopped)`}`;
@@ -190,6 +196,7 @@ export async function voiceTest(doc: Document, win: Window, said: (line: string)
     node.disconnect();
     listener.close();
     const listened = win.performance.now() - began;
+    lines.push(cutLine(listener.stats()));
     lines.push(arrivedLine(listened, arrived, rate));
     lines.push(costLine(listened, work, worst, heard, rate));
   } catch (e) {

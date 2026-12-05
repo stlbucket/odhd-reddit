@@ -27,7 +27,6 @@ describe('what can be said', () => {
     const lines = keywordsFile().split('\n');
     expect(lines[0]).toBe('▁COME ▁BY @come_by');
     expect(lines).toHaveLength(PHRASES.length);
-    expect(lines.find((l) => l.endsWith('@away'))).toBe('▁AWAY :4 #0.05 @away');
     for (const line of lines) expect(line.split('@')[1]).not.toContain(' ');
     expect(phraseOf(nameOf("that'll do"))?.cmd).toBe('that_ll_do');
     expect(phraseOf('sit')).toBeNull();

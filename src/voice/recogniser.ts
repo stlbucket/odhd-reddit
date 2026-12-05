@@ -4,10 +4,14 @@
  * device: what it is fed goes nowhere else. Nothing here is fetched until `loadRecogniser` is called, and this module
  * is itself loaded on first use (`import()`), so a player who never asks for it downloads none of it.
  *
+ * It is not fed the microphone as it comes: the sound is cut into utterances first (segment.ts), and each is tried
+ * by itself (`LEADS_S`).
+ *
  * V0 runs it on the page's own thread, to measure what that costs; a worker is V1's.
  */
 import { keywordsFile } from './phrases';
 import { Resampler } from './resample';
+import { Segmenter, type SegmentStats } from './segment';
 
 /** What the model wants: 16 kHz, one channel. */
 export const MODEL_RATE = 16000;
@@ -15,13 +19,13 @@ export const MODEL_RATE = 16000;
 const SCRIPTS = ['sherpa-onnx-kws.js', 'sherpa-onnx-wasm-kws-main.js'];
 const READY_MS = 90000;
 /**
- * The spotter goes stale on sound that never ends: fed one long stream it heard a third of the phrases it hears when
- * each starts it afresh (four synthesised voices, 2026-12-04). So it is started again once it has been quiet this
- * long after a sound. Under about 0.5 s it is cut off before it has answered, and hears next to nothing.
+ * Each utterance (segment.ts) is given to a fresh start of the spotter with this much silence put before it, and
+ * then, if nothing was heard, again with the next: how much silence comes first changes what it hears, and three
+ * tries hear 48 phrases of 52 where one hears 40 (four synthesised voices, 2026-12-04). One endless stream heard 32.
  */
-export const FRESH_AFTER_QUIET_S = 0.8;
-/** A level, 0 to 1, under which a stretch counts as quiet. */
-export const QUIET = 0.05;
+export const LEADS_S: readonly number[] = [0.2, 0.5, 0.8];
+/** Silence put after an utterance: the spotter answers only once a phrase is followed by quiet, and this spares waiting for it. */
+export const TAIL_S = 0.8;
 
 interface KwsStream {
   acceptWaveform(rate: number, samples: Float32Array): void;
@@ -39,6 +43,8 @@ type Glue = { Module?: Record<string, unknown>; createKws?: (module: unknown, co
 /** One stretch of listening: feed it sound, it answers the phrases it has just heard (their names: phrases.ts `nameOf`). */
 export interface Listener {
   feed(samples: Float32Array, rate: number): string[];
+  /** How the sound was cut up so far; null before any came. */
+  stats(): SegmentStats | null;
   close(): void;
 }
 export interface Recogniser {
@@ -111,39 +117,42 @@ function load(doc: Document, win: Window): Promise<Recogniser> {
 }
 
 function listener(kws: Kws): Listener {
-  let stream: KwsStream | null = kws.createStream();
-  let resampler: Resampler | null = null;
-  let quiet = 0;
-  let stale = false;
-  return {
-    feed(samples, rate) {
-      if (!stream) return [];
-      const heard: string[] = [];
-      let peak = 0;
-      for (const v of samples) peak = Math.max(peak, Math.abs(v));
-      if (peak >= QUIET) {
-        quiet = 0;
-        stale = true;
-      } else if (stale && (quiet += samples.length / rate) >= FRESH_AFTER_QUIET_S) {
-        kws.reset(stream);
-        stale = false;
-      }
-      if (resampler?.from !== rate) resampler = new Resampler(rate, MODEL_RATE);
-      stream.acceptWaveform(MODEL_RATE, resampler.feed(samples));
+  let segmenter: Segmenter | null = null;
+  let open = true;
+  /** One try: the utterance on a fresh start, silence before and after. The phrase's name, or none. */
+  const tryWith = (sound: Float32Array, lead: number): string => {
+    const before = Math.round(lead * MODEL_RATE);
+    const all = new Float32Array(before + sound.length + Math.round(TAIL_S * MODEL_RATE));
+    all.set(sound, before);
+    const stream = kws.createStream();
+    try {
+      stream.acceptWaveform(MODEL_RATE, all);
       while (kws.isReady(stream)) {
         kws.decode(stream);
         const { keyword } = kws.getResult(stream);
-        if (keyword) {
-          heard.push(keyword);
-          kws.reset(stream); // or it answers the same phrase again
-          stale = false;
-        }
+        if (keyword) return keyword;
       }
-      return heard;
+      return '';
+    } finally {
+      stream.free();
+    }
+  };
+  return {
+    feed(samples, rate) {
+      if (!open) return [];
+      if (segmenter?.rate !== rate) segmenter = new Segmenter(rate);
+      const utterance = segmenter.feed(samples);
+      if (!utterance) return [];
+      const sound = new Resampler(rate, MODEL_RATE).feed(utterance);
+      for (const lead of LEADS_S) {
+        const heard = tryWith(sound, lead);
+        if (heard) return [heard];
+      }
+      return [];
     },
+    stats: () => segmenter?.stats ?? null,
     close() {
-      stream?.free();
-      stream = null;
+      open = false;
     },
   };
 }

@@ -79,16 +79,16 @@ The row is in the diagnostics popup: `recogniser`, `test recogniser`. Candidate 
 | Ready | | 1.5 s on a Mac, files local |
 | Answer after the phrase | under 500 ms | 110 to 510 ms |
 | Cost | | 3.5% of one core on a Mac, on the page's own thread; slowest stretch 43 ms, which is more than two frames |
-| Phrases heard right | nine in ten | each phrase by itself: 46 of 56 over four voices. In one long stream: 32 of 52 |
-| Wrong commands | | none in a 7 s sentence with no command in it; `stay there` heard as `steady` now and then |
+| Phrases heard right | nine in ten | synthesised, four voices: 50 of 52. The owner, Firefox on a Mac, before the change below: 10 of 18 |
+| Wrong commands | | none: a 7 s sentence with no command in it is dropped as too long to be one |
 
-Three things found on the way and built in:
+What was found on the way:
 
-- One short word (`away`, `nip`, `down`) is not heard at all at the spotter's own settings: those have a boost and a lower bar (`src/voice/phrases.ts`).
-- `stay` alone is dropped: it answers before `stay there` is finished.
-- The spotter goes stale on sound that never ends (a third of the phrases, against two thirds): it is started afresh after 0.8 s of quiet (`FRESH_AFTER_QUIET_S`).
-
-So on synthesised voices candidate 1 is under the bar for phrases heard. A synthesised voice is not a person's: the owner's own voice on a Mac and two phones decides. If it stays near six in ten, the next try is a small streaming speech model held to our phrases, or candidate 2.
+- **One endless stream is what it cannot do.** Fed the microphone as it comes, the spotter heard 32 phrases of 52 from the synthesised voices and 10 of 18 from the owner (`come by` and `away` never), with none wrong. So the sound is cut into utterances first (`src/voice/segment.ts`: quiet before and after, at most 2.5 s) and each is given to a fresh start of the spotter, up to three times with a different length of silence before it (`LEADS_S` in `src/voice/recogniser.ts`). That hears 50 of 52. The owner's own count after the change is still to come.
+- An answer now comes 0.3 s after the phrase ends (the quiet that ends an utterance) plus the spotter's work, which is tens of milliseconds on a Mac and is done in one go, on the page's own thread: a phone's number is V0's to find, and a thread of its own is V1's.
+- `stay` alone is dropped: it is the start of `stay there`.
+- The test is guided: `test recogniser` asks for each command in turn, twice, and counts heard right, missed and wrong for each (`guidedLines`). `listen` takes whatever is said for a minute, for the game's own sound.
+- Boosts for short words, and starting the stream afresh after a pause, were tried before the cutting and are gone: the cutting does better than both.
 
 ### V1: the listener
 

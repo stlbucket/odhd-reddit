@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedLine, costLine, downloadLine, guidedLines, heardLine, promptsOf } from './voice-probe';
+import { arrivedLine, costLine, cutLine, downloadLine, guidedLines, heardLine, promptsOf } from './voice-probe';
 
 describe("the diagnostics popup's recogniser row", () => {
   it('a heard phrase: when, what, and how long after the sound stopped', () => {
@@ -45,6 +45,11 @@ describe("the diagnostics popup's recogniser row", () => {
   it('sound the page was too busy to take is said to be lost', () => {
     expect(arrivedLine(10000, 479000, 48000)).toBe('sound that arrived: 99.8% of the time listened');
     expect(arrivedLine(10000, 400000, 48000)).toBe('sound that arrived: 83.3% of the time listened (the page was too busy: some was lost)');
+  });
+
+  it('how the sound was cut up', () => {
+    expect(cutLine({ cut: 18, tooLong: 1, room: 0.0042, loudest: 0.4127 })).toBe("utterances: 18 tried, 1 dropped as too long for a command; the room's level 0.004, the loudest sound 0.413");
+    expect(cutLine(null)).toBe('utterances: no sound came');
   });
 
   it('what the listening cost the page', () => {
