@@ -8,7 +8,7 @@
 /** Sound kept from before an utterance was noticed: the soft start of a word is under the bar. */
 export const BEFORE_S = 0.2;
 /** Quiet this long ends an utterance. Shorter cuts `that'll … do` in two; longer is that much later an answer. */
-export const END_QUIET_S = 0.3;
+export const END_QUIET_S = 0.25;
 /** Longer than this is talk, not a command: it is dropped whole, which is also what keeps a conversation from giving commands. */
 export const LONGEST_S = 2.5;
 /** A stretch is sound when its loudest sample is over this, or over three times the room's own level when that is more. */

@@ -36,6 +36,12 @@ export interface Prefs {
   allowCapture: boolean;
   /** How a recorded game is watched (src/ui/replay.ts). */
   watch: Watch;
+  /**
+   * Voice commands (docs/plan-voice.md, V3; src/ui/voice.ts): the game listens for the shepherd's commands. Off until
+   * it is switched on, and the device's own, never the player's (src/game/saved.ts `DEVICE_ONLY`): the microphone's
+   * permission is the browser's. Not `voice`, which is the shepherd's volume.
+   */
+  listen: boolean;
 }
 
 /**
@@ -51,7 +57,7 @@ export const WATCHES: readonly Watch[] = ['tutorial', 'demo', 'replay', 'play'];
 export const isWatch = (v: unknown): v is Watch => WATCHES.includes(v as Watch);
 
 export const PREFS_KEY = 'odhd.settings.v1';
-export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, allowCapture: true, watch: 'tutorial' };
+export const PREFS_DEFAULTS: Readonly<Prefs> = { volume: 100, voice: 100, effects: 100, muted: false, padSide: 'right', quality: 'high', fullscreen: true, vibrate: true, allowCapture: true, watch: 'tutorial', listen: false };
 /** Where the main slider goes when a game at volume 0 is unmuted. */
 const UNMUTE_TO = 50;
 
@@ -84,6 +90,7 @@ export function readPrefs(kv: KV | null): Prefs {
       vibrate: flag(o.vibrate, d.vibrate),
       allowCapture: flag(o.allowCapture, d.allowCapture),
       watch: isWatch(o.watch) ? o.watch : d.watch,
+      listen: flag(o.listen, d.listen),
     };
   } catch {
     return { ...d };
@@ -114,6 +121,10 @@ export interface SettingsHost {
   /** The pads the player may pick (the host's). */
   pads(): PadId[];
   setPad(id: PadId): void;
+  /** The host offers voice commands (src/ui/host.ts `voice`): the row is there. */
+  voice(): boolean;
+  /** The switch was moved: start or stop listening. What comes of it is shown by `showVoice`. */
+  setVoice(on: boolean): void;
 }
 
 const SLIDERS: { key: 'volume' | 'voice' | 'effects'; label: string; title: string }[] = [
@@ -202,6 +213,20 @@ export class SettingsUI {
     if (on) this.buzz(30); // what it feels like
   }
 
+  /** What the voice row says under its switch, and whether the listening is still being started. */
+  private voiceSaid = '';
+  private voiceBusy = false;
+
+  /** Voice commands came on, went off, or are being started (src/ui/voice.ts): the switch follows, and is kept. */
+  showVoice(state: { on: boolean; busy: boolean; said: string }): void {
+    this.voiceSaid = state.said;
+    this.voiceBusy = state.busy;
+    const keep = !state.busy && state.on !== this.prefs.listen; // a refusal switches it off for the next visit too
+    if (!state.busy) this.prefs.listen = state.on;
+    if (keep) writePrefs(this.kv, this.prefs);
+    this.sync();
+  }
+
   setAllowCapture(on: boolean): void {
     this.prefs.allowCapture = on;
     this.apply();
@@ -251,7 +276,9 @@ export class SettingsUI {
       const out = r.parentElement?.querySelector('.out');
       if (out) out.textContent = key === 'volume' && this.silent ? 'off' : `${p[key]}%`;
     }
-    const checks: Record<string, boolean> = { muted: p.muted, fullscreen: p.fullscreen, vibrate: p.vibrate };
+    const checks: Record<string, boolean> = { muted: p.muted, fullscreen: p.fullscreen, vibrate: p.vibrate, listen: p.listen || this.voiceBusy };
+    const voiceWhat = pop.querySelector('.voice-what');
+    if (voiceWhat) voiceWhat.textContent = this.voiceSaid;
     for (const c of pop.querySelectorAll<HTMLInputElement>('input[data-check]')) c.checked = !!checks[c.dataset.check!];
     const on: Record<string, string> = { pad: this.host.pad(), side: p.padSide, quality: p.quality };
     for (const s of pop.querySelectorAll<HTMLButtonElement>('button[data-set]')) {
@@ -285,6 +312,9 @@ export class SettingsUI {
       '<h3 class="pad-head">Command pad</h3>' +
       `<div class="line pad-kind"><span>pad</span>${seg('pad', this.host.pads().map((k) => [k, PADS[k].title.toLowerCase()]))}</div>` +
       `<div class="line pad-side"><span>side</span>${seg('side', [['left', 'left'], ['right', 'right']])}</div>` +
+      (this.host.voice()
+        ? `<h3>Voice commands</h3>${check('listen', 'listen', 'say the commands instead of pressing them. A download of about 8 MB the first time; nothing you say leaves this device')}<p class="voice-what" aria-live="polite"></p>`
+        : '') +
       '<h3>Graphics</h3>' +
       `<div class="line"><span>quality</span>${seg('quality', [['low', 'low'], ['medium', 'medium'], ['high', 'high']])}</div>` +
       '<p class="quality-what"></p>' +
@@ -301,6 +331,7 @@ export class SettingsUI {
       if (c.dataset.check === 'muted') this.toggleMute();
       else if (c.dataset.check === 'fullscreen') this.setFullscreen(c.checked);
       else if (c.dataset.check === 'vibrate') this.setVibrate(c.checked);
+      else if (c.dataset.check === 'listen') this.host.setVoice(c.checked);
     });
     const close = () => {
       window.removeEventListener('keydown', key, true);

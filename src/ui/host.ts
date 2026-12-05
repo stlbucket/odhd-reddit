@@ -35,6 +35,11 @@ export interface Host {
   /** The start menu offers the home-screen install. */
   install: boolean;
   /**
+   * The settings offer voice commands (docs/plan-voice.md, V3; src/ui/voice.ts). False (Reddit): the row is not
+   * there, and nothing of the recogniser is fetched for a player's game.
+   */
+  voice: boolean;
+  /**
    * There is a start menu. False (Reddit, plan M10; owner 2026-11-27): the page opens straight into the daily game
    * (`hostMode` with nothing asked: Pasture), on the day's course where there is a day, and `?mode=` is not read. The
    * pad's home button, which has no menu to go to, is shown only to a player who may see diagnostics and opens that
@@ -175,7 +180,7 @@ export const WEBSITE_MODES: readonly Mode[] = [...MAIN_MODES, 'assault', 'stando
 export const DEV_HOST: HostOverride = { modes: MODES };
 
 /** The website: what the game does with no config. */
-export const DEFAULT_HOST: Readonly<Host> = { modes: WEBSITE_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), version: () => Promise.resolve(null), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
+export const DEFAULT_HOST: Readonly<Host> = { modes: WEBSITE_MODES, upright: 'auto', pad: null, fullscreen: true, install: true, voice: true, startMenu: true, dayFirst: false, mayDiagnose: () => Promise.resolve(true), version: () => Promise.resolve(null), daily: () => Promise.resolve(null), dayRun: () => Promise.resolve(null), runStart: () => Promise.resolve(false), runCheckpoint: () => {}, runEnd: () => Promise.resolve(null), verifyRun: null, board: () => Promise.resolve(null), streak: () => Promise.resolve(null), saved: () => Promise.resolve(null), save: () => {}, logIn: () => {}, mayJoin: () => Promise.resolve(false), join: () => Promise.resolve(false), libraryStandings: () => Promise.resolve(null), libraryBoard: () => Promise.resolve(null), libraryStart: () => Promise.resolve(false), libraryCheckpoint: () => {}, libraryEnd: () => Promise.resolve(null), boardRun: () => Promise.resolve(null) };
 
 type Checks<T> = { [K in keyof T]?: (value: unknown) => boolean };
 
@@ -210,6 +215,7 @@ const HOST_CHECKS: Checks<Host> = {
   pad: (v) => v === null || isPad(v) || (Array.isArray(v) && v.length > 0 && v.every(isPad)),
   fullscreen: (v) => typeof v === 'boolean',
   install: (v) => typeof v === 'boolean',
+  voice: (v) => typeof v === 'boolean',
   startMenu: (v) => typeof v === 'boolean',
   dayFirst: (v) => typeof v === 'boolean',
   mayDiagnose: (v) => typeof v === 'function',

@@ -53,6 +53,6 @@ describe("the diagnostics popup's recogniser row", () => {
   });
 
   it('what the listening cost the page', () => {
-    expect(costLine(60000, 2100, 42.4, 1, 48000)).toBe("listened 60 s at 48000 Hz: 1 phrase heard; the recogniser's work 3.5% of the time on the page's own thread, slowest stretch 42 ms");
+    expect(costLine(60000, 2100, 42.4, 1, 48000, 1.26)).toBe("listened 60 s at 48000 Hz: 1 phrase heard; the recogniser's work 3.5% of the time on a thread of its own, slowest utterance 42 ms; the page's own thread held 1.3 ms at most");
   });
 });

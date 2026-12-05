@@ -19,7 +19,7 @@ export type Saved = Record<string, string>;
 /** The settings popup's entry (src/ui/settings.ts `PREFS_KEY`; src/ui/saved.test.ts holds the two together). */
 export const SETTINGS_KEY = 'odhd.settings.v1';
 /** The entries of the settings that stay on the device. */
-export const DEVICE_ONLY: readonly string[] = ['quality'];
+export const DEVICE_ONLY: readonly string[] = ['quality', 'listen'];
 /** The longest value kept, in characters. The settings are about 200. */
 export const MAX_SAVED_VALUE = 2000;
 

@@ -36,6 +36,7 @@ import { PRACTICE_SAID, PracticeUI } from './practice';
 import { TUTORIALS_AFTER_MS, TutorialsUI } from './tutorials';
 import { FIRST_TUTORIAL, WelcomeUI } from './welcome';
 import { RAM_HELP_KEY, StandoffIntroUI } from './standoff-intro';
+import { NIP, VoiceUI, voiceCommand } from './voice';
 import { RunHistory } from './run-history';
 import { TalkUI } from './talk';
 import { FRIENDS, FRIENDS_SHOWN } from '../game/sim/friends';
@@ -257,7 +258,19 @@ export class App {
       gameAudio: sound,
     });
     this.sound.unlockOn(window);
-    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, pads: () => this.pad.offered, setPad: (id) => this.pad.setPad(id) });
+    this.settings = new SettingsUI(doc, kv, { setLevels: (levels) => this.sound.setLevels(levels), setQuality: page.setQuality, pad: () => this.pad.id, pads: () => this.pad.offered, setPad: (id) => this.pad.setPad(id), voice: () => this.voice !== null, setVoice: (on) => void this.voice?.setOn(on) });
+    // voice commands (docs/plan-voice.md): where the host offers them. Nothing is fetched and no microphone asked for until the switch is on
+    this.voice = host.voice ? new VoiceUI(doc, window, { heard: (said) => this.heard(said), state: (s) => this.settings.showVoice(s) }) : null;
+    if (this.voice && this.settings.prefs.listen) {
+      // switched on at an earlier visit: it starts with the first tap or key, never as the page loads (a microphone asked for by nobody)
+      const start = (): void => {
+        window.removeEventListener('pointerdown', start, true);
+        window.removeEventListener('keydown', start, true);
+        void this.voice?.setOn(true);
+      };
+      window.addEventListener('pointerdown', start, true);
+      window.addEventListener('keydown', start, true);
+    }
     session.onStrike((_sim, reason, counted) => {
       this.sound.strike(reason, counted);
       if (counted) this.settings.buzz([70, 50, 70]);
@@ -273,7 +286,7 @@ export class App {
       }
       const said = this.sayAs ?? commandLabel(sim.dog.command, cmd, opts);
       this.pad.flash(said);
-      this.sound.command(said); // the shepherd says it
+      if (!this.byVoice) this.sound.command(said); // the shepherd says it; not when the player just did (`heard`)
     });
     this.demo = new DemoUI(doc, session, kv);
     this.pad.addControlsButton(); // after `demo`, in the same row
@@ -1351,7 +1364,26 @@ export class App {
     return this.replay?.press(press) ?? false;
   }
 
-  issue(cmd: string, flavor?: 'bark' | 'lean'): void {
+  /** Voice commands, where the host offers them (src/ui/voice.ts). */
+  private readonly voice: VoiceUI | null;
+  /** The command being given was said by the player: the shepherd does not say it back. */
+  private byVoice = false;
+
+  /**
+   * A phrase's command was heard (docs/plan-voice.md, V2). Ignored wherever a press would be or the player is not
+   * playing: the start menu, a pause, a popup, a recorded game. Then it is its pad's button (`voiceCommand`), given as
+   * a press is, but for the shepherd's voice.
+   */
+  heard(said: string): void {
+    if (this.startOpen || this.s.paused || this.pad.controlsOpen || this.boardsBusy()) return;
+    const cmd = voiceCommand(said, this.pad.id, this.soOn);
+    console.info(`[voice] heard ${said}${cmd === null ? ': no command here' : cmd === said ? '' : `: ${cmd}`}`);
+    if (cmd === null) return;
+    if (cmd === NIP) return this.heelNip();
+    this.issue(cmd, undefined, 'voice');
+  }
+
+  issue(cmd: string, flavor?: 'bark' | 'lean', by: 'press' | 'voice' = 'press'): void {
     if ((this.s.sim.run as { finished?: boolean }).finished) return; // the game is over: no command, by button or key, until the next one
     if (this.soOn) return; // a ram's stand-off: nothing but the nip (owner 2026-11-28)
     if (this.stopped(cmd)) return;
@@ -1368,7 +1400,9 @@ export class App {
     const press = this.pad.id === 'arcade' ? arcadePress(cmd, this.s.sim.dog) : null;
     const sent = press ? press.send : this.pad.id === 'shepherd' ? padCommand(cmd, this.s.sim.dog) : cmd;
     this.sayAs = press ? (press.say ?? null) : sent === cmd || cmd === 'walk_on' ? null : cmd === 'easy' ? 'EASY' : 'LIE DOWN';
+    this.byVoice = by === 'voice';
     const ok = this.s.issue(sent, flavor, press?.pace);
+    this.byVoice = false;
     this.sayAs = null;
     if (ok) this.recallOf = cmd === 'that_ll_do' && this.gameOn ? this.s.sim.run : null; // any other command: the game goes on (`syncRecall`)
     const refused = ok ? undefined : REFUSED[cmd];

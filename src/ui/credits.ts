@@ -82,6 +82,10 @@ export const LIBRARIES: readonly Library[] = [
   { name: 'Draco decoder', version: 'as in three.js 0.187.0', licence: 'Apache-2.0', by: 'Google', use: 'unpacking models' },
   { name: 'Basis Universal transcoder', version: 'as in three.js 0.187.0', licence: 'Apache-2.0', by: 'Binomial LLC', use: 'unpacking textures' },
   { name: 'meshoptimizer decoder', version: 'as in three.js 0.187.0', licence: 'MIT', by: 'Arseny Kapoulkine', use: 'unpacking models' },
+  // voice commands (docs/plan-voice.md; public/voice/README.md says where each file is from): fetched only when they are switched on
+  { name: 'sherpa-onnx', version: '2.0.3', licence: 'Apache-2.0', by: 'the k2-fsa project (Next-gen Kaldi)', use: 'hearing voice commands, on the device' },
+  { name: 'ONNX Runtime', version: 'as in sherpa-onnx 2.0.3', licence: 'MIT', by: 'Microsoft Corporation', use: 'running the voice model' },
+  { name: 'GigaSpeech keyword model', version: 'kws-zipformer-gigaspeech-3.3M-2024-01-01', licence: 'Apache-2.0', by: 'the k2-fsa project (Next-gen Kaldi)', use: 'the voice model' },
 ];
 
 /** Where the build writes the licence texts, beside the page (vite.config.ts `notices`). */
