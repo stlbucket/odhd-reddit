@@ -1,6 +1,7 @@
 {
   "name": "sheep",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.0.0",
   "type": "module",
   "description": "Sheep: a three.js web game",

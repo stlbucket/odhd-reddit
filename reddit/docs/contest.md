@@ -26,7 +26,7 @@ From today (Wed 18 Nov) that is 20 days. After the deadline the submission canno
 
 "A project can only win one (1) prize." The helper and feedback prizes go to individuals, not projects, so they can be won on top of a project prize.
 
-**Best Ported Daily Game** is the category this project fits: "This subcategory is for the best daily game that leverages a developer's existing IP or is ported from another platform. Note you must own the original app/IP to qualify for this category. Make sure to note your game is a port when you submit your project." The prize table lists every prize as open to "All Eligible Submissions", so flagging the port does not appear to take the entry out of the running for Best Daily Game, but the rules do not say so in as many words (see open question Q2 in [plan.md](plan.md)).
+**Best Ported Daily Game** is not entered (owner, Q2 in [plan.md](plan.md), and again 2026-12-05): the game is not a port. It was made to be a Reddit daily game, with intention to deploy it elsewhere in the future; the function-bucket.com copy has no server and is there as part of the owner's gallery. What the category asks, for the record: "This subcategory is for the best daily game that leverages a developer's existing IP or is ported from another platform. Note you must own the original app/IP to qualify for this category. Make sure to note your game is a port when you submit your project."
 
 ## The brief
 
@@ -71,7 +71,7 @@ Stage one is pass / fail: the project "reasonably fits the theme and reasonably 
 
 | Item | Required | Notes |
 |---|---|---|
-| Devpost registration and submission form | Yes | Text description of features and functionality; say it is a port and how it was significantly updated during the submission period |
+| Devpost registration and submission form | Yes | Text description of features and functionality. Not entered as a port (owner, Q2 in [plan.md](plan.md)) |
 | App listing link | Yes | `developers.reddit.com/apps/{app-name}`, created when the app is first uploaded |
 | Demo post | Yes | Link to the test subreddit and to a post running the game; subreddit public, or install `dr-admin-approve` so admins can join; "a public subreddit with less than 200 members" |
 | `README.md` in the app's root | Yes | "a detailed README.md in the root directory of your app that describes the game and how to play" |
@@ -88,7 +88,7 @@ Stage one is pass / fail: the project "reasonably fits the theme and reasonably 
 | Rule | Effect |
 |---|---|
 | Age of majority, most countries; individuals, teams or organisations | Owner enters as an individual |
-| "New & Existing: Projects must be either newly created by the Entrant or, if the Entrant's Project existed prior to the Hackathon Submission Period, must have significantly updated after the start of the Hackathon Submission Period. Entrants should explain how their Project was significantly updated" | The prototype predates 11 Nov. The Devvit port, the daily course, leaderboards and onboarding are the significant update; the description must say so |
+| "New & Existing: Projects must be either newly created by the Entrant or, if the Entrant's Project existed prior to the Hackathon Submission Period, must have significantly updated after the start of the Hackathon Submission Period. Entrants should explain how their Project was significantly updated" | The prototype predates 11 Nov. The Devvit app, the daily course, leaderboards and onboarding are the significant update; the description must say so |
 | Past Reddit hackathon winners are not eligible | Does not apply |
 | Original work; own or license every asset | No third-party art or sound without a licence; three.js is MIT |
 | Multiple submissions allowed if substantially different | One entry planned |
@@ -97,6 +97,5 @@ Stage one is pass / fail: the project "reasonably fits the theme and reasonably 
 
 ## Not verified
 
-- Whether a port-flagged entry can also win Best Daily Game (the prize table suggests yes; not stated outright).
 - Whether Devvit Journeys events are recorded for an unpublished hackathon app (the Journeys docs say events only flow after app review; the contest tells entrants not to submit for review). Ask on the hackathon Discord.
 - Anything posted in the Discussions tab or on Discord after 18 Nov.

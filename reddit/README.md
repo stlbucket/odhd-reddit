@@ -1,4 +1,4 @@
-# Reddit port
+# The Reddit version
 
 The game runs on Reddit as a Devvit Web app, from this repo: the same build that goes to function-bucket.com, which lays itself out upright when Reddit's host config tells it to (`app/src/host/`, read by the game's `src/ui/host.ts`). The website's build has no config and runs as the website. The app is in [app/](app/); how to run and publish it is below. The rest of this folder is the plan.
 

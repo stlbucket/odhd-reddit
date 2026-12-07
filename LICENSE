@@ -1,0 +1,12 @@
+Copyright (c) 2026 Function Bucket. All rights reserved.
+
+This repository is published so that it can be read. No licence is granted: no part of it may be copied, modified, distributed or used, in source or built form, without written permission from the copyright holder.
+
+What is not Function Bucket's, and keeps its own terms:
+
+- Third-party libraries (three.js, Rapier, stdlib and the others) are under their own licences. docs/third-party.md lists them, and the build writes their notices to THIRD-PARTY-NOTICES.txt.
+- reddit/app/ began from Reddit's Devvit template, which is under the BSD-3-Clause licence in reddit/app/LICENSE. That licence covers the template's files; the game's own code there is covered by this notice.
+- The sound effects are recordings from Pixabay, used under the Pixabay Content License. They may not be taken from this repository and used or redistributed on their own. src/ui/credits.ts and docs/asset-sources.md name each one.
+- The shepherd's voice is AI-generated speech; docs/asset-sources.md records its source.
+
+The game's credits page names every source a player can see or hear.
