@@ -36,6 +36,7 @@ describe('the credits (plan M19)', () => {
   it('names the original boids publication (owner 2026-11-30)', () => {
     const html = creditsHtml();
     expect(html).toContain('Craig W. Reynolds');
+    expect(html).toContain('sheepdog-training.com');
     expect(html).toContain('Flocks, Herds, and Schools: A Distributed Behavioral Model');
     expect(html).toContain('doi:10.1145/37402.37406');
   });
